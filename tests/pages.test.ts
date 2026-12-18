@@ -60,7 +60,8 @@ describe("Ownerz product pages", () => {
     expect(html).toContain("Operational");
     expect(html).toContain("Manual Free flow");
     expect(html).toContain("Verification pending");
-    expect(html).toContain("Configuration pending");
+    expect(html).toContain("Payments disabled");
+    expect(html).toContain("no wallet receives funds");
     expect(html).toContain("Pre-registration");
     expect(html).toContain("not end-to-end encryption");
     expect(html).not.toContain("fully post-quantum security.</p>");
@@ -71,7 +72,7 @@ describe("Ownerz product pages", () => {
     for (const tool of TOOLS) {
       expect(html).toContain(tool.title);
       expect(html).toContain(`<code>${tool.id}</code>`);
-      expect(html).toContain(`<span class="price">${tool.baseCredits}</span>`);
+      expect(html).toContain(`${tool.baseCredits} credits base`);
     }
     expect(html).toContain("25 credits");
     expect(html).toContain("100 credits");

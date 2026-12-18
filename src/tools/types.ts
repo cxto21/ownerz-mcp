@@ -7,6 +7,9 @@ export interface ToolManifest {
   baseCredits: number;
   variableUnit: string;
   variableCredits: number;
+  baseUsdReference?: number;
+  variableUsdReference?: number;
+  priceLabel?: string;
   execution?: "hosted" | "local";
   privacyLevel: "sandbox" | "account" | "local";
   contentAccess: "ephemeral_plaintext" | "none" | "local_plaintext";

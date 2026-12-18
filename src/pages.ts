@@ -1,4 +1,5 @@
 import { TOOLS } from "./catalog";
+import { formatUsd, TOPUP_PACKS } from "./pricing";
 
 export const OWNERZ_LOGO_URL = "/assets/ownerz_logotype.webp";
 export const OWNERZ_BACKGROUND_PATH = "/assets/ownerz_cosmic_background.png";
@@ -18,6 +19,7 @@ export interface OwnerzPageOptions {
   version?: string;
   updatedAt?: string;
   status?: OwnerzStatusSnapshot;
+  treasuryAddress?: string;
 }
 
 interface ResolvedPageOptions {
@@ -28,6 +30,7 @@ interface ResolvedPageOptions {
   version: string;
   updatedAt: string;
   status: Required<OwnerzStatusSnapshot>;
+  treasuryAddress?: string;
 }
 
 const NAV = [
@@ -69,14 +72,15 @@ function resolveOptions(options: OwnerzPageOptions = {}): ResolvedPageOptions {
     logoUrl: safeAssetUrl(options.logoUrl, OWNERZ_LOGO_URL),
     backgroundUrl: safeAssetUrl(options.backgroundUrl, fallbackBackground),
     supportEmail: options.supportEmail?.trim() || undefined,
-    version: options.version ?? "0.7.0",
+    version: options.version ?? "0.7.1",
     updatedAt: options.updatedAt ?? "December 18, 2026",
     status: {
       state: options.status?.state ?? "unknown",
       database: options.status?.database ?? "unknown",
-      version: options.status?.version ?? options.version ?? "0.7.0",
+      version: options.status?.version ?? options.version ?? "0.7.1",
       checkedAt: options.status?.checkedAt ?? "Not checked in this render",
     },
+    treasuryAddress: options.treasuryAddress?.trim() || undefined,
   };
 }
 
@@ -91,6 +95,7 @@ function trialCta(options: ResolvedPageOptions, label = "Connect wallet, then cl
   </div>
   <p class="fine-print" data-ownerz-trial-status>Connect and verify a Starknet wallet first. Only then can that wallet account claim the one-time 25-credit trial. Initial grants total at most 125 credits: 100 welcome credits plus 25 trial credits.</p>`;
 }
+function paymentDestination(o:ResolvedPageOptions){return o.treasuryAddress?`<p><strong>Payment destination:</strong> Starknet treasury <code>${escapeHtml(o.treasuryAddress)}</code>. Each top-up intent repeats this address before payment.</p>`:`<p><strong>Payment destination: not configured.</strong> Payments are disabled and no wallet receives funds until the operator sets <code>TREASURY_ADDRESS</code> to a Starknet treasury wallet they control.</p>`}
 function layout(
   options: ResolvedPageOptions,
   activePath: string,
@@ -203,7 +208,7 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
           <tr><td>Deterministic file tools</td><td>Live lab</td><td>PDF extraction, text-to-PDF, PII redaction, and extractive summary with declared privacy levels.</td></tr>
           <tr><td>Proton Mail</td><td>Manual Free flow</td><td>Structured drafts and import are prepared. A completed distinct-account PQC loop and Bridge automation are not yet claimed.</td></tr>
           <tr><td>Starknet wallet keys</td><td>Verification pending</td><td>SNIP-12 challenge code is deployed; real-wallet acceptance remains a release gate.</td></tr>
-          <tr><td>Sepolia USDC top-up</td><td>Configuration pending</td><td>Intent and transaction verification exist, but treasury configuration and a real testnet credit remain open.</td></tr>
+          <tr><td>Sepolia USDC top-up</td><td>${resolved.treasuryAddress?"Treasury configured":"Payments disabled"}</td><td>${resolved.treasuryAddress?`Payments go to Starknet treasury <code>${escapeHtml(resolved.treasuryAddress)}</code>.`:"No treasury wallet is configured, so no wallet receives funds."} 100 credits = 1 USDC = USD 1 reference.</td></tr>
           <tr><td>STRK20 private top-up</td><td>Proof track</td><td>Merchant note reconciliation is not yet proven. Ownerz never asks for a buyer viewing key.</td></tr>
           <tr><td>ERC-8257 and x402</td><td>Pre-registration</td><td>Manifests are published for compatibility. Onchain registration and x402 settlement are not live.</td></tr>
           <tr><td>Marketplace and Ownerz Pass</td><td>Deferred</td><td>They wait for repeat tool usage, payment proof, and credential transfer/revocation tests.</td></tr>
@@ -221,12 +226,12 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
   const resolved = resolveOptions(options);
   const rows = TOOLS.map((tool) => {
     const variable = tool.variableCredits
-      ? `+ ${tool.variableCredits} per ${escapeHtml(tool.variableUnit)}`
+      ? `+ ${tool.variableCredits} credits (${formatUsd(tool.variableCredits)}) per ${escapeHtml(tool.variableUnit)}`
       : "No variable charge";
     return `<tr>
       <td><strong>${escapeHtml(tool.title)}</strong><br><code>${escapeHtml(tool.id)}</code></td>
       <td>${escapeHtml(tool.description)}</td>
-      <td><span class="price">${tool.baseCredits}</span> credits<br>${variable}</td>
+      <td><span class="price">${tool.baseCredits===0?"$0":formatUsd(tool.baseCredits)}</span><br>${tool.baseCredits} credits base<br>${variable}</td>
       <td>${escapeHtml(tool.privacyLevel)}<br>${escapeHtml(tool.contentAccess.replaceAll("_", " "))}</td>
     </tr>`;
   }).join("");
@@ -234,11 +239,11 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
   return layout(resolved, "/pricing", "Pricing", "Ownerz test-credit pricing, trial limits, quote-before-charge rules, and payment readiness.", `
     <p class="eyebrow">// Pricing</p>
     <h1>Quote first. Spend capped credits.</h1>
-    <p class="lede">Ownerz currently prices jobs in test credits. Every paid run is quoted before execution, reserved idempotently, settled once on success, and refunded once on tool failure.</p>
+    <p class="lede"><strong>100 credits = 1 USDC = USD 1 reference. 1 credit = USD 0.01.</strong> Ownerz currently prices jobs in test credits. Every paid run is quoted before execution, reserved idempotently, settled once on success, and refunded once on tool failure.</p>
     <section class="grid">
-      <article class="card"><span class="badge">Wallet-gated trial</span><p class="price">25 credits</p><p>Claimed once per wallet-verified account after connecting a Starknet wallet. Seven-day trial key, 25-credit spending cap, no duplicate grant on repeat claims.</p></article>
-      <article class="card"><span class="badge">Wallet account</span><p class="price">100 credits</p><p>Welcome grant after Starknet wallet ownership verification. With the later trial claim, initial grants total at most 125 credits. The agent key remains scoped, capped, expiring, and revocable.</p></article>
-      <article class="card"><span class="badge">Testnet top-up</span><p class="price">100 credits</p><p>Designed as 1 Sepolia test USDC per 100 credits, plus a unique micro-amount for lab reconciliation. Treasury activation is still pending.</p></article>
+      <article class="card"><span class="badge">Wallet-gated trial</span><p class="price">25 credits · $0.25</p><p>Claimed once per wallet-verified account after connecting a Starknet wallet. Seven-day trial key, 25-credit spending cap, no duplicate grant on repeat claims.</p></article>
+      <article class="card"><span class="badge">Wallet account</span><p class="price">100 credits · $1.00</p><p>Welcome grant after Starknet wallet ownership verification. With the later trial claim, initial grants total at most 125 credits ($1.25 reference value). The agent key remains scoped, capped, expiring, and revocable.</p></article>
+      <article class="card"><span class="badge">Top-up packs</span><p class="price">500 / 1,000 / 5,000</p><p>500 credits = 5 USDC ($5), 1,000 = 10 USDC ($10), 5,000 = 50 USDC ($50), or custom from 100 credits. ${paymentDestination(resolved)}</p></article>
     </section>
     ${trialCta(resolved, "Connect wallet, then claim 25 trial credits")}
     <section class="section">
@@ -313,6 +318,7 @@ curl -X POST ${escapeHtml(origin)}/api/tools/redact_pii \\
       <article class="card"><h2>Agent skill</h2><p>Installable operating instructions are indexed at <a href="${href(resolved, "/.well-known/agent-skills/index.json")}">/.well-known/agent-skills/index.json</a>.</p></article>
       <article class="card"><h2>Tool manifests</h2><p>ERC-8257-style manifests live under <code>/.well-known/ai-tool/&lt;slug&gt;.json</code>. They are explicitly pre-registration until creator address, hash commitment, access predicate, and onchain registration are live.</p></article>
     </section>
+    <section class="section card"><h2>Where payments go</h2><p>Reference rate: <strong>100 credits = 1 USDC = USD 1; 1 credit = USD 0.01</strong>. Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom available.</p>${paymentDestination(resolved)}<p>ERC-8257 creator and x402 payTo are separate EVM addresses, not the Starknet treasury. Future marketplace revenue splits are not live.</p></section>
     <section class="section card warning">
       <h2>Privacy contract for integrators</h2>
       <p>Declare the exact layer. Hybrid post-quantum TLS applies where negotiated. Sandbox tools see ephemeral plaintext and are not end-to-end encrypted. Results are encrypted at rest for one hour; receipts are content-free and Ed25519-signed. Never request or transmit a user's STRK20 viewing key.</p>

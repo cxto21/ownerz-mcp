@@ -7,3 +7,6 @@ Discovery: /.well-known/ownerz.json, /auth.md, /.well-known/agent-skills/index.j
 Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
 Proton Mail orders execute only after explicit approval. ERC-8257 registration, x402 settlement, and STRK20 private top-up are not live.
 Privacy claim: PQC-ready layers only. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted.
+
+
+Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Welcome + trial = 125 credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Payments go only to the configured Starknet treasury repeated in each intent; with no treasury configured, payments are disabled and no wallet receives funds. See docs/payments-treasury.md.

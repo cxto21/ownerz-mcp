@@ -562,6 +562,12 @@ export function buildErc8257Manifest(
       variableCredits: tool.variableCredits,
       variableUnit: tool.variableUnit,
       quoteBeforeCharge: true,
+      creditsPerUsdc: 100,
+      usdPerCredit: 0.01,
+      baseUsdReference: tool.baseUsdReference ?? tool.baseCredits / 100,
+      variableUsdReference: tool.variableUsdReference ?? tool.variableCredits / 100,
+      priceLabel: tool.priceLabel ?? "",
+      paymentDestination: "Starknet treasury configured by operator; disabled until TREASURY_ADDRESS is set. ERC-8257 creator/payTo is a separate EVM address.",
     },
   };
 

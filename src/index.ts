@@ -10,6 +10,7 @@ import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailRe
 import { assertExportSafe, assertOperationEnabled, cleanupExpiredSecurityData, clientIp, confirmAccountDeletion, enforceRateLimitPolicy, getAccountExportManifest, listApiKeys, recordAuditEvent, requestAccountDeletion, revokeApiKey, rotateApiKey, validateSecurityConfig, type Operation } from "./security";
 import { buildErc8257Manifest } from "./distribution";
 import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
+import { paymentDestination, pricingEquivalence } from "./pricing";
 import { previewButterflyPage, previewOrbitalPage, previewScrollPage } from "./previews";
 import { previewFlap3dPage } from "./flap3d";
 import { OWNERZ_BUTTERFLY_GLB_GZIP_BASE64 } from "./butterfly-glb";
@@ -22,7 +23,7 @@ import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { verifyTurnstile } from "./turnstile";
 
-const VERSION = "0.7.0";
+const VERSION = "0.7.1";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -41,7 +42,7 @@ async function guard(env: Env, operation: Operation, request: Request, auth?: Au
 }
 
 function pageOptions(env: Env, origin: string) {
-  return { origin, version: VERSION, updatedAt: "December 18, 2026", supportEmail: env.OWNERZ_SUPPORT_EMAIL };
+  return { origin, version: VERSION, updatedAt: "December 18, 2026", supportEmail: env.OWNERZ_SUPPORT_EMAIL, treasuryAddress: env.TREASURY_ADDRESS };
 }
 
 function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
@@ -104,7 +105,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: c.env.TREASURY_ADDRESS ? "configured" : "treasury_pending", distribution: "pre-registration", strk20: "sepolia_gated_not_live", private_brain: "local_agent", free_tools: 5 }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: c.env.TREASURY_ADDRESS ? "configured" : "treasury_pending", distribution: "pre-registration", strk20: "sepolia_gated_not_live", private_brain: "local_agent", free_tools: 5, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -123,7 +124,7 @@ app.get("/.well-known/ownerz.json", (c) => {
     auth: { type: "bearer", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", auth_md: `${origin}/auth.md` },
     agent_skills: `${origin}/.well-known/agent-skills/index.json`,
     tool_manifests: TOOLS.map((tool) => `${origin}/.well-known/ai-tool/${tool.id.replaceAll("_", "-")}.json`),
-    billing: { unit: "OWNERZ_CREDIT", quote_before_charge: true, idempotency: "required_for_run" },
+    billing: { unit: "OWNERZ_CREDIT", quote_before_charge: true, idempotency: "required_for_run", pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) },
     privacy: { claim: "PQC-ready by layer", sandbox_plaintext: "ephemeral", result_retention_seconds: 3600 },
     pages: { status: `${origin}/status`, pricing: `${origin}/pricing`, developers: `${origin}/developers`, support: `${origin}/support`, terms: `${origin}/terms`, privacy: `${origin}/privacy` },
     proton_mail: { mode: "free_manual_or_paid_bridge", import: `${origin}/api/proton/mail/import`, approval_required: true },
@@ -132,7 +133,7 @@ app.get("/.well-known/ownerz.json", (c) => {
 });
 app.get("/api/openapi.json", (c) => c.json(openApi(new URL(c.req.url).origin)));
 app.get("/llms.txt", (c) => c.text(LLMS_TXT));
-app.get("/api/catalog", (c) => c.json({ tools: TOOLS }));
+app.get("/api/catalog", (c) => c.json({ pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env), tools: TOOLS }));
 app.get("/auth.md", (c) => c.text(AUTH_MD));
 app.get("/skills/ownerz/SKILL.md", (c) => c.text(SKILL_MD));
 app.get("/.well-known/agent-skills/index.json", (c) => {

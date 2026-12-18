@@ -227,3 +227,6 @@ every tool, and no absolute anonymity or post-quantum claims.
 
 [Ownerz Source-Available License 1.0](LICENSE) — source-available, not OSI open source. Personal non-commercial use and security audit are permitted; commercial, hosted, copied, redistributed, or rebranded use requires an explicit written commercial license. Brand assets are reserved. Third-party dependencies keep their own licenses; see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+
+Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Welcome + trial = 125 credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Payments go only to the configured Starknet treasury repeated in each intent; with no treasury configured, payments are disabled and no wallet receives funds. See docs/payments-treasury.md.

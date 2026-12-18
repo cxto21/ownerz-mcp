@@ -11,6 +11,7 @@ import { summarizeTool } from "./summarize";
 import { verifyReceiptTool } from "./verify-receipt";
 import { textToPdfTool } from "./text-to-pdf";
 import type { ToolManifest, ToolModule } from "./types";
+import { creditsToUsd, formatUsd } from "../pricing";
 
 export type { ToolManifest, ToolModule } from "./types";
 
@@ -22,7 +23,7 @@ export const TOOL_MODULES: ToolModule[] = [
   ...privateBrainTools,
 ];
 
-export const TOOLS: ToolManifest[] = TOOL_MODULES.map((tool) => tool.manifest);
+export const TOOLS: ToolManifest[] = TOOL_MODULES.map(({manifest:m}) => ({...m,baseUsdReference:creditsToUsd(m.baseCredits),variableUsdReference:creditsToUsd(m.variableCredits),priceLabel:m.baseCredits===0?"Free ($0)":`from ${formatUsd(m.baseCredits)} (${m.baseCredits} credits)`}));
 
 export function findTool(id: string): ToolManifest | undefined {
   return TOOLS.find((tool) => tool.id === id);

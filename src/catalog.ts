@@ -26,7 +26,8 @@ export function erc8257Manifest(tool: ToolManifest, origin: string) {
       amount: String(tool.baseCredits),
       asset: "ownerz:credit",
       protocol: "ownerz-prepaid-credits",
-      variable: { credits: tool.variableCredits, unit: tool.variableUnit },
+      variable: { credits: tool.variableCredits, unit: tool.variableUnit, usdReference: tool.variableUsdReference },
+      baseUsdReference: tool.baseUsdReference, creditsPerUsdc: 100, usdPerCredit: 0.01, priceLabel: tool.priceLabel,
     }],
     access: tool.execution === "local" ? { type: "local", agent: "context-agent/bin/ownerz-context.mjs", protonDrive: "bring your own account via official Drive CLI or manual download" } : { type: "bearer", trial: "POST /api/trial-key after wallet verification", trial_requires: "wallet-verified account", full: "Starknet wallet SNIP-12 challenge first" },
     verifiability: {

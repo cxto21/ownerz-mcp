@@ -1,4 +1,5 @@
 import { findTool, quoteCredits } from "./catalog";
+import { creditsToUsd, TOPUP_PACKS } from "./pricing";
 import { decryptResult, encryptResult, randomToken, sha256Hex, signReceipt } from "./crypto";
 import { runDeterministicTool } from "./tools";
 import { OwnerzError, type AuthContext, type Env } from "./types";
@@ -50,6 +51,8 @@ export function quote(toolId: string, input: Record<string, unknown>) {
   return {
     tool_id: tool.id,
     credits: quoteCredits(tool, input),
+    usd_reference: creditsToUsd(quoteCredits(tool, input)),
+    equivalence: "100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01",
     currency: "OWNERZ_CREDIT",
     privacy_level: tool.privacyLevel,
     content_access: tool.contentAccess,
@@ -246,6 +249,8 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number) 
     chain_id: env.STARKNET_CHAIN_ID,
     token_address: env.USDC_ADDRESS,
     treasury_address: env.TREASURY_ADDRESS,
+    payment_destination: env.TREASURY_ADDRESS,
+    topup_packs: TOPUP_PACKS,
     amount_micro_usdc: amountMicro,
     amount_usdc: (amountMicro / 1_000_000).toFixed(6),
     credits,
