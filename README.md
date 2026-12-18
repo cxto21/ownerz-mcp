@@ -18,7 +18,7 @@ Ownerz is a **functional live lab, not a finished product and not a
 real-money service**. The reference deployment runs on Cloudflare Workers
 with D1 and KV. What is proven: the MCP/HTTP tool loop, wallet-gated trial claims, the
 ledger, receipts, the Proton mail-order loop in software, and Sepolia
-checkout-escrow top-up verification code (contract pending deployment, so payments are disabled). What is not live: mainnet payments,
+checkout-escrow top-ups on Starknet Sepolia (checkout `0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d`, STRK20 helper `0x03e1d913a62d483ebbc8c93055f75e85d22fe0a17e2d2108d056b2e382eacbfc` deployed; private STRK20 top-up still gated). What is not live: mainnet payments,
 ERC-8257 onchain registration, x402 settlement, STRK20 private top-up, a
 marketplace, and soulbound credentials. Those are gated behind explicit
 approvals and proofs, listed under [Roadmap and gates](#roadmap-and-gates).
@@ -128,9 +128,7 @@ One TypeScript Worker, no separate backend:
   chain, expiry); verification checks the receipt, finality, and the
   contract `PaymentReceived` event, then credits exactly once. Escrow
   releases to the server-side configured beneficiary after verified credit
-  or refunds the payer after expiry. Disabled until the checkout contract
-  is deployed and `CHECKOUT_CONTRACT_ADDRESS` is set (empty by default);
-  the beneficiary is never published. Prepaid balances absorb fixed
+  or refunds the payer after expiry. The beneficiary is never published. Prepaid balances absorb fixed
   network fees across jobs instead of charging per call.
   See [docs/payments-checkout.md](docs/payments-checkout.md).
 - **Operations** — D1 rate limits, kill switches, content-free audit
@@ -236,4 +234,4 @@ every tool, and no absolute anonymity or post-quantum claims.
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 
-Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Welcome + trial = 125 credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract in escrow (pending deployment; payments disabled until CHECKOUT_CONTRACT_ADDRESS is configured), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review. See docs/payments-checkout.md.
+Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Welcome + trial = 125 credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review. See docs/payments-checkout.md.

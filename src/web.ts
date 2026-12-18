@@ -7,7 +7,7 @@ Use catalog_search to find a tool by task, catalog_get to inspect price and priv
 run_tool with an idempotency_key, get_job for the encrypted result and signed receipt, list_jobs for private history, export_evidence for credential-free evidence, get_balance for credits, import_mail_order plus approve_mail_order for the Proton loop, list_api_keys/revoke_api_key/rotate_api_key for key lifecycle,
 and create_topup for a Starknet Sepolia USDC payment intent.
 
-Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract in escrow (pending deployment; payments disabled until CHECKOUT_CONTRACT_ADDRESS is configured), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
+Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
 Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair (size and rate limited). Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
 
 Discovery: /.well-known/ownerz.json, /auth.md, /.well-known/agent-skills/index.json, /api/openapi.json, /developers, /pricing, /status, and ERC-8257-style per-tool manifests at /.well-known/ai-tool/<slug>.json (pre-registration).
@@ -189,7 +189,7 @@ button.addEventListener("click", async () => {
     const wallet = wallets[Number(walletSelect.value || 0)];
     if (!wallet) throw new Error("No Starknet wallet found. Install Ready or Xverse, then retry.");
     const [, starknet] = await loadWalletModules();
-    const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia.public.blastapi.io/rpc/v0_8" });
+    const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
     const account = await starknet.WalletAccountV6.connect(provider, wallet);
     status.textContent = "Wallet connected. Requesting a five-minute challenge...";
     const challengeResponse = await fetch("/api/wallet/challenge", {
@@ -296,7 +296,7 @@ description: Run private sensitive-file tools through Ownerz MCP with quote-befo
 5. Always send a unique idempotency_key for paid execution.
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
-8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract in escrow (pending deployment; payments disabled until CHECKOUT_CONTRACT_ADDRESS is configured), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
+8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
 Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair (size and rate limited). Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;

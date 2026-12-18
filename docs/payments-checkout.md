@@ -136,3 +136,45 @@ ERC-8257 `creatorAddress` and x402 `payTo` are separate EVM addresses for
 registry/distribution; they are not the Starknet checkout contract or its
 beneficiary. Future marketplace revenue splits are not live and require
 separate terms, escrow, tax, and refund design before activation.
+
+## Sepolia deployment record (2026-12-18)
+
+Starknet Sepolia testnet only. Mainnet payments remain disabled.
+
+| Item | Address / transaction |
+| --- | --- |
+| Ownerz Checkout escrow | `0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d` |
+| Checkout class hash | `0x02d3da5aa82ad420811db7ff947135baad6f85bd7a0f47a5b4cd25553e667ad5` |
+| Checkout deploy tx | `0x03c1c587d673bcb0c0f8a02f5e535e67abd8a1898c7befd8af4a7baf3a6a0a04` |
+| STRK20 helper | `0x03e1d913a62d483ebbc8c93055f75e85d22fe0a17e2d2108d056b2e382eacbfc` |
+| Helper class hash | `0x45e0490837dac3dee825820e113c21dda617279c6cf85592c858ad3b4ed6751` |
+| Helper declare tx | `0x20895739fb702f683ccc1c18cafd8711754d90bd89c289fafae4acc8bbf750a` |
+| Helper deploy tx | `0x04b3dcaf2861afe8173a380a06ac4b66982cdc15a9e14d48f15fffb687d96a88` |
+| `set_helper` tx | `0x026b0beab11ebaca00293e8942fc52e45672798724fab7fefb12aac5717eebea` |
+| STRK20 pool (official Sepolia) | `0x0254a6b2997ef52e9f830ce1f543f6b29768295e8d17e2267d672c552cfe0d91` |
+| Circle native USDC (Sepolia) | `0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343` |
+
+Lab roles: the Sepolia deployer account is checkout owner and operator.
+Split owner/operator keys (ideally multisig) before any mainnet discussion.
+The escrow beneficiary remains server-side configuration only and is not
+published here or in any public surface. The STRK20 private top-up path
+stays gated until a private payment through the helper is proven on
+Sepolia; deploying the helper does not make private checkout live.
+
+### End-to-end Sepolia proof (2026-12-18)
+
+- Intent `pay_d737aab0bd5c49bf81bca2fa64c0a19b`: 500 credits, exact
+  5 USDC Sepolia paid to the checkout contract, approve tx
+  `0x0701c3c2854626fe503e06fbcfa9cfeffa1bb7722699058415dbd1a81d367a67`,
+  pay tx `0x013f77b69507f024f934bfda42210f8c2469285ce5a1c19a921c005b07a8dbc2`.
+  Worker verified the `PaymentReceived` event and credited exactly once
+  (balance 100 -> 600); duplicate verify returned the same signed receipt
+  with no second credit. Escrow release tx
+  `0x07f4d413b07fd38dc21d3a57588716ca10b50c628eaacdd976e028652ecaa22c`.
+- Second intent `pay_0c574c394eb541c2a64b394397fee8cd`: 100 credits,
+  1 USDC, pay tx
+  `0x01502580e504fcaed8f2de9e786fe30981facefd34e6ee7246e67b8d662e4d13`,
+  credited (balance 600 -> 700), release tx
+  `0x00781e418060e384dcd5a5054dfc388d86d797905367184470e17b0b7bdcc439`.
+- The temporary E2E account rows were removed after verification; the
+  onchain transactions above remain the proof.

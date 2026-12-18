@@ -10,13 +10,14 @@
     "webcrypto_modern_algorithms"
   ],
   "vars": {
-    "STARKNET_RPC_URL": "https://starknet-sepolia.public.blastapi.io/rpc/v0_8",
+    "STARKNET_RPC_URL": "https://starknet-sepolia-rpc.publicnode.com",
     "STARKNET_CHAIN_ID": "SN_SEPOLIA",
     "USDC_ADDRESS": "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343",
     // Ownerz Checkout escrow contract on Starknet Sepolia. Leave empty
     // (pending deployment) to keep top-ups disabled; set only after the
     // contract is deployed, audited/tested, and approved.
     "CHECKOUT_CONTRACT_ADDRESS": "",
+    "STRK20_HELPER_ADDRESS": "",
     // Escrow beneficiary, server-side only. Never published in pages,
     // health, catalog, manifests, or intents. Prefer a Worker secret /
     // private operator config over committing a real value.

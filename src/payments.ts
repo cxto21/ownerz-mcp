@@ -18,6 +18,7 @@ import { sha256Hex } from "./crypto";
 
 export interface PaymentEnv {
   CHECKOUT_CONTRACT_ADDRESS?: string;
+  STRK20_HELPER_ADDRESS?: string;
   /** Server-side only. Never serialize this value to a client. */
   BENEFICIARY_ADDRESS?: string;
   /**
@@ -127,6 +128,8 @@ export function publicPaymentDestination(env: PaymentEnv) {
     payment_destination: config.checkoutContractAddress,
     destinationType: "ownerz_checkout_contract" as const,
     beneficiaryPublished: false as const,
+    strk20HelperAddress: normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS),
+    strk20PrivateTopup: "gated_not_live" as const,
     paymentsEnabled: config.paymentsEnabled,
     escrow: {
       model: "checkout_contract_escrow",
@@ -369,7 +372,7 @@ export function verifyPaymentReceivedReceipt(
   if (
     expected.txHash &&
     receipt.transaction_hash &&
-    receipt.transaction_hash.toLowerCase() !== expected.txHash.toLowerCase()
+    normalizeIntentHash(receipt.transaction_hash) !== normalizeIntentHash(expected.txHash)
   ) {
     return { ok: false, code: "tx_hash_mismatch", message: "Receipt transaction hash does not match the submitted hash" };
   }

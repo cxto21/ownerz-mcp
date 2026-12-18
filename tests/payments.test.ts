@@ -267,6 +267,13 @@ describe("PaymentReceived verification (fixtures)", () => {
       10_000_000n,
     );
     expect(parsePaymentReceivedEvent(flat.events![0])?.isPrivate).toBe(false);
+    // RPCs may drop leading zeros in the receipt tx hash; compare normalized.
+    const paddedTx = `0x0${"ab".repeat(31)}a`;
+    const unpadded = good();
+    unpadded.transaction_hash = `0x${paddedTx.slice(3)}`;
+    expect(
+      verifyPaymentReceivedReceipt(unpadded, { ...expected, txHash: paddedTx }).ok,
+    ).toBe(true);
   });
 
   it("rejects wrong emitter, hash, payer, token, amount, expiry, and private-path events", () => {
