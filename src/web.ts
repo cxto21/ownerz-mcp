@@ -75,7 +75,7 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
     <p class="small">Network: Starknet Sepolia. Signing the challenge proves wallet ownership and does not move funds. The issued key is spend-capped, expires in 30 days, and can be revoked or rotated.</p>
     <div class="wallet-panel">
       <div class="steps"><span><b>01</b> Verify wallet</span><span>→</span><span><b>02</b> Claim trial</span><span>→</span><span><b>03</b> Run tools</span></div>
-      ${turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${turnstileSiteKey}" data-theme="dark" data-callback="ownerzTurnstile"></div>` : ""}
+      ${turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${turnstileSiteKey}" data-theme="dark" data-callback="ownerzTurnstile" data-expired-callback="ownerzTurnstileExpired" data-error-callback="ownerzTurnstileError"></div>` : ""}
       <div class="actions">
         <select id="walletSelect" aria-label="Choose Starknet wallet"><option value="">Detecting wallets...</option></select>
         <button id="connect">Connect selected wallet</button>
@@ -85,6 +85,7 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
       <p class="small">100 welcome credits ($1.00) + 25 trial credits ($0.25) = $1.25 reference value. 100 credits = 1 USDC = USD 1. No trial before wallet.</p>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
+    <details id="walletDiagnosticsBox" hidden><summary>Wallet diagnostics (safe to copy)</summary><pre id="walletDiagnostics"></pre><button id="copyDiagnostics" class="secondary" type="button">Copy diagnostics</button></details>
     <div id="keyBox" hidden>
       <p><strong>Your MCP API key. Save it now.</strong></p>
       <pre id="apiKey"></pre>
@@ -128,7 +129,24 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
 ${turnstileSiteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ""}
 <script>
 let turnstileToken = "";
-window.ownerzTurnstile = (token) => { turnstileToken = token; };
+let turnstileIssuedAt = 0;
+let turnstileWaiters = [];
+function settleTurnstileWaiters(error) { const waiters = turnstileWaiters; turnstileWaiters = []; for (const waiter of waiters) error ? waiter.reject(error) : waiter.resolve(turnstileToken); }
+window.ownerzTurnstile = (token) => { turnstileToken = token; turnstileIssuedAt = Date.now(); settleTurnstileWaiters(); };
+window.ownerzTurnstileExpired = () => { turnstileToken = ""; turnstileIssuedAt = 0; };
+window.ownerzTurnstileError = () => { turnstileToken = ""; turnstileIssuedAt = 0; settleTurnstileWaiters(new Error("Turnstile could not load. Reload the page, complete the captcha, then retry.")); };
+async function freshTurnstileToken() {
+  if (!document.querySelector(".cf-turnstile")) return "";
+  if (turnstileToken && Date.now() - turnstileIssuedAt < 240000) { const token = turnstileToken; turnstileToken = ""; turnstileIssuedAt = 0; return token; }
+  if (window.turnstile?.reset) window.turnstile.reset();
+  turnstileToken = ""; turnstileIssuedAt = 0;
+  const token = await Promise.race([
+    new Promise((resolve, reject) => turnstileWaiters.push({ resolve, reject })),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("Complete the Turnstile captcha above, then click Connect again.")), 30000))
+  ]);
+  turnstileToken = ""; turnstileIssuedAt = 0;
+  return token;
+}
 const button = document.querySelector("#connect");
 const trialButton = document.querySelector("#trial");
 const disconnectButton = document.querySelector("#disconnect");
@@ -137,6 +155,14 @@ const status = document.querySelector("#status");
 let issuedKey = "";
 let connectedAccount = null;
 let wallets = [];
+let flowBusy = false;
+let flowStep = "idle";
+const diagnostics = [];
+function diag(step, detail = "") { flowStep = step; const line = new Date().toISOString() + " " + step + (detail ? " " + detail : ""); diagnostics.push(line); if (diagnostics.length > 40) diagnostics.shift(); const box = document.querySelector("#walletDiagnosticsBox"); const pre = document.querySelector("#walletDiagnostics"); if (box && pre) { box.hidden = false; pre.textContent = diagnostics.join("\\n"); } console.info("[Ownerz wallet]", line); }
+function setFlowStatus(step, message) { diag(step); status.textContent = message; }
+function withTimeout(promise, ms, message) { return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]); }
+async function fetchJson(url, options, timeoutMs = 30000) { const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs); try { const response = await fetch(url, { ...options, signal: controller.signal }); const data = await response.json().catch(() => ({})); return { response, data }; } catch (error) { if (error?.name === "AbortError") throw new Error("Ownerz server timed out at " + url + ". Retry; do not sign again until the status updates."); throw error; } finally { clearTimeout(timer); } }
+function errorText(error) { return String(error?.message || error?.error?.message || error || "Unknown wallet error"); }
 function problem(data, fallback) { return data.detail || data.title || data.error?.message || fallback; }
 function showKey(data, label) {
   issuedKey = data.api_key;
@@ -162,10 +188,9 @@ function renderWallets(found) {
     walletSelect.append(option);
   });
   if (previous) { const index = wallets.findIndex((wallet) => walletKey(wallet) === walletKey(previous)); if (index >= 0) walletSelect.value = String(index); }
-  button.disabled = false;
-  button.textContent = wallets.length ? "Connect selected wallet" : "Retry wallet detection";
-  if (wallets.length) status.textContent = "Detected: " + wallets.map((wallet) => wallet.name || wallet.id).join(", ") + ".";
-  else if (Date.now() - detectionStartedAt > 15000) {
+  if (!flowBusy) { button.disabled = false; button.textContent = wallets.length ? "Connect selected wallet" : "Retry wallet detection"; }
+  if (wallets.length && !flowBusy && !issuedKey) status.textContent = "Detected: " + wallets.map((wallet) => wallet.name || wallet.id).join(", ") + ". Click Connect, approve connection, then sign the challenge.";
+  else if (!flowBusy && Date.now() - detectionStartedAt > 15000) {
     walletSelect.innerHTML = '<option value="">No Starknet wallet detected</option>';
     status.textContent = "No Starknet wallet detected yet. Unlock Ready/Xverse, allow this site in the extension, then retry detection.";
   }
@@ -173,7 +198,7 @@ function renderWallets(found) {
 async function loadWalletModules() {
   if (walletModules) return walletModules;
   const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Wallet modules timed out")), 15000));
-  walletModules = await Promise.race([import("/assets/wallet.js?v=0.9.1"), timeout]);
+  walletModules = await Promise.race([import("/assets/wallet.js?v=0.9.2"), timeout]);
   return walletModules;
 }
 function directInjectedWallets(InjectedWallet) {
@@ -221,46 +246,80 @@ trialButton.addEventListener("click", async () => {
   trialButton.disabled = true;
   try {
     if (!issuedKey) { status.textContent = "Connect and verify your Starknet wallet first, then claim the trial."; return; } status.textContent = "Claiming one-time trial for this wallet account...";
-    const response = await fetch("/api/trial-key", { method: "POST", headers: { "authorization": "Bearer " + issuedKey, "content-type": "application/json" }, body: JSON.stringify({ turnstile_token: turnstileToken }) });
-    const data = await response.json();
+    const token = await freshTurnstileToken();
+    const { response, data } = await fetchJson("/api/trial-key", { method: "POST", headers: { "authorization": "Bearer " + issuedKey, "content-type": "application/json" }, body: JSON.stringify({ turnstile_token: token }) });
     if (!response.ok) throw new Error(problem(data, "Trial key failed"));
     if (data.api_key) showKey(data, "Trial claimed for this wallet account."); else status.textContent = "Trial already claimed for this wallet account. Balance: " + data.balance_credits + " credits.";
   } catch (error) { status.textContent = error.message || String(error); }
   finally { trialButton.disabled = false; }
 });
 button.addEventListener("click", async () => {
-  button.disabled = true;
+  if (flowBusy) { status.textContent = "Wallet flow already in progress (" + flowStep + "). Check Ready for a pending approval; do not click again."; return; }
+  flowBusy = true; button.disabled = true; button.textContent = "Wallet flow in progress...";
   try {
+    setFlowStatus("captcha", "Step 1/5: checking captcha before opening Ready...");
+    const token = await freshTurnstileToken();
+    diag("captcha_ready");
     await refreshWallets();
     const wallet = wallets[Number(walletSelect.value || 0)];
-    if (!wallet) { detectionStartedAt = Date.now(); await refreshWallets(); throw new Error("Still detecting. Unlock Ready/Xverse, allow this site in the extension, wait a second, then connect."); }
+    if (!wallet) throw new Error("No wallet selected. Unlock Ready, allow this site in the extension, wait for Detected: Ready, then retry.");
     const starknet = await loadWalletModules();
-    const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
-    const account = await starknet.WalletAccountV6.connect(provider, wallet);
-    connectedAccount = account;
-    status.textContent = "Wallet connected. Requesting a five-minute challenge...";
-    const challengeResponse = await fetch("/api/wallet/challenge", {
+    let account = connectedAccount;
+    if (!account?.address) {
+      setFlowStatus("connect_approval", "Step 2/5: approve the connection in " + (wallet.name || "your wallet") + ". This approval only connects the site.");
+      const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
+      account = await withTimeout(starknet.WalletAccountV6.connect(provider, wallet), 120000, "Wallet connection timed out. Unlock Ready, check for a pending approval, then retry.");
+      connectedAccount = account;
+    } else diag("already_connected", account.address);
+    if (!account?.address) throw new Error("Wallet connected without an address. In Ready, allow this site and select an account, then retry.");
+    diag("connected", account.address);
+    setFlowStatus("chain_check", "Step 3/5: connected " + account.address.slice(0, 10) + "... Checking Starknet Sepolia...");
+    try {
+      const request = wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
+      if (request) {
+        let chainId = await withTimeout(request({ type: "wallet_requestChainId" }), 30000, "Wallet chain check timed out.");
+        diag("chain", String(chainId));
+        const sepolia = "0x534e5f5345504f4c4941";
+        if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") {
+          setFlowStatus("chain_switch", "Step 3/5: approve switching Ready to Starknet Sepolia.");
+          await withTimeout(request({ type: "wallet_switchStarknetChain", params: { chainId: sepolia } }), 120000, "Network switch timed out. Switch Ready to Starknet Sepolia manually, then retry.");
+          chainId = await request({ type: "wallet_requestChainId" });
+          if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") throw new Error("Ready is not on Starknet Sepolia. Switch network in Ready, then retry.");
+        }
+      }
+    } catch (error) { if (/Sepolia|timed out/.test(errorText(error))) throw error; diag("chain_check_skipped", errorText(error)); }
+    setFlowStatus("challenge", "Step 4/5: requesting a five-minute Ownerz challenge...");
+    const { response: challengeResponse, data: challenge } = await fetchJson("/api/wallet/challenge", {
       method: "POST", headers: {"content-type":"application/json"},
-      body: JSON.stringify({ wallet_address: account.address, turnstile_token: turnstileToken })
+      body: JSON.stringify({ wallet_address: account.address, turnstile_token: token })
     });
-    const challenge = await challengeResponse.json();
-    if (!challengeResponse.ok) throw new Error(problem(challenge, "Challenge failed"));
-    status.textContent = "Sign the Ownerz challenge in your wallet. This does not move funds.";
-    const signature = await account.signMessage(challenge.typed_data);
-    const verifyResponse = await fetch("/api/wallet/verify", {
+    if (!challengeResponse.ok) throw new Error(problem(challenge, "Challenge failed") + " Complete a fresh captcha and retry.");
+    diag("challenge_ready", challenge.challenge_id || "");
+    setFlowStatus("sign_approval", "Step 5/5: now sign the Ownerz challenge in Ready. This second approval proves ownership and does not move funds.");
+    let signature = await withTimeout(account.signMessage(challenge.typed_data), 120000, "Signature timed out. Check Ready for the pending Ownerz challenge; if none, retry Connect.");
+    if (signature && !Array.isArray(signature)) signature = signature.signature || signature.result || Object.values(signature);
+    if (!Array.isArray(signature) || !signature.length) throw new Error("Ready returned an empty signature. Retry and approve the Ownerz challenge signing request.");
+    signature = signature.map((part) => String(part));
+    diag("signed", "parts=" + signature.length);
+    setFlowStatus("verify", "Signature received. Verifying with Ownerz...");
+    const { response: verifyResponse, data: issued } = await fetchJson("/api/wallet/verify", {
       method: "POST", headers: {"content-type":"application/json"},
       body: JSON.stringify({ challenge_id: challenge.challenge_id, wallet_address: account.address, signature })
     });
-    const issued = await verifyResponse.json();
     if (!verifyResponse.ok) throw new Error(problem(issued, "Verification failed"));
+    diag("verified");
     showKey(issued, "Wallet verified. Welcome grant applied when eligible.");
   } catch (error) {
-    status.textContent = error.message || String(error);
+    const message = errorText(error);
+    diag("error", flowStep + ": " + message);
+    status.textContent = "Wallet flow stopped at " + flowStep + ": " + message + " Retry with Connect; diagnostics below are safe to copy.";
+    if (window.turnstile?.reset) window.turnstile.reset();
   } finally {
-    button.disabled = false;
-    button.textContent = wallets.length ? "Connect selected wallet" : "Retry wallet detection";
+    flowBusy = false; button.disabled = false;
+    button.textContent = issuedKey ? "Wallet verified" : wallets.length ? "Connect selected wallet" : "Retry wallet detection";
   }
 });
+document.querySelector("#copyDiagnostics")?.addEventListener("click", async () => { await navigator.clipboard.writeText(diagnostics.join("\\n")); status.textContent = "Diagnostics copied. They contain no seed, private key, signature, or API key."; });
 disconnectButton.addEventListener("click", () => {
   issuedKey = "";
   connectedAccount = null;
@@ -297,7 +356,17 @@ document.querySelector("#privateTopup")?.addEventListener("click", async () => {
       topupStatus.textContent += " This browser wallet session does not expose strk20InvokeTransaction; use a Wallet API-capable Ready/Xverse client with wallet_api_actions for intent " + data.intent_id + " / commitment " + data.intent_commitment + ", then verify only the tx hash. Do not pay manually to helper/checkout.";
       return;
     }
-    const submitted = await connectedAccount.strk20InvokeTransaction(data.wallet_api_actions);
+    diag("strk20_approval", data.intent_id);
+    topupStatus.textContent = "Approve the STRK20 transaction in Ready. Proving can take a while; do not click again or pay manually.";
+    let submitted;
+    try { submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(data.wallet_api_actions), 600000, "STRK20 approval/proving timed out. Check Ready activity before retrying; do not pay again if a transaction was submitted."); }
+    catch (error) {
+      if (!/NOT_REGISTERED|not registered/i.test(errorText(error))) throw error;
+      topupStatus.textContent = "Registering this account in the STRK20 pool first (register must be its own request). Approve in Ready.";
+      await withTimeout(connectedAccount.strk20InvokeTransaction([{ type: "register" }]), 600000, "STRK20 registration timed out. Check Ready before retrying.");
+      topupStatus.textContent = "Registered. Approve the private top-up transaction in Ready now.";
+      submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(data.wallet_api_actions), 600000, "STRK20 approval/proving timed out after registration. Check Ready activity; do not pay again if submitted.");
+    }
     const txHash = submitted.transaction_hash;
     topupStatus.textContent = "Private transaction submitted: " + txHash + ". Verifying helper + checkout events; do not pay again.";
     const verifyResponse = await fetch("/api/topup/verify", { method: "POST", headers: {"content-type":"application/json", authorization: "Bearer " + issuedKey}, body: JSON.stringify({ intent_id: data.intent_id, tx_hash: txHash }) });
