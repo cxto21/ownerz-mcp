@@ -3,7 +3,7 @@ import { createMcpHandler } from "agents/mcp/server";
 import { Hono } from "hono";
 import { z } from "zod";
 import { TOOLS, findTool, searchTools } from "./catalog";
-import { authenticate, createTopup, driveBackupManifest, exportEvidence, freeMailOrderDraft, getBalance, claimTrialKey, getJob, linkProtonEmail, listJobs, protonStatus, quote, receiptEmailDraft, requireAuth, runTool, simulateMailOrder } from "./core";
+import { authenticate, createPrivateTopup, createTopup, driveBackupManifest, exportEvidence, freeMailOrderDraft, getBalance, claimTrialKey, getJob, linkProtonEmail, listJobs, protonStatus, quote, receiptEmailDraft, requireAuth, runTool, simulateMailOrder } from "./core";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { createChallenge, verifyChallenge, verifyTopup } from "./wallet";
 import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailResultDraft, rejectMailOrder, type MailImportInput } from "./mail";
@@ -23,7 +23,7 @@ import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { verifyTurnstile } from "./turnstile";
 
-const VERSION = "0.8.1";
+const VERSION = "0.9.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -49,6 +49,7 @@ function pageOptions(env: Env, origin: string) {
     updatedAt: "December 18, 2026",
     supportEmail: env.OWNERZ_SUPPORT_EMAIL,
     checkoutContractAddress: destination.checkoutContractAddress ?? undefined,
+    strk20HelperAddress: destination.strk20HelperAddress ?? undefined,
     paymentsEnabled: destination.paymentsEnabled,
   };
 }
@@ -90,6 +91,7 @@ app.get("/", (c) => {
   const destination = paymentDestination(c.env);
   return c.html(homePage(new URL(c.req.url).origin, c.env.TURNSTILE_SITE_KEY, {
     checkoutContractAddress: destination.checkoutContractAddress,
+    strk20HelperAddress: destination.strk20HelperAddress,
     paymentsEnabled: destination.paymentsEnabled,
   }));
 });
@@ -119,7 +121,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_gated_not_live", private_brain: "local_agent", free_tools: 5, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_intent_live_proof_pending", private_brain: "local_agent", free_tools: 5, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -142,7 +144,7 @@ app.get("/.well-known/ownerz.json", (c) => {
     privacy: { claim: "PQC-ready by layer", sandbox_plaintext: "ephemeral", result_retention_seconds: 3600 },
     pages: { status: `${origin}/status`, pricing: `${origin}/pricing`, developers: `${origin}/developers`, support: `${origin}/support`, terms: `${origin}/terms`, privacy: `${origin}/privacy` },
     proton_mail: { mode: "free_manual_or_paid_bridge", import: `${origin}/api/proton/mail/import`, approval_required: true },
-    distribution: { erc8257: "pre-registration", x402: "disabled_until_fixed_pricing_and_settlement_approval", strk20_topup: "gated_reconciliation_proof_pending" },
+    distribution: { erc8257: "pre-registration", x402: "disabled_until_fixed_pricing_and_settlement_approval", strk20_topup: "sepolia_private_intent_live_wallet_proof_pending" },
   });
 });
 app.get("/api/openapi.json", (c) => c.json(openApi(new URL(c.req.url).origin)));
@@ -294,6 +296,15 @@ app.post("/api/topup", async (c) => {
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 
+app.post("/api/topup/private", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "topup", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await createPrivateTopup(c.env, auth, Number(body.credits)));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+
 app.post("/api/proton/link", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
@@ -433,7 +444,8 @@ function openApi(origin: string) {
       "/api/jobs/{id}": { get: { summary: "Reopen a job result and receipt without repaying", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Job" }, "401": problem, "404": problem } } },
       "/api/export": { get: { summary: "Credential-free evidence export", security: bearer, responses: { "200": { description: "Evidence export" }, "401": problem } } },
       "/api/topup": { post: { summary: "Create Starknet Sepolia USDC top-up intent bound by intent hash to the Ownerz Checkout escrow contract (disabled until deployed/configured; never pay a personal wallet)", security: bearer, responses: { "200": { description: "Checkout payment intent with intent_hash and checkout contract destination" }, "401": problem, "503": problem } } },
-      "/api/topup/verify": { post: { summary: "Verify checkout PaymentReceived event (intent hash, payer, token, exact amount, beneficiary, expiry) and credit exactly once", security: bearer, responses: { "200": { description: "Credited top-up receipt" }, "401": problem, "402": problem, "409": problem, "410": problem } } },
+      "/api/topup/private": { post: { summary: "Create private STRK20 Sepolia top-up intent (poseidon commitment, helper as expected payer, Ready/Xverse Wallet API actions; secret never returned)", security: bearer, responses: { "200": { description: "Private intent with intent_commitment and wallet_api_actions" }, "401": problem, "503": problem } } },
+      "/api/topup/verify": { post: { summary: "Verify public checkout PaymentReceived or private helper PrivatePaymentReceived + checkout PaymentReceived events and credit exactly once", security: bearer, responses: { "200": { description: "Credited top-up receipt" }, "401": problem, "402": problem, "409": problem, "410": problem } } },
       "/api/proton/mail/import": { post: { summary: "Import an authenticated OWNERZ/1 Proton mail order for explicit approval", security: bearer, responses: { "200": { description: "Mail order awaiting approval" }, "401": problem, "403": problem, "409": problem } } },
       "/api/proton/mail/orders/{id}/approve": { post: { summary: "Approve and execute a mail order exactly once", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Delivered job and result draft state" }, "401": problem, "402": problem, "409": problem } } },
       "/api/keys": { get: { summary: "List API-key lifecycle metadata", security: bearer, responses: { "200": { description: "API keys" }, "401": problem } } },
@@ -670,6 +682,25 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
       inputSchema: { credits: z.number().int().min(100).max(100_000) },
     },
     async ({ credits }) => textResult(await createTopup(env, requireAuth(auth), credits)),
+  );
+  server.registerTool(
+    "create_private_topup",
+    {
+      description: "Create a private STRK20 Starknet Sepolia top-up intent bound by poseidon intent_commitment. Returns Ready/Xverse Wallet API withdraw+invoke actions to the Ownerz helper; secret and viewing key are never requested or returned. Amount/timing/helper leg are public, payer inside pool is hidden. Then verify_topup with only the tx hash.",
+      inputSchema: { credits: z.number().int().min(100).max(100_000) },
+    },
+    async ({ credits }) => textResult(await createPrivateTopup(env, requireAuth(auth), credits)),
+  );
+  server.registerTool(
+    "verify_topup",
+    {
+      description: "Verify a public or private Sepolia top-up by transaction hash and credit exactly once. Duplicate verification returns the same receipt without double credit. Never pay again when status is unknown; recover from the receipt.",
+      inputSchema: { intent_id: z.string(), tx_hash: z.string() },
+    },
+    async ({ intent_id, tx_hash }) => {
+      const verifiedAuth = requireAuth(auth);
+      return textResult(await verifyTopup(env, verifiedAuth.accountId, verifiedAuth.walletAddress, intent_id, tx_hash));
+    },
   );
 
   return server;

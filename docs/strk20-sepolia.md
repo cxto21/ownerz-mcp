@@ -1,10 +1,13 @@
 # STRK20 Sepolia readiness
 
-Status on 2026-12-18: isolated readiness code only (`src/strk20.ts`,
-`tests/strk20.test.ts`). STRK20 private top-up is **not live**, is not wired
-into the HTTP/MCP surface, the catalog, or any page, and nothing here
-authorizes mainnet use, real funds, or a claim that private top-up is
-available. The coordinator decides if and when any of this is integrated.
+Status on 2026-12-18: Worker v0.9.0 private intent support is live on
+Starknet Sepolia (`POST /api/topup/private`, MCP `create_private_topup` /
+`verify_topup`, home/pricing instructions). Helper and checkout are deployed;
+Worker verifies helper + checkout events and credits exactly once. The first
+real Ready/Xverse wallet payment proof is still pending. Nothing here
+authorizes mainnet use or real funds. See `docs/payments-checkout.md` for
+the exact Ethan/wallet steps and refund path. The isolated readiness model
+below remains reference material.
 
 ## Official references
 
@@ -185,3 +188,39 @@ cap, unsupported-wallet errors, state-machine happy path/history/terminal
 unique credit + duplicate deduplication, ambiguity to manual review,
 commitment disambiguation, no commitment fall-back, expired match, no match,
 and replay-to-another-intent conflicts.
+
+## Private payment attempt, 2026-12-18 (blocked before shield)
+
+On-chain wiring verified on Sepolia: helper `pool()` is the official pool
+`0x0254a6b2997ef52e9f830ce1f543f6b29768295e8d17e2267d672c552cfe0d91`,
+helper `checkout()` is the Ownerz checkout, checkout `helper()` is the
+Ownerz helper, and the helper is not paused.
+
+The shield step cannot be run headlessly with the funded deployer account:
+
+- Deposits require StarkWare-administered screening access. Every deposit
+  is Elliptic-screened and the attestation signer is FPI-managed; the
+  proving service behind it is not an open endpoint, and self-hosting a
+  prover does not bypass deposit screening (official STRK20 docs,
+  "Proving Configuration" and Starknet docs "STRK20 privacy pool").
+- The low-level Privacy SDK is published to GitHub Packages (token
+  required), needs a proving service URL and a discovery/indexer URL, and
+  neither is a public Sepolia endpoint. This workspace also has no Docker
+  for the official local prover image.
+- The supported route is the Starknet Wallet API in a real STRK20-capable
+  wallet (Ready/Xverse, Wallet API >= 0.10.4): the wallet holds the
+  viewing key, proves, and handles the screening round-trip.
+
+Worker private leg implemented in v0.9.0: private intents bind
+`intent_commitment = poseidon('OWNERZ_INTENT_V1', secret)`, exact amount,
+token, helper-as-payer, 7-day intent expiry, and helper escrow expiry
+(payment time + 7 days). Verification requires both helper and checkout
+events and credits exactly once.
+
+Ethan step now: create a 100-credit private intent, then in Ready/Xverse on
+Starknet Sepolia, register in the pool if prompted, shield a small amount
+of Sepolia USDC (for example 1 USDC = 100 credits), wait for note maturity
+(10 blocks), then approve the Ownerz private top-up action
+(withdraw to helper + `invoke` with calldata
+`[intent_commitment, usdc_token, amount]`) and share the transaction hash.
+Never share a viewing key.

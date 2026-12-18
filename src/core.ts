@@ -3,8 +3,11 @@ import { creditsToUsd, TOPUP_PACKS } from "./pricing";
 import { decryptResult, encryptResult, randomToken, sha256Hex, signReceipt } from "./crypto";
 import {
   amountMicroUsdcForCredits,
+  computePrivateIntentCommitment,
   computeTopupIntentHash,
   normalizeStarknetAddressOrNull,
+  PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS,
+  PRIVATE_INTENT_TTL_SECONDS,
   resolvePaymentConfig,
 } from "./payments";
 import { runDeterministicTool } from "./tools";
@@ -330,6 +333,97 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number) 
   };
 }
 
+
+export async function createPrivateTopup(env: Env, auth: AuthContext, credits: number) {
+  if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
+    throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
+  }
+  const payments = resolvePaymentConfig(env);
+  const helperAddress = normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS);
+  if (!payments.paymentsEnabled || !payments.checkoutContractAddress || !payments.beneficiaryAddress || !helperAddress) {
+    throw new OwnerzError(
+      "private_topup_not_configured",
+      "Private STRK20 top-up is not configured on Starknet Sepolia; no funds should be sent",
+      503,
+      { payments_enabled: false, payment_status: payments.status },
+    );
+  }
+  const accountWallet = normalizeStarknetAddressOrNull(auth.walletAddress);
+  if (!accountWallet) {
+    throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to create a private top-up intent", 403);
+  }
+  const tokenAddress = normalizeStarknetAddressOrNull(env.USDC_ADDRESS);
+  if (!tokenAddress) throw new OwnerzError("topup_not_configured", "Sepolia USDC token is not configured", 503);
+  const poolAddress = normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS);
+  const intentId = id("pay");
+  const amountMicro = amountMicroUsdcForCredits(credits);
+  const createdAt = now();
+  const expiresAt = createdAt + PRIVATE_INTENT_TTL_SECONDS;
+  // 31 random bytes: a felt252-safe secret. It never leaves the server in
+  // plaintext, never goes onchain, and is stored only AES-GCM encrypted
+  // (RESULT_ENCRYPTION_KEY) plus a SHA-256 integrity hash.
+  const secretBytes = crypto.getRandomValues(new Uint8Array(31));
+  const secret = `0x${[...secretBytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+  const intentCommitment = computePrivateIntentCommitment(secret);
+  const encryptedSecret = await encryptResult(env, {
+    schema_version: "ownerz.private-intent-secret.v1",
+    intent_id: intentId,
+    secret,
+  });
+  const secretHash = await sha256Hex(secret);
+  await env.DB.prepare(
+    `INSERT INTO payment_intents
+       (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
+        payer_address, intent_hash, token_address, chain_id, status, expires_at, created_at,
+        payment_mode, helper_address, intent_commitment, secret_ciphertext, secret_iv, secret_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'private_strk20', ?, ?, ?, ?, ?)`,
+  ).bind(
+    intentId, auth.accountId, credits, amountMicro, payments.checkoutContractAddress,
+    payments.beneficiaryAddress, accountWallet, intentCommitment, tokenAddress,
+    payments.network, expiresAt, createdAt, helperAddress, intentCommitment,
+    encryptedSecret.ciphertext, encryptedSecret.iv, secretHash,
+  ).run();
+  const amountFelt = `0x${amountMicro.toString(16)}`;
+  return {
+    intent_id: intentId,
+    payment_mode: "private_strk20",
+    intent_commitment: intentCommitment,
+    commitment: intentCommitment,
+    chain_id: payments.network,
+    network: "Starknet Sepolia testnet",
+    token_address: tokenAddress,
+    checkout_contract_address: payments.checkoutContractAddress,
+    helper_address: helperAddress,
+    pool_address: poolAddress,
+    expected_payer: helperAddress,
+    amount_micro_usdc: amountMicro,
+    amount_usdc: (amountMicro / 1_000_000).toFixed(6),
+    credits,
+    expires_at: expiresAt,
+    helper_escrow_window_seconds: PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS,
+    wallet_api_actions: [
+      { type: "withdraw", token: tokenAddress, amount: amountFelt, recipient: helperAddress },
+      { type: "invoke", contract: helperAddress, calldata: [intentCommitment, tokenAddress, amountFelt] },
+    ],
+    wallet_instructions: [
+      "Use Ready or Xverse on Starknet Sepolia with STRK20 Wallet API support. Never share a viewing key.",
+      "Register in the STRK20 pool if the wallet prompts (register must be its own request).",
+      `Shield at least ${(amountMicro / 1_000_000).toFixed(6)} Sepolia USDC, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
+      "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw the exact amount to the Ownerz helper, then invoke the helper with [intent_commitment, token, amount].",
+      "Share only the transaction hash, then verify this intent through POST /api/topup/verify or MCP verify_topup. Do not pay again if status is unknown; verification recovers from the receipt.",
+    ],
+    privacy_boundary:
+      "Payer identity inside the pool is hidden; token, exact amount, helper, checkout, commitment, and timing on the helper leg are public. Shield/unshield edges are public. This is not absolute anonymity.",
+    escrow: {
+      model: "strk20_helper_to_checkout_escrow",
+      release: "After both helper and checkout events verify, credits are granted exactly once and escrow releases to the configured beneficiary.",
+      refund: "If not credited before escrow expiry (payment time + 7 days), checkout refund returns funds to the helper as payer of record; operator rescue/re-shield to the payer is a manual support path, never an automatic personal-wallet refund.",
+    },
+    next_step:
+      "Pay privately through the Ready/Xverse STRK20 Wallet API actions above before intent expiry, then submit only the transaction hash to /api/topup/verify.",
+  };
+}
+
 export async function issueApiKey(env: Env, walletAddress: string) {
   const normalized = walletAddress.toLowerCase();
   let account = await env.DB.prepare("SELECT * FROM accounts WHERE wallet_address = ?")
@@ -419,6 +513,9 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     tx_hash: normalizedTxHash,
     chain_id: intent.chain_id,
     intent_hash: intent.intent_hash ?? null,
+    payment_mode: intent.payment_mode ?? "public",
+    intent_commitment: intent.intent_commitment ?? null,
+    helper_address: intent.helper_address ?? null,
     checkout_contract_address: intent.checkout_contract_address ?? null,
     escrow: "checkout_contract",
   });
@@ -427,6 +524,9 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     status: "credited",
     tx_hash: normalizedTxHash,
     intent_hash: intent.intent_hash ?? null,
+    payment_mode: intent.payment_mode ?? "public",
+    intent_commitment: intent.intent_commitment ?? null,
+    helper_address: intent.helper_address ?? null,
     checkout_contract_address: intent.checkout_contract_address ?? null,
     receipt,
   };

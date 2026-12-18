@@ -8,6 +8,8 @@ export interface Env {
   CHECKOUT_CONTRACT_ADDRESS?: string;
   /** Ownerz STRK20 anonymizer helper on Starknet Sepolia; private path gated. */
   STRK20_HELPER_ADDRESS?: string;
+  /** Official STRK20 privacy pool on Starknet Sepolia. */
+  STRK20_POOL_ADDRESS?: string;
   /** Escrow beneficiary, server-side only; never returned in public responses. */
   BENEFICIARY_ADDRESS?: string;
   /** Legacy server-side alias for BENEFICIARY_ADDRESS; never a public destination. */

@@ -19,6 +19,7 @@ import { sha256Hex } from "./crypto";
 export interface PaymentEnv {
   CHECKOUT_CONTRACT_ADDRESS?: string;
   STRK20_HELPER_ADDRESS?: string;
+  STRK20_POOL_ADDRESS?: string;
   /** Server-side only. Never serialize this value to a client. */
   BENEFICIARY_ADDRESS?: string;
   /**
@@ -129,7 +130,24 @@ export function publicPaymentDestination(env: PaymentEnv) {
     destinationType: "ownerz_checkout_contract" as const,
     beneficiaryPublished: false as const,
     strk20HelperAddress: normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS),
-    strk20PrivateTopup: "gated_not_live" as const,
+    strk20PoolAddress: normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS),
+    strk20PrivateTopup:
+      config.paymentsEnabled && normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS)
+        ? ("sepolia_intent_support_live_proof_pending" as const)
+        : ("gated_not_live" as const),
+    privateTopup: {
+      mode: "strk20_helper_escrow",
+      network: "SN_SEPOLIA",
+      helperAddress: normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS),
+      poolAddress: normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS),
+      checkoutContractAddress: config.checkoutContractAddress,
+      status:
+        config.paymentsEnabled && normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS)
+          ? "intent_and_verification_live_wallet_proof_pending"
+          : "gated_not_live",
+      mainnetEnabled: false as const,
+      viewingKeyPolicy: "never_requested",
+    },
     paymentsEnabled: config.paymentsEnabled,
     escrow: {
       model: "checkout_contract_escrow",
@@ -274,6 +292,12 @@ export interface ExpectedTopupPayment {
   expiresAt: number;
   txHash?: string;
   nowSeconds?: number;
+  /** Private helper path expects is_private=true; public path requires false. */
+  isPrivate?: boolean;
+  /** Private checkout expiry is payment time + helper window, not intent expiry. */
+  expiryMode?: "exact" | "helper_window";
+  intentCreatedAt?: number;
+  helperExpiryWindowSeconds?: number;
 }
 
 export type PaymentVerificationResult =
@@ -355,8 +379,12 @@ function mismatch(
   if (event.amountMicroUsdc !== BigInt(expected.amountMicroUsdc)) {
     return "amount_mismatch";
   }
-  if (event.expiresAt !== expected.expiresAt) return "expiry_mismatch";
-  if (event.isPrivate) return "private_payment_gated";
+  if ((expected.expiryMode ?? "exact") === "exact" && event.expiresAt !== expected.expiresAt) {
+    return "expiry_mismatch";
+  }
+  if (event.isPrivate !== (expected.isPrivate ?? false)) {
+    return expected.isPrivate ? "private_flag_missing" : "private_payment_gated";
+  }
   return null;
 }
 
@@ -382,7 +410,11 @@ export function verifyPaymentReceivedReceipt(
   if (!["ACCEPTED_ON_L2", "ACCEPTED_ON_L1"].includes(receipt.finality_status ?? "")) {
     return { ok: false, code: "payment_not_final", message: "Transaction is not accepted yet" };
   }
-  if (expected.nowSeconds !== undefined && expected.expiresAt <= expected.nowSeconds) {
+  if (
+    (expected.expiryMode ?? "exact") === "exact" &&
+    expected.nowSeconds !== undefined &&
+    expected.expiresAt <= expected.nowSeconds
+  ) {
     return { ok: false, code: "intent_expired", message: "Payment intent expired" };
   }
   const checkout = normalizeStarknetAddressOrNull(expected.checkoutContractAddress);
@@ -413,10 +445,169 @@ export function verifyPaymentReceivedReceipt(
   };
 }
 
+
+// ---------------------------------------------------------------------------
+// Private STRK20 helper payment verification
+// ---------------------------------------------------------------------------
+
+export const PRIVATE_INTENT_TAG = "OWNERZ_INTENT_V1" as const;
+// Cairo short-string felt for OWNERZ_INTENT_V1 (15 ASCII bytes, big-endian).
+export const PRIVATE_INTENT_TAG_FELT = "0x4f574e45525a5f494e54454e545f5631" as const;
+export const PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS = 7 * 24 * 3600;
+export const PRIVATE_INTENT_TTL_SECONDS = 7 * 24 * 3600;
+
+export function computePrivateIntentCommitment(secretFelt: string): string {
+  const secret = normalizeIntentHash(secretFelt);
+  if (!secret) throw new Error("private intent secret must be a non-zero felt");
+  return normalizeIntentHash(
+    hash.computePoseidonHashOnElements([PRIVATE_INTENT_TAG_FELT, secret]),
+  )!;
+}
+
+export const PRIVATE_PAYMENT_RECEIVED_SELECTOR = hash
+  .getSelectorFromName("PrivatePaymentReceived")
+  .toLowerCase();
+
+export interface ParsedPrivatePaymentReceived {
+  intentCommitment: string;
+  tokenAddress: string;
+  amountMicroUsdc: bigint;
+}
+
+export function parsePrivatePaymentReceivedEvent(
+  event: StarknetReceiptEvent,
+): ParsedPrivatePaymentReceived | null {
+  const keys = event.keys ?? [];
+  const data = event.data ?? [];
+  if ((keys[0] ?? "").toLowerCase() !== PRIVATE_PAYMENT_RECEIVED_SELECTOR) return null;
+  let commitmentRaw: string | undefined;
+  let rest: string[];
+  if (keys.length === 2 && data.length === 2) {
+    commitmentRaw = keys[1];
+    rest = data;
+  } else if (keys.length === 1 && data.length === 3) {
+    commitmentRaw = data[0];
+    rest = data.slice(1);
+  } else {
+    return null;
+  }
+  const intentCommitment = normalizeIntentHash(commitmentRaw);
+  const tokenAddress = normalizeStarknetAddressOrNull(rest[0]);
+  const amount = parseFelt(rest[1]); // helper amount is u128, one felt
+  if (!intentCommitment || !tokenAddress || amount === null) return null;
+  return { intentCommitment, tokenAddress, amountMicroUsdc: amount };
+}
+
+export interface ExpectedPrivateTopupPayment {
+  checkoutContractAddress: string;
+  helperAddress: string;
+  intentCommitment: string;
+  tokenAddress: string;
+  amountMicroUsdc: number | bigint;
+  intentCreatedAt: number;
+  intentExpiresAt: number;
+  helperExpiryWindowSeconds?: number;
+  txHash?: string;
+  nowSeconds?: number;
+}
+
+export type PrivatePaymentVerificationResult =
+  | {
+      ok: true;
+      checkoutEvent: ParsedPaymentReceived;
+      helperEvent: ParsedPrivatePaymentReceived;
+      /** Escrow expiry set by helper: payment time + 7-day window. */
+      escrowExpiresAt: number;
+    }
+  | { ok: false; code: string; message: string };
+
+/**
+ * Verify both legs of a private STRK20 top-up in one receipt:
+ * helper PrivatePaymentReceived(commitment, token, amount) and checkout
+ * PaymentReceived(commitment, payer=helper, token, amount, escrow_expiry,
+ * is_private=true). The helper sets escrow expiry to payment time + 7 days,
+ * so payment time is derived as escrow_expiry - window and must fall inside
+ * the intent window (with small clock skew). Verification may happen after
+ * intent expiry while escrow is still held; after escrow expiry the refund
+ * path applies and credit is refused.
+ */
+export function verifyPrivatePaymentReceipt(
+  receipt: StarknetTransactionReceipt,
+  expected: ExpectedPrivateTopupPayment,
+): PrivatePaymentVerificationResult {
+  const helper = normalizeStarknetAddressOrNull(expected.helperAddress);
+  if (!helper) {
+    return { ok: false, code: "helper_not_configured", message: "Ownerz STRK20 helper is not configured" };
+  }
+  const checkoutResult = verifyPaymentReceivedReceipt(receipt, {
+    checkoutContractAddress: expected.checkoutContractAddress,
+    intentHash: expected.intentCommitment,
+    payerAddress: helper,
+    tokenAddress: expected.tokenAddress,
+    amountMicroUsdc: expected.amountMicroUsdc,
+    expiresAt: expected.intentExpiresAt,
+    txHash: expected.txHash,
+    nowSeconds: expected.nowSeconds,
+    isPrivate: true,
+    expiryMode: "helper_window",
+    intentCreatedAt: expected.intentCreatedAt,
+    helperExpiryWindowSeconds:
+      expected.helperExpiryWindowSeconds ?? PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS,
+  });
+  if (!checkoutResult.ok) return checkoutResult;
+  const escrowExpiresAt = checkoutResult.event.expiresAt;
+  const window =
+    expected.helperExpiryWindowSeconds ?? PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS;
+  const paidAt = escrowExpiresAt - window;
+  const skew = 900;
+  if (paidAt < expected.intentCreatedAt - skew || paidAt > expected.intentExpiresAt + skew) {
+    return {
+      ok: false,
+      code: "private_payment_outside_intent_window",
+      message: "Private payment time derived from escrow expiry is outside the intent window",
+    };
+  }
+  if (expected.nowSeconds !== undefined && escrowExpiresAt <= expected.nowSeconds) {
+    return {
+      ok: false,
+      code: "escrow_expired_refund_path",
+      message: "Private escrow expiry passed; refund returns to the helper under contract rules and credits are not granted",
+    };
+  }
+  const helperCandidates = (receipt.events ?? [])
+    .filter((event) => normalizeStarknetAddressOrNull(event.from_address) === helper)
+    .map(parsePrivatePaymentReceivedEvent)
+    .filter((event): event is ParsedPrivatePaymentReceived => event !== null);
+  if (!helperCandidates.length) {
+    return {
+      ok: false,
+      code: "private_payment_event_not_found",
+      message: "No PrivatePaymentReceived event from the Ownerz STRK20 helper matched this intent",
+    };
+  }
+  const commitment = normalizeIntentHash(expected.intentCommitment);
+  const token = normalizeStarknetAddressOrNull(expected.tokenAddress);
+  const matching = helperCandidates.find(
+    (event) =>
+      event.intentCommitment === commitment &&
+      event.tokenAddress === token &&
+      event.amountMicroUsdc === BigInt(expected.amountMicroUsdc),
+  );
+  if (!matching) {
+    return {
+      ok: false,
+      code: "private_payment_event_mismatch",
+      message: "Helper PrivatePaymentReceived event does not match commitment, token, or exact amount",
+    };
+  }
+  return { ok: true, checkoutEvent: checkoutResult.event, helperEvent: matching, escrowExpiresAt };
+}
+
 /** Fixture-only addresses for tests/mocks. Not Sepolia contracts or wallets. */
 export const PAYMENT_TEST_FIXTURES = {
   checkoutContractAddress: `0x${"c0".repeat(32)}`,
   beneficiaryAddress: `0x${"be".repeat(32)}`,
   payerAddress: `0x${"11".repeat(32)}`,
+  helperAddress: `0x${"44".repeat(32)}`,
   tokenAddress: `0x${"22".repeat(32)}`,
 } as const;

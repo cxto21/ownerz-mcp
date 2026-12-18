@@ -1,13 +1,15 @@
 import { hash, typedData } from "starknet";
 import { creditTopup, id, issueApiKey, now } from "./core";
-import { randomToken } from "./crypto";
+import { decryptResult, randomToken, sha256Hex } from "./crypto";
 import { OwnerzError, type Env } from "./types";
 import {
+  computePrivateIntentCommitment,
   computeTopupIntentHash,
   normalizeIntentHash,
   normalizeStarknetAddressOrNull,
   resolvePaymentConfig,
   verifyPaymentReceivedReceipt,
+  verifyPrivatePaymentReceipt,
   type StarknetTransactionReceipt,
 } from "./payments";
 
@@ -119,7 +121,8 @@ export async function verifyTopup(
     throw new OwnerzError("intent_not_creditable", `Payment intent in status ${String(intent.status)} cannot be credited`, 409);
   }
   const nowSeconds = deps.nowSeconds ?? now();
-  if (Number(intent.expires_at) <= nowSeconds) throw new OwnerzError("intent_expired", "Payment intent expired; refund from the checkout contract under its expiry rules", 410);
+  const isPrivate = String(intent.payment_mode ?? "public") === "private_strk20";
+  if (!isPrivate && Number(intent.expires_at) <= nowSeconds) throw new OwnerzError("intent_expired", "Payment intent expired; refund from the checkout contract under its expiry rules", 410);
 
   // Legacy wallet-transfer intents (no checkout/intent hash) are never
   // credited under the escrow model, and no personal wallet is a fallback.
@@ -138,11 +141,55 @@ export async function verifyTopup(
       409,
     );
   }
-  if (payerAddress !== normalizeAddress(walletAddress)) {
+  if (!isPrivate && payerAddress !== normalizeAddress(walletAddress)) {
     throw new OwnerzError("payer_mismatch", "Payment intent belongs to a different payer wallet", 403);
   }
   if (String(intent.chain_id) !== "SN_SEPOLIA") {
     throw new OwnerzError("mainnet_disabled", "Only Starknet Sepolia checkout intents can be verified; mainnet payments are disabled", 409);
+  }
+  if (isPrivate) {
+    const helperAddress = normalizeStarknetAddressOrNull(String(intent.helper_address ?? ""));
+    const intentCommitment = normalizeIntentHash(String(intent.intent_commitment ?? ""));
+    if (!helperAddress || !intentCommitment || intentCommitment !== intentHash) {
+      throw new OwnerzError("intent_not_checkout_bound", "Private intent is missing its helper or commitment binding", 409);
+    }
+    if (helperAddress !== normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS)) {
+      throw new OwnerzError("helper_mismatch", "Private intent helper does not match the configured Ownerz STRK20 helper", 409);
+    }
+    // Server-side secret integrity: decrypt only here, never log or return it.
+    if (!intent.secret_ciphertext || !intent.secret_iv || !intent.secret_hash) {
+      throw new OwnerzError("private_secret_missing", "Private intent secret material is missing", 409);
+    }
+    const decrypted = await decryptResult(env, String(intent.secret_ciphertext), String(intent.secret_iv)) as { secret?: string; intent_id?: string };
+    if (!decrypted.secret || decrypted.intent_id !== intentId || await sha256Hex(decrypted.secret) !== String(intent.secret_hash)) {
+      throw new OwnerzError("private_secret_mismatch", "Private intent secret does not match its stored hash", 409);
+    }
+    if (computePrivateIntentCommitment(decrypted.secret) !== intentCommitment) {
+      throw new OwnerzError("intent_commitment_mismatch", "Stored private intent does not match its commitment", 409);
+    }
+    const beneficiaryAddress =
+      normalizeStarknetAddressOrNull(String(intent.beneficiary_address ?? "")) ??
+      resolvePaymentConfig(env).beneficiaryAddress;
+    if (!beneficiaryAddress) throw new OwnerzError("topup_not_configured", "Escrow beneficiary is not configured server-side", 503);
+    const receipt = deps.fetchReceipt
+      ? await deps.fetchReceipt(txHash)
+      : (await rpc(env, "starknet_getTransactionReceipt", { transaction_hash: txHash })) as StarknetTransactionReceipt;
+    const result = verifyPrivatePaymentReceipt(receipt, {
+      checkoutContractAddress,
+      helperAddress,
+      intentCommitment,
+      tokenAddress,
+      amountMicroUsdc: Number(intent.amount_micro_usdc),
+      intentCreatedAt: Number(intent.created_at),
+      intentExpiresAt: Number(intent.expires_at),
+      txHash,
+      nowSeconds,
+    });
+    if (!result.ok) {
+      const status = result.code === "payment_not_final" ? 409 : result.code.includes("expired") ? 410 : 402;
+      throw new OwnerzError(result.code, result.message, status);
+    }
+    return creditTopup(env, accountId, intentId, txHash);
   }
   // Recompute the commitment from stored fields: a tampered amount, token,
   // checkout, payer, credits, or expiry cannot verify against the hash the

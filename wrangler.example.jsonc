@@ -17,6 +17,7 @@
     // (pending deployment) to keep top-ups disabled; set only after the
     // contract is deployed, audited/tested, and approved.
     "CHECKOUT_CONTRACT_ADDRESS": "",
+    "STRK20_POOL_ADDRESS": "",
     "STRK20_HELPER_ADDRESS": "",
     // Escrow beneficiary, server-side only. Never published in pages,
     // health, catalog, manifests, or intents. Prefer a Worker secret /

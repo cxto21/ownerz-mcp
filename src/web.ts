@@ -5,7 +5,7 @@ Ownerz is a private tool registry for sensitive file work.
 Connect an MCP client to /mcp. Connect and verify a Starknet wallet first. Only then can the wallet account claim the one-time 25-credit trial through get_trial_key or POST /api/trial-key with Authorization: Bearer. Unauthenticated and non-wallet accounts cannot claim a trial.
 Use catalog_search to find a tool by task, catalog_get to inspect price and privacy level, quote_tool before execution,
 run_tool with an idempotency_key, get_job for the encrypted result and signed receipt, list_jobs for private history, export_evidence for credential-free evidence, get_balance for credits, import_mail_order plus approve_mail_order for the Proton loop, list_api_keys/revoke_api_key/rotate_api_key for key lifecycle,
-and create_topup for a Starknet Sepolia USDC payment intent.
+create_topup for a public Starknet Sepolia checkout intent, create_private_topup for a private STRK20 Sepolia intent, and verify_topup by tx hash.
 
 Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
 Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair (size and rate limited). Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
@@ -19,10 +19,11 @@ signed receipts, and explicit privacy levels. Sandbox tools see plaintext epheme
 export function homePage(
   origin: string,
   turnstileSiteKey = "",
-  payment: { checkoutContractAddress?: string | null; paymentsEnabled?: boolean } = {},
+  payment: { checkoutContractAddress?: string | null; strk20HelperAddress?: string | null; paymentsEnabled?: boolean } = {},
 ): string {
   const checkoutContractAddress = payment.checkoutContractAddress?.trim() || "";
   const paymentsEnabled = payment.paymentsEnabled === true && Boolean(checkoutContractAddress);
+  const strk20HelperAddress = payment.strk20HelperAddress?.trim() || "";
   const topupStatus = paymentsEnabled
     ? `Sepolia testnet top-ups are paid to the Ownerz Checkout contract ${checkoutContractAddress} in escrow, bound by intent hash. Never pay a personal wallet. Custom packs from 100 credits via API. Mainnet payments are disabled; no mainnet payment is requested here.`
     : "Sepolia top-ups are disabled: the Ownerz Checkout contract is pending deployment, so no contract or wallet receives funds and no personal treasury address is published. When enabled, payment goes to the checkout contract in escrow, never to a personal wallet. Mainnet payments are disabled.";
@@ -91,6 +92,7 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
       <div class="actions">
         <select id="topupCredits" aria-label="Top-up pack"><option value="500">500 credits · 5 USDC</option><option value="1000" selected>1,000 credits · 10 USDC</option><option value="5000">5,000 credits · 50 USDC</option></select>
         <button id="topup" class="secondary"${paymentsEnabled ? "" : " disabled"}>Create Sepolia top-up</button>
+        <button id="privateTopup" class="secondary"${paymentsEnabled && strk20HelperAddress ? "" : " disabled"}>Create private STRK20 intent</button>
       </div>
       <p class="small" id="topupStatus">${topupStatus}</p>
     </div>
@@ -119,7 +121,7 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
   </section>
   <section class="card">
     <h2>Honest privacy boundary</h2>
-    <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private top-up is a separate gated proof track and is not live.</p>
+    <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private top-up intent and verification support is live on Sepolia; the first Ready/Xverse wallet payment proof is still pending. Payer inside the pool is hidden, while amount, timing, helper, checkout, and commitment are public.</p>
     <p class="small">Proton Mail orders require explicit approval before execution; Free manual sending is supported without Bridge. Agent entry point: <a href="/llms.txt" style="color:var(--accent)">/llms.txt</a> · Catalog: <a href="/api/catalog" style="color:var(--accent)">/api/catalog</a></p>
   </section>
 </main>
@@ -233,6 +235,17 @@ document.querySelector("#topup").addEventListener("click", async () => {
     const data = await response.json();
     if (!response.ok) throw new Error(problem(data, "Top-up is not configured yet"));
     topupStatus.textContent = "Pay exactly " + data.amount_usdc + " USDC on Starknet Sepolia to the Ownerz Checkout contract " + data.checkout_contract_address + " (not a personal wallet), passing intent_hash " + data.intent_hash + " before expiry, then verify intent " + data.intent_id + " with the transaction hash through the API. Escrow releases after verified credit or refunds after expiry if not credited.";
+  } catch (error) { topupStatus.textContent = error.message || String(error); }
+});
+document.querySelector("#privateTopup")?.addEventListener("click", async () => {
+  const topupStatus = document.querySelector("#topupStatus");
+  try {
+    const credits = Number(document.querySelector("#topupCredits").value);
+    topupStatus.textContent = "Creating private STRK20 Sepolia intent...";
+    const response = await fetch("/api/topup/private", { method: "POST", headers: {"content-type":"application/json", authorization: "Bearer " + issuedKey}, body: JSON.stringify({ credits }) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(problem(data, "Private top-up failed"));
+    topupStatus.textContent = "Private intent " + data.intent_id + ": in Ready/Xverse on Starknet Sepolia, register if prompted, shield exactly " + data.amount_usdc + " USDC, wait for note maturity, then approve wallet_api_actions withdraw to helper " + data.helper_address + " + invoke [intent_commitment " + data.intent_commitment + ", token, amount]. Share only the tx hash and verify through /api/topup/verify. Never share a viewing key. Amount/timing/helper leg are public; payer inside pool is hidden.";
   } catch (error) { topupStatus.textContent = error.message || String(error); }
 });
 document.querySelector("#protonDraft").addEventListener("click", async () => {

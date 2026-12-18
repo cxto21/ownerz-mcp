@@ -18,8 +18,8 @@ Ownerz is a **functional live lab, not a finished product and not a
 real-money service**. The reference deployment runs on Cloudflare Workers
 with D1 and KV. What is proven: the MCP/HTTP tool loop, wallet-gated trial claims, the
 ledger, receipts, the Proton mail-order loop in software, and Sepolia
-checkout-escrow top-ups on Starknet Sepolia (checkout `0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d`, STRK20 helper `0x03e1d913a62d483ebbc8c93055f75e85d22fe0a17e2d2108d056b2e382eacbfc` deployed; private STRK20 top-up still gated). What is not live: mainnet payments,
-ERC-8257 onchain registration, x402 settlement, STRK20 private top-up, a
+checkout-escrow top-ups on Starknet Sepolia (checkout `0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d`, STRK20 helper `0x03e1d913a62d483ebbc8c93055f75e85d22fe0a17e2d2108d056b2e382eacbfc` deployed; private STRK20 intent/verification live on Sepolia, wallet proof pending). What is not live: mainnet payments,
+ERC-8257 onchain registration, x402 settlement, a proven STRK20 private payment, a
 marketplace, and soulbound credentials. Those are gated behind explicit
 approvals and proofs, listed under [Roadmap and gates](#roadmap-and-gates).
 

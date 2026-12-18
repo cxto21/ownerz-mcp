@@ -21,6 +21,7 @@ export interface OwnerzPageOptions {
   status?: OwnerzStatusSnapshot;
   /** Public Ownerz Checkout contract address; empty while pending deployment. */
   checkoutContractAddress?: string;
+  strk20HelperAddress?: string;
   paymentsEnabled?: boolean;
 }
 
@@ -33,6 +34,7 @@ interface ResolvedPageOptions {
   updatedAt: string;
   status: Required<OwnerzStatusSnapshot>;
   checkoutContractAddress?: string;
+  strk20HelperAddress?: string;
   paymentsEnabled: boolean;
 }
 
@@ -84,6 +86,7 @@ function resolveOptions(options: OwnerzPageOptions = {}): ResolvedPageOptions {
       checkedAt: options.status?.checkedAt ?? "Not checked in this render",
     },
     checkoutContractAddress: options.checkoutContractAddress?.trim() || undefined,
+    strk20HelperAddress: options.strk20HelperAddress?.trim() || undefined,
     paymentsEnabled: options.paymentsEnabled === true && Boolean(options.checkoutContractAddress?.trim()),
   };
 }
@@ -218,7 +221,7 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
           <tr><td>Proton Mail</td><td>Manual Free flow</td><td>Structured drafts and import are prepared. A completed distinct-account PQC loop and Bridge automation are not yet claimed.</td></tr>
           <tr><td>Starknet wallet keys</td><td>Verification pending</td><td>SNIP-12 challenge code is deployed; real-wallet acceptance remains a release gate.</td></tr>
           <tr><td>Sepolia USDC top-up</td><td>${resolved.paymentsEnabled ? "Checkout escrow configured" : "Checkout pending deployment"}</td><td>${resolved.paymentsEnabled && resolved.checkoutContractAddress ? `Sepolia testnet payments go to the Ownerz Checkout contract <code>${escapeHtml(resolved.checkoutContractAddress)}</code> in escrow, bound by intent hash, with release after verified credit or refund after expiry. Mainnet payments are disabled pending explicit approval and legal review.` : "The Ownerz Checkout contract is not deployed/configured yet, so payments are disabled and no wallet receives funds. No personal treasury address is published."} 100 credits = 1 USDC = USD 1 reference.</td></tr>
-          <tr><td>STRK20 private top-up</td><td>Gated proof track</td><td>Disabled by default. Note reconciliation to a checkout-bound intent is not yet proven, and the recipient would be the checkout contract, never a personal wallet. Ownerz never asks for a buyer viewing key.</td></tr>
+          <tr><td>STRK20 private top-up</td><td>Sepolia intent support live; wallet proof pending</td><td>Private intents bind a poseidon commitment, exact amount/token, helper as expected payer, and 7-day intent/escrow windows. Worker verifies helper + checkout events and credits exactly once. First Ready/Xverse payment proof is still pending; amount, timing, helper, checkout, and commitment are public, payer inside the pool is hidden. Ownerz never asks for a buyer viewing key.</td></tr>
           <tr><td>ERC-8257 and x402</td><td>Pre-registration</td><td>Manifests are published for compatibility. Onchain registration and x402 settlement are not live.</td></tr>
           <tr><td>Marketplace and Ownerz Pass</td><td>Deferred</td><td>They wait for repeat tool usage, payment proof, and credential transfer/revocation tests.</td></tr>
         </tbody>
@@ -264,8 +267,9 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
       <p class="fine-print">Quotes are integer credits and may vary with input size. The quote returned by <code>quote_tool</code> or <code>POST /api/quote</code> is authoritative for that request.</p>
     </section>
     <section class="section grid two">
+      <article class="card"><h2>Private STRK20 Sepolia top-up</h2><p>Create an intent with <code>POST /api/topup/private</code> or MCP <code>create_private_topup</code>. In Ready/Xverse on Starknet Sepolia: register if prompted, shield the exact Sepolia USDC amount, wait for note maturity, approve the returned withdraw-to-helper + invoke actions, then verify only the tx hash. Helper ${resolved.strk20HelperAddress ? `<code>${escapeHtml(resolved.strk20HelperAddress)}</code>` : "pending configuration"}. Never share a viewing key. Amount/timing/helper leg are public; payer inside the pool is hidden.</p></article>
       <article class="card"><h2>No silent retries</h2><p>Paid execution requires an idempotency key. Reusing it with changed input is rejected. Unknown billing is not zero: reopen the job or export evidence before retrying.</p></article>
-      <article class="card"><h2>No real-money claim yet</h2><p>Credits are for lab validation. Mainnet settlement, STRK20 private top-up, x402, escrow release/refund operation beyond Sepolia testnet, taxes, and consumer payment terms require separate approval and review.</p></article>
+      <article class="card"><h2>No real-money claim yet</h2><p>Credits are for lab validation. Mainnet settlement, STRK20 private top-up beyond the Sepolia proof, x402, escrow release/refund operation beyond Sepolia testnet, taxes, and consumer payment terms require separate approval and review.</p></article>
     </section>`);
 }
 

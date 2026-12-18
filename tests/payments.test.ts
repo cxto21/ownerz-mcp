@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTopup, creditTopup } from "../src/core";
+import { createPrivateTopup, createTopup, creditTopup } from "../src/core";
 import { verifyTopup } from "../src/wallet";
 import {
   amountMicroUsdcForCredits,
@@ -7,6 +7,9 @@ import {
   PAYMENT_RECEIVED_SELECTOR,
   PAYMENT_TEST_FIXTURES,
   parsePaymentReceivedEvent,
+  parsePrivatePaymentReceivedEvent,
+  PRIVATE_PAYMENT_RECEIVED_SELECTOR,
+  verifyPrivatePaymentReceipt,
   resolvePaymentConfig,
   verifyPaymentReceivedReceipt,
   type StarknetTransactionReceipt,
@@ -91,6 +94,7 @@ function makeEnv(overrides: Partial<Env> = {}) {
     "0003_trial_keys.sql",
     "0005_security_ops.sql",
     "0006_checkout_payments.sql",
+    "0007_private_strk20_topups.sql",
   ]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
@@ -106,6 +110,9 @@ function makeEnv(overrides: Partial<Env> = {}) {
     USDC_ADDRESS: F.tokenAddress,
     CHECKOUT_CONTRACT_ADDRESS: F.checkoutContractAddress,
     BENEFICIARY_ADDRESS: F.beneficiaryAddress,
+    STRK20_HELPER_ADDRESS: F.helperAddress,
+    STRK20_POOL_ADDRESS: `0x${"55".repeat(32)}`,
+    RESULT_ENCRYPTION_KEY: Buffer.from(new Uint8Array(32).fill(7)).toString("base64"),
     ...overrides,
   } as unknown as Env;
   const auth: AuthContext = {
@@ -161,6 +168,36 @@ function paymentReceivedReceipt(input: {
           },
     ],
   };
+}
+
+
+function privatePaymentReceipt(input: {
+  commitment: string;
+  amountMicroUsdc: number;
+  escrowExpiresAt: number;
+  helperAmountMicroUsdc?: number;
+  helperFromAddress?: string;
+  includeHelperEvent?: boolean;
+}): StarknetTransactionReceipt {
+  const checkout = paymentReceivedReceipt({
+    intentHash: input.commitment,
+    amountMicroUsdc: input.amountMicroUsdc,
+    expiresAt: input.escrowExpiresAt,
+    payerAddress: F.helperAddress,
+    isPrivate: true,
+  });
+  const events = [...(checkout.events ?? [])];
+  if (input.includeHelperEvent !== false) {
+    events.push({
+      from_address: input.helperFromAddress ?? F.helperAddress,
+      keys: [PRIVATE_PAYMENT_RECEIVED_SELECTOR, input.commitment],
+      data: [
+        F.tokenAddress,
+        `0x${(input.helperAmountMicroUsdc ?? input.amountMicroUsdc).toString(16)}`,
+      ],
+    });
+  }
+  return { ...checkout, events };
 }
 
 describe("checkout payment config", () => {
@@ -541,5 +578,90 @@ describe("top-up intent flow (mock D1 + mock receipt)", () => {
       .prepare("SELECT balance_credits FROM accounts WHERE id = ?")
       .get("acct_1") as Record<string, unknown>;
     expect(Number(account.balance_credits)).toBe(600);
+  });
+});
+
+describe("private STRK20 top-up intent flow (mock D1 + mock receipt)", () => {
+  it("creates a commitment-bound private intent without returning secret or beneficiary", async () => {
+    const { env, db, auth } = makeEnv();
+    const intent = await createPrivateTopup(env, auth, 100);
+    expect(intent.payment_mode).toBe("private_strk20");
+    expect(intent.intent_commitment).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(intent.expected_payer).toBe(F.helperAddress);
+    expect(intent.amount_micro_usdc).toBe(1_000_000);
+    expect(intent.expires_at).toBeGreaterThan(Math.floor(Date.now() / 1000) + 6 * 24 * 3600);
+    expect(intent.wallet_api_actions).toEqual([
+      { type: "withdraw", token: F.tokenAddress, amount: "0xf4240", recipient: F.helperAddress },
+      { type: "invoke", contract: F.helperAddress, calldata: [intent.intent_commitment, F.tokenAddress, "0xf4240"] },
+    ]);
+    const serialized = JSON.stringify(intent);
+    expect(serialized).not.toContain(F.beneficiaryAddress);
+    expect(serialized).not.toContain("secret_ciphertext");
+    expect(intent).not.toHaveProperty("secret");
+    const row = db.prepare("SELECT * FROM payment_intents WHERE id = ?").get(intent.intent_id) as Record<string, unknown>;
+    expect(row.payment_mode).toBe("private_strk20");
+    expect(row.helper_address).toBe(F.helperAddress);
+    expect(row.intent_commitment).toBe(intent.intent_commitment);
+    expect(String(row.secret_ciphertext).length).toBeGreaterThan(20);
+    expect(String(row.secret_hash)).toMatch(/^[0-9a-f]{64}$/);
+    expect(serialized).not.toContain(String(row.secret_ciphertext));
+  });
+
+  it("verifies helper + checkout events and credits exactly once under duplicate verify", async () => {
+    const { env, db, auth } = makeEnv();
+    const intent = await createPrivateTopup(env, auth, 100);
+    const row = db.prepare("SELECT created_at FROM payment_intents WHERE id = ?").get(intent.intent_id) as Record<string, unknown>;
+    const paidAt = Number(row.created_at) + 3600;
+    const receipt = privatePaymentReceipt({
+      commitment: intent.intent_commitment,
+      amountMicroUsdc: intent.amount_micro_usdc,
+      escrowExpiresAt: paidAt + 7 * 24 * 3600,
+    });
+    expect(parsePrivatePaymentReceivedEvent(receipt.events![1])?.amountMicroUsdc).toBe(1_000_000n);
+    const fetchReceipt = async () => receipt;
+    const first = await verifyTopup(env, auth.accountId, auth.walletAddress, intent.intent_id, TX_HASH, { fetchReceipt, nowSeconds: paidAt + 60 });
+    expect(first.status).toBe("credited");
+    expect(first.payment_mode).toBe("private_strk20");
+    const second = await verifyTopup(env, auth.accountId, auth.walletAddress, intent.intent_id, TX_HASH, { fetchReceipt, nowSeconds: paidAt + 120 });
+    expect(second.receipt?.receipt_id).toBe(first.receipt?.receipt_id);
+    const account = db.prepare("SELECT balance_credits FROM accounts WHERE id = ?").get("acct_1") as Record<string, unknown>;
+    expect(Number(account.balance_credits)).toBe(200);
+    const ledger = db.prepare("SELECT COUNT(*) AS count FROM ledger_entries WHERE kind = 'topup' AND reference_id = ?").get(intent.intent_id) as Record<string, unknown>;
+    expect(Number(ledger.count)).toBe(1);
+  });
+
+  it("rejects missing/mismatched helper event and payment outside intent window", async () => {
+    const { env, db, auth } = makeEnv();
+    const intent = await createPrivateTopup(env, auth, 100);
+    const row = db.prepare("SELECT created_at FROM payment_intents WHERE id = ?").get(intent.intent_id) as Record<string, unknown>;
+    const createdAt = Number(row.created_at);
+    const base = {
+      checkoutContractAddress: F.checkoutContractAddress,
+      helperAddress: F.helperAddress,
+      intentCommitment: intent.intent_commitment,
+      tokenAddress: F.tokenAddress,
+      amountMicroUsdc: intent.amount_micro_usdc,
+      intentCreatedAt: createdAt,
+      intentExpiresAt: intent.expires_at,
+      txHash: TX_HASH,
+      nowSeconds: createdAt + 7200,
+    };
+    expect(verifyPrivatePaymentReceipt(privatePaymentReceipt({
+      commitment: intent.intent_commitment, amountMicroUsdc: intent.amount_micro_usdc,
+      escrowExpiresAt: createdAt + 3600 + 7 * 24 * 3600, includeHelperEvent: false,
+    }), base)).toMatchObject({ ok: false, code: "private_payment_event_not_found" });
+    expect(verifyPrivatePaymentReceipt(privatePaymentReceipt({
+      commitment: intent.intent_commitment, amountMicroUsdc: intent.amount_micro_usdc,
+      escrowExpiresAt: createdAt + 3600 + 7 * 24 * 3600, helperAmountMicroUsdc: intent.amount_micro_usdc + 1,
+    }), base)).toMatchObject({ ok: false, code: "private_payment_event_mismatch" });
+    await expect(verifyTopup(env, auth.accountId, auth.walletAddress, intent.intent_id, TX_HASH, {
+      fetchReceipt: async () => privatePaymentReceipt({
+        commitment: intent.intent_commitment, amountMicroUsdc: intent.amount_micro_usdc,
+        escrowExpiresAt: intent.expires_at + 7200 + 7 * 24 * 3600,
+      }),
+      nowSeconds: createdAt + 7200,
+    })).rejects.toMatchObject({ code: "private_payment_outside_intent_window" });
+    const account = db.prepare("SELECT balance_credits FROM accounts WHERE id = ?").get("acct_1") as Record<string, unknown>;
+    expect(Number(account.balance_credits)).toBe(100);
   });
 });

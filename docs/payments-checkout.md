@@ -109,13 +109,39 @@ it requires a separate explicit approval, a dedicated non-personal
 receiving address, published reconciliation/refund rules, and legal review
 — the checkout escrow above is the supported path.
 
-## STRK20 private top-up: gated
+## STRK20 private top-up: Sepolia intent support live, wallet proof pending
 
-The STRK20 helper (`src/strk20.ts`, `docs/strk20-sepolia.md`) stays disabled
-by default and is not wired into the HTTP/MCP surface. Its private top-up
-recipient is forced to the configured checkout contract, never a personal
-wallet, and note reconciliation to a checkout-bound intent remains an
-unproven external blocker. Ownerz never asks for a buyer's viewing key.
+Worker v0.9.0 accepts private intents on Starknet Sepolia only. Mainnet
+remains disabled. The first real Ready/Xverse payment proof is still pending,
+so do not market private checkout as proven until that transaction verifies.
+
+- Create: `POST /api/topup/private` or MCP `create_private_topup` with
+  `credits` (100 minimum; 100 credits = 1 USDC). Response includes
+  `intent_id`, `intent_commitment`, exact amount/token, checkout, helper,
+  pool, 7-day intent expiry, and `wallet_api_actions`. The secret behind
+  `poseidon('OWNERZ_INTENT_V1', secret)` is generated server-side, stored
+  only AES-GCM encrypted plus a SHA-256 hash, and never returned or placed
+  onchain. Ownerz never asks for a viewing key.
+- Pay in Ready/Xverse on Starknet Sepolia: register in the pool if prompted
+  (its own request), shield the exact Sepolia USDC amount, wait for note
+  maturity (about 10 blocks), then approve one STRK20 transaction with the
+  returned actions: `withdraw` exact amount to the helper, then `invoke`
+  helper calldata `[intent_commitment, token, amount]`.
+- Verify: `POST /api/topup/verify` or MCP `verify_topup` with only
+  `intent_id` and `tx_hash`. Worker checks final receipt, helper
+  `PrivatePaymentReceived(commitment, token, amount)`, checkout
+  `PaymentReceived(commitment, payer=helper, token, amount, escrow_expiry,
+  is_private=true)`, exact amount/token, secret/commitment integrity, and
+  payment time derived as `escrow_expiry - 7 days` inside the intent window.
+  Credit is exactly once; duplicate verify returns the same receipt.
+- Privacy boundary: payer inside the pool is hidden; token, exact amount,
+  helper, checkout, commitment, timing, and shield/unshield edges are public.
+  Not absolute anonymity.
+- Refund: if not credited before escrow expiry (payment time + 7 days),
+  checkout `refund(commitment)` returns funds to the helper as payer of
+  record. Operator `rescue` plus manual re-shield/support is required to
+  return value to the payer; there is no automatic personal-wallet refund.
+  Do not pay again when status is unknown; recover by verifying the receipt.
 
 ## Operator checklist (coordinator)
 
@@ -157,9 +183,9 @@ Starknet Sepolia testnet only. Mainnet payments remain disabled.
 Lab roles: the Sepolia deployer account is checkout owner and operator.
 Split owner/operator keys (ideally multisig) before any mainnet discussion.
 The escrow beneficiary remains server-side configuration only and is not
-published here or in any public surface. The STRK20 private top-up path
-stays gated until a private payment through the helper is proven on
-Sepolia; deploying the helper does not make private checkout live.
+published here or in any public surface. Worker private intent/verification support is live in v0.9.0; a private
+payment through the helper still must be proven on Sepolia before claiming
+private checkout is proven.
 
 ### End-to-end Sepolia proof (2026-12-18)
 
