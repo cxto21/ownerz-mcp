@@ -89,6 +89,13 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
     <div id="keyBox" hidden>
       <p><strong>Your MCP API key. Save it now.</strong></p>
       <pre id="apiKey"></pre>
+      <p class="small"><strong>Never share an API key in chat.</strong> If a key was exposed, rotate it immediately. A new key is shown once; Ownerz stores only its hash.</p>
+      <div class="actions">
+        <button id="copyKey" class="secondary" type="button">Copy API key</button>
+        <button id="rotateKey" class="secondary" type="button">Rotate API key</button>
+        <button id="refreshKeys" class="secondary" type="button">List API keys</button>
+      </div>
+      <div id="keyList" class="small" aria-live="polite"></div>
       <p class="small">MCP endpoint: <code>${origin}/mcp</code></p>
       <div class="actions">
         <select id="topupCredits" aria-label="Top-up pack"><option value="100">100 credits · 1 USDC</option><option value="500">500 credits · 5 USDC</option><option value="1000" selected>1,000 credits · 10 USDC</option><option value="5000">5,000 credits · 50 USDC</option></select>
@@ -173,6 +180,49 @@ function showKey(data, label) {
   document.querySelector("#keyBox").hidden = false;
   disconnectButton.hidden = false; trialButton.disabled = false;
   status.textContent = label + " Balance: " + (data.balance_credits ?? data.credits ?? 0) + " credits.";
+  loadApiKeys().catch(() => {});
+}
+let currentKeyId = "";
+async function loadApiKeys() {
+  if (!issuedKey) return;
+  const { response, data } = await fetchJson("/api/keys", { headers: { "authorization": "Bearer " + issuedKey } });
+  if (!response.ok) throw new Error(problem(data, "Could not list API keys"));
+  const list = document.querySelector("#keyList");
+  list.innerHTML = "";
+  for (const key of data.api_keys || []) {
+    if (key.current) currentKeyId = key.key_id;
+    const row = document.createElement("p");
+    const isTrial = String(key.key_prefix || "").startsWith("ownerz_trial");
+    row.textContent = (isTrial ? "Trial key" : "Wallet key") + " · " + key.key_prefix + "… · " + key.status + " · cap " + key.spending_cap_credits + " · spent " + key.spent_credits + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString() + (key.current ? " · current" : "") + " ";
+    if (key.status === "active" || (isTrial && key.status === "revoked")) {
+      const rotate = document.createElement("button");
+      rotate.className = "secondary"; rotate.type = "button";
+      rotate.textContent = key.status === "revoked" ? "Replace revoked trial key" : "Rotate";
+      rotate.addEventListener("click", () => rotateApiKeyById(key.key_id, key.status === "revoked"));
+      row.append(rotate);
+    }
+    if (key.status === "active" && !key.current) {
+      const revoke = document.createElement("button");
+      revoke.className = "secondary"; revoke.type = "button"; revoke.textContent = "Revoke";
+      revoke.addEventListener("click", async () => {
+        if (!confirm("Revoke this API key immediately?")) return;
+        const result = await fetchJson("/api/keys/" + encodeURIComponent(key.key_id) + "/revoke", { method: "POST", headers: { "authorization": "Bearer " + issuedKey, "content-type": "application/json" }, body: "{}" });
+        if (!result.response.ok) { status.textContent = problem(result.data, "Revoke failed"); return; }
+        status.textContent = "API key revoked.";
+        await loadApiKeys();
+      });
+      row.append(revoke);
+    }
+    list.append(row);
+  }
+}
+async function rotateApiKeyById(keyId, replacingRevoked) {
+  if (!issuedKey || !keyId) { status.textContent = "Verify your wallet first, then rotate the key."; return; }
+  if (!confirm(replacingRevoked ? "Issue a replacement trial key? The revoked key stays revoked and no credits are granted again." : "Rotate this API key? The old key stops working immediately and the new key is shown once.")) return;
+  status.textContent = "Rotating API key...";
+  const { response, data } = await fetchJson("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", headers: { "authorization": "Bearer " + issuedKey, "content-type": "application/json" }, body: JSON.stringify({ grace_seconds: 0 }) });
+  if (!response.ok) { status.textContent = problem(data, "Rotation failed"); return; }
+  showKey({ api_key: data.api_key, balance_credits: data.balance_credits }, "API key rotated. Old key revoked; save the new key now and never share it in chat.");
 }
 let walletModules = null;
 let walletStore = null;
@@ -386,6 +436,9 @@ disconnectButton.addEventListener("click", () => {
   disconnectButton.hidden = true; trialButton.disabled = true;
   status.textContent = "Disconnected locally. Revoke the API key through Ownerz if it may have been exposed.";
 });
+document.querySelector("#copyKey")?.addEventListener("click", async () => { if (!issuedKey) return; await navigator.clipboard.writeText(issuedKey); status.textContent = "API key copied. Store it in a credential store, never in chat."; });
+document.querySelector("#refreshKeys")?.addEventListener("click", () => loadApiKeys().catch((error) => { status.textContent = errorText(error); }));
+document.querySelector("#rotateKey")?.addEventListener("click", async () => { if (!currentKeyId) await loadApiKeys().catch(() => {}); rotateApiKeyById(currentKeyId, false); });
 document.querySelector("#topup").addEventListener("click", async () => {
   const topupStatus = document.querySelector("#topupStatus");
   try {

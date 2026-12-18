@@ -496,8 +496,21 @@ export async function rotateApiKey(
        FROM api_keys WHERE id = ? AND account_id = ?`,
   ).bind(safeKeyId, auth.accountId).first<Record<string, unknown>>();
   if (!old) throw new OwnerzError("api_key_not_found", "API key not found", 404);
-  if (keyStatus(old, timestamp) !== "active") {
-    throw new OwnerzError("api_key_not_active", "Only an active API key can be rotated.", 409);
+  const isTrial = String(old.key_prefix).startsWith("ownerz_trial");
+  const status = keyStatus(old, timestamp);
+  // A revoked trial key may be replaced once after exposure, authenticated by
+  // another active key for the same wallet account. Replacement never grants
+  // credits and never extends the original expiry, cap, scopes, or spent total.
+  const replacingRevokedTrial = status === "revoked" && isTrial && Number(old.expires_at) > timestamp;
+  if (status !== "active" && !replacingRevokedTrial) {
+    throw new OwnerzError("api_key_not_active", "Only an active API key can be rotated. A revoked trial key can be replaced before its original expiry.", 409);
+  }
+  if (replacingRevokedTrial) {
+    const activeTrial = await env.DB.prepare(
+      `SELECT id FROM api_keys WHERE account_id = ? AND key_prefix LIKE 'ownerz_trial%'
+        AND revoked_at IS NULL AND expires_at > ? LIMIT 1`,
+    ).bind(auth.accountId, timestamp).first<Record<string, unknown>>();
+    if (activeTrial) throw new OwnerzError("trial_key_already_active", "An active trial key already exists. Rotate that key instead.", 409);
   }
 
   const oldScopes = parseScopes(old.scopes);
@@ -510,12 +523,12 @@ export async function rotateApiKey(
   if (spendingCapCredits < 0 || spendingCapCredits > oldCap) {
     throw new OwnerzError("spending_cap_broadening_not_allowed", "Rotation cannot increase the spending cap.", 403);
   }
-  const expiresInSeconds = Math.min(90 * 24 * 3600, Math.max(3600, Math.floor(options.expiresInSeconds ?? 30 * 24 * 3600)));
-  const graceSeconds = Math.min(3600, Math.max(0, Math.floor(options.graceSeconds ?? 0)));
-  const isTrial = String(old.key_prefix).startsWith("ownerz_trial");
+  const requestedExpiresInSeconds = Math.min(90 * 24 * 3600, Math.max(3600, Math.floor(options.expiresInSeconds ?? 30 * 24 * 3600)));
+  const graceSeconds = replacingRevokedTrial ? 0 : Math.min(3600, Math.max(0, Math.floor(options.graceSeconds ?? 0)));
   const apiKey = `${isTrial ? "ownerz_trial_" : "ownerz_"}${randomToken(32)}`;
   const replacementId = newId("key");
-  const expiresAt = timestamp + expiresInSeconds;
+  // Rotation/replacement cannot extend authority beyond the original expiry.
+  const expiresAt = Math.min(Number(old.expires_at), timestamp + requestedExpiresInSeconds);
   const oldExpiresAt = graceSeconds ? Math.min(Number(old.expires_at), timestamp + graceSeconds) : Number(old.expires_at);
 
   const results = await env.DB.batch([
@@ -525,7 +538,13 @@ export async function rotateApiKey(
        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
         WHERE EXISTS (
           SELECT 1 FROM api_keys
-           WHERE id = ? AND account_id = ? AND revoked_at IS NULL AND expires_at > ?
+           WHERE id = ? AND account_id = ? AND expires_at > ?
+             AND (revoked_at IS NULL OR key_prefix LIKE 'ownerz_trial%')
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM api_keys
+           WHERE account_id = ? AND key_prefix LIKE 'ownerz_trial%'
+             AND revoked_at IS NULL AND expires_at > ? AND id <> ? AND ? = 1
         )`,
     ).bind(
       replacementId,
@@ -540,6 +559,10 @@ export async function rotateApiKey(
       safeKeyId,
       auth.accountId,
       timestamp,
+      auth.accountId,
+      timestamp,
+      safeKeyId,
+      replacingRevokedTrial ? 1 : 0,
     ),
     env.DB.prepare(
       `UPDATE api_keys
@@ -563,7 +586,10 @@ export async function rotateApiKey(
     metadata: { key_id: safeKeyId, replacement_key_id: replacementId },
   }).catch(() => undefined);
 
+  const account = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
+    .bind(auth.accountId).first<Record<string, unknown>>().catch(() => null);
   return {
+    balance_credits: account ? Number(account.balance_credits) : null,
     key_id: replacementId,
     replaced_key_id: safeKeyId,
     api_key: apiKey,

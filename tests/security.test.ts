@@ -240,3 +240,19 @@ describe("export and deletion safeguards", () => {
     expect(keys.every((key) => String(key.key_hash).startsWith("deleted:") && key.revoked_at)).toBe(true);
   });
 });
+
+describe("revoked trial key replacement", () => {
+  it("replaces a revoked trial key without extending expiry or granting authority", async () => {
+    const { env, auth, db } = makeEnv();
+    const now = Math.floor(Date.now() / 1000);
+    db.prepare(`INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at)
+      VALUES ('key_trial_old','acct_1','hash-trial-old','ownerz_trial','["tools:run"]',25,3,?,?,?)`)
+      .run(now + 86400, now, now - 3600);
+    const replaced = await rotateApiKey(env, auth, "key_trial_old");
+    expect(replaced.api_key).toMatch(/^ownerz_trial_/);
+    expect(replaced.expires_at).toBe(now + 86400);
+    expect(replaced.spending_cap_credits).toBe(25);
+    expect(replaced.spent_credits).toBe(3);
+    await expect(rotateApiKey(env, auth, "key_trial_old")).rejects.toMatchObject({ code: "trial_key_already_active" });
+  });
+});

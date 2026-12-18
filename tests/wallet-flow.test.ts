@@ -81,3 +81,15 @@ describe("signature normalization", () => {
     expect(run({ r: "1", s: "0x2" })).toEqual(["0x1", "0x2"]);
   });
 });
+
+describe("API key rotation web UI", () => {
+  it("shows rotate, list, revoke, copy, and exposure warning after verification", () => {
+    const html = homePage("https://ownerz.example", "sitekey", {});
+    expect(html).toContain('id="rotateKey"');
+    expect(html).toContain("Rotate API key");
+    expect(html).toContain("Replace revoked trial key");
+    expect(html).toContain("Never share an API key in chat");
+    expect(html).toContain("/api/keys/");
+    expect(html).toContain("Old key revoked; save the new key now");
+  });
+});
