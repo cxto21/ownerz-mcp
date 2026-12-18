@@ -1,9 +1,14 @@
 import { OwnerzError } from "../types";
+import { cleanMetadataTool } from "./clean-metadata";
+import { detectPiiTool } from "./detect-pii";
 import { getBalanceTool } from "./get-balance";
+import { jsonValidateRepairTool } from "./json-validate-repair";
 import { pdfToTextTool } from "./pdf-to-text";
 import { privateBrainTools } from "./private-brain";
 import { redactPiiTool } from "./redact-pii";
+import { secretScanTool } from "./secret-scan";
 import { summarizeTool } from "./summarize";
+import { verifyReceiptTool } from "./verify-receipt";
 import { textToPdfTool } from "./text-to-pdf";
 import type { ToolManifest, ToolModule } from "./types";
 
@@ -13,6 +18,7 @@ export type { ToolManifest, ToolModule } from "./types";
 // hosted tools, its execution in its own module under src/tools/.
 export const TOOL_MODULES: ToolModule[] = [
   pdfToTextTool, textToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
+  verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool,
   ...privateBrainTools,
 ];
 
@@ -32,6 +38,7 @@ export function searchTools(query: string): ToolManifest[] {
 }
 
 export function quoteCredits(tool: ToolManifest, input: Record<string, unknown>): number {
+  if (tool.baseCredits === 0 && tool.variableCredits === 0) return 0;
   if (tool.id === "get_balance" || tool.execution === "local") return 0;
   if (tool.id === "pdf_to_text") {
     const bytes = Math.ceil(String(input.pdf_base64 ?? "").length * 0.75);

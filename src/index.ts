@@ -22,7 +22,7 @@ import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { verifyTurnstile } from "./turnstile";
 
-const VERSION = "0.6.2";
+const VERSION = "0.7.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -104,7 +104,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: c.env.TREASURY_ADDRESS ? "configured" : "treasury_pending", distribution: "pre-registration" }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: c.env.TREASURY_ADDRESS ? "configured" : "treasury_pending", distribution: "pre-registration", strk20: "sepolia_gated_not_live", private_brain: "local_agent", free_tools: 5 }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -165,7 +165,10 @@ app.get("/.well-known/ai-tool/:slug", (c) => {
     accessDecision: "open",
     pricingMode: "prepaid_credits",
   });
-  return c.json({ ...built.manifest, "io.ownerz.registration": { status: built.registrationReady ? "ready_not_registered" : "pre-registration", registrationReady: built.registrationReady, blockers: built.blockers, previewHash: built.manifestHash, metadataUri: built.metadataUri } });
+  // Serve the built manifest verbatim: previewHash commits to this exact
+  // final JSON (excluding only the previewHash field itself), so no field
+  // may be added or replaced here after hashing.
+  return c.json(built.manifest, 200, { "x-ownerz-manifest-preview-hash": built.previewHash });
 });
 app.post("/api/trial-key", async (c) => {
   try {

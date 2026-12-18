@@ -1,0 +1,186 @@
+# STRK20 Sepolia readiness
+
+Status on 2026-12-18: isolated readiness code only (`src/strk20.ts`,
+`tests/strk20.test.ts`). STRK20 private top-up is **not live**, is not wired
+into the HTTP/MCP surface, the catalog, or any page, and nothing here
+authorizes mainnet use, real funds, or a claim that private top-up is
+available. The coordinator decides if and when any of this is integrated.
+
+## Official references
+
+- StarkWare privacy monorepo (Privacy SDK, pool contracts, anonymizer
+  reference packages): https://github.com/starkware-libs/starknet-privacy
+- STRK20 documentation, Starknet Wallet API overview (the recommended
+  application-layer route; the wallet holds keys, notes, and proving):
+  https://strk20.starknet.io/docs/starknet-wallet-api/overview
+- Installed dependency: `starknet` 11.14.2. Its `WalletAccountV6` exposes
+  `strk20InvokeTransaction(actions)`, `strk20PrepareInvoke(actions, simulate?)`,
+  `strk20Balances(tokens, validUntil?)`, and `strk20ShadowAccountCommitment`.
+  `src/strk20.ts` imports the action variant types
+  (`STRK20_DEPOSIT_ACTION`, `STRK20_TRANSFER_ACTION`, `STRK20_WITHDRAW_ACTION`,
+  `STRK20_REGISTER_ACTION`) type-only from that package, so the shapes cannot
+  silently drift from the library. Wallet support varies by wallet and
+  version; capability must be detected before offering an action, and the
+  account must be registered in the pool (`[{ type: "register" }]`, alone in
+  its request) before other actions, or the wallet answers `NOT_REGISTERED`.
+
+## What the module provides
+
+### Config gate (disabled by default, Sepolia only)
+
+`resolveStrk20SepoliaConfig(input)` returns `ready: false` unless **all** of
+these hold: `enabled === true` explicitly, chain is `SN_SEPOLIA` (name or the
+felt `0x534e5f5345504f4c4941` wallets report), a Sepolia token address is
+configured, and a merchant/treasury recipient is configured. Mainnet
+(`SN_MAIN` or anything else) is a blocker, never coerced. No token or
+treasury address is invented as a default. An optional `maxAmountAtomic` cap
+is enforced before any wallet call. Every client method re-checks the gate,
+so a disabled config never reaches the wallet object.
+
+Suggested coordinator wiring names (not yet read anywhere):
+
+```text
+STRK20_SEPOLIA_ENABLED=false
+STRK20_SEPOLIA_TOKEN_ADDRESS=
+STRK20_SEPOLIA_MERCHANT_ADDRESS=
+STRK20_SEPOLIA_MAX_AMOUNT_ATOMIC=
+```
+
+### Wallet API client path (injected wallet, no RPC of our own)
+
+`createStrk20SepoliaClient({ config, wallet })` where `wallet` is any object
+satisfying `Strk20WalletAccountLike`, the structural `strk20*` subset of
+starknet.js `WalletAccountV6`. A real `WalletAccountV6` satisfies it; so does
+`createMockStrk20Wallet()` for tests. Methods: `register()`, `shield()`,
+`privateTransfer()`, `unshield()`, `privateTopup(intent)`, `balances()`.
+
+Action mapping (pure builders, amounts encoded as felts from atomic decimal
+strings):
+
+| Intent | Wallet API action |
+| --- | --- |
+| Shield | `{ type: "deposit", token, amount }` |
+| Private transfer | `{ type: "transfer", token, amount, recipient }` |
+| Unshield | `{ type: "withdraw", token, amount, recipient }` |
+| Register | `{ type: "register" }` (only action in its request) |
+
+`privateTopup` additionally forces the intent's token and merchant to match
+the configured ones and refuses to resubmit an intent that already left
+`created`/`awaiting_wallet`. Wallets without `strk20InvokeTransaction` fail
+with `wallet_strk20_unsupported` instead of a confusing downstream error.
+
+### Private top-up intent and state machine (pure)
+
+`createPrivateTopupIntent(...)` quotes an intent (credits, exact atomic
+amount, token, merchant, `orderCommitment` hash, expiry). Creating an intent
+moves no funds and is safe while the wallet path is disabled.
+
+```text
+created -> awaiting_wallet -> submitted -> note_detected -> reconciling -> credited
+   |              |               |              |               |
+   +-> expired    +-> expired     +-> manual_review (submitted past expiry)
+                                  +-> manual_review / refund_required / failed
+manual_review -> reconciling / credited / refund_required / failed / expired
+credited: terminal
+```
+
+`transitionPrivateTopup` enforces the map, requires a tx hash for
+`submitted`, a note reference hash for `note_detected`, a reason for
+`manual_review`, and note hash + credit reference for `credited`. Same-status
+transitions are idempotent no-ops, so duplicate verification cannot append
+history or re-credit. Every real transition is recorded in `history`.
+`expirePrivateTopups` expires unsubmitted intents but parks submitted ones in
+manual review, because funds may already have moved.
+
+### Reconciliation and exactly-once credit decision (pure)
+
+`decidePrivateTopupCredit({ intents, observation, ledger })` takes a
+merchant-side note observation (hashes only, never raw note/viewing material)
+plus ledger facts loaded by the caller, and returns one of:
+
+- `credit_once` — unique eligible match; carries the stable
+  `creditReference` (`strk20-sepolia:<intentId>:<noteReferenceHash>`).
+- `already_credited` — duplicate observation of a note already credited to
+  that intent (or that credit reference already in the ledger).
+- `manual_review` — ambiguous amount-only match (all candidates parked),
+  expired match, a note already credited to a different intent (replay
+  conflict), or an observation whose order commitment matches no intent.
+- `reject` — no matching intent.
+
+Rules that matter: an observation carrying an order commitment can only match
+that exact commitment and never falls back to amount-only matching;
+amount-only matching credits only when exactly one eligible intent matches
+token + merchant + amount; expired matches never auto-credit.
+`applyCreditDecision` walks the matched intent to `credited` (recording an
+honest manual-review detour if a note appears without a submission record) or
+parks ambiguous candidates in `manual_review` with the reason.
+
+This function decides; it does not persist. Before any balance mutation the
+coordinator must enforce, in the same storage transaction as the credit:
+unique `creditReference`, unique `noteReferenceHash`, and the account-scoped
+idempotency key rejecting changed input. Quote before charge; reserve,
+settle, or refund exactly once.
+
+### Mocks and fixtures
+
+`createMockStrk20Wallet()` records every action batch and balance call and
+can be made to fail. `STRK20_TEST_FIXTURES`, `fixturePrivateTopupIntent()`,
+and `fixtureMerchantObservation()` use clearly fake addresses/hashes; they
+are not a Sepolia token, treasury, or merchant.
+
+## Honest blockers
+
+These are also exported as `STRK20_SEPOLIA_EXTERNAL_BLOCKERS` so no surface
+can claim readiness while they remain:
+
+1. **Ethan's wallet acceptance.** No real Ready/Xverse wallet has run the
+   Sepolia register/shield/private-transfer/unshield path against this code.
+   Wallet API support and consent behavior vary by wallet/version and must be
+   verified with the actual wallet Ethan will use.
+2. **Sepolia treasury and test USDC unconfirmed.** No merchant/treasury
+   recipient address and no Sepolia test-token address have been confirmed
+   for STRK20 top-up, so both config fields intentionally have no defaults.
+3. **Merchant registration and discovery unproven.** How the Ownerz merchant
+   account registers in the pool and how buyers discover the correct
+   recipient, without exposing merchant viewing material to the Worker or
+   logs, is not designed or proven.
+4. **Merchant note reconciliation proof pending.** The core open problem:
+   the Wallet API transfer action carries only `token`, `amount`, and
+   `recipient` — there is no memo or order-commitment field a dapp can
+   attach. How the merchant detects an incoming private note and binds it to
+   a specific intent (unique amounts, a separate commitment channel, shadow
+   accounts, or something else) must be proven on Sepolia before any credit
+   is automated. Until then, amount-only ambiguity and unmatched commitments
+   correctly end in manual review, and Ownerz must not claim STRK20 checkout.
+5. **Order commitment binding unproven.** `orderCommitment` is modeled as a
+   hash today; nothing yet proves a detected note was created for that
+   commitment.
+
+Privacy honesty for any future copy: Ownerz never asks for a buyer's viewing
+key; shield/unshield edges and timing are public even when in-pool movement
+is private; exact-amount correlation can link an intent to a note. Do not
+claim end-to-end encryption or full post-quantum security for this rail.
+
+## Relationship to `src/distribution.ts`
+
+`distribution.ts` already contains an earlier STRK20 top-up model
+(`createStrk20TopupIntent`, `transitionStrk20Topup`, `reconcileStrk20Note`).
+This module deliberately uses distinct names and stricter rules (no
+amount-only fall-back when a commitment is present, replay conflicts, ledger
+view, history). Coordinator recommendation: converge on one model before
+wiring anything — keep this module's decision function and gate, and retire
+or re-export the distribution model rather than maintaining two state
+machines. That consolidation was out of scope here; `distribution.ts`,
+`index.ts`, `catalog.ts`, `pages.ts`, and `README.md` were not edited.
+
+## Verification
+
+`tests/strk20.test.ts` (22 tests) covers: disabled-by-default and mainnet
+rejection, action shapes and amount/address validation, the gate never
+touching the wallet while disabled, shield/transfer/unshield/register/balance
+through the mock, merchant/token forcing and resubmission refusal, the amount
+cap, unsupported-wallet errors, state-machine happy path/history/terminal
+`credited`, missing-proof rejections, expiry sweep, and reconciliation:
+unique credit + duplicate deduplication, ambiguity to manual review,
+commitment disambiguation, no commitment fall-back, expired match, no match,
+and replay-to-another-intent conflicts.

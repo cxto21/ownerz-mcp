@@ -43,6 +43,11 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `redact_pii` | Deterministically redact emails, phones, cards, URL tokens | 5 + 1 per 5,000 chars | sandbox |
 | `summarize` | Extractive summary, no external AI provider | 12 + 1 per 5,000 chars | sandbox |
 | `get_balance` | Read available, reserved, and spent credits | 0 | account |
+| `verify_receipt` | Verify an Ownerz receipt signature/hash without echoing content | 0 | sandbox |
+| `clean_metadata` | Strip JPEG/PNG/text metadata, small files only | 0 | sandbox |
+| `secret_scan` | Find secret-looking values without returning them | 0 | sandbox |
+| `detect_pii` | Report PII types/locations without echoing values | 0 | sandbox |
+| `json_validate_repair` | Validate and deterministically repair common JSON issues | 0 | sandbox |
 | `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
 | `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance | 0 local | local |
 
@@ -63,8 +68,7 @@ history, evidence export, and receipt verification cost nothing. After
 wallet verification, the one-time trial claim adds 25 credits with a capped 7-day trial key, so an agent can prove the
 loop before paying. Unauthenticated and non-wallet accounts cannot claim a trial; initial grants total at most 125 credits (100 welcome + 25 trial).
 
-Direction: deterministic tools with near-zero marginal cost are candidates
-to become free within rate and size limits; premium pricing belongs to work
+Deterministic zero-cost tools are free within rate and size limits. Premium pricing belongs to work
 that costs the operator real money — OCR, external AI, storage with
 retention, large files.
 
@@ -74,7 +78,7 @@ retention, large files.
 search and memory over a user-owned vault. Tool IDs (`context_search`,
 `remember`, ...) stay stable; Private Brain is the family name. Point it at a local folder or at a
 folder you downloaded/synced from your own Proton Drive with the official
-Drive CLI. It indexes text, markdown, and code locally, returns file/line
+Drive CLI. It indexes text, markdown, code, and extractable PDF text locally with TF-IDF ranking and incremental sync, returns file/line
 citations, builds token-budgeted evidence packs, and stores memories with
 provenance in `ownerz-memory.md` inside your vault.
 
