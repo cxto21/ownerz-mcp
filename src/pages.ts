@@ -69,12 +69,12 @@ function resolveOptions(options: OwnerzPageOptions = {}): ResolvedPageOptions {
     logoUrl: safeAssetUrl(options.logoUrl, OWNERZ_LOGO_URL),
     backgroundUrl: safeAssetUrl(options.backgroundUrl, fallbackBackground),
     supportEmail: options.supportEmail?.trim() || undefined,
-    version: options.version ?? "0.6.0",
+    version: options.version ?? "0.6.1",
     updatedAt: options.updatedAt ?? "December 18, 2026",
     status: {
       state: options.status?.state ?? "unknown",
       database: options.status?.database ?? "unknown",
-      version: options.status?.version ?? options.version ?? "0.6.0",
+      version: options.status?.version ?? options.version ?? "0.6.1",
       checkedAt: options.status?.checkedAt ?? "Not checked in this render",
     },
   };

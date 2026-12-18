@@ -85,7 +85,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     throw new OwnerzError("invalid_idempotency_key", "idempotency_key is required and must be at most 128 characters");
   }
   const tool = findTool(toolId);
-  if (!tool || tool.id === "get_balance" || tool.execution === "local") throw new OwnerzError("tool_not_executable", tool?.execution === "local" ? `${toolId} runs in the local Ownerz Context agent over a user-owned vault; the hosted service has no Proton Drive access` : `Unknown executable tool: ${toolId}`, 400);
+  if (!tool || tool.id === "get_balance" || tool.execution === "local") throw new OwnerzError("tool_not_executable", tool?.execution === "local" ? `${toolId} runs in the local Ownerz Private Brain agent over a user-owned vault; the hosted service has no Proton Drive access` : `Unknown executable tool: ${toolId}`, 400);
   const inputHash = await sha256Hex(JSON.stringify(input));
   const existing = await env.DB.prepare("SELECT * FROM jobs WHERE account_id = ? AND idempotency_key = ?")
     .bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();

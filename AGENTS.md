@@ -11,4 +11,4 @@
 - Never claim full post-quantum security. Name the exact PQC-ready layer.
 - Ownerz never asks for a user's STRK20 viewing key.
 - Use original Ownerz branding assets. Do not reinvent the logo.
-- Local context tools run over a user-owned vault. Never request or store a Proton password, session, or Drive key in the hosted service.
+- Ownerz Private Brain local tools run over a user-owned vault. Never request or store a Proton password, session, or Drive key in the hosted service.

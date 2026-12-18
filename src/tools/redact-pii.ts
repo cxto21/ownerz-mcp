@@ -1,0 +1,29 @@
+import { requireText } from "./shared";
+import type { ToolModule } from "./types";
+
+export const redactPiiTool: ToolModule = {
+  manifest: {
+    id: "redact_pii", family: "documents", title: "Redact personal data",
+    description: "Deterministically redact common emails, phone numbers, cards, and identifiers from text.",
+    taskKeywords: ["redact", "pii", "privacy", "email", "phone", "clean"],
+    baseCredits: 5, variableUnit: "5,000 characters", variableCredits: 1,
+    privacyLevel: "sandbox", contentAccess: "ephemeral_plaintext",
+    retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated",
+    provider: "ownerz",
+    input: { text: "Plain text, maximum 100,000 characters" },
+    output: { text: "Redacted text", redactions: "Counts by type" },
+  },
+  async run(input) {
+    let text = requireText(input);
+    const redactions: Record<string, number> = {};
+    const apply = (name: string, pattern: RegExp, replacement: string) => {
+      text = text.replace(pattern, () => { redactions[name] = (redactions[name] ?? 0) + 1; return replacement; });
+    };
+    apply("email", /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
+    apply("phone", /\+\d[\d -]{7,}\d/g, "[PHONE]");
+    apply("card", /\b(?:\d[ -]*?){13,19}\b/g, "[CARD]");
+    apply("phone", /(?<!\w)(?:\+?\d{1,3}[ -]?)?(?:\(?\d{2,4}\)?[ -]?){2,4}\d{3,4}(?!\w)/g, "[PHONE]");
+    apply("url_token", /([?&](?:token|key|secret|password)=)[^&\s]+/gi, "$1[REDACTED]");
+    return { text, redactions };
+  },
+};

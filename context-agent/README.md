@@ -1,6 +1,7 @@
-# Ownerz Context Agent
+# Ownerz Private Brain Agent
 
-Local context and second-brain tools for a user-owned folder. The folder can
+Local Ownerz Private Brain search and memory tools for a user-owned folder.
+The CLI and tool IDs keep their stable `context_*` names for compatibility. The folder can
 be a local directory or a folder you downloaded or synced from **your own
 Proton Drive account** with the official Proton Drive CLI. Ownerz never
 receives your Proton password, session, keys, or Drive access.
@@ -17,7 +18,7 @@ node ./bin/ownerz-context.mjs search "Proton Drive privacy" --vault /path/to/you
 node ./bin/ownerz-context.mjs pack "how does billing settle" --vault /path/to/your/vault --budget 4000
 ```
 
-## Second brain
+## Private Brain memory
 
 Memories live in `ownerz-memory.md` inside your vault, with provenance on
 every entry. Sync that file through your own Proton Drive if you want it in

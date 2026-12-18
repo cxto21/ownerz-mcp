@@ -43,8 +43,8 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `redact_pii` | Deterministically redact emails, phones, cards, URL tokens | 5 + 1 per 5,000 chars | sandbox |
 | `summarize` | Extractive summary, no external AI provider | 12 + 1 per 5,000 chars | sandbox |
 | `get_balance` | Read available, reserved, and spent credits | 0 | account |
-| `context_status` / `context_search` / `context_pack` | Local context search over a user-owned vault with citations | 0 local | local |
-| `remember` / `recall` / `forget` / `export_context` | Local second-brain memory with provenance | 0 local | local |
+| `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
+| `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance | 0 local | local |
 
 Privacy levels:
 
@@ -53,7 +53,7 @@ Privacy levels:
   retention, **not** end-to-end encryption. Results are stored encrypted
   (AES-GCM) and expire after one hour.
 - **account** — no content is processed at all; only account metadata.
-- **local** — the local Ownerz Context agent processes plaintext on the
+- **local** — the local Ownerz Private Brain agent processes plaintext on the
   user's device over a user-owned folder, including a Proton Drive folder
   downloaded or synced by the user under their own account. The hosted
   service receives no Proton session, keys, or Drive access.
@@ -68,10 +68,11 @@ to become free within rate and size limits; premium pricing belongs to work
 that costs the operator real money — OCR, external AI, storage with
 retention, large files.
 
-## Ownerz Context and Proton Drive
+## Ownerz Private Brain and Proton Drive
 
-`context-agent/` is a zero-dependency local agent for context search and a
-second brain over a user-owned vault. Point it at a local folder or at a
+`context-agent/` is the zero-dependency local Ownerz Private Brain agent:
+search and memory over a user-owned vault. Tool IDs (`context_search`,
+`remember`, ...) stay stable; Private Brain is the family name. Point it at a local folder or at a
 folder you downloaded/synced from your own Proton Drive with the official
 Drive CLI. It indexes text, markdown, and code locally, returns file/line
 citations, builds token-budgeted evidence packs, and stores memories with
@@ -81,10 +82,17 @@ Free tier: local keyword and structure search. Premium-gated and not live:
 semantic embeddings, reranking, retained encrypted index storage, and
 multi-project vaults. External embedding providers would be declared as
 plaintext processors with explicit opt-in; local embeddings are preferred.
-See [docs/context-proton-drive.md](docs/context-proton-drive.md) and
+See [docs/private-brain-proton-drive.md](docs/private-brain-proton-drive.md) and
 [context-agent/README.md](context-agent/README.md).
 
 ## Architecture
+
+Modular by design: the core is one thing, each tool is another. The core
+(identity, ledger, receipts, MCP/HTTP, Proton Mail channel) imports tools
+only through `src/tools/registry.ts`; every tool owns its manifest and
+execution in its own module under `src/tools/`, and Ownerz Private Brain
+runs locally in `context-agent/`. See
+[docs/architecture.md](docs/architecture.md).
 
 One TypeScript Worker, no separate backend:
 

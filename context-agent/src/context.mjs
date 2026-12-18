@@ -46,7 +46,7 @@ export async function initVault(vaultInput) {
   }
   const memoryPath = path.join(vault, MEMORY_FILE);
   if (!(await exists(memoryPath))) {
-    await writeFile(memoryPath, "# Ownerz memory\n\nUser-owned second-brain memory. Every entry carries provenance.\n");
+    await writeFile(memoryPath, "# Ownerz memory\n\nUser-owned Ownerz Private Brain memory. Every entry carries provenance.\n");
   }
   const index = await buildIndex(vault);
   return { vault, memory_file: MEMORY_FILE, indexed_files: index.files.length, chunks: index.chunks.length };
@@ -293,7 +293,7 @@ function renderMemories(memories) {
     "",
     m.text,
   ].join("\n"));
-  return `# Ownerz memory\n\nUser-owned second-brain memory. Every entry carries provenance.\n\n${blocks.join("\n\n")}${blocks.length ? "\n" : ""}`;
+  return `# Ownerz memory\n\nUser-owned Ownerz Private Brain memory. Every entry carries provenance.\n\n${blocks.join("\n\n")}${blocks.length ? "\n" : ""}`;
 }
 
 export async function remember(vaultInput, text, { source = "user", tags = [] } = {}) {

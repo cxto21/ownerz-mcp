@@ -429,10 +429,10 @@ export function buildErc8257Manifest(
     type: "https://ercs.ethereum.org/ERCS/erc-8257#tool-manifest-v1",
     name: `Ownerz ${tool.title}`.normalize("NFC"),
     description: tool.description.normalize("NFC"),
-    endpoint: tool.execution === "local" ? "local://ownerz-context" : `${origin}/api/tools/${tool.id}`,
+    endpoint: tool.execution === "local" ? "local://ownerz-private-brain" : `${origin}/api/tools/${tool.id}`,
     inputs: schemas.inputs,
     outputs: schemas.outputs,
-    version: config.version ?? "0.6.0",
+    version: config.version ?? "0.6.1",
     tags: ["ai", "documents", "privacy", "security", slug],
     verifiability: {
       tier: "self-attested",

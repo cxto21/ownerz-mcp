@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "SEE LICENSE IN ../LICENSE",
-  "description": "Local Ownerz context and second-brain agent for a user-owned folder, including a Proton Drive folder downloaded or synced by the user.",
+  "description": "Local Ownerz Private Brain agent: search and memory for a user-owned folder, including a Proton Drive folder downloaded or synced by the user.",
   "type": "module",
   "bin": {
     "ownerz-context": "./bin/ownerz-context.mjs"

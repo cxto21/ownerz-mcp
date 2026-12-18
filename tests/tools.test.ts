@@ -6,14 +6,16 @@ describe("catalog", () => {
   it("finds redaction by task", () => {
     expect(searchTools("redact email privacy")[0]?.id).toBe("redact_pii");
   });
-  it("declares local context tools as free and user-owned", () => {
+  it("declares Private Brain local tools as free and user-owned", () => {
     const tool = findTool("context_search")!;
     expect(tool.execution).toBe("local");
     expect(tool.privacyLevel).toBe("local");
     expect(tool.retention).toBe("user_owned");
     expect(tool.provider).toBe("ownerz-local-agent");
+    expect(tool.family).toBe("private-brain");
+    expect(tool.title).toContain("Private Brain");
     expect(quoteCredits(tool, { query: "proton drive" })).toBe(0);
-    expect(searchTools("second brain proton drive").map((t) => t.id)).toContain("context_search");
+    expect(searchTools("private brain proton drive").map((t) => t.id)).toContain("context_search");
   });
   it("quotes integer credits", () => {
     expect(quoteCredits(findTool("summarize")!, { text: "x".repeat(6000) })).toBe(14);

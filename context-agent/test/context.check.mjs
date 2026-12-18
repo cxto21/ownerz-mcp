@@ -31,7 +31,7 @@ test("init, status, search, and pack keep citations local", async () => {
   assert.ok(pack.citations.length >= 1);
 });
 
-test("second-brain memory has provenance, recall, export, and forget", async () => {
+test("Private Brain memory has provenance, recall, export, and forget", async () => {
   const dir = await vault();
   await initVault(dir);
   const memory = await remember(dir, "Prefer local context before hosted search.", {

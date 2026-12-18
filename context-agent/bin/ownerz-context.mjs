@@ -19,7 +19,7 @@ function print(value) {
   if (json || typeof value !== "string") console.log(JSON.stringify(value, null, 2));
   else console.log(value);
 }
-const usage = `Ownerz Context local agent
+const usage = `Ownerz Private Brain local agent
 
 Usage:
   ownerz-context init [--vault <folder>]

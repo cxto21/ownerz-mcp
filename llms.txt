@@ -4,5 +4,6 @@ Ownerz is a private tool registry for sensitive file work.
 Connect an MCP client to /mcp. Agents without a key can call get_trial_key or POST /api/trial-key for a capped 7-day trial key, then reconnect with Authorization: Bearer. Full keys are issued after Starknet wallet ownership verification.
 Use catalog_search, catalog_get, quote_tool, run_tool, get_job, list_jobs, export_evidence, get_balance, import_mail_order, approve_mail_order, mail_result_draft, list_api_keys, revoke_api_key, rotate_api_key, and create_topup. HTTP clients can use /api/openapi.json and per-tool endpoints at /api/tools/<tool_id>.
 Discovery: /.well-known/ownerz.json, /auth.md, /.well-known/agent-skills/index.json, /developers, /pricing, /status, and ERC-8257-style per-tool manifests at /.well-known/ai-tool/<slug>.json (pre-registration).
+Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
 Proton Mail orders execute only after explicit approval. ERC-8257 registration, x402 settlement, and STRK20 private top-up are not live.
 Privacy claim: PQC-ready layers only. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted.

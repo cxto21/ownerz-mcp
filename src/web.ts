@@ -7,6 +7,8 @@ Use catalog_search to find a tool by task, catalog_get to inspect price and priv
 run_tool with an idempotency_key, get_job for the encrypted result and signed receipt, list_jobs for private history, export_evidence for credential-free evidence, get_balance for credits, import_mail_order plus approve_mail_order for the Proton loop, list_api_keys/revoke_api_key/rotate_api_key for key lifecycle,
 and create_topup for a Starknet Sepolia USDC payment intent.
 
+Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
+
 Discovery: /.well-known/ownerz.json, /auth.md, /.well-known/agent-skills/index.json, /api/openapi.json, /developers, /pricing, /status, and ERC-8257-style per-tool manifests at /.well-known/ai-tool/<slug>.json (pre-registration).
 
 Privacy claim: PQC-ready layers only. Hybrid post-quantum TLS where negotiated, encrypted short-lived results,
@@ -273,5 +275,6 @@ description: Run private sensitive-file tools through Ownerz MCP with quote-befo
 5. Always send a unique idempotency_key for paid execution.
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
-8. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
+8. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
+9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;

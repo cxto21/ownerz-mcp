@@ -34,6 +34,6 @@ public/ownerz-erc-featured.png
 __pycache__/
 *.pyc
 
-# Local Ownerz Context vault state
+# Local Ownerz Private Brain vault state
 .ownerz-context/
 ownerz-memory.md

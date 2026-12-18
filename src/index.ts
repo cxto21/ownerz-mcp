@@ -21,7 +21,7 @@ import { OWNERZ_BUTTERFLY_BASE64 } from "./butterfly";
 import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 
-const VERSION = "0.6.0";
+const VERSION = "0.6.1";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
