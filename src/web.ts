@@ -54,7 +54,7 @@ button{font-family:"IBM Plex Mono",ui-monospace,monospace;text-transform:upperca
 button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}select,input{background:#050716;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:12px 16px;max-width:100%}
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}.nav{display:flex;flex-wrap:wrap;gap:14px}.nav a{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none}.announcement{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 0;padding:13px 16px;border:1px solid rgba(143,216,255,.45);border-radius:14px;background:rgba(8,18,48,.72);backdrop-filter:blur(14px)}.announcement strong{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent)}.announcement span{color:#dbe4ff}.announcement a{margin-left:auto;color:var(--ink);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
 button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid #2d3972;border-radius:8px;padding:2px 7px}pre{background:#050716;border:1px solid #2d3972;border-radius:12px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-.small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}#protonStatus{margin:8px 0}.wallet-panel{margin-left:auto;max-width:760px;text-align:right;padding:22px;border:1px solid rgba(143,216,255,.5);border-radius:20px;background:linear-gradient(145deg,rgba(13,20,58,.82),rgba(8,12,34,.72));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(238,242,255,.14);backdrop-filter:blur(16px)}.wallet-panel .actions{justify-content:flex-end}.steps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.steps b{color:var(--accent)}.cf-turnstile{display:flex;justify-content:flex-end;margin:14px 0;max-width:100%;overflow:hidden}.wallet-panel{box-sizing:border-box}@media(max-width:640px){.wallet-panel{margin-left:0;text-align:left}.wallet-panel .actions,.steps,.cf-turnstile{justify-content:flex-start}select,input,button{max-width:100%}}
+.small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}#protonStatus{margin:8px 0}.wallet-panel{margin-left:auto;max-width:760px;text-align:right;padding:22px;border:1px solid rgba(143,216,255,.5);border-radius:20px;background:linear-gradient(145deg,rgba(13,20,58,.82),rgba(8,12,34,.72));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(238,242,255,.14);backdrop-filter:blur(16px)}.wallet-panel .actions{justify-content:flex-end}.steps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.steps b{color:var(--accent)}.cf-turnstile{display:flex;justify-content:flex-end;margin:14px 0;max-width:100%;overflow:hidden}.wallet-panel{box-sizing:border-box}.pay-panel{margin:18px 0;padding:18px;border:1px solid rgba(143,216,255,.55);border-radius:18px;background:rgba(8,18,48,.72)}.pay-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.pay-buttons button{padding:18px 14px;font-size:13px;line-height:1.45}.pay-buttons button small{display:block;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif;font-weight:500;opacity:.85;margin-top:4px}@media(max-width:640px){.pay-buttons{grid-template-columns:1fr}}.pay-steps{margin:12px 0;padding-left:22px;color:var(--muted);line-height:1.7}.pay-steps .done{color:#9ff0c0}.pay-steps .active{color:var(--accent)}details{margin:14px 0}summary{cursor:pointer;color:var(--muted)}@media(max-width:640px){.wallet-panel{margin-left:0;text-align:left}.wallet-panel .actions,.steps,.cf-turnstile{justify-content:flex-start}select,input,button{max-width:100%}}
 </style>
 </head>
 <body>
@@ -87,22 +87,34 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
     <p class="status" id="status" role="status" aria-live="polite"></p>
     <details id="walletDiagnosticsBox" hidden><summary>Wallet diagnostics (safe to copy)</summary><pre id="walletDiagnostics"></pre><button id="copyDiagnostics" class="secondary" type="button">Copy diagnostics</button></details>
     <div id="keyBox" hidden>
-      <p><strong>Your MCP API key. Save it now.</strong></p>
-      <pre id="apiKey"></pre>
-      <p class="small"><strong>Never share an API key in chat.</strong> If a key was exposed, rotate it immediately. A new key is shown once; Ownerz stores only its hash.</p>
-      <div class="actions">
-        <button id="copyKey" class="secondary" type="button">Copy API key</button>
-        <button id="rotateKey" class="secondary" type="button">Rotate API key</button>
-        <button id="refreshKeys" class="secondary" type="button">List API keys</button>
+      <div class="pay-panel" aria-label="Buy credits">
+        <h2 style="margin:0 0 6px;font-size:17px">Add credits</h2>
+        <p class="small" style="margin:0">One click creates the intent, opens your wallet for approval, verifies on-chain, and updates your balance. No copying, no manual payment.</p>
+        <div class="actions">
+          <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · 1 USDC</option><option value="500">500 credits · 5 USDC</option><option value="1000">1,000 credits · 10 USDC</option><option value="5000">5,000 credits · 50 USDC</option></select>
+          <span class="small" id="balanceLabel" aria-live="polite"></span>
+        </div>
+        <div class="pay-buttons">
+          <button id="topup" type="button"${paymentsEnabled ? "" : " disabled"}>Pay 1 USDC · Public<small>Approve + pay in one wallet transaction</small></button>
+          <button id="privateTopup" class="secondary" type="button"${paymentsEnabled && strk20HelperAddress ? "" : " disabled"}>Pay 1 USDC · Private STRK20<small>Shielded balance to escrow, payer hidden</small></button>
+        </div>
+        <ol class="pay-steps" id="paySteps" hidden></ol>
+        <p class="small" id="topupStatus" role="status" aria-live="polite">${topupStatus}</p>
+        <div class="actions"><button id="checkPayment" class="secondary" type="button" hidden>Check payment status</button></div>
       </div>
-      <div id="keyList" class="small" aria-live="polite"></div>
-      <p class="small">MCP endpoint: <code>${origin}/mcp</code></p>
-      <div class="actions">
-        <select id="topupCredits" aria-label="Top-up pack"><option value="100">100 credits · 1 USDC</option><option value="500">500 credits · 5 USDC</option><option value="1000" selected>1,000 credits · 10 USDC</option><option value="5000">5,000 credits · 50 USDC</option></select>
-        <button id="topup" class="secondary"${paymentsEnabled ? "" : " disabled"}>Create Sepolia top-up</button>
-        <button id="privateTopup" class="secondary"${paymentsEnabled && strk20HelperAddress ? "" : " disabled"}>Create private STRK20 intent</button>
-      </div>
-      <p class="small" id="topupStatus">${topupStatus}</p>
+      <details id="developerDetails">
+        <summary>Developer details · MCP endpoint and API key</summary>
+        <p><strong>Your MCP API key. Save it now.</strong></p>
+        <pre id="apiKey"></pre>
+        <p class="small"><strong>Never share an API key in chat.</strong> If a key was exposed, rotate it immediately. A new key is shown once; Ownerz stores only its hash.</p>
+        <div class="actions">
+          <button id="copyKey" class="secondary" type="button">Copy API key</button>
+          <button id="rotateKey" class="secondary" type="button">Rotate API key</button>
+          <button id="refreshKeys" class="secondary" type="button">List API keys</button>
+        </div>
+        <div id="keyList" class="small" aria-live="polite"></div>
+        <p class="small">MCP endpoint: <code>${origin}/mcp</code></p>
+      </details>
     </div>
   </section>
   <section class="grid">
@@ -160,6 +172,7 @@ const disconnectButton = document.querySelector("#disconnect");
 const walletSelect = document.querySelector("#walletSelect");
 const status = document.querySelector("#status");
 let issuedKey = "";
+let sessionKey = "";
 let connectedAccount = null;
 let wallets = [];
 let flowBusy = false;
@@ -174,12 +187,16 @@ function signatureShape(value) { if (Array.isArray(value)) return "array:" + val
 function feltToHexClient(value) { let parsed; if (typeof value === "bigint") parsed = value; else if (typeof value === "number") { if (!Number.isSafeInteger(value)) throw new Error("unsafe"); parsed = BigInt(value); } else { const text = String(value).trim(); if (/^0x[0-9a-f]+$/i.test(text)) parsed = BigInt(text); else if (/^[0-9]+$/.test(text)) parsed = BigInt(text); else throw new Error("not felt"); } const prime = (1n << 251n) + 17n * (1n << 192n) + 1n; if (parsed < 0n || parsed >= prime) throw new Error("range"); return "0x" + parsed.toString(16); }
 function normalizeSignatureClient(input) { let value = input; for (let depth = 0; depth < 4; depth++) { if (Array.isArray(value)) break; if (value && typeof value === "object") { if ("signature" in value) { value = value.signature; continue; } if ("result" in value) { value = value.result; continue; } if ("r" in value && "s" in value) { value = [value.r, value.s]; break; } const keys = Object.keys(value); if (keys.length && keys.every((key) => /^[0-9]+$/.test(key))) { value = keys.sort((a, b) => Number(a) - Number(b)).map((key) => value[key]); break; } } break; } if (!Array.isArray(value) || !value.length || value.length > 32) throw new Error("Ready returned an empty or unsupported signature. Retry and approve the Ownerz challenge signing request."); return value.flatMap((part) => Array.isArray(part) ? part.map(feltToHexClient) : [feltToHexClient(part)]); }
 function problem(data, fallback) { return data.detail || data.title || data.error?.message || fallback; }
+function storeSessionKey(key, address) { sessionKey = key; try { sessionStorage.setItem("ownerz_session_key", key); if (address) sessionStorage.setItem("ownerz_wallet_address", address); } catch {} }
+function clearSessionKey() { sessionKey = ""; try { sessionStorage.removeItem("ownerz_session_key"); sessionStorage.removeItem("ownerz_wallet_address"); } catch {} }
+function authKey() { return sessionKey || issuedKey; }
 function showKey(data, label) {
   issuedKey = data.api_key;
+  if (!sessionKey) storeSessionKey(data.api_key, connectedAccount?.address || "");
   document.querySelector("#apiKey").textContent = issuedKey;
   document.querySelector("#keyBox").hidden = false;
   disconnectButton.hidden = false; trialButton.disabled = false;
-  status.textContent = label + " Balance: " + (data.balance_credits ?? data.credits ?? 0) + " credits.";
+  const bal = data.balance_credits ?? data.credits; status.textContent = label + (bal != null ? " Balance: " + bal + " credits." : ""); if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
   loadApiKeys().catch(() => {});
 }
 let currentKeyId = "";
@@ -222,7 +239,7 @@ async function rotateApiKeyById(keyId, replacingRevoked) {
   status.textContent = "Rotating API key...";
   const { response, data } = await fetchJson("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", headers: { "authorization": "Bearer " + issuedKey, "content-type": "application/json" }, body: JSON.stringify({ grace_seconds: 0 }) });
   if (!response.ok) { status.textContent = problem(data, "Rotation failed"); return; }
-  showKey({ api_key: data.api_key, balance_credits: data.balance_credits }, "API key rotated. Old key revoked; save the new key now and never share it in chat.");
+  storeSessionKey(data.api_key, connectedAccount?.address || ""); showKey({ api_key: data.api_key, balance_credits: data.balance_credits }, "API key rotated. Old key revoked; save the new key now and never share it in chat.");
 }
 let walletModules = null;
 let walletStore = null;
@@ -362,7 +379,7 @@ trialButton.addEventListener("click", async () => {
   } catch (error) { status.textContent = error.message || String(error); }
   finally { trialButton.disabled = false; }
 });
-button.addEventListener("click", async () => {
+async function verifyWalletFlow() {
   if (flowBusy) { status.textContent = "Wallet flow already in progress (" + flowStep + "). Check Ready for a pending approval; do not click again."; return; }
   flowBusy = true; button.disabled = true; button.textContent = "Wallet flow in progress...";
   try {
@@ -426,10 +443,11 @@ button.addEventListener("click", async () => {
     flowBusy = false; button.disabled = false;
     button.textContent = issuedKey ? "Wallet verified" : wallets.length ? "Connect selected wallet" : "Retry wallet detection";
   }
-});
+}
+button.addEventListener("click", verifyWalletFlow);
 document.querySelector("#copyDiagnostics")?.addEventListener("click", async () => { await navigator.clipboard.writeText(diagnostics.join("\\n")); status.textContent = "Diagnostics copied. They contain no seed, private key, signature, or API key."; });
 disconnectButton.addEventListener("click", () => {
-  issuedKey = "";
+  issuedKey = ""; clearSessionKey();
   connectedAccount = null;
   document.querySelector("#apiKey").textContent = "";
   document.querySelector("#keyBox").hidden = true;
@@ -439,53 +457,144 @@ disconnectButton.addEventListener("click", () => {
 document.querySelector("#copyKey")?.addEventListener("click", async () => { if (!issuedKey) return; await navigator.clipboard.writeText(issuedKey); status.textContent = "API key copied. Store it in a credential store, never in chat."; });
 document.querySelector("#refreshKeys")?.addEventListener("click", () => loadApiKeys().catch((error) => { status.textContent = errorText(error); }));
 document.querySelector("#rotateKey")?.addEventListener("click", async () => { if (!currentKeyId) await loadApiKeys().catch(() => {}); rotateApiKeyById(currentKeyId, false); });
-document.querySelector("#topup").addEventListener("click", async () => {
+// One-click payments, following the STRK20 Wallet API pattern used by
+// odinfree/strk20-skills, Erebus, and AVNU private swaps: the dapp describes
+// actions, the wallet handles approval/proving/submission, and recovery is
+// verify-by-receipt, never repay.
+let paymentBusy = false;
+function packUsdc() { return Number(document.querySelector("#topupCredits").value) / 100; }
+function refreshPayLabels() {
+  const usdc = packUsdc();
+  const pub = document.querySelector("#topup"); const priv = document.querySelector("#privateTopup");
+  if (pub) pub.innerHTML = "Pay " + usdc + " USDC · Public<small>Approve + pay in one wallet transaction</small>";
+  if (priv) priv.innerHTML = "Pay " + usdc + " USDC · Private STRK20<small>Shielded balance to escrow, payer hidden</small>";
+}
+document.querySelector("#topupCredits")?.addEventListener("change", refreshPayLabels);
+function payStepsRender(steps, activeIndex) {
+  const list = document.querySelector("#paySteps"); if (!list) return;
+  list.hidden = false; list.innerHTML = "";
+  steps.forEach((label, i) => { const li = document.createElement("li"); li.textContent = label; li.className = i < activeIndex ? "done" : i === activeIndex ? "active" : ""; list.append(li); });
+}
+function buildPublicPayCalls(intent) {
+  const amount = BigInt(intent.amount_micro_usdc);
+  return [
+    { contractAddress: intent.token_address, entrypoint: "approve", calldata: [intent.checkout_contract_address, "0x" + amount.toString(16), "0x0"] },
+    { contractAddress: intent.checkout_contract_address, entrypoint: "pay", calldata: intent.checkout_call.calldata }
+  ];
+}
+function savePendingPayment(pending) { try { pending ? sessionStorage.setItem("ownerz_pending_payment", JSON.stringify(pending)) : sessionStorage.removeItem("ownerz_pending_payment"); } catch {} document.querySelector("#checkPayment").hidden = !pending; }
+function pendingPayment() { try { return JSON.parse(sessionStorage.getItem("ownerz_pending_payment") || "null"); } catch { return null; } }
+async function refreshBalance() {
+  const key = authKey(); if (!key) return null;
+  const { response, data } = await fetchJson("/api/balance", { headers: { authorization: "Bearer " + key } });
+  if (!response.ok) return null;
+  const bal = data.balance_credits ?? data.credits;
+  if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
+  return bal;
+}
+async function verifyWithPolling(intentId, txHash, steps) {
   const topupStatus = document.querySelector("#topupStatus");
-  try {
-    const credits = Number(document.querySelector("#topupCredits").value);
-    topupStatus.textContent = "Creating checkout-bound Sepolia intent...";
-    const response = await fetch("/api/topup", {
-      method: "POST",
-      headers: {"content-type":"application/json", "authorization":"Bearer " + issuedKey},
-      body: JSON.stringify({ credits })
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(problem(data, "Top-up is not configured yet"));
-    topupStatus.textContent = "Pay exactly " + data.amount_usdc + " USDC on Starknet Sepolia to the Ownerz Checkout contract " + data.checkout_contract_address + " (not a personal wallet), passing intent_hash " + data.intent_hash + " before expiry, then verify intent " + data.intent_id + " with the transaction hash through the API. Escrow releases after verified credit or refunds after expiry if not credited.";
-  } catch (error) { topupStatus.textContent = error.message || String(error); }
-});
-document.querySelector("#privateTopup")?.addEventListener("click", async () => {
+  savePendingPayment({ intent_id: intentId, tx_hash: txHash });
+  for (let attempt = 0; attempt < 24; attempt++) {
+    payStepsRender(steps, 3);
+    topupStatus.textContent = "Payment submitted (" + txHash.slice(0, 14) + "...). Verifying on-chain" + (attempt ? " (retry " + attempt + ")" : "") + ". Do not pay again.";
+    const { response, data } = await fetchJson("/api/topup/verify", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ intent_id: intentId, tx_hash: txHash }) });
+    if (response.ok) {
+      savePendingPayment(null);
+      const bal = await refreshBalance();
+      payStepsRender(steps, 4);
+      topupStatus.textContent = "Done. +" + (data.credits ?? "") + " credits" + (bal != null ? ", balance " + bal + " credits" : "") + ". Receipt tx " + txHash + ".";
+      diag("pay_credited", intentId);
+      return data;
+    }
+    if (response.status === 401) { clearSessionKey(); throw new Error("Session expired. Click Pay again to re-verify your wallet; your payment is saved and will be checked, not repaid."); }
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  throw new Error("Verification is still pending for tx " + txHash + ". Use Check payment status; do not pay again.");
+}
+async function ensurePaySession() {
+  if (authKey() && connectedAccount?.address) return true;
   const topupStatus = document.querySelector("#topupStatus");
+  topupStatus.textContent = "Verifying your wallet first, then payment continues automatically...";
+  await verifyWalletFlow();
+  return Boolean(authKey() && connectedAccount?.address);
+}
+async function payOneClick(mode) {
+  const topupStatus = document.querySelector("#topupStatus");
+  if (paymentBusy) { topupStatus.textContent = "Payment already in progress. Check your wallet for a pending approval; do not click again."; return; }
+  const pending = pendingPayment();
+  if (pending?.tx_hash) { topupStatus.textContent = "A payment is already submitted. Checking it instead of paying again..."; paymentBusy = true; try { await verifyWithPolling(pending.intent_id, pending.tx_hash, ["Intent created", "Wallet approval", "Submitted", "Verifying on-chain", "Credits added"]); } catch (e) { topupStatus.textContent = errorText(e); } finally { paymentBusy = false; } return; }
+  paymentBusy = true;
+  const steps = ["Creating intent", mode === "private" ? "Approve private payment in wallet" : "Approve payment in wallet", "Submitted", "Verifying on-chain", "Credits added"];
   try {
+    if (!(await ensurePaySession())) throw new Error("Wallet verification did not complete. Finish the wallet steps above, then click Pay once.");
     const credits = Number(document.querySelector("#topupCredits").value);
-    topupStatus.textContent = "Creating private STRK20 Sepolia intent...";
-    const response = await fetch("/api/topup/private", { method: "POST", headers: {"content-type":"application/json", authorization: "Bearer " + issuedKey}, body: JSON.stringify({ credits }) });
-    const data = await response.json();
-    if (!response.ok) throw new Error(problem(data, "Private top-up failed"));
-    topupStatus.textContent = "Private intent " + data.intent_id + " created. Register/shield exactly " + data.amount_usdc + " Sepolia USDC in Ready/Xverse first if needed, wait for note maturity, then approve the STRK20 withdraw-to-helper + invoke transaction. Never share a viewing key.";
-    if (!connectedAccount || typeof connectedAccount.strk20InvokeTransaction !== "function") {
-      topupStatus.textContent += " This browser wallet session does not expose strk20InvokeTransaction; use a Wallet API-capable Ready/Xverse client with wallet_api_actions for intent " + data.intent_id + " / commitment " + data.intent_commitment + ", then verify only the tx hash. Do not pay manually to helper/checkout.";
-      return;
+    payStepsRender(steps, 0);
+    topupStatus.textContent = "Creating " + (mode === "private" ? "private STRK20" : "public") + " intent for " + credits + " credits...";
+    const intentPath = mode === "private" ? "/api/topup/private" : "/api/topup";
+    let { response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ credits }) });
+    if (response.status === 401) {
+      clearSessionKey();
+      if (!(await ensurePaySession())) throw new Error("Session expired and wallet re-verification did not complete. Click Pay again.");
+      ({ response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ credits }) }));
     }
-    diag("strk20_approval", data.intent_id);
-    topupStatus.textContent = "Approve the STRK20 transaction in Ready. Proving can take a while; do not click again or pay manually.";
-    let submitted;
-    try { submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(data.wallet_api_actions), 600000, "STRK20 approval/proving timed out. Check Ready activity before retrying; do not pay again if a transaction was submitted."); }
-    catch (error) {
-      if (!/NOT_REGISTERED|not registered/i.test(errorText(error))) throw error;
-      topupStatus.textContent = "Registering this account in the STRK20 pool first (register must be its own request). Approve in Ready.";
-      await withTimeout(connectedAccount.strk20InvokeTransaction([{ type: "register" }]), 600000, "STRK20 registration timed out. Check Ready before retrying.");
-      topupStatus.textContent = "Registered. Approve the private top-up transaction in Ready now.";
-      submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(data.wallet_api_actions), 600000, "STRK20 approval/proving timed out after registration. Check Ready activity; do not pay again if submitted.");
+    if (!response.ok) throw new Error(problem(intent, "Could not create payment intent"));
+    diag("pay_intent_created", mode + " " + intent.intent_id);
+    payStepsRender(steps, 1);
+    let txHash = "";
+    if (mode === "public") {
+      if (typeof connectedAccount.execute !== "function") throw new Error("This wallet session cannot execute transactions. Reconnect Ready/Xverse, then click Pay.");
+      topupStatus.textContent = "Approve in your wallet: one transaction approves USDC and pays the Ownerz escrow contract.";
+      const submitted = await withTimeout(connectedAccount.execute(buildPublicPayCalls(intent)), 300000, "Wallet approval timed out. Check wallet activity before retrying; do not pay again if a transaction was submitted.");
+      txHash = submitted.transaction_hash || submitted.transactionHash || "";
+    } else {
+      if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse, reconnect, then click Pay private. No funds were sent.");
+      topupStatus.textContent = "Approve the private STRK20 payment in your wallet. Proving can take a while; shielded USDC balance is required.";
+      let submitted;
+      try { submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(intent.wallet_api_actions), 600000, "STRK20 approval/proving timed out. Check wallet activity; do not pay again if submitted."); }
+      catch (error) {
+        if (!/NOT_REGISTERED|not registered/i.test(errorText(error))) throw error;
+        topupStatus.textContent = "Registering in the STRK20 pool first. Approve in your wallet.";
+        await withTimeout(connectedAccount.strk20InvokeTransaction([{ type: "register" }]), 600000, "STRK20 registration timed out. Check wallet before retrying.");
+        topupStatus.textContent = "Registered. Approve the private payment now.";
+        submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(intent.wallet_api_actions), 600000, "STRK20 approval/proving timed out after registration. Check wallet activity; do not pay again if submitted.");
+      }
+      txHash = submitted.transaction_hash || submitted.transactionHash || "";
     }
-    const txHash = submitted.transaction_hash;
-    topupStatus.textContent = "Private transaction submitted: " + txHash + ". Verifying helper + checkout events; do not pay again.";
-    const verifyResponse = await fetch("/api/topup/verify", { method: "POST", headers: {"content-type":"application/json", authorization: "Bearer " + issuedKey}, body: JSON.stringify({ intent_id: data.intent_id, tx_hash: txHash }) });
-    const verified = await verifyResponse.json();
-    if (!verifyResponse.ok) throw new Error(problem(verified, "Verification pending for tx " + txHash + "; retry verify with the same tx hash, do not pay again"));
-    topupStatus.textContent = "Private top-up credited exactly once. Intent " + data.intent_id + ", tx " + txHash + ". Amount/timing/helper leg were public; payer inside pool stayed hidden.";
-  } catch (error) { topupStatus.textContent = error.message || String(error); }
+    if (!txHash) throw new Error("Wallet returned no transaction hash. Check wallet activity; do not pay again until status is clear.");
+    payStepsRender(steps, 2);
+    diag("pay_submitted", mode + " " + txHash.slice(0, 14));
+    await verifyWithPolling(intent.intent_id, txHash, steps);
+  } catch (error) {
+    diag("pay_error", mode + ": " + errorText(error));
+    topupStatus.textContent = errorText(error);
+  } finally { paymentBusy = false; }
+}
+document.querySelector("#topup")?.addEventListener("click", () => payOneClick("public"));
+document.querySelector("#privateTopup")?.addEventListener("click", () => payOneClick("private"));
+document.querySelector("#checkPayment")?.addEventListener("click", async () => {
+  const pending = pendingPayment(); const topupStatus = document.querySelector("#topupStatus");
+  if (!pending) { topupStatus.textContent = "No pending payment in this session."; return; }
+  if (!(await ensurePaySession())) { topupStatus.textContent = "Verify your wallet to check this payment."; return; }
+  try { await verifyWithPolling(pending.intent_id, pending.tx_hash, ["Intent created", "Wallet approval", "Submitted", "Verifying on-chain", "Credits added"]); }
+  catch (error) { topupStatus.textContent = errorText(error); }
 });
+// Restore session after reload: no manual key copy. Wallet approval is still
+// required to pay, and Pay re-runs verification automatically if needed.
+(function restoreSession() {
+  refreshPayLabels();
+  let key = ""; try { key = sessionStorage.getItem("ownerz_session_key") || ""; } catch {}
+  if (key) {
+    sessionKey = key; issuedKey = key;
+    document.querySelector("#apiKey").textContent = key;
+    document.querySelector("#keyBox").hidden = false;
+    disconnectButton.hidden = false; trialButton.disabled = false;
+    button.textContent = "Wallet verified";
+    status.textContent = "Session restored. Click Pay and approve in your wallet; no key copy needed.";
+    refreshBalance().then((bal) => { if (bal == null) { clearSessionKey(); status.textContent = "Saved session expired. Click Connect to verify your wallet again."; } }).catch(() => {});
+  }
+  if (pendingPayment()?.tx_hash) document.querySelector("#checkPayment").hidden = false;
+})();
 document.querySelector("#protonDraft").addEventListener("click", async () => {
   const statusEl = document.querySelector("#protonStatus");
   try {
