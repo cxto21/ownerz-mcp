@@ -90,7 +90,7 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
       <pre id="apiKey"></pre>
       <p class="small">MCP endpoint: <code>${origin}/mcp</code></p>
       <div class="actions">
-        <select id="topupCredits" aria-label="Top-up pack"><option value="500">500 credits · 5 USDC</option><option value="1000" selected>1,000 credits · 10 USDC</option><option value="5000">5,000 credits · 50 USDC</option></select>
+        <select id="topupCredits" aria-label="Top-up pack"><option value="100">100 credits · 1 USDC</option><option value="500">500 credits · 5 USDC</option><option value="1000" selected>1,000 credits · 10 USDC</option><option value="5000">5,000 credits · 50 USDC</option></select>
         <button id="topup" class="secondary"${paymentsEnabled ? "" : " disabled"}>Create Sepolia top-up</button>
         <button id="privateTopup" class="secondary"${paymentsEnabled && strk20HelperAddress ? "" : " disabled"}>Create private STRK20 intent</button>
       </div>
@@ -135,6 +135,7 @@ const disconnectButton = document.querySelector("#disconnect");
 const walletSelect = document.querySelector("#walletSelect");
 const status = document.querySelector("#status");
 let issuedKey = "";
+let connectedAccount = null;
 let wallets = [];
 function problem(data, fallback) { return data.detail || data.title || data.error?.message || fallback; }
 function showKey(data, label) {
@@ -193,6 +194,7 @@ button.addEventListener("click", async () => {
     const [, starknet] = await loadWalletModules();
     const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
     const account = await starknet.WalletAccountV6.connect(provider, wallet);
+    connectedAccount = account;
     status.textContent = "Wallet connected. Requesting a five-minute challenge...";
     const challengeResponse = await fetch("/api/wallet/challenge", {
       method: "POST", headers: {"content-type":"application/json"},
@@ -217,6 +219,7 @@ button.addEventListener("click", async () => {
 });
 disconnectButton.addEventListener("click", () => {
   issuedKey = "";
+  connectedAccount = null;
   document.querySelector("#apiKey").textContent = "";
   document.querySelector("#keyBox").hidden = true;
   disconnectButton.hidden = true; trialButton.disabled = true;
@@ -245,7 +248,18 @@ document.querySelector("#privateTopup")?.addEventListener("click", async () => {
     const response = await fetch("/api/topup/private", { method: "POST", headers: {"content-type":"application/json", authorization: "Bearer " + issuedKey}, body: JSON.stringify({ credits }) });
     const data = await response.json();
     if (!response.ok) throw new Error(problem(data, "Private top-up failed"));
-    topupStatus.textContent = "Private intent " + data.intent_id + ": in Ready/Xverse on Starknet Sepolia, register if prompted, shield exactly " + data.amount_usdc + " USDC, wait for note maturity, then approve wallet_api_actions withdraw to helper " + data.helper_address + " + invoke [intent_commitment " + data.intent_commitment + ", token, amount]. Share only the tx hash and verify through /api/topup/verify. Never share a viewing key. Amount/timing/helper leg are public; payer inside pool is hidden.";
+    topupStatus.textContent = "Private intent " + data.intent_id + " created. Register/shield exactly " + data.amount_usdc + " Sepolia USDC in Ready/Xverse first if needed, wait for note maturity, then approve the STRK20 withdraw-to-helper + invoke transaction. Never share a viewing key.";
+    if (!connectedAccount || typeof connectedAccount.strk20InvokeTransaction !== "function") {
+      topupStatus.textContent += " This browser wallet session does not expose strk20InvokeTransaction; use a Wallet API-capable Ready/Xverse client with wallet_api_actions for intent " + data.intent_id + " / commitment " + data.intent_commitment + ", then verify only the tx hash. Do not pay manually to helper/checkout.";
+      return;
+    }
+    const submitted = await connectedAccount.strk20InvokeTransaction(data.wallet_api_actions);
+    const txHash = submitted.transaction_hash;
+    topupStatus.textContent = "Private transaction submitted: " + txHash + ". Verifying helper + checkout events; do not pay again.";
+    const verifyResponse = await fetch("/api/topup/verify", { method: "POST", headers: {"content-type":"application/json", authorization: "Bearer " + issuedKey}, body: JSON.stringify({ intent_id: data.intent_id, tx_hash: txHash }) });
+    const verified = await verifyResponse.json();
+    if (!verifyResponse.ok) throw new Error(problem(verified, "Verification pending for tx " + txHash + "; retry verify with the same tx hash, do not pay again"));
+    topupStatus.textContent = "Private top-up credited exactly once. Intent " + data.intent_id + ", tx " + txHash + ". Amount/timing/helper leg were public; payer inside pool stayed hidden.";
   } catch (error) { topupStatus.textContent = error.message || String(error); }
 });
 document.querySelector("#protonDraft").addEventListener("click", async () => {
