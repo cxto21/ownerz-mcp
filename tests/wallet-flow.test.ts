@@ -93,3 +93,40 @@ describe("API key rotation web UI", () => {
     expect(html).toContain("Old key revoked; save the new key now");
   });
 });
+
+describe("one-click payments", () => {
+  const html = homePage("https://ownerz.example", "sitekey", { paymentsEnabled: true, checkoutContractAddress: "0x123", strk20HelperAddress: "0x456" });
+  it("shows two big pay buttons and hides MCP endpoint in developer details", () => {
+    expect(html).toContain("Pay 1 USDC · Public");
+    expect(html).toContain("Pay 1 USDC · Private STRK20");
+    expect(html).toContain('id="developerDetails"');
+    expect(html.indexOf("Pay 1 USDC · Public")).toBeLessThan(html.indexOf("MCP endpoint"));
+    expect(html).not.toContain("Create Sepolia top-up");
+    expect(html).not.toContain("Create private STRK20 intent");
+    expect(html).not.toContain("passing intent_hash");
+  });
+  it("stores session key automatically and restores without manual copy", () => {
+    expect(html).toContain("ownerz_session_key");
+    expect(html).toContain("restoreSession");
+    expect(html).toContain("no key copy needed");
+    expect(html).toContain("ensurePaySession");
+  });
+  it("public pay is one multicall approve+pay with mocked intent", () => {
+    const fn = html.match(/function buildPublicPayCalls[\s\S]*?\n}\n/)?.[0];
+    expect(fn).toBeTruthy();
+    const build = new Function(fn + "; return buildPublicPayCalls;")();
+    const calls = build({ token_address: "0xtoken", checkout_contract_address: "0xcheckout", amount_micro_usdc: 1000000, checkout_call: { calldata: ["0xhash", "0xtoken", "0xf4240", "0x0", "0x123"] } });
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toEqual({ contractAddress: "0xtoken", entrypoint: "approve", calldata: ["0xcheckout", "0xf4240", "0x0"] });
+    expect(calls[1].entrypoint).toBe("pay");
+    expect(html).toContain("connectedAccount.execute(buildPublicPayCalls(intent))");
+  });
+  it("private pay uses register-if-needed then wallet actions, verify polling, no repay", () => {
+    expect(html).toContain('strk20InvokeTransaction([{ type: "register" }])');
+    expect(html).toContain("strk20InvokeTransaction(intent.wallet_api_actions)");
+    expect(html).toContain("verifyWithPolling");
+    expect(html).toContain("ownerz_pending_payment");
+    expect(html).toContain("Check payment status");
+    expect(html).toContain("Do not pay again");
+  });
+});
