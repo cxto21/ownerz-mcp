@@ -204,3 +204,19 @@ private checkout is proven.
   `0x00781e418060e384dcd5a5054dfc388d86d797905367184470e17b0b7bdcc439`.
 - The temporary E2E account rows were removed after verification; the
   onchain transactions above remain the proof.
+
+## Currencies: USDC and STRK
+
+Credits stay pegged to USD (100 credits = USD 1). USDC intents are exact
+(1 credit = 10,000 micro-USDC). STRK intents are priced at creation from a
+live STRK/USD spot quote: Coinbase Exchange public ticker primary,
+CoinGecko free API fallback, KV cache 60 seconds. A cached rate is served
+stale only when explicitly flagged and never beyond 5 minutes; otherwise
+intent creation fails with `rate_unavailable` instead of pricing silently.
+The exact STRK amount includes a disclosed 1% slippage buffer, is bound
+into the intent hash/commitment, and the intent expiry bounds the quote.
+The checkout and STRK20 helper contracts are token-agnostic
+(`pay(intent_hash, token, amount, expiry)`,
+`privacy_invoke(commitment, token, amount)`), so STRK needs no contract
+change. Sepolia STRK: `0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d` (18 decimals).
+Quote preview: `GET /api/topup/quote?credits=100&currency=STRK`.

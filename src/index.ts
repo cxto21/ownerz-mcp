@@ -3,7 +3,7 @@ import { createMcpHandler } from "agents/mcp/server";
 import { Hono } from "hono";
 import { z } from "zod";
 import { TOOLS, findTool, searchTools } from "./catalog";
-import { authenticate, createPrivateTopup, createTopup, driveBackupManifest, exportEvidence, freeMailOrderDraft, getBalance, claimTrialKey, getJob, linkProtonEmail, listJobs, protonStatus, quote, receiptEmailDraft, requireAuth, runTool, simulateMailOrder } from "./core";
+import { authenticate, createPrivateTopup, createTopup, topupQuote, driveBackupManifest, exportEvidence, freeMailOrderDraft, getBalance, claimTrialKey, getJob, linkProtonEmail, listJobs, protonStatus, quote, receiptEmailDraft, requireAuth, runTool, simulateMailOrder } from "./core";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { createChallenge, verifyChallenge, verifyTopup } from "./wallet";
 import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailResultDraft, rejectMailOrder, type MailImportInput } from "./mail";
@@ -24,7 +24,7 @@ import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { verifyTurnstile } from "./turnstile";
 
-const VERSION = "0.9.7";
+const VERSION = "0.9.8";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -294,7 +294,13 @@ app.post("/api/topup", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "topup", c.req.raw, auth);
     const body = await c.req.json() as Record<string, any>;
-    return c.json(await createTopup(c.env, auth, Number(body.credits)));
+    return c.json(await createTopup(c.env, auth, Number(body.credits), body.currency));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+
+app.get("/api/topup/quote", async (c) => {
+  try {
+    return c.json(await topupQuote(c.env, Number(c.req.query("credits") ?? 100), c.req.query("currency") ?? "USDC"));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 
@@ -303,7 +309,7 @@ app.post("/api/topup/private", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "topup", c.req.raw, auth);
     const body = await c.req.json() as Record<string, any>;
-    return c.json(await createPrivateTopup(c.env, auth, Number(body.credits)));
+    return c.json(await createPrivateTopup(c.env, auth, Number(body.credits), body.currency));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 
@@ -680,18 +686,18 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_topup",
     {
-      description: "Create a Starknet Sepolia native-USDC top-up intent bound by intent_hash to the Ownerz Checkout escrow contract. Disabled until the checkout contract is deployed/configured. Pay the contract (never a personal wallet) the exact amount passing intent_hash, then verify the transaction hash; escrow releases after verified credit or refunds after expiry.",
-      inputSchema: { credits: z.number().int().min(100).max(100_000) },
+      description: "Create a Starknet Sepolia USDC or STRK top-up intent (STRK priced by live STRK/USD quote with disclosed 1% buffer) bound by intent_hash to the Ownerz Checkout escrow contract. Disabled until the checkout contract is deployed/configured. Pay the contract (never a personal wallet) the exact amount passing intent_hash, then verify the transaction hash; escrow releases after verified credit or refunds after expiry.",
+      inputSchema: { credits: z.number().int().min(100).max(100_000), currency: z.enum(["USDC", "STRK"]).default("USDC") },
     },
-    async ({ credits }) => textResult(await createTopup(env, requireAuth(auth), credits)),
+    async ({ credits, currency }) => textResult(await createTopup(env, requireAuth(auth), credits, currency)),
   );
   server.registerTool(
     "create_private_topup",
     {
       description: "Create a private STRK20 Starknet Sepolia top-up intent bound by poseidon intent_commitment. Returns Ready/Xverse Wallet API withdraw+invoke actions to the Ownerz helper; secret and viewing key are never requested or returned. Amount/timing/helper leg are public, payer inside pool is hidden. Then verify_topup with only the tx hash.",
-      inputSchema: { credits: z.number().int().min(100).max(100_000) },
+      inputSchema: { credits: z.number().int().min(100).max(100_000), currency: z.enum(["USDC", "STRK"]).default("USDC") },
     },
-    async ({ credits }) => textResult(await createPrivateTopup(env, requireAuth(auth), credits)),
+    async ({ credits, currency }) => textResult(await createPrivateTopup(env, requireAuth(auth), credits, currency)),
   );
   server.registerTool(
     "verify_topup",

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createPrivateTopup, createTopup, creditTopup } from "../src/core";
 import { verifyTopup } from "../src/wallet";
 import {
+  amountAtomicForCredits,
   amountMicroUsdcForCredits,
+  getStrkRateQuote,
   computeTopupIntentHash,
   PAYMENT_RECEIVED_SELECTOR,
   PAYMENT_TEST_FIXTURES,
@@ -95,6 +97,7 @@ function makeEnv(overrides: Partial<Env> = {}) {
     "0005_security_ops.sql",
     "0006_checkout_payments.sql",
     "0007_private_strk20_topups.sql",
+    "0008_topup_currencies.sql",
   ]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
@@ -104,7 +107,7 @@ function makeEnv(overrides: Partial<Env> = {}) {
   ).run("acct_1", F.payerAddress, 100, 0, 0, timestamp);
   const env = {
     DB: new FakeD1(db),
-    KV: {},
+    KV: { get: async () => null, put: async () => undefined },
     STARKNET_RPC_URL: "https://example.invalid/rpc",
     STARKNET_CHAIN_ID: "SN_SEPOLIA",
     USDC_ADDRESS: F.tokenAddress,
@@ -127,7 +130,7 @@ function makeEnv(overrides: Partial<Env> = {}) {
 
 function paymentReceivedReceipt(input: {
   intentHash: string;
-  amountMicroUsdc: number;
+  amountMicroUsdc: number | bigint;
   expiresAt: number;
   payerAddress?: string;
   tokenAddress?: string;
@@ -663,5 +666,49 @@ describe("private STRK20 top-up intent flow (mock D1 + mock receipt)", () => {
     })).rejects.toMatchObject({ code: "private_payment_outside_intent_window" });
     const account = db.prepare("SELECT balance_credits FROM accounts WHERE id = ?").get("acct_1") as Record<string, unknown>;
     expect(Number(account.balance_credits)).toBe(100);
+  });
+});
+
+describe("STRK top-up currency", () => {
+  it("prices STRK with disclosed 1% buffer, rounded up", () => {
+    // 100 credits = $1; at $0.05/STRK spot is 20 STRK, +1% = 20.2 STRK.
+    expect(amountAtomicForCredits(100, "STRK", 0.05)).toBe(20200000000000000000n);
+    expect(amountAtomicForCredits(100, "USDC")).toBe(1000000n);
+  });
+
+  it("falls back to CoinGecko and never serves silently stale rates", async () => {
+    const fetchFn = async (url: string) => url.includes("coinbase")
+      ? new Response("no", { status: 500 })
+      : Response.json({ starknet: { usd: 0.04 } });
+    const quote = await getStrkRateQuote({}, { fetchFn: fetchFn as typeof fetch, nowSeconds: 1000 });
+    expect(quote).toMatchObject({ rateUsd: 0.04, source: "coingecko", stale: false });
+    const kv = { get: async () => JSON.stringify({ rateUsd: 0.04, source: "coinbase_exchange", fetchedAt: 1000, expiresAt: 1060, stale: false, bufferBps: 100 }), put: async () => undefined };
+    const stale = await getStrkRateQuote({ KV: kv as never }, { fetchFn: (async () => new Response("no", { status: 500 })) as typeof fetch, nowSeconds: 1200 });
+    expect(stale.stale).toBe(true);
+    await expect(getStrkRateQuote({ KV: kv as never }, { fetchFn: (async () => new Response("no", { status: 500 })) as typeof fetch, nowSeconds: 2000 })).rejects.toThrow(/rate unavailable/);
+  });
+
+  it("creates and verifies a public STRK intent exactly once", async () => {
+    const { env, db, auth } = makeEnv({ STRK_ADDRESS: F.tokenAddress });
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () => Response.json({ price: "0.05" })) as typeof fetch;
+    try {
+      const intent = await createTopup(env, auth, 100, "STRK");
+      expect(intent.currency).toBe("STRK");
+      expect(intent.amount_atomic).toBe("20200000000000000000");
+      expect(intent.amount_display).toBe("20.2 STRK");
+      expect(intent.rate?.source).toBe("coinbase_exchange");
+      const receipt = paymentReceivedReceipt({
+        intentHash: intent.intent_hash,
+        amountMicroUsdc: BigInt(intent.amount_atomic),
+        expiresAt: intent.expires_at,
+      });
+      const verified = await verifyTopup(env, auth.accountId, auth.walletAddress, intent.intent_id, TX_HASH, {
+        fetchReceipt: async () => receipt,
+      });
+      expect(verified.status).toBe("credited");
+      const account = db.prepare("SELECT balance_credits FROM accounts WHERE id = ?").get("acct_1") as Record<string, unknown>;
+      expect(Number(account.balance_credits)).toBe(200);
+    } finally { globalThis.fetch = originalFetch; }
   });
 });

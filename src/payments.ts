@@ -30,6 +30,8 @@ export interface PaymentEnv {
   TREASURY_ADDRESS?: string;
   STARKNET_CHAIN_ID?: string;
   USDC_ADDRESS?: string;
+  STRK_ADDRESS?: string;
+  KV?: KVNamespace;
 }
 
 export type PaymentStatus =
@@ -123,6 +125,7 @@ export function publicPaymentDestination(env: PaymentEnv) {
     testnetOnly: config.testnetOnly,
     mainnetEnabled: false as const,
     asset: "USDC",
+    currencies: ["USDC", "STRK"],
     checkoutContractAddress: config.checkoutContractAddress,
     checkout_contract_address: config.checkoutContractAddress,
     paymentDestination: config.checkoutContractAddress,
@@ -152,7 +155,7 @@ export function publicPaymentDestination(env: PaymentEnv) {
     escrow: {
       model: "checkout_contract_escrow",
       release:
-        "The checkout contract releases escrowed Sepolia USDC to the server-side configured beneficiary after a verified PaymentReceived event credits the intent.",
+        "The checkout contract releases escrowed Sepolia USDC or STRK to the server-side configured beneficiary after a verified PaymentReceived event credits the intent.",
       refund:
         "If an intent expires without a verified credit, the payer can refund from the checkout contract under its expiry rules; Ownerz does not refund to a personal wallet.",
     },
@@ -166,12 +169,97 @@ export function amountMicroUsdcForCredits(credits: number): number {
   return credits * 10_000;
 }
 
+export type TopupCurrency = "USDC" | "STRK";
+export const SEPOLIA_STRK_ADDRESS = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
+export const TOPUP_CURRENCIES: Record<TopupCurrency, { decimals: number; faucetUrl: string }> = {
+  USDC: { decimals: 6, faucetUrl: "https://faucet.circle.com" },
+  STRK: { decimals: 18, faucetUrl: "https://faucet.starknet.io/" },
+};
+export function normalizeTopupCurrency(value: unknown): TopupCurrency {
+  const currency = String(value ?? "USDC").trim().toUpperCase();
+  if (currency !== "USDC" && currency !== "STRK") throw new Error("currency must be USDC or STRK");
+  return currency;
+}
+export interface StrkRateQuote { rateUsd: number; source: string; fetchedAt: number; expiresAt: number; stale: boolean; bufferBps: number; }
+export const STRK_RATE_BUFFER_BPS = 100; // 1% slippage buffer, disclosed in every STRK quote.
+const RATE_CACHE_KEY = "ownerz:strk-usd-rate:v1";
+const RATE_TTL_SECONDS = 60;
+const RATE_MAX_STALE_SECONDS = 300;
+
+/** Exact atomic amount. STRK: USD value / rate, +1% buffer, rounded up to wei. */
+export function amountAtomicForCredits(credits: number, currency: TopupCurrency, rateUsd?: number): bigint {
+  if (currency === "USDC") return BigInt(amountMicroUsdcForCredits(credits));
+  if (!rateUsd || !Number.isFinite(rateUsd) || rateUsd <= 0) throw new Error("STRK rate unavailable");
+  const usd = credits / 100;
+  const strk = (usd / rateUsd) * (1 + STRK_RATE_BUFFER_BPS / 10_000);
+  return BigInt(Math.ceil(strk * 1e18));
+}
+export function formatAtomicAmount(amount: bigint, currency: TopupCurrency): string {
+  const decimals = TOPUP_CURRENCIES[currency].decimals;
+  const base = 10n ** BigInt(decimals);
+  const whole = amount / base;
+  const frac = String(amount % base).padStart(decimals, "0").replace(/0+$/, "").slice(0, 6);
+  return frac ? `${whole}.${frac}` : String(whole);
+}
+
+async function fetchCoinbaseRate(fetchFn: typeof fetch): Promise<number> {
+  const res = await fetchFn("https://api.exchange.coinbase.com/products/STRK-USD/ticker", { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`coinbase ${res.status}`);
+  const data = await res.json() as { price?: string };
+  const rate = Number(data.price);
+  if (!Number.isFinite(rate) || rate <= 0) throw new Error("coinbase rate invalid");
+  return rate;
+}
+async function fetchCoinGeckoRate(fetchFn: typeof fetch): Promise<number> {
+  const res = await fetchFn("https://api.coingecko.com/api/v3/simple/price?ids=starknet&vs_currencies=usd", { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`coingecko ${res.status}`);
+  const data = await res.json() as { starknet?: { usd?: number } };
+  const rate = Number(data.starknet?.usd);
+  if (!Number.isFinite(rate) || rate <= 0) throw new Error("coingecko rate invalid");
+  return rate;
+}
+
+/**
+ * STRK/USD spot: Coinbase Exchange public ticker primary, CoinGecko free
+ * fallback, KV cache 60s. A cached rate older than 60s is returned only
+ * with stale=true and never beyond 5 minutes; otherwise this throws so no
+ * intent is priced on a silently stale rate.
+ */
+export async function getStrkRateQuote(
+  env: { KV?: KVNamespace },
+  deps: { fetchFn?: typeof fetch; nowSeconds?: number } = {},
+): Promise<StrkRateQuote> {
+  const nowSeconds = deps.nowSeconds ?? Math.floor(Date.now() / 1000);
+  const fetchFn = deps.fetchFn ?? fetch;
+  let cached: StrkRateQuote | null = null;
+  try {
+    const raw = await env.KV?.get(RATE_CACHE_KEY);
+    if (raw) cached = JSON.parse(raw) as StrkRateQuote;
+  } catch { cached = null; }
+  if (cached && nowSeconds - cached.fetchedAt < RATE_TTL_SECONDS) return { ...cached, stale: false };
+  const errors: string[] = [];
+  for (const [source, fn] of [["coinbase_exchange", fetchCoinbaseRate], ["coingecko", fetchCoinGeckoRate]] as const) {
+    try {
+      const rateUsd = await fn(fetchFn);
+      const quote: StrkRateQuote = { rateUsd, source, fetchedAt: nowSeconds, expiresAt: nowSeconds + RATE_TTL_SECONDS, stale: false, bufferBps: STRK_RATE_BUFFER_BPS };
+      try { await env.KV?.put(RATE_CACHE_KEY, JSON.stringify(quote), { expirationTtl: RATE_MAX_STALE_SECONDS }); } catch { /* cache is best-effort */ }
+      return quote;
+    } catch (error) { errors.push(`${source}: ${error instanceof Error ? error.message : "failed"}`); }
+  }
+  if (cached && nowSeconds - cached.fetchedAt <= RATE_MAX_STALE_SECONDS) {
+    return { ...cached, stale: true, expiresAt: cached.fetchedAt + RATE_MAX_STALE_SECONDS };
+  }
+  throw new Error(`STRK/USD rate unavailable (${errors.join("; ")}); no STRK intent was priced`);
+}
+
 export interface TopupIntentCommitmentInput {
   intentId: string;
   accountId: string;
   payerAddress: string;
   credits: number;
   amountMicroUsdc: number;
+  currency?: TopupCurrency;
+  amountAtomic?: string;
   tokenAddress: string;
   checkoutContractAddress: string;
   chainId: string;
@@ -200,6 +288,11 @@ export function topupIntentCommitmentPreimage(
     `payer=${payer}`,
     `credits=${input.credits}`,
     `amount_micro_usdc=${input.amountMicroUsdc}`,
+    // USDC preimage stays byte-identical to v1 so pending USDC intents
+    // created before STRK support still recompute to the same hash.
+    ...(input.currency === "STRK"
+      ? [`currency=STRK`, `amount_atomic=${input.amountAtomic ?? ""}`]
+      : []),
     `token=${token}`,
     `checkout=${checkout}`,
     `chain_id=${input.chainId}`,

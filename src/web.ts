@@ -55,6 +55,21 @@ button.secondary{background:transparent;color:var(--ink);border:1px solid var(--
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}.nav{display:flex;flex-wrap:wrap;gap:14px}.nav a{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none}.announcement{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 0;padding:13px 16px;border:1px solid rgba(143,216,255,.45);border-radius:14px;background:rgba(8,18,48,.72);backdrop-filter:blur(14px)}.announcement strong{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent)}.announcement span{color:#dbe4ff}.announcement a{margin-left:auto;color:var(--ink);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
 button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid #2d3972;border-radius:8px;padding:2px 7px}pre{background:#050716;border:1px solid #2d3972;border-radius:12px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 .small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}#protonStatus{margin:8px 0}.wallet-panel{margin-left:auto;max-width:760px;text-align:right;padding:22px;border:1px solid rgba(143,216,255,.5);border-radius:20px;background:linear-gradient(145deg,rgba(13,20,58,.82),rgba(8,12,34,.72));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(238,242,255,.14);backdrop-filter:blur(16px)}.wallet-panel .actions{justify-content:flex-end}.steps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.steps b{color:var(--accent)}.cf-turnstile{display:flex;justify-content:flex-end;margin:14px 0;max-width:100%;overflow:hidden}.wallet-panel{box-sizing:border-box}.pay-panel{margin:18px 0;padding:18px;border:1px solid rgba(143,216,255,.55);border-radius:18px;background:rgba(8,18,48,.72)}.pay-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.pay-buttons button{padding:18px 14px;font-size:13px;line-height:1.45}.pay-buttons button small{display:block;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif;font-weight:500;opacity:.85;margin-top:4px}@media(max-width:640px){.pay-buttons{grid-template-columns:1fr}}.pay-steps{margin:12px 0;padding-left:22px;color:var(--muted);line-height:1.7}.pay-steps .done{color:#9ff0c0}.pay-steps .active{color:var(--accent)}details{margin:14px 0}summary{cursor:pointer;color:var(--muted)}@media(max-width:640px){.wallet-panel{margin-left:0;text-align:left}.wallet-panel .actions,.steps,.cf-turnstile{justify-content:flex-start}select,input,button{max-width:100%}}
+/* Responsive hardening: 360/390px phones and desktop */
+html,body{overflow-x:hidden}img{max-width:100%}button,select,input,textarea{min-height:48px;font-size:16px}
+button{touch-action:manipulation;white-space:normal;overflow-wrap:anywhere}
+.actions>*{min-width:0}.nav{gap:10px 16px}.nav a{padding:10px 2px}
+code,pre,p,span,li{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:640px){
+ main{padding:18px 14px 48px}.hero{padding:36px 0 24px}h1{font-size:clamp(32px,11vw,44px)}
+ .brand img{width:min(240px,72vw)}.announcement a{margin-left:0}
+ .wallet-panel,.pay-panel,.card{padding:16px;border-radius:16px}
+ .actions{display:grid;grid-template-columns:1fr;gap:10px}.actions select,.actions button,.actions input{width:100%}
+ .steps{font-size:10px;letter-spacing:.12em}.cf-turnstile{justify-content:flex-start;transform:scale(.92);transform-origin:left top}
+ .pay-buttons button{padding:16px 12px;width:100%}
+ #protonBody{font-size:16px}
+}
+@media(min-width:641px){.actions select{min-width:180px}}
 </style>
 </head>
 <body>
@@ -91,11 +106,13 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
         <h2 style="margin:0 0 6px;font-size:17px">Add credits</h2>
         <p class="small" style="margin:0">One click creates the intent, opens your wallet for approval, verifies on-chain, and updates your balance. No copying, no manual payment.</p>
         <div class="actions">
-          <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · 1 USDC</option><option value="500">500 credits · 5 USDC</option><option value="1000">1,000 credits · 10 USDC</option><option value="5000">5,000 credits · 50 USDC</option></select>
+          <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · $1</option><option value="500">500 credits · $5</option><option value="1000">1,000 credits · $10</option><option value="5000">5,000 credits · $50</option></select>
+          <select id="topupCurrency" aria-label="Payment currency"><option value="USDC" selected>Pay with USDC</option><option value="STRK">Pay with STRK</option></select>
           <span class="small" id="balanceLabel" aria-live="polite"></span>
           <span class="small" id="usdcBalanceLabel" aria-live="polite"></span>
-          <button id="refreshUsdc" class="secondary" type="button">Refresh USDC balance</button>
+          <button id="refreshUsdc" class="secondary" type="button">Refresh balance</button>
         </div>
+        <p class="small" id="quoteLabel" aria-live="polite"></p>
         <p class="small" id="usdcWarning" role="status" aria-live="polite" hidden></p>
         <div class="pay-buttons">
           <button id="topup" type="button"${paymentsEnabled ? "" : " disabled"}>Pay 1 USDC · Public<small>Approve + pay in one wallet transaction</small></button>
@@ -466,47 +483,77 @@ document.querySelector("#rotateKey")?.addEventListener("click", async () => { if
 // verify-by-receipt, never repay.
 let paymentBusy = false;
 function packUsdc() { return Number(document.querySelector("#topupCredits").value) / 100; }
-const SEPOLIA_USDC_ADDRESS = "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343";
+function payCurrency() { return document.querySelector("#topupCurrency")?.value || "USDC"; }
+const TOKEN_CONFIG = {
+  USDC: { address: "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343", decimals: 6, faucet: "https://faucet.circle.com", faucetLabel: "Circle faucet (Starknet Sepolia)" },
+  STRK: { address: "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d", decimals: 18, faucet: "https://faucet.starknet.io/", faucetLabel: "Starknet faucet" },
+};
 const BALANCE_OF_SELECTOR = "0x35a73cd311a05d46deda634c5ee045db92f811b4e74bca4437fcb5302b7af33";
-const USDC_FAUCET_URL = "https://faucet.circle.com";
-let usdcBalanceMicro = null;
-function formatUsdc(micro) { const whole = micro / 1000000n; const frac = String(micro % 1000000n).padStart(6, "0").replace(/0+$/, ""); return frac ? whole + "." + frac : String(whole); }
-async function fetchUsdcBalanceMicro(address) {
-  const response = await fetch("https://starknet-sepolia-rpc.publicnode.com", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_call", params: [{ contract_address: SEPOLIA_USDC_ADDRESS, entry_point_selector: BALANCE_OF_SELECTOR, calldata: [address] }, "latest"] }) });
+let tokenBalanceAtomic = null;
+let currentQuote = null;
+function formatAtomic(amount, currency) {
+  const decimals = TOKEN_CONFIG[currency].decimals; const base = 10n ** BigInt(decimals);
+  const whole = amount / base; const frac = String(amount % base).padStart(decimals, "0").replace(/0+$/, "").slice(0, 6);
+  return frac ? whole + "." + frac : String(whole);
+}
+async function fetchTokenBalance(address, currency) {
+  const response = await fetch("https://starknet-sepolia-rpc.publicnode.com", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_call", params: [{ contract_address: TOKEN_CONFIG[currency].address, entry_point_selector: BALANCE_OF_SELECTOR, calldata: [address] }, "latest"] }) });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.error || !Array.isArray(data.result) || !data.result.length) throw new Error("Could not read USDC Sepolia balance. Check your connection and refresh.");
+  if (!response.ok || data.error || !Array.isArray(data.result) || !data.result.length) throw new Error("Could not read " + currency + " Sepolia balance. Check your connection and refresh.");
   return BigInt(data.result[0]) + (BigInt(data.result[1] || "0x0") << 128n);
 }
+async function refreshQuote() {
+  const currency = payCurrency(); const credits = Number(document.querySelector("#topupCredits").value);
+  const label = document.querySelector("#quoteLabel");
+  try {
+    const { response, data } = await fetchJson("/api/topup/quote?credits=" + credits + "&currency=" + currency);
+    if (!response.ok) throw new Error(problem(data, "Quote unavailable"));
+    currentQuote = data;
+    if (label) label.textContent = currency === "STRK" && data.rate
+      ? "Quote: " + data.amount_display + " for " + credits + " credits · STRK/USD $" + Number(data.rate.rate_usd).toFixed(4) + " via " + data.rate.source + (data.rate.stale ? " (cached, marked stale)" : "") + ", includes 1% buffer, quoted " + new Date(data.rate.fetched_at * 1000).toLocaleTimeString() + "."
+      : "Quote: " + data.amount_display + " for " + credits + " credits (100 credits = 1 USDC = USD 1).";
+    diag("quote", data.amount_display);
+  } catch (error) {
+    currentQuote = null;
+    if (label) label.textContent = "Quote unavailable: " + errorText(error) + " Pay is disabled until a fresh quote loads.";
+    diag("quote_error", errorText(error));
+  }
+  refreshPayLabels();
+  return currentQuote;
+}
 async function refreshUsdcPreflight() {
+  const currency = payCurrency();
   const label = document.querySelector("#usdcBalanceLabel"); const warning = document.querySelector("#usdcWarning");
   const pub = document.querySelector("#topup"); const address = connectedAccount?.address || sessionStorage.getItem("ownerz_wallet_address") || "";
+  await refreshQuote();
   if (!address) { if (label) label.textContent = ""; if (warning) warning.hidden = true; return null; }
   try {
-    usdcBalanceMicro = await fetchUsdcBalanceMicro(address);
-    const needed = BigInt(Math.round(packUsdc() * 1000000));
-    if (label) label.textContent = "Wallet: " + formatUsdc(usdcBalanceMicro) + " USDC Sepolia";
-    const insufficient = usdcBalanceMicro < needed;
-    if (pub) pub.disabled = insufficient;
+    tokenBalanceAtomic = await fetchTokenBalance(address, currency);
+    const needed = currentQuote ? BigInt(currentQuote.amount_atomic) : null;
+    if (label) label.textContent = "Wallet: " + formatAtomic(tokenBalanceAtomic, currency) + " " + currency + " Sepolia";
+    const insufficient = needed !== null && tokenBalanceAtomic < needed;
+    if (pub) pub.disabled = insufficient || !currentQuote;
     if (warning) {
       warning.hidden = !insufficient;
-      warning.innerHTML = insufficient ? "Not enough USDC Sepolia for this pack: you have " + formatUsdc(usdcBalanceMicro) + " USDC, need " + formatUsdc(needed) + " USDC. Get test USDC at the <a href=\\"" + USDC_FAUCET_URL + "\\" target=\\"_blank\\" rel=\\"noopener\\" style=\\"color:var(--accent)\\">Circle faucet</a> (Starknet Sepolia), then Refresh USDC balance. Private STRK20 uses your shielded balance instead." : "";
+      warning.innerHTML = insufficient ? "Not enough " + currency + " Sepolia for this pack: you have " + formatAtomic(tokenBalanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Get test " + currency + " at the <a href=\\"" + TOKEN_CONFIG[currency].faucet + "\\" target=\\"_blank\\" rel=\\"noopener\\" style=\\"color:var(--accent)\\">" + TOKEN_CONFIG[currency].faucetLabel + "</a>, then Refresh balance. Private STRK20 uses your shielded balance instead." : "";
     }
-    diag("usdc_preflight", formatUsdc(usdcBalanceMicro) + " USDC");
-    return usdcBalanceMicro;
-  } catch (error) { if (label) label.textContent = "USDC Sepolia balance unavailable"; diag("usdc_preflight_error", errorText(error)); return null; }
+    diag("balance_preflight", formatAtomic(tokenBalanceAtomic, currency) + " " + currency);
+    return tokenBalanceAtomic;
+  } catch (error) { if (label) label.textContent = currency + " Sepolia balance unavailable"; diag("balance_preflight_error", errorText(error)); return null; }
 }
 function humanPayError(error) {
-  const text = errorText(error);
-  if (/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text)) return "Not enough USDC Sepolia in this wallet for the selected pack. Get test USDC at " + USDC_FAUCET_URL + " (Starknet Sepolia), refresh the balance, and click Pay again. No credits were charged.";
+  const text = errorText(error); const currency = payCurrency();
+  if (/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text)) return "Not enough " + currency + " Sepolia in this wallet for the selected pack. Get test " + currency + " at " + TOKEN_CONFIG[currency].faucet + ", refresh the balance, and click Pay again. No credits were charged.";
   return text;
 }
 function refreshPayLabels() {
-  const usdc = packUsdc();
+  const amount = currentQuote?.amount_display || (packUsdc() + " " + payCurrency());
   const pub = document.querySelector("#topup"); const priv = document.querySelector("#privateTopup");
-  if (pub) pub.innerHTML = "Pay " + usdc + " USDC · Public<small>Approve + pay in one wallet transaction</small>";
-  if (priv) priv.innerHTML = "Pay " + usdc + " USDC · Private STRK20<small>Shielded balance to escrow, payer hidden</small>";
+  if (pub) pub.innerHTML = "Pay " + amount + " · Public<small>Approve + pay in one wallet transaction</small>";
+  if (priv) priv.innerHTML = "Pay " + amount + " · Private STRK20<small>Shielded balance to escrow, payer hidden</small>";
 }
-document.querySelector("#topupCredits")?.addEventListener("change", () => { refreshPayLabels(); refreshUsdcPreflight(); });
+document.querySelector("#topupCredits")?.addEventListener("change", () => refreshUsdcPreflight());
+document.querySelector("#topupCurrency")?.addEventListener("change", () => refreshUsdcPreflight());
 document.querySelector("#refreshUsdc")?.addEventListener("click", () => refreshUsdcPreflight());
 function payStepsRender(steps, activeIndex) {
   const list = document.querySelector("#paySteps"); if (!list) return;
@@ -514,9 +561,9 @@ function payStepsRender(steps, activeIndex) {
   steps.forEach((label, i) => { const li = document.createElement("li"); li.textContent = label; li.className = i < activeIndex ? "done" : i === activeIndex ? "active" : ""; list.append(li); });
 }
 function buildPublicPayCalls(intent) {
-  const amount = BigInt(intent.amount_micro_usdc);
+  const amount = BigInt(intent.amount_atomic ?? intent.amount_micro_usdc);
   return [
-    { contractAddress: intent.token_address, entrypoint: "approve", calldata: [intent.checkout_contract_address, "0x" + amount.toString(16), "0x0"] },
+    { contractAddress: intent.token_address, entrypoint: "approve", calldata: [intent.checkout_contract_address, "0x" + (amount & ((1n << 128n) - 1n)).toString(16), "0x" + (amount >> 128n).toString(16)] },
     { contractAddress: intent.checkout_contract_address, entrypoint: "pay", calldata: intent.checkout_call.calldata }
   ];
 }
@@ -567,16 +614,18 @@ async function payOneClick(mode) {
   try {
     if (!(await ensurePaySession())) throw new Error("Wallet verification did not complete. Finish the wallet steps above, then click Pay once.");
     const credits = Number(document.querySelector("#topupCredits").value);
-    const balanceMicro = await refreshUsdcPreflight();
-    if (mode === "public" && balanceMicro !== null && balanceMicro < BigInt(credits * 10000)) throw new Error("Not enough USDC Sepolia: you have " + formatUsdc(balanceMicro) + " USDC, need " + packUsdc() + " USDC. Get test USDC at " + USDC_FAUCET_URL + " (Starknet Sepolia), then Refresh USDC balance and click Pay again. No intent was charged.");
+    const currency = payCurrency();
+    const balanceAtomic = await refreshUsdcPreflight();
+    if (!currentQuote) throw new Error("No fresh " + currency + " quote. Refresh and click Pay again; nothing was charged.");
+    if (mode === "public" && balanceAtomic !== null && balanceAtomic < BigInt(currentQuote.amount_atomic)) throw new Error("Not enough " + currency + " Sepolia: you have " + formatAtomic(balanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Get test " + currency + " at " + TOKEN_CONFIG[currency].faucet + ", then Refresh balance and click Pay again. No intent was charged.");
     payStepsRender(steps, 0);
     topupStatus.textContent = "Creating " + (mode === "private" ? "private STRK20" : "public") + " intent for " + credits + " credits...";
     const intentPath = mode === "private" ? "/api/topup/private" : "/api/topup";
-    let { response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ credits }) });
+    let { response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ credits, currency }) });
     if (response.status === 401) {
       clearSessionKey();
       if (!(await ensurePaySession())) throw new Error("Session expired and wallet re-verification did not complete. Click Pay again.");
-      ({ response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ credits }) }));
+      ({ response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ credits, currency }) }));
     }
     if (!response.ok) throw new Error(problem(intent, "Could not create payment intent"));
     diag("pay_intent_created", mode + " " + intent.intent_id);
@@ -584,12 +633,12 @@ async function payOneClick(mode) {
     let txHash = "";
     if (mode === "public") {
       if (typeof connectedAccount.execute !== "function") throw new Error("This wallet session cannot execute transactions. Reconnect Ready/Xverse, then click Pay.");
-      topupStatus.textContent = "Approve in your wallet: one transaction approves USDC and pays the Ownerz escrow contract.";
+      topupStatus.textContent = "Approve in your wallet: one transaction approves " + currency + " and pays the Ownerz escrow contract.";
       const submitted = await withTimeout(connectedAccount.execute(buildPublicPayCalls(intent)), 300000, "Wallet approval timed out. Check wallet activity before retrying; do not pay again if a transaction was submitted.");
       txHash = submitted.transaction_hash || submitted.transactionHash || "";
     } else {
       if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse, reconnect, then click Pay private. No funds were sent.");
-      topupStatus.textContent = "Approve the private STRK20 payment in your wallet. Proving can take a while; shielded USDC balance is required.";
+      topupStatus.textContent = "Approve the private STRK20 payment in your wallet. Proving can take a while; shielded " + currency + " balance is required.";
       let submitted;
       try { submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(intent.wallet_api_actions), 600000, "STRK20 approval/proving timed out. Check wallet activity; do not pay again if submitted."); }
       catch (error) {

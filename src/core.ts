@@ -2,7 +2,14 @@ import { findTool, quoteCredits } from "./catalog";
 import { creditsToUsd, TOPUP_PACKS } from "./pricing";
 import { decryptResult, encryptResult, randomToken, sha256Hex, signReceipt } from "./crypto";
 import {
+  amountAtomicForCredits,
   amountMicroUsdcForCredits,
+  formatAtomicAmount,
+  getStrkRateQuote,
+  normalizeTopupCurrency,
+  SEPOLIA_STRK_ADDRESS,
+  type StrkRateQuote,
+  type TopupCurrency,
   computePrivateIntentCommitment,
   computeTopupIntentHash,
   normalizeStarknetAddressOrNull,
@@ -213,6 +220,7 @@ export async function jobResponse(env: Env, row: Record<string, unknown>) {
         payload: JSON.parse(String(receiptRow.payload_json)),
         signature: receiptRow.signature,
         algorithm: receiptRow.algorithm,
+        public_key_jwk: env.RECEIPT_PUBLIC_KEY_JWK ? JSON.parse(env.RECEIPT_PUBLIC_KEY_JWK) : null,
       };
     }
   }
@@ -237,7 +245,44 @@ export async function getJob(env: Env, auth: AuthContext, jobId: string) {
   return jobResponse(env, row);
 }
 
-export async function createTopup(env: Env, auth: AuthContext, credits: number) {
+async function resolveTopupToken(env: Env, credits: number, currencyInput: unknown) {
+  let currency: TopupCurrency;
+  try { currency = normalizeTopupCurrency(currencyInput); }
+  catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
+  const tokenAddress = normalizeStarknetAddressOrNull(
+    currency === "STRK" ? (env.STRK_ADDRESS || SEPOLIA_STRK_ADDRESS) : env.USDC_ADDRESS,
+  );
+  if (!tokenAddress) throw new OwnerzError("topup_not_configured", `Sepolia ${currency} token is not configured`, 503);
+  let rate: StrkRateQuote | null = null;
+  if (currency === "STRK") {
+    try { rate = await getStrkRateQuote(env); }
+    catch (error) { throw new OwnerzError("rate_unavailable", error instanceof Error ? error.message : "STRK/USD rate unavailable", 503); }
+  }
+  const amountAtomic = amountAtomicForCredits(credits, currency, rate?.rateUsd);
+  return { currency, tokenAddress, amountAtomic, rate };
+}
+function topupQuoteFields(currency: TopupCurrency, amountAtomic: bigint, rate: StrkRateQuote | null) {
+  return {
+    currency,
+    amount_atomic: amountAtomic.toString(),
+    amount_display: `${formatAtomicAmount(amountAtomic, currency)} ${currency}`,
+    rate: rate ? {
+      pair: "STRK/USD", rate_usd: rate.rateUsd, source: rate.source,
+      fetched_at: rate.fetchedAt, expires_at: rate.expiresAt, stale: rate.stale,
+      buffer_bps: rate.bufferBps,
+      note: "Exact STRK amount includes a disclosed 1% slippage buffer over spot at quote time; intent expiry bounds the quote.",
+    } : null,
+  };
+}
+export async function topupQuote(env: Env, credits: number, currencyInput: unknown) {
+  if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
+    throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
+  }
+  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput);
+  return { credits, token_address: tokenAddress, usd_reference: credits / 100, ...topupQuoteFields(currency, amountAtomic, rate) };
+}
+
+export async function createTopup(env: Env, auth: AuthContext, credits: number, currencyInput: unknown = "USDC") {
   if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
@@ -254,10 +299,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number) 
   if (!payerAddress) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet is required to create a top-up intent", 403);
   }
-  const tokenAddress = normalizeStarknetAddressOrNull(env.USDC_ADDRESS);
-  if (!tokenAddress) {
-    throw new OwnerzError("topup_not_configured", "Sepolia USDC token is not configured", 503);
-  }
+  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput);
   const intentId = id("pay");
   // Exact pack amount. Binding comes from intent_hash, not a unique
   // micro-amount suffix (that fallback is documented only, not implemented).
@@ -270,6 +312,8 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number) 
     payerAddress,
     credits,
     amountMicroUsdc: amountMicro,
+    currency,
+    amountAtomic: amountAtomic.toString(),
     tokenAddress,
     checkoutContractAddress: payments.checkoutContractAddress,
     chainId: payments.network,
@@ -278,8 +322,9 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number) 
   await env.DB.prepare(
     `INSERT INTO payment_intents
        (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
-        payer_address, intent_hash, token_address, chain_id, status, expires_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+        payer_address, intent_hash, token_address, chain_id, status, expires_at, created_at,
+        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     intentId,
     auth.accountId,
@@ -294,10 +339,16 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number) 
     payments.network,
     expiresAt,
     createdAt,
+    currency,
+    amountAtomic.toString(),
+    rate ? String(rate.rateUsd) : null,
+    rate?.source ?? null,
+    rate?.fetchedAt ?? null,
   ).run();
   return {
     intent_id: intentId,
     intent_hash: intentHash,
+    ...topupQuoteFields(currency, amountAtomic, rate),
     commitment: intentHash,
     chain_id: payments.network,
     network: "Starknet Sepolia testnet",
@@ -313,8 +364,8 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number) 
       calldata: [
         intentHash,
         tokenAddress,
-        `0x${amountMicro.toString(16)}`,
-        "0x0",
+        `0x${(amountAtomic & ((1n << 128n) - 1n)).toString(16)}`,
+        `0x${(amountAtomic >> 128n).toString(16)}`,
         `0x${expiresAt.toString(16)}`,
       ],
     },
@@ -334,7 +385,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number) 
 }
 
 
-export async function createPrivateTopup(env: Env, auth: AuthContext, credits: number) {
+export async function createPrivateTopup(env: Env, auth: AuthContext, credits: number, currencyInput: unknown = "USDC") {
   if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
@@ -352,8 +403,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   if (!accountWallet) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to create a private top-up intent", 403);
   }
-  const tokenAddress = normalizeStarknetAddressOrNull(env.USDC_ADDRESS);
-  if (!tokenAddress) throw new OwnerzError("topup_not_configured", "Sepolia USDC token is not configured", 503);
+  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput);
   const poolAddress = normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS);
   const intentId = id("pay");
   const amountMicro = amountMicroUsdcForCredits(credits);
@@ -375,20 +425,24 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     `INSERT INTO payment_intents
        (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
         payer_address, intent_hash, token_address, chain_id, status, expires_at, created_at,
-        payment_mode, helper_address, intent_commitment, secret_ciphertext, secret_iv, secret_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'private_strk20', ?, ?, ?, ?, ?)`,
+        payment_mode, helper_address, intent_commitment, secret_ciphertext, secret_iv, secret_hash,
+        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'private_strk20', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     intentId, auth.accountId, credits, amountMicro, payments.checkoutContractAddress,
     payments.beneficiaryAddress, accountWallet, intentCommitment, tokenAddress,
     payments.network, expiresAt, createdAt, helperAddress, intentCommitment,
     encryptedSecret.ciphertext, encryptedSecret.iv, secretHash,
+    currency, amountAtomic.toString(), rate ? String(rate.rateUsd) : null,
+    rate?.source ?? null, rate?.fetchedAt ?? null,
   ).run();
-  const amountFelt = `0x${amountMicro.toString(16)}`;
+  const amountFelt = `0x${amountAtomic.toString(16)}`;
   return {
     intent_id: intentId,
     payment_mode: "private_strk20",
     intent_commitment: intentCommitment,
     commitment: intentCommitment,
+    ...topupQuoteFields(currency, amountAtomic, rate),
     chain_id: payments.network,
     network: "Starknet Sepolia testnet",
     token_address: tokenAddress,
@@ -408,7 +462,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     wallet_instructions: [
       "Use Ready or Xverse on Starknet Sepolia with STRK20 Wallet API support. Never share a viewing key.",
       "Register in the STRK20 pool if the wallet prompts (register must be its own request).",
-      `Shield at least ${(amountMicro / 1_000_000).toFixed(6)} Sepolia USDC, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
+      `Shield at least ${formatAtomicAmount(amountAtomic, currency)} Sepolia ${currency}, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
       "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw the exact amount to the Ownerz helper, then invoke the helper with [intent_commitment, token, amount].",
       "Share only the transaction hash, then verify this intent through POST /api/topup/verify or MCP verify_topup. Do not pay again if status is unknown; verification recovers from the receipt.",
     ],
@@ -510,6 +564,8 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
   const receipt = await createReceipt(env, accountId, "topup", intentId, {
     credits: Number(intent.credits),
     amount_micro_usdc: Number(intent.amount_micro_usdc),
+    currency: intent.currency ?? "USDC",
+    amount_atomic: intent.amount_atomic ?? String(intent.amount_micro_usdc),
     tx_hash: normalizedTxHash,
     chain_id: intent.chain_id,
     intent_hash: intent.intent_hash ?? null,

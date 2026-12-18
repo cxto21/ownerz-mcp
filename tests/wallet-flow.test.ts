@@ -124,18 +124,22 @@ describe("one-click payments", () => {
   it("preflights USDC Sepolia balance with faucet warning and human errors", () => {
     expect(html).toContain('id="usdcBalanceLabel"');
     expect(html).toContain('id="refreshUsdc"');
-    expect(html).toContain("fetchUsdcBalanceMicro");
+    expect(html).toContain("fetchTokenBalance");
+    expect(html).toContain('id="topupCurrency"');
+    expect(html).toContain("Pay with STRK");
+    expect(html).toContain("/api/topup/quote");
     expect(html).toContain("starknet_call");
     expect(html).toContain("https://faucet.circle.com");
-    expect(html).toContain("Not enough USDC Sepolia");
+    expect(html).toContain("Not enough " + '"' + " + currency");
     expect(html).toContain("humanPayError");
     expect(html).toContain("Transfer amount exceeds balance");
-    expect(html).toContain("pub.disabled = insufficient");
-    const fn = html.match(/function formatUsdc[\s\S]*?\n}\n/)?.[0];
-    const format = new Function(fn + "; return formatUsdc;")();
-    expect(format(2000000n)).toBe("2");
-    expect(format(1500000n)).toBe("1.5");
-    expect(format(0n)).toBe("0");
+    expect(html).toContain("pub.disabled = insufficient || !currentQuote");
+    const cfg = html.match(/const TOKEN_CONFIG = \{[\s\S]*?\n\};/)?.[0];
+    const fn = html.match(/function formatAtomic[\s\S]*?\n}\n/)?.[0];
+    const format = new Function((cfg ?? "") + (fn ?? "") + "; return formatAtomic;")();
+    expect(format(2000000n, "USDC")).toBe("2");
+    expect(format(1500000n, "USDC")).toBe("1.5");
+    expect(format(20200000000000000000n, "STRK")).toBe("20.2");
   });
   it("private pay uses register-if-needed then wallet actions, verify polling, no repay", () => {
     expect(html).toContain('strk20InvokeTransaction([{ type: "register" }])');

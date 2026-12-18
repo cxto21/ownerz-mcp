@@ -4,6 +4,7 @@ export interface Env {
   STARKNET_RPC_URL: string;
   STARKNET_CHAIN_ID: string;
   USDC_ADDRESS: string;
+  STRK_ADDRESS?: string;
   /** Ownerz Checkout escrow contract on Starknet Sepolia; empty = payments disabled. */
   CHECKOUT_CONTRACT_ADDRESS?: string;
   /** Ownerz STRK20 anonymizer helper on Starknet Sepolia; private path gated. */
