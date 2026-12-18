@@ -96,6 +96,36 @@ export function assertNfcJson(value: JsonValue): void {
   }
 }
 
+/**
+ * Deep NFC-normalizes a JSON value so the object actually served is already
+ * in the form the canonical hash commits to, instead of the hash silently
+ * committing to a normalized variant of different served strings.
+ */
+function normalizeJsonValue(value: JsonValue): JsonValue {
+  if (typeof value === "string") {
+    const normalized = value.normalize("NFC");
+    assertJsonString(normalized);
+    return normalized;
+  }
+  if (Array.isArray(value)) return value.map(normalizeJsonValue);
+  if (value && typeof value === "object") {
+    const normalized: Record<string, JsonValue> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      const normalizedKey = key.normalize("NFC");
+      assertJsonString(normalizedKey);
+      if (Object.hasOwn(normalized, normalizedKey)) {
+        throw new DistributionError(
+          "duplicate_normalized_key",
+          `JSON object keys collide after NFC normalization: ${normalizedKey}`,
+        );
+      }
+      normalized[normalizedKey] = normalizeJsonValue(entry);
+    }
+    return normalized;
+  }
+  return value;
+}
+
 const KECCAK_ROUND_CONSTANTS = [
   0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an,
   0x8000000080008000n, 0x000000000000808bn, 0x0000000080000001n,
@@ -188,6 +218,55 @@ export function keccak256Hex(input: string | Uint8Array): string {
     }
   }
   return output;
+}
+
+export const ERC8257_PREVIEW_HASH_ALGORITHM =
+  "keccak256(rfc8785-jcs, excluding io.ownerz.registration.previewHash)";
+
+/**
+ * Recomputes the preview hash from a served ERC-8257 manifest object.
+ *
+ * The hashed payload is the exact final served JSON — the complete
+ * `io.ownerz.registration` block included — with only the `previewHash`
+ * field itself removed, since a hash cannot contain itself. Non-NFC input
+ * is rejected rather than normalized, per the ERC-8257 consumer rule.
+ */
+export function computeErc8257ManifestPreviewHash(servedManifest: JsonValue): string {
+  if (!servedManifest || typeof servedManifest !== "object" || Array.isArray(servedManifest)) {
+    throw new DistributionError("invalid_manifest", "ERC-8257 manifest must be a JSON object");
+  }
+  const registration = servedManifest["io.ownerz.registration"];
+  if (!registration || typeof registration !== "object" || Array.isArray(registration)) {
+    throw new DistributionError(
+      "invalid_manifest",
+      "ERC-8257 manifest must carry an io.ownerz.registration object",
+    );
+  }
+  const { previewHash: _excluded, ...registrationWithoutHash } = registration;
+  const hashedPayload: Record<string, JsonValue> = {
+    ...servedManifest,
+    "io.ownerz.registration": registrationWithoutHash,
+  };
+  assertNfcJson(hashedPayload);
+  return keccak256Hex(canonicalizeJson(hashedPayload));
+}
+
+/** True when the embedded `previewHash` matches the exact served manifest. */
+export function verifyErc8257ManifestPreviewHash(servedManifest: JsonValue): boolean {
+  if (!servedManifest || typeof servedManifest !== "object" || Array.isArray(servedManifest)) {
+    return false;
+  }
+  const registration = servedManifest["io.ownerz.registration"];
+  if (!registration || typeof registration !== "object" || Array.isArray(registration)) {
+    return false;
+  }
+  const embedded = registration.previewHash;
+  if (typeof embedded !== "string" || !/^0x[0-9a-f]{64}$/.test(embedded)) return false;
+  try {
+    return computeErc8257ManifestPreviewHash(servedManifest) === embedded;
+  } catch {
+    return false;
+  }
 }
 
 export function normalizeEvmAddress(address: string, field = "address"): string {
@@ -286,10 +365,24 @@ export interface Erc8257ManifestConfig {
 }
 
 export interface Erc8257ManifestBuild {
+  /**
+   * The exact final manifest object to serve as JSON, including the complete
+   * `io.ownerz.registration` block and its `previewHash`. Routes must serve
+   * this object verbatim; adding or replacing fields after the build would
+   * invalidate the hash.
+   */
   manifest: Record<string, JsonValue>;
+  /**
+   * RFC 8785 canonical JSON of the final served manifest with only
+   * `io.ownerz.registration.previewHash` removed. A hash cannot contain
+   * itself, so that single field is the defined exclusion; every other
+   * served field, including the rest of the registration block, is hashed.
+   */
   canonicalJson: string;
-  /** Preview hash while blockers remain; registration hash only when ready. */
+  /** Keccak-256 of `canonicalJson`. Preview hash while blockers remain. */
   manifestHash: string;
+  /** Same value as `manifestHash`, as embedded in the served manifest. */
+  previewHash: string;
   metadataUri: string;
   registrationReady: boolean;
   blockers: string[];
@@ -546,21 +639,36 @@ export function buildErc8257Manifest(
     blockers.push("pricing_model_decision_pending");
   }
 
+  // The complete final registration block is part of the manifest before
+  // hashing. Only `previewHash` itself is added afterwards, and it is the
+  // single field excluded from its own hash (see
+  // computeErc8257ManifestPreviewHash). Nothing may be added to or replaced
+  // in the served JSON after this build.
+  const registrationReady = blockers.length === 0;
   manifest["io.ownerz.registration"] = {
-    status: blockers.length ? "pre-registration" : "ready-to-register-not-registered",
+    status: registrationReady ? "ready_not_registered" : "pre-registration",
+    registrationReady,
     creatorAddress: config.creatorAddress
       ? normalizeEvmAddress(config.creatorAddress, "creatorAddress")
       : "PENDING_ETHAN_APPROVAL",
-    blockers,
+    blockers: [...blockers],
+    metadataUri,
+    previewHashAlgorithm: ERC8257_PREVIEW_HASH_ALGORITHM,
   };
 
-  const canonicalJson = canonicalizeJson(manifest);
+  const servedManifest = normalizeJsonValue(manifest) as Record<string, JsonValue>;
+  const canonicalJson = canonicalizeJson(servedManifest);
+  const previewHash = keccak256Hex(canonicalJson);
+  const registration = servedManifest["io.ownerz.registration"] as Record<string, JsonValue>;
+  registration.previewHash = previewHash;
+
   return {
-    manifest,
+    manifest: servedManifest,
     canonicalJson,
-    manifestHash: keccak256Hex(canonicalJson),
+    manifestHash: previewHash,
+    previewHash,
     metadataUri,
-    registrationReady: blockers.length === 0,
+    registrationReady,
     blockers,
   };
 }

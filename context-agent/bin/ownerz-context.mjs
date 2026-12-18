@@ -23,7 +23,7 @@ const usage = `Ownerz Private Brain local agent
 
 Usage:
   ownerz-context init [--vault <folder>]
-  ownerz-context index [--vault <folder>]
+  ownerz-context index [--vault <folder>] [--full]
   ownerz-context status [--vault <folder>]
   ownerz-context search "<query>" [--vault <folder>] [--limit 8]
   ownerz-context pack "<query>" [--vault <folder>] [--budget 4000]
@@ -34,15 +34,27 @@ Usage:
 
 The vault is a user-owned local folder. For Proton Drive, download or sync
 files with the official Proton Drive CLI under your own account, then point
---vault at that folder. Ownerz never receives your Proton session or keys.`;
+--vault at that folder. Ownerz never receives your Proton session or keys.
+Indexing is incremental by default (unchanged files are reused by size,
+mtime, and hash); --full forces a rebuild. Ranking is local TF-IDF with
+stemming, synonyms, and fuzzy expansion. No external API is called.
+Text files and PDFs with extractable text (uncompressed or FlateDecode)
+are indexed; encrypted or scanned PDFs are reported as unsupported with
+local export/OCR guidance. No password is ever requested.`;
 
 try {
   let result;
   switch (command) {
     case "init": result = await initVault(vault); break;
     case "index": {
-      const index = await buildIndex(vault);
-      result = { indexed_files: index.files.length, chunks: index.chunks.length, generated_at: index.generated_at };
+      const index = await buildIndex(vault, { force: clean.includes("--full") });
+      result = {
+        indexed_files: index.files.length,
+        chunks: index.chunks.length,
+        unsupported_files: index.skipped.length,
+        sync: index.sync,
+        generated_at: index.generated_at,
+      };
       break;
     }
     case "status": result = await contextStatus(vault); break;
