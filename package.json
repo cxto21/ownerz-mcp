@@ -1,6 +1,6 @@
 {
   "name": "ownerz-mcp",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": false,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Private tools for agents: source-available MCP server, HTTP API, and local Ownerz Private Brain agent for sensitive documents and user-owned Proton Drive vaults.",
@@ -16,6 +16,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "build:wallet": "esbuild src/browser/wallet-entry.ts --bundle --minify --format=esm --platform=browser --target=es2022 --outfile=/tmp/ownerz-wallet.js && python3 scripts/embed-wallet-bundle.py",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

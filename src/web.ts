@@ -146,34 +146,77 @@ function showKey(data, label) {
   status.textContent = label + " Balance: " + (data.balance_credits ?? data.credits ?? 0) + " credits.";
 }
 let walletModules = null;
-async function loadWalletModules() {
-  if (walletModules) return walletModules;
-  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Wallet detection timed out")), 6000));
-  walletModules = await Promise.race([Promise.all([
-    import("https://esm.sh/@starknet-io/get-starknet-discovery@6.1.4"),
-    import("https://esm.sh/starknet@11.14.2")
-  ]), timeout]);
-  return walletModules;
-}
-async function refreshWallets() {
-  try {
-    const [discovery] = await loadWalletModules();
-    wallets = discovery.createStore().getWallets();
-  } catch {
-    wallets = [];
-  }
-  walletSelect.innerHTML = wallets.length ? "" : '<option value="">No Starknet wallet detected</option>';
+let walletStore = null;
+let detectionStartedAt = Date.now();
+function walletKey(wallet) { return String(wallet.name || wallet.id || "").toLowerCase(); }
+function renderWallets(found) {
+  const byKey = new Map();
+  for (const wallet of found || []) { const key = walletKey(wallet); if (key && !byKey.has(key)) byKey.set(key, wallet); }
+  const previous = wallets[Number(walletSelect.value || 0)];
+  wallets = [...byKey.values()];
+  walletSelect.innerHTML = wallets.length ? "" : '<option value="">Detecting wallets...</option>';
   wallets.forEach((wallet, index) => {
     const option = document.createElement("option");
     option.value = String(index);
     option.textContent = wallet.name || wallet.id || ("Wallet " + (index + 1));
     walletSelect.append(option);
   });
-  button.disabled = !wallets.length;
-  button.textContent = wallets.length ? "Connect selected wallet" : "No Starknet wallet detected";
+  if (previous) { const index = wallets.findIndex((wallet) => walletKey(wallet) === walletKey(previous)); if (index >= 0) walletSelect.value = String(index); }
+  button.disabled = false;
+  button.textContent = wallets.length ? "Connect selected wallet" : "Retry wallet detection";
+  if (wallets.length) status.textContent = "Detected: " + wallets.map((wallet) => wallet.name || wallet.id).join(", ") + ".";
+  else if (Date.now() - detectionStartedAt > 15000) {
+    walletSelect.innerHTML = '<option value="">No Starknet wallet detected</option>';
+    status.textContent = "No Starknet wallet detected yet. Unlock Ready/Xverse, allow this site in the extension, then retry detection.";
+  }
 }
+async function loadWalletModules() {
+  if (walletModules) return walletModules;
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Wallet modules timed out")), 15000));
+  walletModules = await Promise.race([import("/assets/wallet.js?v=0.9.1"), timeout]);
+  return walletModules;
+}
+function directInjectedWallets(InjectedWallet) {
+  const found = [];
+  for (const key of Object.getOwnPropertyNames(window)) {
+    if (!key.startsWith("starknet")) continue;
+    const provider = window[key];
+    if (!provider || typeof provider !== "object" || typeof provider.request !== "function") continue;
+    try {
+      found.push(new InjectedWallet({
+        id: provider.id || key.replace(/^starknet_?/, "") || key,
+        name: provider.name || (key.includes("ready") || key.includes("argent") ? "Ready" : key.includes("xverse") ? "Xverse" : "Starknet wallet"),
+        version: provider.version || "1.0.0",
+        icon: provider.icon || "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+        request: provider.request.bind(provider),
+        on: typeof provider.on === "function" ? provider.on.bind(provider) : () => {},
+        off: typeof provider.off === "function" ? provider.off.bind(provider) : () => {}
+      }));
+    } catch {}
+  }
+  return found;
+}
+async function refreshWallets() {
+  try {
+    const walletModule = await loadWalletModules(); const discovery = walletModule; const standard = walletModule;
+    if (!walletStore) {
+      walletStore = discovery.createStore();
+      walletStore.subscribe((found) => renderWallets([...found, ...directInjectedWallets(standard.StarknetInjectedWallet)]));
+    }
+    walletStore._refreshInjectedWallets?.();
+    window.dispatchEvent(new Event("eip6963:requestProvider"));
+    renderWallets([...walletStore.getWallets(), ...directInjectedWallets(standard.StarknetInjectedWallet)]);
+  } catch (error) {
+    renderWallets([]);
+    if (Date.now() - detectionStartedAt > 15000) status.textContent = "Wallet detection could not load. Check connection/extensions, then retry. " + (error.message || "");
+  }
+}
+detectionStartedAt = Date.now();
 refreshWallets();
-setTimeout(refreshWallets, 1200);
+const detectionPoll = setInterval(() => { refreshWallets(); if (wallets.length || Date.now() - detectionStartedAt > 30000) clearInterval(detectionPoll); }, 700);
+window.addEventListener("wallet-standard:register-wallet", () => setTimeout(refreshWallets, 50));
+window.addEventListener("eip6963:announceProvider", () => setTimeout(refreshWallets, 50));
+window.addEventListener("focus", refreshWallets);
 trialButton.addEventListener("click", async () => {
   trialButton.disabled = true;
   try {
@@ -190,8 +233,8 @@ button.addEventListener("click", async () => {
   try {
     await refreshWallets();
     const wallet = wallets[Number(walletSelect.value || 0)];
-    if (!wallet) throw new Error("No Starknet wallet found. Install Ready or Xverse, then retry.");
-    const [, starknet] = await loadWalletModules();
+    if (!wallet) { detectionStartedAt = Date.now(); await refreshWallets(); throw new Error("Still detecting. Unlock Ready/Xverse, allow this site in the extension, wait a second, then connect."); }
+    const starknet = await loadWalletModules();
     const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
     const account = await starknet.WalletAccountV6.connect(provider, wallet);
     connectedAccount = account;
@@ -214,7 +257,8 @@ button.addEventListener("click", async () => {
   } catch (error) {
     status.textContent = error.message || String(error);
   } finally {
-    button.disabled = !wallets.length;
+    button.disabled = false;
+    button.textContent = wallets.length ? "Connect selected wallet" : "Retry wallet detection";
   }
 });
 disconnectButton.addEventListener("click", () => {
