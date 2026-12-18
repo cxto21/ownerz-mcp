@@ -3,7 +3,7 @@ import { createMcpHandler } from "agents/mcp/server";
 import { Hono } from "hono";
 import { z } from "zod";
 import { TOOLS, findTool, searchTools } from "./catalog";
-import { authenticate, createTopup, driveBackupManifest, exportEvidence, freeMailOrderDraft, getBalance, issueTrialKey, getJob, linkProtonEmail, listJobs, protonStatus, quote, receiptEmailDraft, requireAuth, runTool, simulateMailOrder } from "./core";
+import { authenticate, createTopup, driveBackupManifest, exportEvidence, freeMailOrderDraft, getBalance, claimTrialKey, getJob, linkProtonEmail, listJobs, protonStatus, quote, receiptEmailDraft, requireAuth, runTool, simulateMailOrder } from "./core";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { createChallenge, verifyChallenge, verifyTopup } from "./wallet";
 import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailResultDraft, rejectMailOrder, type MailImportInput } from "./mail";
@@ -20,8 +20,9 @@ import { OWNERZ_FAVICON_BASE64 } from "./favicon";
 import { OWNERZ_BUTTERFLY_BASE64 } from "./butterfly";
 import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
+import { verifyTurnstile } from "./turnstile";
 
-const VERSION = "0.6.1";
+const VERSION = "0.6.2";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -76,7 +77,7 @@ app.use("*", async (c, next) => {
   await next();
 });
 
-app.get("/", (c) => c.html(homePage(new URL(c.req.url).origin)));
+app.get("/", (c) => c.html(homePage(new URL(c.req.url).origin, c.env.TURNSTILE_SITE_KEY)));
 app.get("/assets/ownerz_cosmic_background.png", () => new Response(fromBase64(OWNERZ_BACKGROUND_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
 app.get("/assets/ownerz_logotype.webp", () => new Response(fromBase64(OWNERZ_LOGO_WEBP_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }));
 app.get("/assets/ownerz-butterfly-favicon.png", () => new Response(fromBase64(OWNERZ_FAVICON_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }));
@@ -119,7 +120,7 @@ app.get("/.well-known/ownerz.json", (c) => {
     openapi: `${origin}/api/openapi.json`,
     catalog: `${origin}/api/catalog`,
     llms_txt: `${origin}/llms.txt`,
-    auth: { type: "bearer", trial: `${origin}/api/trial-key`, issuance: "Starknet wallet SNIP-12 challenge", auth_md: `${origin}/auth.md` },
+    auth: { type: "bearer", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", auth_md: `${origin}/auth.md` },
     agent_skills: `${origin}/.well-known/agent-skills/index.json`,
     tool_manifests: TOOLS.map((tool) => `${origin}/.well-known/ai-tool/${tool.id.replaceAll("_", "-")}.json`),
     billing: { unit: "OWNERZ_CREDIT", quote_before_charge: true, idempotency: "required_for_run" },
@@ -168,8 +169,11 @@ app.get("/.well-known/ai-tool/:slug", (c) => {
 });
 app.post("/api/trial-key", async (c) => {
   try {
-    await guard(c.env, "trial_key", c.req.raw);
-    return c.json(await issueTrialKey(c.env, clientIp(c.req.raw)));
+    const auth = await authenticate(c.env, c.req.raw);
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    await verifyTurnstile(c.env, body.turnstile_token ?? c.req.header("x-turnstile-token"), clientIp(c.req.raw));
+    await guard(c.env, "trial_key", c.req.raw, auth ?? undefined);
+    return c.json(await claimTrialKey(c.env, auth));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.post("/api/tools/:id", async (c) => {
@@ -187,6 +191,7 @@ app.post("/api/tools/:id", async (c) => {
 app.post("/api/wallet/challenge", async (c) => {
   try {
     const body = await c.req.json() as Record<string, any>;
+    await verifyTurnstile(c.env, body.turnstile_token ?? c.req.header("x-turnstile-token"), clientIp(c.req.raw));
     await assertOperationEnabled(c.env, "wallet_challenge");
     await enforceRateLimitPolicy(c.env, "wallet_challenge_per_ip", clientIp(c.req.raw));
     await enforceRateLimitPolicy(c.env, "wallet_challenge_per_wallet", String(body.wallet_address ?? "unknown").toLowerCase());
@@ -442,8 +447,8 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
 
   server.registerTool(
     "get_trial_key",
-    { description: "Mint a capped 7-day Ownerz trial API key with 25 credits. Store it as a secret and reconnect with Authorization: Bearer." },
-    async () => textResult(await issueTrialKey(env, clientIp)),
+    { description: "Claim the one-time 25-credit trial for an already wallet-verified Ownerz account. Connect and verify a Starknet wallet first; unauthenticated and non-wallet accounts cannot claim." },
+    async () => textResult(await claimTrialKey(env, auth)),
   );
 
   server.registerTool(

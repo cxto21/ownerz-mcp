@@ -432,7 +432,7 @@ export function buildErc8257Manifest(
     endpoint: tool.execution === "local" ? "local://ownerz-private-brain" : `${origin}/api/tools/${tool.id}`,
     inputs: schemas.inputs,
     outputs: schemas.outputs,
-    version: config.version ?? "0.6.1",
+    version: config.version ?? "0.6.2",
     tags: ["ai", "documents", "privacy", "security", slug],
     verifiability: {
       tier: "self-attested",
@@ -450,7 +450,7 @@ export function buildErc8257Manifest(
       mcpCatalog: `${origin}/mcp`,
     } : {
       type: "bearer",
-      trial: `${origin}/api/trial-key`,
+      trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account",
       fullKey: "Starknet wallet SNIP-12 challenge",
       mcpEndpoint: `${origin}/mcp`,
     },

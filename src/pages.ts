@@ -69,12 +69,12 @@ function resolveOptions(options: OwnerzPageOptions = {}): ResolvedPageOptions {
     logoUrl: safeAssetUrl(options.logoUrl, OWNERZ_LOGO_URL),
     backgroundUrl: safeAssetUrl(options.backgroundUrl, fallbackBackground),
     supportEmail: options.supportEmail?.trim() || undefined,
-    version: options.version ?? "0.6.1",
+    version: options.version ?? "0.6.2",
     updatedAt: options.updatedAt ?? "December 18, 2026",
     status: {
       state: options.status?.state ?? "unknown",
       database: options.status?.database ?? "unknown",
-      version: options.status?.version ?? options.version ?? "0.6.1",
+      version: options.status?.version ?? options.version ?? "0.6.2",
       checkedAt: options.status?.checkedAt ?? "Not checked in this render",
     },
   };
@@ -84,20 +84,13 @@ function href(options: ResolvedPageOptions, path: string): string {
   return escapeHtml(`${options.origin}${path}`);
 }
 
-function trialCta(options: ResolvedPageOptions, label = "Get a trial key"): string {
+function trialCta(options: ResolvedPageOptions, label = "Connect wallet, then claim trial"): string {
   return `<div class="cta-row">
-    <button class="button primary" type="button" data-ownerz-trial>${escapeHtml(label)}</button>
-    <a class="button" href="${href(options, "/")}">Connect Starknet wallet</a>
+    <a class="button primary" href="${href(options, "/")}">${escapeHtml(label)}</a>
     <a class="button ghost" href="${href(options, "/developers")}">Connect MCP</a>
   </div>
-  <div class="trial-result" data-ownerz-trial-result hidden>
-    <strong>Save this key now. It is shown once.</strong>
-    <pre data-ownerz-trial-key></pre>
-    <p>Use it as <code>Authorization: Bearer &lt;key&gt;</code> with <code>${escapeHtml(options.origin || "this origin")}/mcp</code>.</p>
-  </div>
-  <p class="fine-print" data-ownerz-trial-status aria-live="polite">Trial keys include 25 test credits, a 25-credit spending cap, and 7-day expiry. Issuance is rate-limited by network and daily capacity.</p>`;
+  <p class="fine-print" data-ownerz-trial-status>Connect and verify a Starknet wallet first. Only then can that wallet account claim the one-time 25-credit trial. Initial grants total at most 125 credits: 100 welcome credits plus 25 trial credits.</p>`;
 }
-
 function layout(
   options: ResolvedPageOptions,
   activePath: string,
@@ -169,31 +162,7 @@ footer{border-top:1px solid rgba(139,158,232,.24);background:rgba(5,7,22,.78);pa
     <a href="${href(options, "/llms.txt")}">llms.txt</a>
   </div>
 </div></footer>
-<script>
-(() => {
-  const button = document.querySelector("[data-ownerz-trial]");
-  if (!button) return;
-  const result = document.querySelector("[data-ownerz-trial-result]");
-  const key = document.querySelector("[data-ownerz-trial-key]");
-  const status = document.querySelector("[data-ownerz-trial-status]");
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    status.textContent = "Issuing a capped trial key...";
-    try {
-      const response = await fetch("/api/trial-key", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail || payload.error?.message || "Trial issuance failed");
-      key.textContent = payload.api_key;
-      result.hidden = false;
-      status.textContent = "Trial issued with " + payload.balance_credits + " test credits. Store the key in a credential store.";
-    } catch (error) {
-      status.textContent = error.message || String(error);
-    } finally {
-      button.disabled = false;
-    }
-  });
-})();
-</script>
+
 </body>
 </html>`;
 }
@@ -230,7 +199,7 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
       <div class="table-wrap"><table>
         <thead><tr><th>Component</th><th>State</th><th>What it means</th></tr></thead>
         <tbody>
-          <tr><td>MCP and HTTP core</td><td>Live lab</td><td>Catalog, quote, run, jobs, balance, history, export, trial keys, and per-tool endpoints.</td></tr>
+          <tr><td>MCP and HTTP core</td><td>Live lab</td><td>Catalog, quote, run, jobs, balance, history, export, wallet-gated trial claims, and per-tool endpoints.</td></tr>
           <tr><td>Deterministic file tools</td><td>Live lab</td><td>PDF extraction, text-to-PDF, PII redaction, and extractive summary with declared privacy levels.</td></tr>
           <tr><td>Proton Mail</td><td>Manual Free flow</td><td>Structured drafts and import are prepared. A completed distinct-account PQC loop and Bridge automation are not yet claimed.</td></tr>
           <tr><td>Starknet wallet keys</td><td>Verification pending</td><td>SNIP-12 challenge code is deployed; real-wallet acceptance remains a release gate.</td></tr>
@@ -243,7 +212,7 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
     </section>
     <section class="section card">
       <h2>Try the verified path</h2>
-      <p>Start with a capped trial key, quote before execution, and keep the signed receipt. Do not send production secrets or irreplaceable files to a lab preview.</p>
+      <p>Connect and verify a wallet, claim the one-time trial, quote before execution, and keep the signed receipt. Do not send production secrets or irreplaceable files to a lab preview.</p>
       ${trialCta(resolved)}
     </section>`);
 }
@@ -267,11 +236,11 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
     <h1>Quote first. Spend capped credits.</h1>
     <p class="lede">Ownerz currently prices jobs in test credits. Every paid run is quoted before execution, reserved idempotently, settled once on success, and refunded once on tool failure.</p>
     <section class="grid">
-      <article class="card"><span class="badge">Instant trial</span><p class="price">25 credits</p><p>Seven-day key, 25-credit spending cap, one issuance per network per day, and a daily capacity limit.</p></article>
-      <article class="card"><span class="badge">Wallet account</span><p class="price">100 credits</p><p>Welcome grant after Starknet wallet ownership verification. The agent key remains scoped, capped, expiring, and revocable.</p></article>
+      <article class="card"><span class="badge">Wallet-gated trial</span><p class="price">25 credits</p><p>Claimed once per wallet-verified account after connecting a Starknet wallet. Seven-day trial key, 25-credit spending cap, no duplicate grant on repeat claims.</p></article>
+      <article class="card"><span class="badge">Wallet account</span><p class="price">100 credits</p><p>Welcome grant after Starknet wallet ownership verification. With the later trial claim, initial grants total at most 125 credits. The agent key remains scoped, capped, expiring, and revocable.</p></article>
       <article class="card"><span class="badge">Testnet top-up</span><p class="price">100 credits</p><p>Designed as 1 Sepolia test USDC per 100 credits, plus a unique micro-amount for lab reconciliation. Treasury activation is still pending.</p></article>
     </section>
-    ${trialCta(resolved, "Start with 25 trial credits")}
+    ${trialCta(resolved, "Connect wallet, then claim 25 trial credits")}
     <section class="section">
       <h2>Tool prices</h2>
       <div class="table-wrap"><table>
@@ -289,7 +258,7 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
 export function developersPage(options: OwnerzPageOptions = {}): string {
   const resolved = resolveOptions(options);
   const origin = resolved.origin || "https://your-ownerz-origin.example";
-  return layout(resolved, "/developers", "Developers", "Connect agents to Ownerz through MCP, HTTP, trial keys, discovery manifests, and signed receipts.", `
+  return layout(resolved, "/developers", "Developers", "Connect agents to Ownerz through MCP, HTTP, wallet-gated trial claims, discovery manifests, and signed receipts.", `
     <p class="eyebrow">// Developers and agents</p>
     <h1>One registry. Thin clients.</h1>
     <p class="lede">Discover tools by task, inspect price and privacy level, quote before execution, and retrieve encrypted results with signed receipts through MCP or HTTP.</p>
@@ -298,7 +267,7 @@ export function developersPage(options: OwnerzPageOptions = {}): string {
       <article class="card">
         <h2>MCP endpoint</h2>
         <pre>${escapeHtml(origin)}/mcp</pre>
-        <p>Agents without a key can call <code>get_trial_key</code>, store the returned secret, then reconnect with a bearer header.</p>
+        <p>Connect and verify a Starknet wallet first, store the issued key as a secret, then claim the one-time trial with <code>get_trial_key</code> using that wallet account bearer header.</p>
         <pre>{
   "mcpServers": {
     "ownerz": {
@@ -324,9 +293,9 @@ export function developersPage(options: OwnerzPageOptions = {}): string {
     </section>
     <section class="section">
       <h2>HTTP quick start</h2>
-      <div class="card"><pre>curl -X POST ${escapeHtml(origin)}/api/trial-key \\
-  -H 'content-type: application/json' \\
-  -d '{}'
+      <div class="card"><pre># First connect and verify a Starknet wallet on the home page.
+curl -X POST ${escapeHtml(origin)}/api/trial-key \\
+  -H 'authorization: Bearer <wallet-account-api-key>'
 
 curl -X POST ${escapeHtml(origin)}/api/quote \\
   -H 'authorization: Bearer &lt;ownerz-api-key&gt;' \\
@@ -375,7 +344,7 @@ export function supportPage(options: OwnerzPageOptions = {}): string {
     <section class="section card">
       <h2>Security reports</h2>
       <p>Report suspected key exposure, billing inconsistency, privacy leakage, or receipt verification failure through the tester channel. Include timestamps and IDs only. Rotate or stop using an exposed key immediately; do not paste it into a report.</p>
-      ${trialCta(resolved, "Get a fresh trial key")}
+      ${trialCta(resolved, "Connect wallet, then claim trial")}
     </section>`);
 }
 
@@ -419,7 +388,7 @@ export function privacyPage(options: OwnerzPageOptions = {}): string {
           <tr><td>API key hash and prefix</td><td>Authenticate scoped agent access without storing the secret.</td><td>Until expiry or revocation, plus security records as needed.</td></tr>
           <tr><td>Wallet address and challenge state</td><td>Prove wallet control and bind a full key to an account.</td><td>Challenge is short-lived and single-use; address remains account metadata.</td></tr>
           <tr><td>Linked Proton address</td><td>Prepare receipt and mail-order flows.</td><td>Stored encrypted and marked unverified until ownership verification is completed.</td></tr>
-          <tr><td>Trial network signal</td><td>Limit trial issuance and daily abuse.</td><td>Hashed network identifier by day; not a verified identity.</td></tr>
+          <tr><td>Trial claim signal</td><td>Prevent duplicate trial grants.</td><td>Wallet account identifier and ledger reference; trial requires prior wallet verification.</td></tr>
         </tbody>
       </table></div>
     </section>

@@ -48,7 +48,7 @@ const PREVIEWS: PreviewConfig[] = [
       {
         eyebrow: "01 · Connect",
         title: "One capped key",
-        body: "Connect a Starknet wallet or start with a trial key. Agents call tools through MCP or HTTP.",
+        body: "Connect and verify a Starknet wallet, then claim the one-time trial. Agents call tools through MCP or HTTP.",
       },
       {
         eyebrow: "02 · Run",

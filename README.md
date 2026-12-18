@@ -16,7 +16,7 @@ reserved. This is source-available, not OSI open source.
 
 Ownerz is a **functional live lab, not a finished product and not a
 real-money service**. The reference deployment runs on Cloudflare Workers
-with D1 and KV. What is proven: the MCP/HTTP tool loop, trial keys, the
+with D1 and KV. What is proven: the MCP/HTTP tool loop, wallet-gated trial claims, the
 ledger, receipts, the Proton mail-order loop in software, and Sepolia
 testnet top-up verification code. What is not live: mainnet payments,
 ERC-8257 onchain registration, x402 settlement, STRK20 private top-up, a
@@ -59,9 +59,9 @@ Privacy levels:
   service receives no Proton session, keys, or Drive access.
 
 Discovery and trust surfaces are free: catalog, quotes, balance, job
-history, evidence export, and receipt verification cost nothing. Instant
-trial keys carry 25 credits with a spending cap, so an agent can prove the
-loop before paying.
+history, evidence export, and receipt verification cost nothing. After
+wallet verification, the one-time trial claim adds 25 credits with a capped 7-day trial key, so an agent can prove the
+loop before paying. Unauthenticated and non-wallet accounts cannot claim a trial; initial grants total at most 125 credits (100 welcome + 25 trial).
 
 Direction: deterministic tools with near-zero marginal cost are candidates
 to become free within rate and size limits; premium pricing belongs to work

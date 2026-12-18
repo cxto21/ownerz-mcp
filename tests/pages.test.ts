@@ -40,8 +40,8 @@ describe("Ownerz product pages", () => {
       expect(html).toContain('href="https://ownerz.example/pricing"');
       expect(html).toContain('href="https://ownerz.example/status"');
       expect(html).toContain('href="https://ownerz.example/support"');
-      expect(html).toContain("data-ownerz-trial");
-      expect(html).toContain("Connect Starknet wallet");
+      expect(html).toContain("data-ownerz-trial-status");
+      expect(html).toContain("Connect and verify a Starknet wallet first");
       expect(html).toContain("Connect MCP");
     }
   });

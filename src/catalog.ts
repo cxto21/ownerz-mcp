@@ -19,7 +19,7 @@ export function erc8257Manifest(tool: ToolManifest, origin: string) {
       type: "object",
       properties: Object.fromEntries(Object.entries(tool.output).map(([key, description]) => [key, { type: "string", description }])),
     },
-    version: "0.6.1",
+    version: "0.6.2",
     image: "https://ownerz.pages.dev/images/ownerz_logotype.png",
     tags: ["ai", "security", "privacy", "documents", slug],
     pricing: [{
@@ -28,7 +28,7 @@ export function erc8257Manifest(tool: ToolManifest, origin: string) {
       protocol: "ownerz-prepaid-credits",
       variable: { credits: tool.variableCredits, unit: tool.variableUnit },
     }],
-    access: tool.execution === "local" ? { type: "local", agent: "context-agent/bin/ownerz-context.mjs", protonDrive: "bring your own account via official Drive CLI or manual download" } : { type: "bearer", trial: "POST /api/trial-key", full: "Starknet wallet SNIP-12 challenge" },
+    access: tool.execution === "local" ? { type: "local", agent: "context-agent/bin/ownerz-context.mjs", protonDrive: "bring your own account via official Drive CLI or manual download" } : { type: "bearer", trial: "POST /api/trial-key after wallet verification", trial_requires: "wallet-verified account", full: "Starknet wallet SNIP-12 challenge first" },
     verifiability: {
       privacyLevel: tool.privacyLevel,
       contentAccess: tool.contentAccess,

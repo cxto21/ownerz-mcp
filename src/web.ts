@@ -2,7 +2,7 @@ export const LLMS_TXT = `# Ownerz MCP
 
 Ownerz is a private tool registry for sensitive file work.
 
-Connect an MCP client to /mcp. Agents without a key can call get_trial_key or POST /api/trial-key for a capped 7-day trial key, then reconnect with Authorization: Bearer. Full keys are issued after Starknet wallet ownership verification.
+Connect an MCP client to /mcp. Connect and verify a Starknet wallet first. Only then can the wallet account claim the one-time 25-credit trial through get_trial_key or POST /api/trial-key with Authorization: Bearer. Unauthenticated and non-wallet accounts cannot claim a trial.
 Use catalog_search to find a tool by task, catalog_get to inspect price and privacy level, quote_tool before execution,
 run_tool with an idempotency_key, get_job for the encrypted result and signed receipt, list_jobs for private history, export_evidence for credential-free evidence, get_balance for credits, import_mail_order plus approve_mail_order for the Proton loop, list_api_keys/revoke_api_key/rotate_api_key for key lifecycle,
 and create_topup for a Starknet Sepolia USDC payment intent.
@@ -15,7 +15,7 @@ Privacy claim: PQC-ready layers only. Hybrid post-quantum TLS where negotiated, 
 signed receipts, and explicit privacy levels. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted.
 `;
 
-export function homePage(origin: string): string {
+export function homePage(origin: string, turnstileSiteKey = ""): string {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -43,7 +43,7 @@ button{font-family:"IBM Plex Mono",ui-monospace,monospace;text-transform:upperca
 button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}select,input{background:#050716;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:12px 16px;max-width:100%}
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}.nav{display:flex;flex-wrap:wrap;gap:14px}.nav a{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none}.announcement{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 0;padding:13px 16px;border:1px solid rgba(143,216,255,.45);border-radius:14px;background:rgba(8,18,48,.72);backdrop-filter:blur(14px)}.announcement strong{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent)}.announcement span{color:#dbe4ff}.announcement a{margin-left:auto;color:var(--ink);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
 button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid #2d3972;border-radius:8px;padding:2px 7px}pre{background:#050716;border:1px solid #2d3972;border-radius:12px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-.small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}#protonStatus{margin:8px 0}
+.small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}#protonStatus{margin:8px 0}.wallet-panel{margin-left:auto;max-width:760px;text-align:right;padding:22px;border:1px solid rgba(143,216,255,.5);border-radius:20px;background:linear-gradient(145deg,rgba(13,20,58,.82),rgba(8,12,34,.72));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(238,242,255,.14);backdrop-filter:blur(16px)}.wallet-panel .actions{justify-content:flex-end}.steps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.steps b{color:var(--accent)}.cf-turnstile{display:flex;justify-content:flex-end;margin:14px 0}
 </style>
 </head>
 <body>
@@ -62,11 +62,16 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
     <h1>Private tools for agents.</h1>
     <p>Connect a Starknet wallet, receive a capped MCP key, and run sensitive file tools with prepaid credits, encrypted results, and signed receipts.</p>
     <p class="small">Network: Starknet Sepolia. Signing the challenge proves wallet ownership and does not move funds. The issued key is spend-capped, expires in 30 days, and can be revoked or rotated.</p>
-    <div class="actions">
-      <select id="walletSelect" aria-label="Choose Starknet wallet"><option value="">Detecting wallets...</option></select>
-      <button id="connect">Connect selected wallet</button>
-      <button id="trial" class="secondary">Get trial key</button>
-      <button id="disconnect" class="secondary" hidden>Disconnect</button>
+    <div class="wallet-panel">
+      <div class="steps"><span><b>01</b> Verify wallet</span><span>→</span><span><b>02</b> Claim trial</span><span>→</span><span><b>03</b> Run tools</span></div>
+      ${turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${turnstileSiteKey}" data-theme="dark" data-callback="ownerzTurnstile"></div>` : ""}
+      <div class="actions">
+        <select id="walletSelect" aria-label="Choose Starknet wallet"><option value="">Detecting wallets...</option></select>
+        <button id="connect">Connect selected wallet</button>
+        <button id="trial" class="secondary" disabled>Claim trial after wallet</button>
+        <button id="disconnect" class="secondary" hidden>Disconnect</button>
+      </div>
+      <p class="small">100 welcome credits on first verification + 25 one-time trial credits after. No trial before wallet.</p>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
     <div id="keyBox" hidden>
@@ -106,7 +111,10 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
     <p class="small">Proton Mail orders require explicit approval before execution; Free manual sending is supported without Bridge. Agent entry point: <a href="/llms.txt" style="color:var(--accent)">/llms.txt</a> · Catalog: <a href="/api/catalog" style="color:var(--accent)">/api/catalog</a></p>
   </section>
 </main>
+${turnstileSiteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ""}
 <script>
+let turnstileToken = "";
+window.ownerzTurnstile = (token) => { turnstileToken = token; };
 const button = document.querySelector("#connect");
 const trialButton = document.querySelector("#trial");
 const disconnectButton = document.querySelector("#disconnect");
@@ -119,7 +127,7 @@ function showKey(data, label) {
   issuedKey = data.api_key;
   document.querySelector("#apiKey").textContent = issuedKey;
   document.querySelector("#keyBox").hidden = false;
-  disconnectButton.hidden = false;
+  disconnectButton.hidden = false; trialButton.disabled = false;
   status.textContent = label + " Balance: " + (data.balance_credits ?? data.credits ?? 0) + " credits.";
 }
 let walletModules = null;
@@ -154,11 +162,11 @@ setTimeout(refreshWallets, 1200);
 trialButton.addEventListener("click", async () => {
   trialButton.disabled = true;
   try {
-    status.textContent = "Issuing capped trial key...";
-    const response = await fetch("/api/trial-key", { method: "POST" });
+    if (!issuedKey) { status.textContent = "Connect and verify your Starknet wallet first, then claim the trial."; return; } status.textContent = "Claiming one-time trial for this wallet account...";
+    const response = await fetch("/api/trial-key", { method: "POST", headers: { "authorization": "Bearer " + issuedKey, "content-type": "application/json" }, body: JSON.stringify({ turnstile_token: turnstileToken }) });
     const data = await response.json();
     if (!response.ok) throw new Error(problem(data, "Trial key failed"));
-    showKey(data, "Trial key issued for 7 days.");
+    if (data.api_key) showKey(data, "Trial claimed for this wallet account."); else status.textContent = "Trial already claimed for this wallet account. Balance: " + data.balance_credits + " credits.";
   } catch (error) { status.textContent = error.message || String(error); }
   finally { trialButton.disabled = false; }
 });
@@ -174,7 +182,7 @@ button.addEventListener("click", async () => {
     status.textContent = "Wallet connected. Requesting a five-minute challenge...";
     const challengeResponse = await fetch("/api/wallet/challenge", {
       method: "POST", headers: {"content-type":"application/json"},
-      body: JSON.stringify({ wallet_address: account.address })
+      body: JSON.stringify({ wallet_address: account.address, turnstile_token: turnstileToken })
     });
     const challenge = await challengeResponse.json();
     if (!challengeResponse.ok) throw new Error(problem(challenge, "Challenge failed"));
@@ -197,7 +205,7 @@ disconnectButton.addEventListener("click", () => {
   issuedKey = "";
   document.querySelector("#apiKey").textContent = "";
   document.querySelector("#keyBox").hidden = true;
-  disconnectButton.hidden = true;
+  disconnectButton.hidden = true; trialButton.disabled = true;
   status.textContent = "Disconnected locally. Revoke the API key through Ownerz if it may have been exposed.";
 });
 document.querySelector("#topup").addEventListener("click", async () => {
@@ -238,11 +246,12 @@ export const AUTH_MD = `# Ownerz auth.md
 
 This document tells AI agents how to authenticate with Ownerz.
 
-## Instant trial key
+## Wallet first, then trial
 
-Agents without a key can call the MCP tool get_trial_key or POST /api/trial-key.
-The trial key includes 25 credits, a 25-credit spending cap, and 7-day expiry.
-Trial issuance is rate-limited by network and daily capacity.
+Connect and verify a Starknet wallet first and store the issued Ownerz key as a secret.
+Only that wallet-verified account can claim the one-time trial through get_trial_key or POST /api/trial-key with Authorization: Bearer.
+The trial adds 25 credits once per wallet account, with a 25-credit trial-key spending cap and 7-day trial-key expiry. Repeat claims grant no duplicate credits.
+Initial grants are explicit: 100 welcome credits on first wallet verification plus 25 trial credits on claim, for a maximum initial grant of 125 credits.
 
 ## Full API key
 
@@ -269,7 +278,7 @@ description: Run private sensitive-file tools through Ownerz MCP with quote-befo
 # Ownerz
 
 1. Read /llms.txt and /auth.md.
-2. If no key is configured, call get_trial_key once and store the returned key as a secret.
+2. If no key is configured, connect and verify a Starknet wallet first; only then claim the one-time trial with get_trial_key.
 3. Use catalog_search by task, then catalog_get for price and privacy level.
 4. Always quote_tool before run_tool.
 5. Always send a unique idempotency_key for paid execution.

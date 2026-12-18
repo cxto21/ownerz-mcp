@@ -501,47 +501,42 @@ export function freeMailOrderDraft(to: string, toolId: string, body: string, ide
 }
 
 
-export async function issueTrialKey(env: Env, clientIp: string) {
-  const day = new Date().toISOString().slice(0, 10);
-  const ipHash = await sha256Hex(`ownerz-trial:${clientIp || "unknown"}`);
-  const accountId = id("trial");
-  const token = `ownerz_trial_${randomToken(32)}`;
+export async function claimTrialKey(env: Env, auth: AuthContext | null) {
+  if (!auth) throw new OwnerzError("wallet_required", "Connect and verify a Starknet wallet before claiming the Ownerz trial", 401);
+  if (!/^0x[0-9a-f]+$/i.test(auth.walletAddress)) {
+    throw new OwnerzError("wallet_required", "Trial can only be claimed by a wallet-verified account", 403);
+  }
   const timestamp = now();
   const expiresAt = timestamp + 7 * 24 * 3600;
-  const eligible = `NOT EXISTS (SELECT 1 FROM trial_key_issues WHERE ip_hash = ? AND day = ?)
-    AND (SELECT COUNT(*) FROM trial_key_issues WHERE day = ?) < 100`;
-  const results = await env.DB.batch([
-    env.DB.prepare(
-      `INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at)
-       SELECT ?, ?, 25, 0, 0, ? WHERE ${eligible}`,
-    ).bind(accountId, `trial:${accountId}`, timestamp, ipHash, day, day),
-    env.DB.prepare(
-      `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at)
-       SELECT ?, ?, ?, 'ownerz_trial', ?, 25, 0, ?, NULL, ?
-        WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?)`,
-    ).bind(id("key"), accountId, await sha256Hex(token), JSON.stringify(["catalog:read", "tools:run", "balance:read"]), expiresAt, timestamp, accountId),
-    env.DB.prepare(
-      `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-       SELECT ?, ?, 'welcome_grant', 25, ?, ?
-        WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?)`,
-    ).bind(id("led"), accountId, accountId, timestamp, accountId),
-    env.DB.prepare(
-      `INSERT INTO trial_key_issues (ip_hash, day, account_id, created_at)
-       SELECT ?, ?, ?, ?
-        WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?)`,
-    ).bind(ipHash, day, accountId, timestamp, accountId),
-  ]);
-  if (!results[0]?.meta.changes) {
-    const existing = await env.DB.prepare("SELECT 1 AS found FROM trial_key_issues WHERE ip_hash = ? AND day = ?")
-      .bind(ipHash, day).first();
-    if (existing) throw new OwnerzError("trial_already_issued", "A trial key was already issued for this network today", 429);
-    throw new OwnerzError("trial_capacity_reached", "Daily trial capacity reached; connect a Starknet wallet for a full key", 429);
+  const token = `ownerz_trial_${randomToken(32)}`;
+  const ledger = await env.DB.prepare(
+    `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
+     VALUES (?, ?, 'trial_grant', 25, ?, ?)`,
+  ).bind(id("led"), auth.accountId, auth.accountId, timestamp).run();
+  const claimed = Boolean(ledger.meta.changes);
+  if (claimed) {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + 25 WHERE id = ?").bind(auth.accountId),
+      env.DB.prepare(
+        `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at)
+         VALUES (?, ?, ?, 'ownerz_trial', ?, 25, 0, ?, NULL, ?)`,
+      ).bind(id("key"), auth.accountId, await sha256Hex(token), JSON.stringify(["catalog:read", "tools:run", "balance:read"]), expiresAt, timestamp),
+    ]);
   }
+  const balance = await getBalance(env, auth);
   return {
-    api_key: token,
-    credits: 25,
+    status: claimed ? "trial_claimed" : "trial_already_claimed",
+    already_claimed: !claimed,
+    account_id: auth.accountId,
+    wallet_address: auth.walletAddress,
+    api_key: claimed ? token : null,
+    credits_granted: claimed ? 25 : 0,
+    balance_credits: balance.available_credits,
     spending_cap_credits: 25,
-    expires_at: expiresAt,
-    warning: "Shown once. Store it as a secret; never print it in chat, logs, or transcripts.",
+    expires_at: claimed ? expiresAt : null,
+    welcome_grant_credits: 100,
+    trial_grant_credits: 25,
+    max_initial_grant_credits: 125,
+    warning: claimed ? "Shown once. Store it as a secret; never print it in chat, logs, or transcripts." : "Trial was already claimed for this wallet account; no duplicate credits were granted.",
   };
 }

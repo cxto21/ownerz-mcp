@@ -18,6 +18,8 @@ export interface Env {
   X402_NETWORK?: string;
   X402_PAY_TO?: string;
   X402_MAINNET_APPROVED?: string;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
 }
 
 export interface AuthContext {
