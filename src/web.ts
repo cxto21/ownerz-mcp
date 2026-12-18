@@ -7,7 +7,7 @@ Use catalog_search to find a tool by task, catalog_get to inspect price and priv
 run_tool with an idempotency_key, get_job for the encrypted result and signed receipt, list_jobs for private history, export_evidence for credential-free evidence, get_balance for credits, import_mail_order plus approve_mail_order for the Proton loop, list_api_keys/revoke_api_key/rotate_api_key for key lifecycle,
 and create_topup for a Starknet Sepolia USDC payment intent.
 
-Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
+Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair (size and rate limited). Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
 
 Discovery: /.well-known/ownerz.json, /auth.md, /.well-known/agent-skills/index.json, /api/openapi.json, /developers, /pricing, /status, and ERC-8257-style per-tool manifests at /.well-known/ai-tool/<slug>.json (pre-registration).
 
@@ -43,7 +43,7 @@ button{font-family:"IBM Plex Mono",ui-monospace,monospace;text-transform:upperca
 button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}select,input{background:#050716;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:12px 16px;max-width:100%}
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}.nav{display:flex;flex-wrap:wrap;gap:14px}.nav a{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none}.announcement{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 0;padding:13px 16px;border:1px solid rgba(143,216,255,.45);border-radius:14px;background:rgba(8,18,48,.72);backdrop-filter:blur(14px)}.announcement strong{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent)}.announcement span{color:#dbe4ff}.announcement a{margin-left:auto;color:var(--ink);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
 button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid #2d3972;border-radius:8px;padding:2px 7px}pre{background:#050716;border:1px solid #2d3972;border-radius:12px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-.small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}#protonStatus{margin:8px 0}.wallet-panel{margin-left:auto;max-width:760px;text-align:right;padding:22px;border:1px solid rgba(143,216,255,.5);border-radius:20px;background:linear-gradient(145deg,rgba(13,20,58,.82),rgba(8,12,34,.72));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(238,242,255,.14);backdrop-filter:blur(16px)}.wallet-panel .actions{justify-content:flex-end}.steps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.steps b{color:var(--accent)}.cf-turnstile{display:flex;justify-content:flex-end;margin:14px 0}
+.small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}#protonStatus{margin:8px 0}.wallet-panel{margin-left:auto;max-width:760px;text-align:right;padding:22px;border:1px solid rgba(143,216,255,.5);border-radius:20px;background:linear-gradient(145deg,rgba(13,20,58,.82),rgba(8,12,34,.72));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(238,242,255,.14);backdrop-filter:blur(16px)}.wallet-panel .actions{justify-content:flex-end}.steps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.steps b{color:var(--accent)}.cf-turnstile{display:flex;justify-content:flex-end;margin:14px 0;max-width:100%;overflow:hidden}.wallet-panel{box-sizing:border-box}@media(max-width:640px){.wallet-panel{margin-left:0;text-align:left}.wallet-panel .actions,.steps,.cf-turnstile{justify-content:flex-start}select,input,button{max-width:100%}}
 </style>
 </head>
 <body>
@@ -90,6 +90,8 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
     <article class="card"><h2>Text to PDF</h2><p>Create a clean PDF from plain text without an external converter.</p></article>
     <article class="card"><h2>Redact PII</h2><p>Deterministic redaction for emails, cards, phone numbers, and URL tokens.</p></article>
     <article class="card"><h2>Extractive summary</h2><p>Summarize without sending content to an external AI provider.</p></article>
+    <article class="card"><h2>Free safety tools</h2><p>Verify receipts, clean metadata, scan secrets, detect PII, and repair JSON. Zero credits within size and rate limits.</p></article>
+    <article class="card"><h2>Ownerz Private Brain</h2><p>Local search and memory over your own vault or Proton Drive folder. Your files stay yours.</p></article>
   </section>
   <section class="card" id="proton" style="margin:28px 0">
     <p class="tag">// New channel · Proton Mail</p>
@@ -284,6 +286,6 @@ description: Run private sensitive-file tools through Ownerz MCP with quote-befo
 5. Always send a unique idempotency_key for paid execution.
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
-8. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
+8. Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair (size and rate limited). Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;

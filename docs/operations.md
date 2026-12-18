@@ -1,0 +1,183 @@
+# Ownerz operations: backup drill, health, metrics, and alerts
+
+This is the operator-facing operations document. Implementation detail for
+rate limits, kill switches, audit events, and account export/deletion lives
+in `docs/context/operations.md`; secret rotation lives in
+`docs/secret-rotation.md`.
+
+Status labels used below:
+
+- **Implemented** — code exists in this repo and was exercised locally.
+- **Spec** — the contract operators and future code should follow. A spec
+  item is not a claim that production emits it today.
+
+## 1. Local backup / restore drill (implemented)
+
+The drill proves the export → checksum → restore → verify mechanics on
+synthetic fixture data. It never reads production data, never connects to
+Cloudflare/D1, and prints only row counts, byte sizes, and SHA-256 hashes.
+
+```bash
+# Full drill in a temp directory (bundle deleted afterwards):
+node scripts/backup-drill.mjs
+
+# Keep the bundle for inspection:
+node scripts/backup-drill.mjs --out /tmp/ownerz-drill
+
+# Re-verify a kept bundle (checksums, secret-pattern scan, SQL restore
+# into a fresh temp SQLite database, count/hash/ledger comparison):
+node scripts/verify-backup-bundle.mjs /tmp/ownerz-drill
+
+# The drill SQL also satisfies the production export shape verifier:
+node scripts/verify-backup.mjs /tmp/ownerz-drill/backup.sql
+```
+
+What the drill does, in order:
+
+1. Creates a synthetic SQLite database with the six tables the production
+   verifier requires: `accounts`, `api_keys`, `jobs`, `ledger_entries`,
+   `payment_intents`, `receipts`. Columns are a drill subset, **not** the
+   production schema, and all rows are fixture rows (hash-shaped fake key
+   hashes, `fixture-signature-*` receipts, fixed timestamps).
+2. Exports `backup.json` (canonical, sorted keys) and `backup.sql`
+   (`CREATE TABLE` + `INSERT` statements).
+3. Writes `manifest.json` (per-table row counts and canonical SHA-256
+   hashes, ledger total, per-file bytes + SHA-256) and `SHA256SUMS`.
+4. Scans the bundle for forbidden secret patterns (plaintext Ownerz API
+   keys, bearer tokens, private-key JWK material, secret assignments) —
+   the same codes as `scripts/verify-backup.mjs`, without printing matches.
+5. Restores `backup.sql` into a **new** temporary SQLite database and
+   verifies row counts, per-table canonical hashes, and the ledger total
+   against the manifest; the JSON export is checked the same way.
+6. Prints a JSON proof (`ok`, per-table counts/hashes, file checksums,
+   individual check booleans, `fixture_only: true`,
+   `production_data_touched: false`) and exits 0 only if every check passes.
+
+Tampering with any bundle file after export fails verification with
+`checksum_mismatch:<file>`. This is covered by `tests/ops-scripts.test.ts`.
+
+### Cadence
+
+- Run the drill after any change to backup tooling or table shape, and in
+  CI or a weekly operator routine once real users or money are involved.
+- A failing drill blocks reliance on the backup procedure until fixed;
+  treat it as `restore_drill_failed` (see alerts below).
+
+### Production backup and restore (operator procedure, not automated here)
+
+Production backups remain an operator-run procedure — nothing in this repo
+exports or restores production data automatically. The full procedure
+(export with Wrangler, verify with `scripts/verify-backup.mjs`, encrypt
+before off-machine storage, rehearse into a new non-production database,
+kill-switch-first production restore into a new D1 database) is documented
+in `docs/context/operations.md` under "Backup and restore runbook". Rules
+that always apply:
+
+- Never rehearse a restore by overwriting production.
+- Treat every export as sensitive; encrypt before off-machine storage and
+  store the checksum separately from the encrypted file.
+- Record backup time, checksum, restore target, row counts, operator, and
+  result in the operations log. Counts and hashes only — never row content.
+- Proposed targets to confirm before real-money production (spec, not a
+  current commitment): RPO ≤ 24h (daily export), RTO ≤ 4h (restore into a
+  new database, verify, switch bindings).
+
+## 2. Health and status (implemented surface)
+
+`GET /health` returns `200` when the database answers `SELECT 1` and the
+security configuration validates, otherwise `503`. Response fields (codes
+and booleans only, never secret values):
+
+| Field | Values |
+| --- | --- |
+| `ok` | `true` / `false` |
+| `service` | `ownerz-mcp` |
+| `version` | Worker version string |
+| `database` | `ready` / `unavailable` |
+| `configuration` | `ready` / `attention_required` (omitted when DB is down) |
+| `topups` | `configured` / `treasury_pending` |
+| `distribution` | `pre-registration` |
+
+`GET /status` is the human page over the same database readiness signal and
+links to `/health` for the machine-readable state.
+
+Operator interpretation:
+
+- `503` + `database: unavailable` → D1/binding incident; page on-call.
+- `503` + `configuration: attention_required` → a required secret/binding
+  is missing or malformed; check configuration codes, rotate/repair per
+  `docs/secret-rotation.md`. Do not "fix" by printing secret values.
+- `200` + `topups: treasury_pending` → healthy, top-ups intentionally off.
+
+## 3. Metrics spec
+
+Spec for dashboards/alerting. Labels are allowlisted codes only. Never emit
+file content, extracted text, prompts, email addresses, API keys or hashes,
+wallet addresses/signatures, account IDs, raw IPs, ciphertext, or free-form
+error messages as metric labels or log fields.
+
+| Metric | Type | Labels | Alert threshold (proposed) | Severity |
+| --- | --- | --- | --- | --- |
+| `ownerz_health_ok` | gauge 0/1 | `environment` | `0` for 2 consecutive minutes | critical |
+| `ownerz_health_latency_ms` | histogram | `environment` | p95 > 2000ms for 10m | warning |
+| `ownerz_db_errors_total` | counter | `operation` | > 5 in 5m | high |
+| `ownerz_requests_total` | counter | `route_group`, `status_class` | 5xx ratio > 5% over 10m (min 50 req) | high |
+| `ownerz_rate_limit_denied_total` | counter | `policy` | > 10× 7-day same-hour baseline | warning |
+| `ownerz_operation_blocked_total` | counter | `operation`, `reason_code` | any kill-switch change | high |
+| `ownerz_topup_verification_failures_total` | counter | `code` | > 3 in 1h | high |
+| `ownerz_refunds_total` | counter | `tool_id` | > 10 in 1h or > 25% of runs in 1h | warning |
+| `ownerz_audit_write_failures_total` | counter | — | > 0 in 5m | high |
+| `ownerz_backup_verify_ok` | gauge 0/1 | `environment` | `0`, or no success in 36h | high |
+| `ownerz_restore_drill_ok` | gauge 0/1 | `environment` | `0`, or no success in 8 days | warning |
+| `ownerz_credits_reserved_age_seconds` | gauge | — | oldest reservation > 15m | warning |
+
+Proposed service objectives to confirm before real-money production:
+`/health` availability ≥ 99.5% monthly; quote/run 5xx ratio < 1% monthly.
+These are targets, not measured claims.
+
+## 4. Alert hooks (implemented, env-gated, dry-run by default)
+
+`scripts/alert-hook.mjs` is the operator alert sender. Safety contract:
+
+- Without `--send` it **never** makes a network request; it prints the
+  payload and whether sending is configured.
+- With `--send` it still sends nothing unless both are set:
+  `OWNERZ_ALERTS_ENABLED=true` and `OWNERZ_ALERT_WEBHOOK_URL=https://…`
+  (`http` is accepted only for `localhost`/`127.0.0.1` test receivers).
+- Optional `OWNERZ_ALERT_WEBHOOK_TOKEN` is sent as a bearer header and is
+  never printed. The webhook URL is never printed either.
+- Payloads are allowlisted and event-coded; free-form text is rejected.
+
+```bash
+# Dry-run (default): prints payload, sends nothing.
+node scripts/alert-hook.mjs --event health_failed --severity critical
+
+# Real send (operator environment only; both env vars required):
+OWNERZ_ALERTS_ENABLED=true OWNERZ_ALERT_WEBHOOK_URL=https://… \
+  node scripts/alert-hook.mjs --event backup_verify_failed --severity high --send
+```
+
+Payload (`ownerz.alert.v1`): `service`, `event`, `severity`
+(`info|warning|high|critical`), `environment`, `occurred_at`. Nothing else.
+
+Event codes: `health_failed`, `database_unavailable`,
+`configuration_attention_required`, `backup_verify_failed`,
+`restore_drill_failed`, `rate_limit_spike`, `kill_switch_changed`,
+`topup_verification_failures`, `refund_spike`, `audit_write_failures`,
+`secret_rotation_completed`, `secret_rotation_failed`.
+
+Wiring guidance (spec): the health monitor, backup job, and drill runner
+call the hook with the matching event code on failure; a scheduled
+"dead man's switch" alerts `backup_verify_failed` if no successful backup
+verification is recorded within 36h. Alert delivery failure must itself be
+visible in the operations log — never silently swallowed.
+
+## 5. Incident order (summary)
+
+1. Block the affected operation (kill switch / disabled operations).
+2. Preserve audit evidence; note counts, codes, and timestamps only.
+3. Revoke compromised API keys; rotate affected operator secrets per
+   `docs/secret-rotation.md`.
+4. Verify ledger/receipt integrity (counts, totals, hashes).
+5. Restore only into a new database first; verify; then switch bindings.
+6. Reopen operation by operation, watching health and error metrics.
