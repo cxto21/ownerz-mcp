@@ -163,6 +163,9 @@ function setFlowStatus(step, message) { diag(step); status.textContent = message
 function withTimeout(promise, ms, message) { return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]); }
 async function fetchJson(url, options, timeoutMs = 30000) { const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs); try { const response = await fetch(url, { ...options, signal: controller.signal }); const data = await response.json().catch(() => ({})); return { response, data }; } catch (error) { if (error?.name === "AbortError") throw new Error("Ownerz server timed out at " + url + ". Retry; do not sign again until the status updates."); throw error; } finally { clearTimeout(timer); } }
 function errorText(error) { return String(error?.message || error?.error?.message || error || "Unknown wallet error"); }
+function signatureShape(value) { if (Array.isArray(value)) return "array:" + value.length; if (value && typeof value === "object") return "keys:" + Object.keys(value).sort().join(","); return typeof value; }
+function feltToHexClient(value) { let parsed; if (typeof value === "bigint") parsed = value; else if (typeof value === "number") { if (!Number.isSafeInteger(value)) throw new Error("unsafe"); parsed = BigInt(value); } else { const text = String(value).trim(); if (/^0x[0-9a-f]+$/i.test(text)) parsed = BigInt(text); else if (/^[0-9]+$/.test(text)) parsed = BigInt(text); else throw new Error("not felt"); } const prime = (1n << 251n) + 17n * (1n << 192n) + 1n; if (parsed < 0n || parsed >= prime) throw new Error("range"); return "0x" + parsed.toString(16); }
+function normalizeSignatureClient(input) { let value = input; for (let depth = 0; depth < 4; depth++) { if (Array.isArray(value)) break; if (value && typeof value === "object") { if ("signature" in value) { value = value.signature; continue; } if ("result" in value) { value = value.result; continue; } if ("r" in value && "s" in value) { value = [value.r, value.s]; break; } const keys = Object.keys(value); if (keys.length && keys.every((key) => /^[0-9]+$/.test(key))) { value = keys.sort((a, b) => Number(a) - Number(b)).map((key) => value[key]); break; } } break; } if (!Array.isArray(value) || !value.length || value.length > 32) throw new Error("Ready returned an empty or unsupported signature. Retry and approve the Ownerz challenge signing request."); return value.flatMap((part) => Array.isArray(part) ? part.map(feltToHexClient) : [feltToHexClient(part)]); }
 function problem(data, fallback) { return data.detail || data.title || data.error?.message || fallback; }
 function showKey(data, label) {
   issuedKey = data.api_key;
@@ -352,10 +355,9 @@ button.addEventListener("click", async () => {
     if (!challengeResponse.ok) throw new Error(problem(challenge, "Challenge failed") + " Complete a fresh captcha and retry.");
     diag("challenge_ready", challenge.challenge_id || "");
     setFlowStatus("sign_approval", "Step 5/5: now sign the Ownerz challenge in Ready. This second approval proves ownership and does not move funds.");
-    let signature = await withTimeout(account.signMessage(challenge.typed_data), 120000, "Signature timed out. Check Ready for the pending Ownerz challenge; if none, retry Connect.");
-    if (signature && !Array.isArray(signature)) signature = signature.signature || signature.result || Object.values(signature);
-    if (!Array.isArray(signature) || !signature.length) throw new Error("Ready returned an empty signature. Retry and approve the Ownerz challenge signing request.");
-    signature = signature.map((part) => String(part));
+    const rawSignature = await withTimeout(account.signMessage(challenge.typed_data), 120000, "Signature timed out. Check Ready for the pending Ownerz challenge; if none, retry Connect.");
+    diag("signed_shape", signatureShape(rawSignature));
+    const signature = normalizeSignatureClient(rawSignature);
     diag("signed", "parts=" + signature.length);
     setFlowStatus("verify", "Signature received. Verifying with Ownerz...");
     const { response: verifyResponse, data: issued } = await fetchJson("/api/wallet/verify", {

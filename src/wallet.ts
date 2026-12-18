@@ -70,16 +70,66 @@ export async function createChallenge(env: Env, walletAddress: string) {
   };
 }
 
-export async function verifyChallenge(env: Env, challengeId: string, walletAddress: string, signature: string[]) {
+const STARK_PRIME = (1n << 251n) + 17n * (1n << 192n) + 1n;
+
+function feltToHex(value: unknown): string {
+  let parsed: bigint;
+  if (typeof value === "bigint") parsed = value;
+  else if (typeof value === "number") {
+    if (!Number.isSafeInteger(value)) throw new Error("unsafe number");
+    parsed = BigInt(value);
+  } else if (typeof value === "string") {
+    const text = value.trim();
+    if (/^0x[0-9a-f]+$/i.test(text)) parsed = BigInt(text);
+    else if (/^[0-9]+$/.test(text)) parsed = BigInt(text);
+    else throw new Error("not a felt");
+  } else throw new Error("not a felt");
+  if (parsed < 0n || parsed >= STARK_PRIME) throw new Error("felt out of range");
+  return `0x${parsed.toString(16)}`;
+}
+
+/**
+ * Wallets return SNIP-12 signatures in several shapes: a felt array
+ * (hex or decimal strings, bigints), { r, s }, a wrapper such as
+ * { signature: [...] } / { result: [...] }, or an object with numeric
+ * keys (Ready smart-account signatures can carry 9 parts). Normalize
+ * every shape to canonical hex felts; never log signature values.
+ */
+export function normalizeSignature(input: unknown): string[] {
+  let value: unknown = input;
+  for (let depth = 0; depth < 4; depth++) {
+    if (Array.isArray(value)) break;
+    if (value && typeof value === "object") {
+      const record = value as Record<string, unknown>;
+      if ("signature" in record) { value = record.signature; continue; }
+      if ("result" in record) { value = record.result; continue; }
+      if ("r" in record && "s" in record) { value = [record.r, record.s]; break; }
+      const keys = Object.keys(record);
+      if (keys.length && keys.every((key) => /^[0-9]+$/.test(key))) {
+        value = keys.sort((a, b) => Number(a) - Number(b)).map((key) => record[key]);
+        break;
+      }
+    }
+    break;
+  }
+  if (!Array.isArray(value) || !value.length || value.length > 32) {
+    throw new OwnerzError("invalid_signature", "Signature must be an array of Starknet felts", 401);
+  }
+  try {
+    return value.flatMap((part) => Array.isArray(part) ? part.map(feltToHex) : [feltToHex(part)]);
+  } catch {
+    throw new OwnerzError("invalid_signature", "Signature must be an array of Starknet felts", 401);
+  }
+}
+
+export async function verifyChallenge(env: Env, challengeId: string, walletAddress: string, rawSignature: unknown) {
   const address = normalizeAddress(walletAddress);
   const challenge = await env.DB.prepare("SELECT * FROM wallet_challenges WHERE id = ? AND wallet_address = ?")
     .bind(challengeId, address).first<Record<string, unknown>>();
   if (!challenge || challenge.used_at || Number(challenge.expires_at) <= now()) {
     throw new OwnerzError("challenge_expired", "Wallet challenge is missing, used, or expired", 401);
   }
-  if (!Array.isArray(signature) || !signature.length || signature.some((part) => !/^0x[0-9a-f]+$/i.test(part))) {
-    throw new OwnerzError("invalid_signature", "Signature must be an array of Starknet felts", 401);
-  }
+  const signature = normalizeSignature(rawSignature);
   const messageHash = typedData.getMessageHash(
     challengeTypedData(env, String(challenge.nonce), Number(challenge.expires_at)) as any,
     address,

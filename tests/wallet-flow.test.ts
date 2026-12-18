@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homePage } from "../src/web";
+import { normalizeSignature } from "../src/wallet";
 
 describe("wallet connect/sign flow", () => {
   const html = homePage("https://ownerz.example", "sitekey", { paymentsEnabled: true, checkoutContractAddress: "0x123", strk20HelperAddress: "0x456" });
@@ -48,5 +49,35 @@ describe("resilient connect after approval", () => {
     expect(html).toContain("connect_address_seen");
     expect(html).toContain("connect_silent_probe");
     expect(html).toContain("polling for the approved account");
+  });
+});
+
+describe("signature normalization", () => {
+  it("accepts hex, decimal, bigint and number felt arrays", () => {
+    expect(normalizeSignature(["0x0A", "11", 12n, 13])).toEqual(["0xa", "0xb", "0xc", "0xd"]);
+  });
+  it("accepts { r, s } and wrappers", () => {
+    expect(normalizeSignature({ r: "0x1", s: "2" })).toEqual(["0x1", "0x2"]);
+    expect(normalizeSignature({ signature: ["0x3", "4"] })).toEqual(["0x3", "0x4"]);
+    expect(normalizeSignature({ result: { signature: [5n, "0x6"] } })).toEqual(["0x5", "0x6"]);
+  });
+  it("accepts a 9-part numeric-key object like Ready smart accounts", () => {
+    const nine = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [String(i), String(i + 1)]));
+    expect(normalizeSignature(nine)).toEqual(["0x1","0x2","0x3","0x4","0x5","0x6","0x7","0x8","0x9"]);
+  });
+  it("rejects garbage without echoing values", () => {
+    expect(() => normalizeSignature(["not-a-felt"])).toThrow("array of Starknet felts");
+    expect(() => normalizeSignature([])).toThrow("array of Starknet felts");
+    expect(() => normalizeSignature({ foo: "bar" })).toThrow("array of Starknet felts");
+  });
+  it("client normalizes the same shapes and logs shape only", () => {
+    const html = homePage("https://ownerz.example", "sitekey", {});
+    expect(html).toContain("normalizeSignatureClient");
+    expect(html).toContain("signed_shape");
+    const fn = html.match(/function feltToHexClient[\s\S]*?\nfunction normalizeSignatureClient[\s\S]*?\n/)?.[0];
+    expect(fn).toBeTruthy();
+    const run = new Function(fn + "; return normalizeSignatureClient;")();
+    expect(run({ 0: "10", 1: "0xb", 2: 12n })).toEqual(["0xa", "0xb", "0xc"]);
+    expect(run({ r: "1", s: "0x2" })).toEqual(["0x1", "0x2"]);
   });
 });
