@@ -121,6 +121,22 @@ describe("one-click payments", () => {
     expect(calls[1].entrypoint).toBe("pay");
     expect(html).toContain("connectedAccount.execute(buildPublicPayCalls(intent))");
   });
+  it("preflights USDC Sepolia balance with faucet warning and human errors", () => {
+    expect(html).toContain('id="usdcBalanceLabel"');
+    expect(html).toContain('id="refreshUsdc"');
+    expect(html).toContain("fetchUsdcBalanceMicro");
+    expect(html).toContain("starknet_call");
+    expect(html).toContain("https://faucet.circle.com");
+    expect(html).toContain("Not enough USDC Sepolia");
+    expect(html).toContain("humanPayError");
+    expect(html).toContain("Transfer amount exceeds balance");
+    expect(html).toContain("pub.disabled = insufficient");
+    const fn = html.match(/function formatUsdc[\s\S]*?\n}\n/)?.[0];
+    const format = new Function(fn + "; return formatUsdc;")();
+    expect(format(2000000n)).toBe("2");
+    expect(format(1500000n)).toBe("1.5");
+    expect(format(0n)).toBe("0");
+  });
   it("private pay uses register-if-needed then wallet actions, verify polling, no repay", () => {
     expect(html).toContain('strk20InvokeTransaction([{ type: "register" }])');
     expect(html).toContain("strk20InvokeTransaction(intent.wallet_api_actions)");

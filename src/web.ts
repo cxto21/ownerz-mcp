@@ -93,7 +93,10 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
         <div class="actions">
           <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · 1 USDC</option><option value="500">500 credits · 5 USDC</option><option value="1000">1,000 credits · 10 USDC</option><option value="5000">5,000 credits · 50 USDC</option></select>
           <span class="small" id="balanceLabel" aria-live="polite"></span>
+          <span class="small" id="usdcBalanceLabel" aria-live="polite"></span>
+          <button id="refreshUsdc" class="secondary" type="button">Refresh USDC balance</button>
         </div>
+        <p class="small" id="usdcWarning" role="status" aria-live="polite" hidden></p>
         <div class="pay-buttons">
           <button id="topup" type="button"${paymentsEnabled ? "" : " disabled"}>Pay 1 USDC · Public<small>Approve + pay in one wallet transaction</small></button>
           <button id="privateTopup" class="secondary" type="button"${paymentsEnabled && strk20HelperAddress ? "" : " disabled"}>Pay 1 USDC · Private STRK20<small>Shielded balance to escrow, payer hidden</small></button>
@@ -197,7 +200,7 @@ function showKey(data, label) {
   document.querySelector("#keyBox").hidden = false;
   disconnectButton.hidden = false; trialButton.disabled = false;
   const bal = data.balance_credits ?? data.credits; status.textContent = label + (bal != null ? " Balance: " + bal + " credits." : ""); if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
-  loadApiKeys().catch(() => {});
+  loadApiKeys().catch(() => {}); refreshUsdcPreflight();
 }
 let currentKeyId = "";
 async function loadApiKeys() {
@@ -463,13 +466,48 @@ document.querySelector("#rotateKey")?.addEventListener("click", async () => { if
 // verify-by-receipt, never repay.
 let paymentBusy = false;
 function packUsdc() { return Number(document.querySelector("#topupCredits").value) / 100; }
+const SEPOLIA_USDC_ADDRESS = "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343";
+const BALANCE_OF_SELECTOR = "0x35a73cd311a05d46deda634c5ee045db92f811b4e74bca4437fcb5302b7af33";
+const USDC_FAUCET_URL = "https://faucet.circle.com";
+let usdcBalanceMicro = null;
+function formatUsdc(micro) { const whole = micro / 1000000n; const frac = String(micro % 1000000n).padStart(6, "0").replace(/0+$/, ""); return frac ? whole + "." + frac : String(whole); }
+async function fetchUsdcBalanceMicro(address) {
+  const response = await fetch("https://starknet-sepolia-rpc.publicnode.com", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_call", params: [{ contract_address: SEPOLIA_USDC_ADDRESS, entry_point_selector: BALANCE_OF_SELECTOR, calldata: [address] }, "latest"] }) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.error || !Array.isArray(data.result) || !data.result.length) throw new Error("Could not read USDC Sepolia balance. Check your connection and refresh.");
+  return BigInt(data.result[0]) + (BigInt(data.result[1] || "0x0") << 128n);
+}
+async function refreshUsdcPreflight() {
+  const label = document.querySelector("#usdcBalanceLabel"); const warning = document.querySelector("#usdcWarning");
+  const pub = document.querySelector("#topup"); const address = connectedAccount?.address || sessionStorage.getItem("ownerz_wallet_address") || "";
+  if (!address) { if (label) label.textContent = ""; if (warning) warning.hidden = true; return null; }
+  try {
+    usdcBalanceMicro = await fetchUsdcBalanceMicro(address);
+    const needed = BigInt(Math.round(packUsdc() * 1000000));
+    if (label) label.textContent = "Wallet: " + formatUsdc(usdcBalanceMicro) + " USDC Sepolia";
+    const insufficient = usdcBalanceMicro < needed;
+    if (pub) pub.disabled = insufficient;
+    if (warning) {
+      warning.hidden = !insufficient;
+      warning.innerHTML = insufficient ? "Not enough USDC Sepolia for this pack: you have " + formatUsdc(usdcBalanceMicro) + " USDC, need " + formatUsdc(needed) + " USDC. Get test USDC at the <a href=\\"" + USDC_FAUCET_URL + "\\" target=\\"_blank\\" rel=\\"noopener\\" style=\\"color:var(--accent)\\">Circle faucet</a> (Starknet Sepolia), then Refresh USDC balance. Private STRK20 uses your shielded balance instead." : "";
+    }
+    diag("usdc_preflight", formatUsdc(usdcBalanceMicro) + " USDC");
+    return usdcBalanceMicro;
+  } catch (error) { if (label) label.textContent = "USDC Sepolia balance unavailable"; diag("usdc_preflight_error", errorText(error)); return null; }
+}
+function humanPayError(error) {
+  const text = errorText(error);
+  if (/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text)) return "Not enough USDC Sepolia in this wallet for the selected pack. Get test USDC at " + USDC_FAUCET_URL + " (Starknet Sepolia), refresh the balance, and click Pay again. No credits were charged.";
+  return text;
+}
 function refreshPayLabels() {
   const usdc = packUsdc();
   const pub = document.querySelector("#topup"); const priv = document.querySelector("#privateTopup");
   if (pub) pub.innerHTML = "Pay " + usdc + " USDC · Public<small>Approve + pay in one wallet transaction</small>";
   if (priv) priv.innerHTML = "Pay " + usdc + " USDC · Private STRK20<small>Shielded balance to escrow, payer hidden</small>";
 }
-document.querySelector("#topupCredits")?.addEventListener("change", refreshPayLabels);
+document.querySelector("#topupCredits")?.addEventListener("change", () => { refreshPayLabels(); refreshUsdcPreflight(); });
+document.querySelector("#refreshUsdc")?.addEventListener("click", () => refreshUsdcPreflight());
 function payStepsRender(steps, activeIndex) {
   const list = document.querySelector("#paySteps"); if (!list) return;
   list.hidden = false; list.innerHTML = "";
@@ -529,6 +567,8 @@ async function payOneClick(mode) {
   try {
     if (!(await ensurePaySession())) throw new Error("Wallet verification did not complete. Finish the wallet steps above, then click Pay once.");
     const credits = Number(document.querySelector("#topupCredits").value);
+    const balanceMicro = await refreshUsdcPreflight();
+    if (mode === "public" && balanceMicro !== null && balanceMicro < BigInt(credits * 10000)) throw new Error("Not enough USDC Sepolia: you have " + formatUsdc(balanceMicro) + " USDC, need " + packUsdc() + " USDC. Get test USDC at " + USDC_FAUCET_URL + " (Starknet Sepolia), then Refresh USDC balance and click Pay again. No intent was charged.");
     payStepsRender(steps, 0);
     topupStatus.textContent = "Creating " + (mode === "private" ? "private STRK20" : "public") + " intent for " + credits + " credits...";
     const intentPath = mode === "private" ? "/api/topup/private" : "/api/topup";
@@ -566,8 +606,9 @@ async function payOneClick(mode) {
     diag("pay_submitted", mode + " " + txHash.slice(0, 14));
     await verifyWithPolling(intent.intent_id, txHash, steps);
   } catch (error) {
-    diag("pay_error", mode + ": " + errorText(error));
-    topupStatus.textContent = errorText(error);
+    diag("pay_error", mode + ": " + humanPayError(error));
+    topupStatus.textContent = humanPayError(error);
+    refreshUsdcPreflight();
   } finally { paymentBusy = false; }
 }
 document.querySelector("#topup")?.addEventListener("click", () => payOneClick("public"));
@@ -591,7 +632,7 @@ document.querySelector("#checkPayment")?.addEventListener("click", async () => {
     disconnectButton.hidden = false; trialButton.disabled = false;
     button.textContent = "Wallet verified";
     status.textContent = "Session restored. Click Pay and approve in your wallet; no key copy needed.";
-    refreshBalance().then((bal) => { if (bal == null) { clearSessionKey(); status.textContent = "Saved session expired. Click Connect to verify your wallet again."; } }).catch(() => {});
+    refreshUsdcPreflight(); refreshBalance().then((bal) => { if (bal == null) { clearSessionKey(); status.textContent = "Saved session expired. Click Connect to verify your wallet again."; } }).catch(() => {});
   }
   if (pendingPayment()?.tx_hash) document.querySelector("#checkPayment").hidden = false;
 })();
