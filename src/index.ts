@@ -1,0 +1,670 @@
+import { McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler } from "agents/mcp/server";
+import { Hono } from "hono";
+import { z } from "zod";
+import { TOOLS, findTool, searchTools } from "./catalog";
+import { authenticate, createTopup, driveBackupManifest, exportEvidence, freeMailOrderDraft, getBalance, issueTrialKey, getJob, linkProtonEmail, listJobs, protonStatus, quote, receiptEmailDraft, requireAuth, runTool, simulateMailOrder } from "./core";
+import { OwnerzError, type AuthContext, type Env } from "./types";
+import { createChallenge, verifyChallenge, verifyTopup } from "./wallet";
+import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailResultDraft, rejectMailOrder, type MailImportInput } from "./mail";
+import { assertExportSafe, assertOperationEnabled, cleanupExpiredSecurityData, clientIp, confirmAccountDeletion, enforceRateLimitPolicy, getAccountExportManifest, listApiKeys, recordAuditEvent, requestAccountDeletion, revokeApiKey, rotateApiKey, validateSecurityConfig, type Operation } from "./security";
+import { buildErc8257Manifest } from "./distribution";
+import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
+import { previewButterflyPage, previewOrbitalPage, previewScrollPage } from "./previews";
+import { previewFlap3dPage } from "./flap3d";
+import { OWNERZ_BUTTERFLY_GLB_GZIP_BASE64 } from "./butterfly-glb";
+import { OWNERZ_BACKGROUND_JPEG_BASE64 } from "./background";
+import { OWNERZ_ERC_FEATURED_JPEG_BASE64, OWNERZ_ERC_ICON_JPEG_BASE64 } from "./erc-images";
+import { OWNERZ_LOGO_WEBP_BASE64 } from "./logo";
+import { OWNERZ_FAVICON_BASE64 } from "./favicon";
+import { OWNERZ_BUTTERFLY_BASE64 } from "./butterfly";
+import { fromBase64 } from "./crypto";
+import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
+
+const VERSION = "0.6.0";
+const app = new Hono<{ Bindings: Env }>();
+
+async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
+  const requestId = request.headers.get("x-request-id") ?? undefined;
+  await assertOperationEnabled(env, operation, { requestId, accountId: auth?.accountId });
+  if (operation === "quote") await enforceRateLimitPolicy(env, "quote_per_ip", clientIp(request), { requestId });
+  if (operation === "trial_key") await enforceRateLimitPolicy(env, "trial_key_per_ip", clientIp(request), { requestId });
+  if (auth && operation === "tool_execution") {
+    await enforceRateLimitPolicy(env, "run_per_account", auth.accountId, { requestId, accountId: auth.accountId });
+    await enforceRateLimitPolicy(env, "run_per_api_key", auth.apiKeyId, { requestId, accountId: auth.accountId });
+  }
+  if (auth && operation === "topup") await enforceRateLimitPolicy(env, "topup_per_account", auth.accountId, { requestId, accountId: auth.accountId });
+  if (auth && operation === "mail_simulation") await enforceRateLimitPolicy(env, "mail_simulation_per_account", auth.accountId, { requestId, accountId: auth.accountId });
+  if (auth && operation === "account_export") await enforceRateLimitPolicy(env, "export_per_account", auth.accountId, { requestId, accountId: auth.accountId });
+  if (auth && operation === "account_deletion") await enforceRateLimitPolicy(env, "deletion_per_account", auth.accountId, { requestId, accountId: auth.accountId });
+}
+
+function pageOptions(env: Env, origin: string) {
+  return { origin, version: VERSION, updatedAt: "December 18, 2026", supportEmail: env.OWNERZ_SUPPORT_EMAIL };
+}
+
+function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
+  if (error instanceof OwnerzError) {
+    return Response.json(
+      {
+        type: `https://ownerz.pages.dev/problems/${error.code}`,
+        title: error.code,
+        status: error.status,
+        detail: error.message,
+        code: error.code,
+        request_id: requestId,
+        retryable: error.status >= 500 || error.code === "payment_not_final",
+        billing_status: error.code === "insufficient_balance" || error.code === "spending_cap_exceeded" ? "not_charged" : "unknown",
+        ...error.details,
+      },
+      { status: error.status, headers: { "content-type": "application/problem+json", "x-request-id": requestId } },
+    );
+  }
+  console.error(error);
+  return Response.json(
+    { type: "about:blank", title: "internal_error", status: 500, detail: "Internal error", code: "internal_error", request_id: requestId, retryable: false, billing_status: "unknown" },
+    { status: 500, headers: { "content-type": "application/problem+json", "x-request-id": requestId } },
+  );
+}
+
+app.use("*", async (c, next) => {
+  const requestId = c.req.header("x-request-id") || crypto.randomUUID();
+  c.header("x-request-id", requestId);
+  c.header("x-content-type-options", "nosniff");
+  c.header("referrer-policy", "no-referrer");
+  c.header("permissions-policy", "camera=(), microphone=(), geolocation=()");
+  await next();
+});
+
+app.get("/", (c) => c.html(homePage(new URL(c.req.url).origin)));
+app.get("/assets/ownerz_cosmic_background.png", () => new Response(fromBase64(OWNERZ_BACKGROUND_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
+app.get("/assets/ownerz_logotype.webp", () => new Response(fromBase64(OWNERZ_LOGO_WEBP_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }));
+app.get("/assets/ownerz-butterfly-favicon.png", () => new Response(fromBase64(OWNERZ_FAVICON_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }));
+app.get("/favicon.ico", () => new Response(fromBase64(OWNERZ_FAVICON_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }));
+app.get("/assets/ownerz-butterfly.webp", () => new Response(fromBase64(OWNERZ_BUTTERFLY_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }));
+app.get("/public/ownerz-erc-icon.png", () => new Response(fromBase64(OWNERZ_ERC_ICON_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
+app.get("/public/ownerz-erc-featured.png", () => new Response(fromBase64(OWNERZ_ERC_FEATURED_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
+app.get("/preview-flap", (c) => c.redirect("/", 302));
+app.get("/assets/ownerz-butterfly-animated.glb", () => new Response(new Blob([fromBase64(OWNERZ_BUTTERFLY_GLB_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "model/gltf-binary", "cache-control": "public, max-age=86400" } }));
+app.get("/preview-butterfly", (c) => c.html(previewButterflyPage({ origin: new URL(c.req.url).origin })));
+app.get("/preview-orbital", (c) => c.html(previewOrbitalPage({ origin: new URL(c.req.url).origin })));
+app.get("/preview-scroll", (c) => c.html(previewScrollPage({ origin: new URL(c.req.url).origin })));
+app.get("/status", async (c) => {
+  let database: "ready" | "unavailable" = "ready";
+  try { await c.env.DB.prepare("SELECT 1 AS ok").first(); } catch { database = "unavailable"; }
+  return c.html(statusPage({ ...pageOptions(c.env, new URL(c.req.url).origin), status: { state: database === "ready" ? "operational" : "unavailable", database, version: VERSION, checkedAt: new Date().toISOString() } }));
+});
+app.get("/pricing", (c) => c.html(pricingPage(pageOptions(c.env, new URL(c.req.url).origin))));
+app.get("/developers", (c) => c.html(developersPage(pageOptions(c.env, new URL(c.req.url).origin))));
+app.get("/support", (c) => c.html(supportPage(pageOptions(c.env, new URL(c.req.url).origin))));
+app.get("/terms", (c) => c.html(termsPage(pageOptions(c.env, new URL(c.req.url).origin))));
+app.get("/privacy", (c) => c.html(privacyPage(pageOptions(c.env, new URL(c.req.url).origin))));
+app.get("/health", async (c) => {
+  try {
+    await c.env.DB.prepare("SELECT 1 AS ok").first();
+    const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: c.env.TREASURY_ADDRESS ? "configured" : "treasury_pending", distribution: "pre-registration" }, config.ok ? 200 : 503);
+  } catch {
+    return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
+  }
+});
+app.get("/.well-known/ownerz.json", (c) => {
+  const origin = new URL(c.req.url).origin;
+  return c.json({
+    schema_version: "ownerz.manifest.v1",
+    name: "Ownerz MCP",
+    version: VERSION,
+    mcp_endpoint: `${origin}/mcp`,
+    http_api: `${origin}/api`,
+    openapi: `${origin}/api/openapi.json`,
+    catalog: `${origin}/api/catalog`,
+    llms_txt: `${origin}/llms.txt`,
+    auth: { type: "bearer", trial: `${origin}/api/trial-key`, issuance: "Starknet wallet SNIP-12 challenge", auth_md: `${origin}/auth.md` },
+    agent_skills: `${origin}/.well-known/agent-skills/index.json`,
+    tool_manifests: TOOLS.map((tool) => `${origin}/.well-known/ai-tool/${tool.id.replaceAll("_", "-")}.json`),
+    billing: { unit: "OWNERZ_CREDIT", quote_before_charge: true, idempotency: "required_for_run" },
+    privacy: { claim: "PQC-ready by layer", sandbox_plaintext: "ephemeral", result_retention_seconds: 3600 },
+    pages: { status: `${origin}/status`, pricing: `${origin}/pricing`, developers: `${origin}/developers`, support: `${origin}/support`, terms: `${origin}/terms`, privacy: `${origin}/privacy` },
+    proton_mail: { mode: "free_manual_or_paid_bridge", import: `${origin}/api/proton/mail/import`, approval_required: true },
+    distribution: { erc8257: "pre-registration", x402: "disabled_until_fixed_pricing_and_settlement_approval", strk20_topup: "reconciliation_proof_pending" },
+  });
+});
+app.get("/api/openapi.json", (c) => c.json(openApi(new URL(c.req.url).origin)));
+app.get("/llms.txt", (c) => c.text(LLMS_TXT));
+app.get("/api/catalog", (c) => c.json({ tools: TOOLS }));
+app.get("/auth.md", (c) => c.text(AUTH_MD));
+app.get("/skills/ownerz/SKILL.md", (c) => c.text(SKILL_MD));
+app.get("/.well-known/agent-skills/index.json", (c) => {
+  const origin = new URL(c.req.url).origin;
+  return c.json({
+    $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+    skills: [{
+      name: "ownerz",
+      type: "skill-md",
+      description: "Run private sensitive-file tools through Ownerz MCP with quote-before-charge, prepaid credits, encrypted results, and signed receipts.",
+      url: `${origin}/skills/ownerz/SKILL.md`,
+      digest: "sha256:343d5e8b9b5988001206358c528b304a47a7dc29479c923ed99476661f444abd",
+    }],
+  });
+});
+app.get("/.well-known/ai-tool/:slug", (c) => {
+  const slug = c.req.param("slug").replace(/\.json$/, "");
+  const tool = TOOLS.find((item) => item.id.replaceAll("_", "-") === slug);
+  if (!tool) return jsonError(new OwnerzError("tool_not_found", `Unknown tool manifest: ${slug}`, 404));
+  const origin = new URL(c.req.url).origin;
+  const built = buildErc8257Manifest(tool, {
+    origin,
+    version: VERSION,
+    creatorAddress: c.env.ERC8257_CREATOR_ADDRESS || undefined,
+    imageUrl: `${origin}/public/ownerz-erc-icon.png`,
+    featuredImageUrl: `${origin}/public/ownerz-erc-featured.png`,
+    imagesApproved: c.env.ERC8257_IMAGES_APPROVED === "true",
+    termsUrl: `${origin}/terms`,
+    supportUrl: `${origin}/support`,
+    accessDecision: "open",
+    pricingMode: "prepaid_credits",
+  });
+  return c.json({ ...built.manifest, "io.ownerz.registration": { status: built.registrationReady ? "ready_not_registered" : "pre-registration", registrationReady: built.registrationReady, blockers: built.blockers, previewHash: built.manifestHash, metadataUri: built.metadataUri } });
+});
+app.post("/api/trial-key", async (c) => {
+  try {
+    await guard(c.env, "trial_key", c.req.raw);
+    return c.json(await issueTrialKey(c.env, clientIp(c.req.raw)));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/tools/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    if (c.req.param("id") === "get_balance") return c.json(await getBalance(c.env, auth));
+    const input = body.input ?? body;
+    const idempotencyKey = String(body.idempotency_key ?? c.req.header("idempotency-key") ?? "");
+    return c.json(await runTool(c.env, auth, c.req.param("id"), input, idempotencyKey));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+
+app.post("/api/wallet/challenge", async (c) => {
+  try {
+    const body = await c.req.json() as Record<string, any>;
+    await assertOperationEnabled(c.env, "wallet_challenge");
+    await enforceRateLimitPolicy(c.env, "wallet_challenge_per_ip", clientIp(c.req.raw));
+    await enforceRateLimitPolicy(c.env, "wallet_challenge_per_wallet", String(body.wallet_address ?? "unknown").toLowerCase());
+    return c.json(await createChallenge(c.env, String(body.wallet_address ?? "")));
+  } catch (error) {
+    return jsonError(error);
+  }
+});
+
+app.post("/api/wallet/verify", async (c) => {
+  try {
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await verifyChallenge(c.env, String(body.challenge_id ?? ""), String(body.wallet_address ?? ""), body.signature));
+  } catch (error) {
+    return jsonError(error);
+  }
+});
+
+app.post("/api/topup/verify", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await verifyTopup(
+      c.env,
+      auth.accountId,
+      auth.walletAddress,
+      String(body.intent_id ?? ""),
+      String(body.tx_hash ?? ""),
+    ));
+  } catch (error) {
+    return jsonError(error);
+  }
+});
+
+app.post("/api/quote", async (c) => {
+  try {
+    const body = await c.req.json() as Record<string, any>;
+    await guard(c.env, "quote", c.req.raw);
+    return c.json(quote(String(body.tool_id ?? ""), body.input ?? {}));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/run", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    const idempotencyKey = String(body.idempotency_key ?? c.req.header("idempotency-key") ?? "");
+    return c.json(await runTool(c.env, auth, String(body.tool_id ?? ""), body.input ?? {}, idempotencyKey));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/balance", async (c) => {
+  try { return c.json(await getBalance(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/jobs", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listJobs(c.env, auth, Number(c.req.query("limit") ?? 20)));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/jobs/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await getJob(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/export", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "account_export", c.req.raw, auth);
+    const evidence = assertExportSafe(await exportEvidence(c.env, auth));
+    await recordAuditEvent(c.env, { accountId: auth.accountId, actorType: "account", eventType: "account.exported", outcome: "completed" }).catch(() => undefined);
+    return c.json(evidence);
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/topup", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "topup", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await createTopup(c.env, auth, Number(body.credits)));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+
+app.post("/api/proton/link", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await linkProtonEmail(c.env, auth, String(body.email ?? "")));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/proton/status", async (c) => {
+  try { return c.json(await protonStatus(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/proton/mail/simulate", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "mail_simulation", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await simulateMailOrder(c.env, auth, String(body.subject ?? ""), String(body.body ?? "")));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/proton/receipt-draft", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await receiptEmailDraft(c.env, auth, String(body.job_id ?? "")));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/proton/drive-backup-manifest", async (c) => {
+  try { return c.json(await driveBackupManifest(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+
+
+app.post("/api/proton/mail/import", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "mail_simulation", c.req.raw, auth);
+    return c.json(await importMailOrder(c.env, auth, await c.req.json() as MailImportInput));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/proton/mail/orders", async (c) => {
+  try { return c.json(await listMailOrders(c.env, requireAuth(await authenticate(c.env, c.req.raw)), Number(c.req.query("limit") ?? 20))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/proton/mail/orders/:id", async (c) => {
+  try { return c.json(await getMailOrder(c.env, requireAuth(await authenticate(c.env, c.req.raw)), c.req.param("id"))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/proton/mail/orders/:id/approve", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    return c.json(await approveMailOrder(c.env, auth, c.req.param("id"), runTool));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/proton/mail/orders/:id/reject", async (c) => {
+  try { return c.json(await rejectMailOrder(c.env, requireAuth(await authenticate(c.env, c.req.raw)), c.req.param("id"))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/proton/mail/orders/:id/result-draft", async (c) => {
+  try { return c.json(await mailResultDraft(c.env, requireAuth(await authenticate(c.env, c.req.raw)), c.req.param("id"))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/keys", async (c) => {
+  try { return c.json(await listApiKeys(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/keys/:id/revoke", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    return c.json(await revokeApiKey(c.env, auth, c.req.param("id"), { confirmCurrent: body.confirm_current === true }));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/keys/:id/rotate", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    return c.json(await rotateApiKey(c.env, auth, c.req.param("id"), {
+      scopes: Array.isArray(body.scopes) ? body.scopes.map(String) : undefined,
+      spendingCapCredits: body.spending_cap_credits === undefined ? undefined : Number(body.spending_cap_credits),
+      expiresInSeconds: body.expires_in_seconds === undefined ? undefined : Number(body.expires_in_seconds),
+      graceSeconds: body.grace_seconds === undefined ? undefined : Number(body.grace_seconds),
+    }));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/account/export-manifest", async (c) => {
+  try { return c.json(await getAccountExportManifest(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/account/delete/request", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "account_deletion", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await requestAccountDeletion(c.env, auth, {
+      confirmation: String(body.confirmation ?? ""),
+      exportAcknowledged: body.export_acknowledged === true,
+      forfeitCredits: body.forfeit_credits === true,
+    }));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/account/delete/confirm", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "account_deletion", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await confirmAccountDeletion(c.env, auth, { confirmationToken: String(body.confirmation_token ?? "") }));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+
+app.post("/api/proton/free-draft", async (c) => {
+  try {
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(freeMailOrderDraft(
+      String(body.to ?? "ownerz.tools@proton.me"),
+      String(body.tool_id ?? "redact_pii"),
+      String(body.body ?? ""),
+      String(body.idempotency_key ?? crypto.randomUUID()),
+    ));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+
+function openApi(origin: string) {
+  const bearer = [{ bearerAuth: [] }];
+  const problem = { description: "RFC 9457 problem details", content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } } };
+  return {
+    openapi: "3.1.0",
+    info: { title: "Ownerz API", version: VERSION, description: "Private agent tools for sensitive files. Quote before charge; idempotent paid execution; signed receipts." },
+    servers: [{ url: origin }],
+    paths: {
+      "/health": { get: { summary: "Health and D1 readiness", responses: { "200": { description: "Ready" }, "503": problem } } },
+      "/api/catalog": { get: { summary: "Tool catalog with price and privacy manifests", responses: { "200": { description: "Catalog" } } } },
+      "/api/quote": { post: { summary: "Quote exact credits before execution", responses: { "200": { description: "Quote" }, "400": problem, "404": problem } } },
+      "/api/run": { post: { summary: "Run a paid tool idempotently", security: bearer, parameters: [{ name: "Idempotency-Key", in: "header", required: false, schema: { type: "string" } }], responses: { "200": { description: "Job and receipt" }, "401": problem, "402": problem, "409": problem } } },
+      "/api/balance": { get: { summary: "Credit balance", security: bearer, responses: { "200": { description: "Balance" }, "401": problem } } },
+      "/api/jobs": { get: { summary: "Private job history without content", security: bearer, responses: { "200": { description: "Jobs" }, "401": problem } } },
+      "/api/jobs/{id}": { get: { summary: "Reopen a job result and receipt without repaying", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Job" }, "401": problem, "404": problem } } },
+      "/api/export": { get: { summary: "Credential-free evidence export", security: bearer, responses: { "200": { description: "Evidence export" }, "401": problem } } },
+      "/api/topup": { post: { summary: "Create Starknet Sepolia USDC top-up intent", security: bearer, responses: { "200": { description: "Payment intent" }, "401": problem, "503": problem } } },
+      "/api/proton/mail/import": { post: { summary: "Import an authenticated OWNERZ/1 Proton mail order for explicit approval", security: bearer, responses: { "200": { description: "Mail order awaiting approval" }, "401": problem, "403": problem, "409": problem } } },
+      "/api/proton/mail/orders/{id}/approve": { post: { summary: "Approve and execute a mail order exactly once", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Delivered job and result draft state" }, "401": problem, "402": problem, "409": problem } } },
+      "/api/keys": { get: { summary: "List API-key lifecycle metadata", security: bearer, responses: { "200": { description: "API keys" }, "401": problem } } },
+      "/api/account/export-manifest": { get: { summary: "Account export manifest without content or credentials", security: bearer, responses: { "200": { description: "Export manifest" }, "401": problem } } },
+      "/mcp": { post: { summary: "Model Context Protocol Streamable HTTP endpoint", security: bearer, responses: { "200": { description: "MCP response" } } } },
+    },
+    components: {
+      securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", description: "Ownerz MCP API key issued after Starknet wallet verification" } },
+      schemas: {
+        Problem: {
+          type: "object",
+          required: ["type", "title", "status", "detail", "code", "request_id", "retryable", "billing_status"],
+          properties: {
+            type: { type: "string", format: "uri" }, title: { type: "string" }, status: { type: "integer" },
+            detail: { type: "string" }, code: { type: "string" }, request_id: { type: "string" },
+            retryable: { type: "boolean" }, billing_status: { type: "string", enum: ["not_charged", "settled", "refunded", "unknown"] },
+          },
+        },
+      },
+    },
+  };
+}
+
+function textResult(value: unknown) {
+  return { content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] };
+}
+
+function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") {
+  const server = new McpServer({ name: "Ownerz MCP", version: VERSION });
+
+  server.registerTool(
+    "get_trial_key",
+    { description: "Mint a capped 7-day Ownerz trial API key with 25 credits. Store it as a secret and reconnect with Authorization: Bearer." },
+    async () => textResult(await issueTrialKey(env, clientIp)),
+  );
+
+  server.registerTool(
+    "catalog_search",
+    {
+      description: "Find private Ownerz tools by task. Price and privacy level are returned before execution.",
+      inputSchema: { query: z.string().default("") },
+    },
+    async ({ query }) => textResult({ tools: searchTools(query) }),
+  );
+
+  server.registerTool(
+    "catalog_get",
+    {
+      description: "Get one Ownerz tool manifest, including schema, price model, privacy level, retention, and provider.",
+      inputSchema: { tool_id: z.string() },
+    },
+    async ({ tool_id }) => {
+      const tool = findTool(tool_id);
+      if (!tool) throw new OwnerzError("tool_not_found", `Unknown tool: ${tool_id}`, 404);
+      return textResult(tool);
+    },
+  );
+
+  server.registerTool(
+    "quote_tool",
+    {
+      description: "Quote exact Ownerz credits for a tool input before running it.",
+      inputSchema: { tool_id: z.string(), input: z.record(z.string(), z.unknown()).default({}) },
+    },
+    async ({ tool_id, input }) => textResult(quote(tool_id, input)),
+  );
+
+  server.registerTool(
+    "run_tool",
+    {
+      description: "Run a paid Ownerz file tool idempotently. Credits are reserved, then settled or refunded exactly once.",
+      inputSchema: {
+        tool_id: z.string(),
+        input: z.record(z.string(), z.unknown()),
+        idempotency_key: z.string().min(1).max(128),
+      },
+    },
+    async ({ tool_id, input, idempotency_key }) =>
+      textResult(await runTool(env, requireAuth(auth), tool_id, input, idempotency_key)),
+  );
+
+  server.registerTool(
+    "get_job",
+    {
+      description: "Get an Ownerz job status, encrypted-result payload after server decryption, and signed receipt.",
+      inputSchema: { job_id: z.string() },
+    },
+    async ({ job_id }) => textResult(await getJob(env, requireAuth(auth), job_id)),
+  );
+
+  server.registerTool(
+    "get_balance",
+    { description: "Get available, reserved, and spent Ownerz credits." },
+    async () => textResult(await getBalance(env, requireAuth(auth))),
+  );
+
+  server.registerTool(
+    "list_jobs",
+    {
+      description: "List private job history with billing status and receipt IDs, without file content.",
+      inputSchema: { limit: z.number().int().min(1).max(100).default(20) },
+    },
+    async ({ limit }) => textResult(await listJobs(env, requireAuth(auth), limit)),
+  );
+
+  server.registerTool(
+    "export_evidence",
+    { description: "Export credential-free account evidence: balance, jobs, receipts, and ledger entries." },
+    async () => textResult(await exportEvidence(env, requireAuth(auth))),
+  );
+
+  server.registerTool(
+    "link_proton_email",
+    {
+      description: "Link a Proton Mail address for future receipt delivery. The address is encrypted at rest and no mail is sent.",
+      inputSchema: { email: z.string().email() },
+    },
+    async ({ email }) => textResult(await linkProtonEmail(env, requireAuth(auth), email)),
+  );
+
+  server.registerTool(
+    "proton_status",
+    { description: "Show Proton Mail, Drive, Pass, and Lumo integration status and limits." },
+    async () => textResult(await protonStatus(env, requireAuth(auth))),
+  );
+
+  server.registerTool(
+    "simulate_mail_order",
+    {
+      description: "Simulate a Proton Mail order and return a quote awaiting explicit approval. Never charges or sends mail.",
+      inputSchema: { subject: z.string().default(""), body: z.string().max(100_000) },
+    },
+    async ({ subject, body }) => textResult(await simulateMailOrder(env, requireAuth(auth), subject, body)),
+  );
+
+  server.registerTool(
+    "receipt_email_draft",
+    {
+      description: "Create an unsent Proton Mail receipt draft for a completed job.",
+      inputSchema: { job_id: z.string() },
+    },
+    async ({ job_id }) => textResult(await receiptEmailDraft(env, requireAuth(auth), job_id)),
+  );
+
+  server.registerTool(
+    "drive_backup_manifest",
+    { description: "Create a hash-verified evidence backup manifest for upload through the user's own Proton Drive CLI." },
+    async () => textResult(await driveBackupManifest(env, requireAuth(auth))),
+  );
+
+  server.registerTool(
+    "free_mail_order_draft",
+    {
+      description: "Create a Proton Mail Free manual order draft with quote and mailto link. No Bridge, paid plan, charge, or send.",
+      inputSchema: {
+        to: z.string().email().default("ownerz.tools@proton.me"),
+        tool_id: z.enum(["pdf_to_text", "text_to_pdf", "redact_pii", "summarize"]),
+        body: z.string().max(100_000),
+        idempotency_key: z.string().min(1),
+      },
+    },
+    async ({ to, tool_id, body, idempotency_key }) => textResult(freeMailOrderDraft(to, tool_id, body, idempotency_key)),
+  );
+
+
+  server.registerTool(
+    "import_mail_order",
+    {
+      description: "Import an authenticated OWNERZ/1 Proton mail order. Sender must match the linked Proton address. Never executes or charges before explicit approval.",
+      inputSchema: {
+        from: z.string(),
+        subject: z.string().optional(),
+        body: z.string().max(220_000),
+        message_id: z.string().optional(),
+        source: z.enum(["proton_free_manual", "proton_bridge", "eml_import", "api"]).default("api"),
+        attachments: z.array(z.object({
+          filename: z.string(), content_type: z.string(), size_bytes: z.number().int().nonnegative(),
+          sha256: z.string().optional(), text: z.string().optional(), pdf_base64: z.string().optional(),
+        })).max(3).optional(),
+      },
+    },
+    async (input) => textResult(await importMailOrder(env, requireAuth(auth), input)),
+  );
+  server.registerTool(
+    "list_mail_orders",
+    { description: "List Proton mail orders without pending content.", inputSchema: { limit: z.number().int().min(1).max(100).default(20) } },
+    async ({ limit }) => textResult(await listMailOrders(env, requireAuth(auth), limit)),
+  );
+  server.registerTool(
+    "get_mail_order",
+    { description: "Get one Proton mail order state without pending content.", inputSchema: { mail_order_id: z.string() } },
+    async ({ mail_order_id }) => textResult(await getMailOrder(env, requireAuth(auth), mail_order_id)),
+  );
+  server.registerTool(
+    "approve_mail_order",
+    { description: "Explicitly approve and execute a Proton mail order exactly once.", inputSchema: { mail_order_id: z.string() } },
+    async ({ mail_order_id }) => textResult(await approveMailOrder(env, requireAuth(auth), mail_order_id, runTool)),
+  );
+  server.registerTool(
+    "reject_mail_order",
+    { description: "Reject a Proton mail order, erase pending encrypted input, and charge nothing.", inputSchema: { mail_order_id: z.string() } },
+    async ({ mail_order_id }) => textResult(await rejectMailOrder(env, requireAuth(auth), mail_order_id)),
+  );
+  server.registerTool(
+    "mail_result_draft",
+    { description: "Create an unsent Proton result and receipt draft for a delivered mail order.", inputSchema: { mail_order_id: z.string() } },
+    async ({ mail_order_id }) => textResult(await mailResultDraft(env, requireAuth(auth), mail_order_id)),
+  );
+  server.registerTool(
+    "list_api_keys",
+    { description: "List API-key lifecycle metadata without hashes or plaintext." },
+    async () => textResult(await listApiKeys(env, requireAuth(auth))),
+  );
+  server.registerTool(
+    "revoke_api_key",
+    { description: "Revoke an API key. Revoking the current key requires confirm_current.", inputSchema: { key_id: z.string(), confirm_current: z.boolean().default(false) } },
+    async ({ key_id, confirm_current }) => textResult(await revokeApiKey(env, requireAuth(auth), key_id, { confirmCurrent: confirm_current })),
+  );
+  server.registerTool(
+    "rotate_api_key",
+    { description: "Rotate an API key without broadening scopes or spending cap. Replacement plaintext is shown once.", inputSchema: { key_id: z.string(), grace_seconds: z.number().int().min(0).max(3600).default(0) } },
+    async ({ key_id, grace_seconds }) => textResult(await rotateApiKey(env, requireAuth(auth), key_id, { graceSeconds: grace_seconds })),
+  );
+  server.registerTool(
+    "account_export_manifest",
+    { description: "Get account export counts and exclusions without content or credentials." },
+    async () => textResult(await getAccountExportManifest(env, requireAuth(auth))),
+  );
+
+  server.registerTool(
+    "create_topup",
+    {
+      description: "Create a Starknet Sepolia native-USDC top-up intent. Send the exact amount, then verify the transaction hash.",
+      inputSchema: { credits: z.number().int().min(100).max(100_000) },
+    },
+    async ({ credits }) => textResult(await createTopup(env, requireAuth(auth), credits)),
+  );
+
+  return server;
+}
+
+app.all("/mcp", async (c) => {
+  const auth = await authenticate(c.env, c.req.raw);
+  const clientIp = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const handler = createMcpHandler(() => createServer(c.env, auth, clientIp), {
+    route: "/mcp",
+    corsOptions: { origin: "*" },
+    allowedOriginHostnames: "*",
+  });
+  return handler(c.req.raw, c.env, c.executionCtx as ExecutionContext);
+});
+
+export default {
+  fetch: app.fetch,
+  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(cleanupExpiredSecurityData(env));
+  },
+};

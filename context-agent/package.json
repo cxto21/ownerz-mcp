@@ -1,0 +1,17 @@
+{
+  "name": "ownerz-context-agent",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN ../LICENSE",
+  "description": "Local Ownerz context and second-brain agent for a user-owned folder, including a Proton Drive folder downloaded or synced by the user.",
+  "type": "module",
+  "bin": {
+    "ownerz-context": "./bin/ownerz-context.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/context.check.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,547 @@
+import { findTool, quoteCredits } from "./catalog";
+import { decryptResult, encryptResult, randomToken, sha256Hex, signReceipt } from "./crypto";
+import { runDeterministicTool } from "./tools";
+import { OwnerzError, type AuthContext, type Env } from "./types";
+
+const now = () => Math.floor(Date.now() / 1000);
+const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
+
+export async function authenticate(env: Env, request: Request): Promise<AuthContext | null> {
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!token) return null;
+  const hash = await sha256Hex(token);
+  const row = await env.DB.prepare(
+    `SELECT k.id AS api_key_id, k.account_id, k.scopes, k.spending_cap_credits, k.expires_at, k.revoked_at,
+            a.wallet_address, a.deleted_at
+       FROM api_keys k JOIN accounts a ON a.id = k.account_id
+      WHERE k.key_hash = ?`,
+  ).bind(hash).first<Record<string, unknown>>();
+  if (!row || row.deleted_at || row.revoked_at || Number(row.expires_at) <= now()) return null;
+  return {
+    accountId: String(row.account_id),
+    apiKeyId: String(row.api_key_id),
+    walletAddress: String(row.wallet_address),
+    scopes: JSON.parse(String(row.scopes)) as string[],
+    spendingCapCredits: Number(row.spending_cap_credits),
+  };
+}
+
+export function requireAuth(auth: AuthContext | null): AuthContext {
+  if (!auth) throw new OwnerzError("unauthorized", "A valid Ownerz MCP API key is required", 401);
+  return auth;
+}
+
+export async function getBalance(env: Env, auth: AuthContext) {
+  const row = await env.DB.prepare(
+    "SELECT balance_credits, reserved_credits, spent_credits FROM accounts WHERE id = ?",
+  ).bind(auth.accountId).first<Record<string, number>>();
+  if (!row) throw new OwnerzError("account_not_found", "Account not found", 404);
+  return {
+    available_credits: Number(row.balance_credits),
+    reserved_credits: Number(row.reserved_credits),
+    spent_credits: Number(row.spent_credits),
+  };
+}
+
+export function quote(toolId: string, input: Record<string, unknown>) {
+  const tool = findTool(toolId);
+  if (!tool) throw new OwnerzError("tool_not_found", `Unknown tool: ${toolId}`, 404);
+  return {
+    tool_id: tool.id,
+    credits: quoteCredits(tool, input),
+    currency: "OWNERZ_CREDIT",
+    privacy_level: tool.privacyLevel,
+    content_access: tool.contentAccess,
+    retention: tool.retention,
+    provider: tool.provider,
+    execution: tool.execution ?? "hosted",
+    expires_at: now() + 300,
+  };
+}
+
+async function createReceipt(env: Env, accountId: string, kind: string, referenceId: string, payload: Record<string, unknown>) {
+  const receiptId = id("rcpt");
+  const fullPayload = { schema_version: "ownerz.receipt.v1", receipt_id: receiptId, kind, reference_id: referenceId, issued_at: now(), billing_status: "settled", ...payload };
+  const signed = await signReceipt(env, fullPayload);
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO receipts (id, account_id, kind, reference_id, payload_json, signature, algorithm, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(receiptId, accountId, kind, referenceId, JSON.stringify(fullPayload), signed.signature, signed.algorithm, now()).run();
+  const row = await env.DB.prepare("SELECT * FROM receipts WHERE kind = ? AND reference_id = ?")
+    .bind(kind, referenceId).first<Record<string, unknown>>();
+  return row ? {
+    receipt_id: row.id,
+    payload: JSON.parse(String(row.payload_json)),
+    signature: row.signature,
+    algorithm: row.algorithm,
+    public_key_jwk: env.RECEIPT_PUBLIC_KEY_JWK ? JSON.parse(env.RECEIPT_PUBLIC_KEY_JWK) : null,
+  } : null;
+}
+
+export async function runTool(env: Env, auth: AuthContext, toolId: string, input: Record<string, unknown>, idempotencyKey: string) {
+  if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
+  if (!idempotencyKey || idempotencyKey.length > 128) {
+    throw new OwnerzError("invalid_idempotency_key", "idempotency_key is required and must be at most 128 characters");
+  }
+  const tool = findTool(toolId);
+  if (!tool || tool.id === "get_balance" || tool.execution === "local") throw new OwnerzError("tool_not_executable", tool?.execution === "local" ? `${toolId} runs in the local Ownerz Context agent over a user-owned vault; the hosted service has no Proton Drive access` : `Unknown executable tool: ${toolId}`, 400);
+  const inputHash = await sha256Hex(JSON.stringify(input));
+  const existing = await env.DB.prepare("SELECT * FROM jobs WHERE account_id = ? AND idempotency_key = ?")
+    .bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
+  if (existing) {
+    if (existing.tool_id !== toolId || existing.input_hash !== inputHash) {
+      throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
+    }
+    return jobResponse(env, existing);
+  }
+
+  const credits = quoteCredits(tool, input);
+  const jobId = id("job");
+  const timestamp = now();
+  await env.DB.prepare(
+    `INSERT INTO jobs (id, account_id, api_key_id, tool_id, quote_credits, status, idempotency_key, input_hash, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'quoted', ?, ?, ?, ?)`,
+  ).bind(jobId, auth.accountId, auth.apiKeyId, toolId, credits, idempotencyKey, inputHash, timestamp, timestamp).run();
+
+  const reserveAccount = await env.DB.prepare(
+    `UPDATE accounts
+        SET balance_credits = balance_credits - ?, reserved_credits = reserved_credits + ?
+      WHERE id = ? AND balance_credits >= ?`,
+  ).bind(credits, credits, auth.accountId, credits).run();
+  if (!reserveAccount.meta.changes) {
+    await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'insufficient_balance', updated_at = ? WHERE id = ?")
+      .bind(now(), jobId).run();
+    const balance = await getBalance(env, auth);
+    throw new OwnerzError("insufficient_balance", "Insufficient Ownerz credits", 402, {
+      balance_credits: balance.available_credits,
+      estimated_cost_credits: credits,
+      topup_tool: "create_topup",
+    });
+  }
+  const reserveKey = await env.DB.prepare(
+    `UPDATE api_keys SET spent_credits = spent_credits + ?
+      WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
+  ).bind(credits, auth.apiKeyId, now(), credits).run();
+  if (!reserveKey.meta.changes) {
+    await env.DB.prepare(
+      `UPDATE accounts SET balance_credits = balance_credits + ?, reserved_credits = reserved_credits - ? WHERE id = ?`,
+    ).bind(credits, credits, auth.accountId).run();
+    await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'spending_cap_exceeded', updated_at = ? WHERE id = ?")
+      .bind(now(), jobId).run();
+    throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
+  }
+  await env.DB.prepare("UPDATE jobs SET status = 'running', updated_at = ? WHERE id = ? AND status = 'quoted'")
+    .bind(now(), jobId).run();
+
+  try {
+    const result = await runDeterministicTool(toolId, input);
+    const outputHash = await sha256Hex(JSON.stringify(result));
+    const encrypted = await encryptResult(env, result);
+    const expiresAt = now() + 3600;
+    const receipt = await createReceipt(env, auth.accountId, "job", jobId, {
+      tool_id: toolId,
+      credits,
+      input_hash: inputHash,
+      output_hash: outputHash,
+      privacy_level: tool.privacyLevel,
+      provider: tool.provider,
+    });
+    const settle = await env.DB.prepare(
+      `UPDATE jobs
+          SET status = 'delivered', output_hash = ?, result_ciphertext = ?, result_iv = ?,
+              result_expires_at = ?, receipt_id = ?, updated_at = ?
+        WHERE id = ? AND status = 'running'`,
+    ).bind(outputHash, encrypted.ciphertext, encrypted.iv, expiresAt, receipt?.receipt_id ?? null, now(), jobId).run();
+    if (settle.meta.changes) {
+      await env.DB.batch([
+        env.DB.prepare(
+          `UPDATE accounts SET reserved_credits = reserved_credits - ?, spent_credits = spent_credits + ? WHERE id = ?`,
+        ).bind(credits, credits, auth.accountId),
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
+           VALUES (?, ?, 'tool_spend', ?, ?, ?)`,
+        ).bind(id("led"), auth.accountId, -credits, jobId, now()),
+      ]);
+    }
+    const row = await env.DB.prepare("SELECT * FROM jobs WHERE id = ?").bind(jobId).first<Record<string, unknown>>();
+    return jobResponse(env, row!);
+  } catch (error) {
+    const refund = await env.DB.prepare(
+      "UPDATE jobs SET status = 'refunded', error_code = ?, updated_at = ? WHERE id = ? AND status = 'running'",
+    ).bind(error instanceof OwnerzError ? error.code : "tool_failed", now(), jobId).run();
+    if (refund.meta.changes) {
+      await env.DB.batch([
+        env.DB.prepare(
+          `UPDATE accounts SET balance_credits = balance_credits + ?, reserved_credits = reserved_credits - ? WHERE id = ?`,
+        ).bind(credits, credits, auth.accountId),
+        env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
+           VALUES (?, ?, 'tool_refund', ?, ?, ?)`,
+        ).bind(id("led"), auth.accountId, credits, jobId, now()),
+      ]);
+    }
+    throw error;
+  }
+}
+
+export async function jobResponse(env: Env, row: Record<string, unknown>) {
+  let result: unknown = null;
+  if (row.result_ciphertext && row.result_iv && Number(row.result_expires_at) > now()) {
+    result = await decryptResult(env, String(row.result_ciphertext), String(row.result_iv));
+  }
+  let receipt: unknown = null;
+  if (row.receipt_id) {
+    const receiptRow = await env.DB.prepare("SELECT * FROM receipts WHERE id = ?").bind(row.receipt_id)
+      .first<Record<string, unknown>>();
+    if (receiptRow) {
+      receipt = {
+        receipt_id: receiptRow.id,
+        payload: JSON.parse(String(receiptRow.payload_json)),
+        signature: receiptRow.signature,
+        algorithm: receiptRow.algorithm,
+      };
+    }
+  }
+  return {
+    job_id: row.id,
+    tool_id: row.tool_id,
+    status: row.status,
+    credits: Number(row.quote_credits),
+    input_hash: row.input_hash,
+    output_hash: row.output_hash,
+    result,
+    result_expires_at: row.result_expires_at,
+    receipt,
+    error_code: row.error_code,
+  };
+}
+
+export async function getJob(env: Env, auth: AuthContext, jobId: string) {
+  const row = await env.DB.prepare("SELECT * FROM jobs WHERE id = ? AND account_id = ?")
+    .bind(jobId, auth.accountId).first<Record<string, unknown>>();
+  if (!row) throw new OwnerzError("job_not_found", "Job not found", 404);
+  return jobResponse(env, row);
+}
+
+export async function createTopup(env: Env, auth: AuthContext, credits: number) {
+  if (!env.TREASURY_ADDRESS) {
+    throw new OwnerzError("topup_not_configured", "Sepolia treasury address is not configured yet", 503);
+  }
+  if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
+    throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
+  }
+  const intentId = id("pay");
+  const uniqueMicro = 1 + Math.floor(Math.random() * 999);
+  const amountMicro = Math.floor(credits / 100) * 1_000_000 + (credits % 100) * 10_000 + uniqueMicro;
+  const expiresAt = now() + 1800;
+  await env.DB.prepare(
+    `INSERT INTO payment_intents
+       (id, account_id, credits, amount_micro_usdc, treasury_address, token_address, chain_id, status, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+  ).bind(intentId, auth.accountId, credits, amountMicro, env.TREASURY_ADDRESS, env.USDC_ADDRESS, env.STARKNET_CHAIN_ID, expiresAt, now()).run();
+  return {
+    intent_id: intentId,
+    chain_id: env.STARKNET_CHAIN_ID,
+    token_address: env.USDC_ADDRESS,
+    treasury_address: env.TREASURY_ADDRESS,
+    amount_micro_usdc: amountMicro,
+    amount_usdc: (amountMicro / 1_000_000).toFixed(6),
+    credits,
+    expires_at: expiresAt,
+    next_step: "Send the exact amount from the connected wallet, then submit the transaction hash to /api/topup/verify.",
+  };
+}
+
+export async function issueApiKey(env: Env, walletAddress: string) {
+  const normalized = walletAddress.toLowerCase();
+  let account = await env.DB.prepare("SELECT * FROM accounts WHERE wallet_address = ?")
+    .bind(normalized).first<Record<string, unknown>>();
+  if (!account) {
+    const accountId = id("acct");
+    await env.DB.prepare(
+      `INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at)
+       VALUES (?, ?, 100, 0, 0, ?)`,
+    ).bind(accountId, normalized, now()).run();
+    await env.DB.prepare(
+      `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
+       VALUES (?, ?, 'welcome_grant', 100, ?, ?)`,
+    ).bind(id("led"), accountId, accountId, now()).run();
+    account = { id: accountId, wallet_address: normalized, balance_credits: 100 };
+  }
+  const apiKey = `ownerz_${randomToken(32)}`;
+  const keyId = id("key");
+  const expiresAt = now() + 30 * 24 * 3600;
+  await env.DB.prepare(
+    `INSERT INTO api_keys
+       (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+  ).bind(
+    keyId,
+    account.id,
+    await sha256Hex(apiKey),
+    apiKey.slice(0, 14),
+    JSON.stringify(["catalog:read", "tools:run", "balance:read", "topup:create"]),
+    10_000,
+    expiresAt,
+    now(),
+  ).run();
+  return {
+    account_id: account.id,
+    wallet_address: normalized,
+    api_key: apiKey,
+    spending_cap_credits: 10_000,
+    expires_at: expiresAt,
+    balance_credits: Number(account.balance_credits ?? 0),
+  };
+}
+
+export async function creditTopup(env: Env, accountId: string, intentId: string, txHash: string) {
+  const intent = await env.DB.prepare("SELECT * FROM payment_intents WHERE id = ? AND account_id = ?")
+    .bind(intentId, accountId).first<Record<string, unknown>>();
+  if (!intent) throw new OwnerzError("intent_not_found", "Payment intent not found", 404);
+  if (intent.status === "credited") return { intent_id: intentId, status: "credited", tx_hash: intent.tx_hash };
+  const update = await env.DB.prepare(
+    "UPDATE payment_intents SET status = 'credited', tx_hash = ? WHERE id = ? AND status = 'pending'",
+  ).bind(txHash.toLowerCase(), intentId).run();
+  if (update.meta.changes) {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ? WHERE id = ?")
+        .bind(Number(intent.credits), accountId),
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
+         VALUES (?, ?, 'topup', ?, ?, ?)`,
+      ).bind(id("led"), accountId, Number(intent.credits), intentId, now()),
+    ]);
+  }
+  const receipt = await createReceipt(env, accountId, "topup", intentId, {
+    credits: Number(intent.credits),
+    amount_micro_usdc: Number(intent.amount_micro_usdc),
+    tx_hash: txHash.toLowerCase(),
+    chain_id: intent.chain_id,
+  });
+  return { intent_id: intentId, status: "credited", tx_hash: txHash.toLowerCase(), receipt };
+}
+
+export { id, now };
+
+
+export async function listJobs(env: Env, auth: AuthContext, limit = 20) {
+  const bounded = Math.min(100, Math.max(1, Math.floor(limit) || 20));
+  const rows = await env.DB.prepare(
+    `SELECT id, tool_id, quote_credits, status, input_hash, output_hash, receipt_id, error_code, created_at, updated_at
+       FROM jobs WHERE account_id = ? ORDER BY created_at DESC LIMIT ?`,
+  ).bind(auth.accountId, bounded).all<Record<string, unknown>>();
+  return { jobs: rows.results.map((row) => ({
+    job_id: row.id,
+    tool_id: row.tool_id,
+    status: row.status,
+    credits: Number(row.quote_credits),
+    billing_status: row.status === "delivered" ? "settled" : row.status === "refunded" ? "refunded" : "unknown",
+    input_hash: row.input_hash,
+    output_hash: row.output_hash,
+    receipt_id: row.receipt_id,
+    error_code: row.error_code,
+    created_at: Number(row.created_at),
+    updated_at: Number(row.updated_at),
+  })) };
+}
+
+export async function exportEvidence(env: Env, auth: AuthContext) {
+  const [balance, jobs, receipts, ledger] = await Promise.all([
+    getBalance(env, auth),
+    listJobs(env, auth, 100),
+    env.DB.prepare(
+      "SELECT id, kind, reference_id, payload_json, signature, algorithm, created_at FROM receipts WHERE account_id = ? ORDER BY created_at DESC LIMIT 100",
+    ).bind(auth.accountId).all<Record<string, unknown>>(),
+    env.DB.prepare(
+      "SELECT id, kind, amount_credits, reference_id, created_at FROM ledger_entries WHERE account_id = ? ORDER BY created_at DESC LIMIT 100",
+    ).bind(auth.accountId).all<Record<string, unknown>>(),
+  ]);
+  return {
+    schema_version: "ownerz.evidence-export.v1",
+    exported_at: now(),
+    account: { wallet_address: auth.walletAddress },
+    balance,
+    jobs: jobs.jobs,
+    receipts: receipts.results.map((row) => ({
+      receipt_id: row.id,
+      kind: row.kind,
+      reference_id: row.reference_id,
+      payload: JSON.parse(String(row.payload_json)),
+      signature: row.signature,
+      algorithm: row.algorithm,
+      created_at: Number(row.created_at),
+    })),
+    ledger: ledger.results.map((row) => ({
+      entry_id: row.id,
+      kind: row.kind,
+      amount_credits: Number(row.amount_credits),
+      reference_id: row.reference_id,
+      created_at: Number(row.created_at),
+    })),
+    excludes: ["file_content", "extracted_text", "api_keys", "wallet_signatures", "private_keys"],
+  };
+}
+
+
+export async function linkProtonEmail(env: Env, auth: AuthContext, email: string) {
+  const normalized = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
+    throw new OwnerzError("invalid_email", "A valid Proton Mail address is required");
+  }
+  const encrypted = await encryptResult(env, { email: normalized });
+  const emailHash = await sha256Hex(normalized);
+  await env.DB.prepare(
+    `INSERT INTO proton_links (account_id, email_hash, email_ciphertext, email_iv, status, created_at, updated_at)
+     VALUES (?, ?, ?, ?, 'linked_unverified', ?, ?)
+     ON CONFLICT(account_id) DO UPDATE SET email_hash = excluded.email_hash,
+       email_ciphertext = excluded.email_ciphertext, email_iv = excluded.email_iv,
+       status = 'linked_unverified', updated_at = excluded.updated_at`,
+  ).bind(auth.accountId, emailHash, encrypted.ciphertext, encrypted.iv, now(), now()).run();
+  return { status: "linked_unverified", email_domain: normalized.split("@")[1], delivery: "not_sent", next_step: "Verify ownership through the Proton Mail adapter before receipt delivery is enabled." };
+}
+
+export async function protonStatus(env: Env, auth: AuthContext) {
+  const link = await env.DB.prepare("SELECT status, created_at, updated_at FROM proton_links WHERE account_id = ?")
+    .bind(auth.accountId).first<Record<string, unknown>>();
+  return {
+    mail: {
+      linked: Boolean(link),
+      status: link?.status ?? "not_linked",
+      pqc: "available_for_eligible_encrypted_mail_when_enabled_by_both_accounts",
+      automation: "free_manual_or_paid_bridge",
+      free_tier: "manual_drafts_and_import",
+      api: "no_public_proton_mail_api",
+    },
+    drive: { mode: "bring_your_own_account", sdk_commercial_status: "not_ready_for_third_party_commercial_apps", backup_manifest: "available" },
+    pass: { mode: "operator_secrets_only", secret_references: ["pass://ownerz/result-encryption-key", "pass://ownerz/receipt-signing-key", "pass://ownerz/paymaster-api-key"] },
+    lumo: { mode: "external_ai_provider", enabled: false, requires: "Proton plan with API access and prepaid credits" },
+  };
+}
+
+export async function simulateMailOrder(env: Env, auth: AuthContext, subject: string, body: string) {
+  const text = `${subject}\n${body}`.toLowerCase();
+  const toolId = text.includes("redact") ? "redact_pii"
+    : text.includes("summar") ? "summarize"
+    : text.includes("pdf") && text.includes("text") ? "text_to_pdf"
+    : "redact_pii";
+  const input = { text: body.slice(0, 100_000) };
+  const quoted = quote(toolId, input);
+  const orderId = id("mail");
+  await env.DB.prepare(
+    `INSERT INTO mail_orders (id, account_id, tool_id, quote_credits, status, input_hash, source, created_at)
+     VALUES (?, ?, ?, ?, 'awaiting_approval', ?, 'simulator', ?)`,
+  ).bind(orderId, auth.accountId, toolId, quoted.credits, await sha256Hex(JSON.stringify(input)), now()).run();
+  return {
+    mail_order_id: orderId,
+    status: "awaiting_approval",
+    charged_credits: 0,
+    quote: quoted,
+    next_step: "Approve explicitly before execution. The simulator never sends mail or charges credits.",
+  };
+}
+
+export async function receiptEmailDraft(env: Env, auth: AuthContext, jobId: string) {
+  const link = await env.DB.prepare("SELECT email_ciphertext, email_iv, status FROM proton_links WHERE account_id = ?")
+    .bind(auth.accountId).first<Record<string, unknown>>();
+  if (!link) throw new OwnerzError("proton_not_linked", "Link a Proton Mail address first", 409);
+  const decrypted = await decryptResult(env, String(link.email_ciphertext), String(link.email_iv)) as { email: string };
+  const job = await getJob(env, auth, jobId);
+  return {
+    status: "draft_not_sent",
+    to: decrypted.email,
+    subject: `Ownerz receipt ${job.job_id}`,
+    body: [
+      "Your Ownerz job is complete.",
+      `Job: ${job.job_id}`,
+      `Tool: ${job.tool_id}`,
+      `Credits: ${job.credits}`,
+      `Input hash: ${job.input_hash}`,
+      `Output hash: ${job.output_hash ?? "unknown"}`,
+      "Open Ownerz with your MCP key to retrieve the encrypted result before expiry.",
+    ].join("\n"),
+    pqc_note: "PQC applies only to eligible encrypted Proton Mail when enabled by both accounts. This draft was not sent.",
+  };
+}
+
+export async function driveBackupManifest(env: Env, auth: AuthContext) {
+  const evidence = await exportEvidence(env, auth);
+  const payload = JSON.stringify(evidence);
+  return {
+    schema_version: "ownerz.drive-backup-manifest.v1",
+    filename: `ownerz-evidence-${evidence.exported_at}.json`,
+    sha256: await sha256Hex(payload),
+    bytes: new TextEncoder().encode(payload).length,
+    evidence,
+    drive_cli: {
+      mode: "bring_your_own_account",
+      note: "Save the evidence JSON locally, then upload it with the official Proton Drive CLI. Ownerz never receives Drive session tokens or key password.",
+    },
+  };
+}
+
+
+export function freeMailOrderDraft(to: string, toolId: string, body: string, idempotencyKey: string) {
+  const quoted = quote(toolId, { text: body });
+  const subject = `Ownerz order: ${toolId}`;
+  const orderBody = ["OWNERZ/1", `tool=${toolId}`, `idempotency_key=${idempotencyKey}`, "", body].join("\n");
+  const params = new URLSearchParams({ subject, body: orderBody });
+  return {
+    mode: "proton_free_manual",
+    status: "draft_not_sent",
+    to,
+    subject,
+    body: orderBody,
+    mailto: `mailto:${encodeURIComponent(to)}?${params.toString()}`,
+    quote: quoted,
+    instructions: "Open Proton Mail Free, enable post-quantum protection, review this draft, and send manually. No Bridge or paid plan is required.",
+  };
+}
+
+
+export async function issueTrialKey(env: Env, clientIp: string) {
+  const day = new Date().toISOString().slice(0, 10);
+  const ipHash = await sha256Hex(`ownerz-trial:${clientIp || "unknown"}`);
+  const accountId = id("trial");
+  const token = `ownerz_trial_${randomToken(32)}`;
+  const timestamp = now();
+  const expiresAt = timestamp + 7 * 24 * 3600;
+  const eligible = `NOT EXISTS (SELECT 1 FROM trial_key_issues WHERE ip_hash = ? AND day = ?)
+    AND (SELECT COUNT(*) FROM trial_key_issues WHERE day = ?) < 100`;
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at)
+       SELECT ?, ?, 25, 0, 0, ? WHERE ${eligible}`,
+    ).bind(accountId, `trial:${accountId}`, timestamp, ipHash, day, day),
+    env.DB.prepare(
+      `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at)
+       SELECT ?, ?, ?, 'ownerz_trial', ?, 25, 0, ?, NULL, ?
+        WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?)`,
+    ).bind(id("key"), accountId, await sha256Hex(token), JSON.stringify(["catalog:read", "tools:run", "balance:read"]), expiresAt, timestamp, accountId),
+    env.DB.prepare(
+      `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
+       SELECT ?, ?, 'welcome_grant', 25, ?, ?
+        WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?)`,
+    ).bind(id("led"), accountId, accountId, timestamp, accountId),
+    env.DB.prepare(
+      `INSERT INTO trial_key_issues (ip_hash, day, account_id, created_at)
+       SELECT ?, ?, ?, ?
+        WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?)`,
+    ).bind(ipHash, day, accountId, timestamp, accountId),
+  ]);
+  if (!results[0]?.meta.changes) {
+    const existing = await env.DB.prepare("SELECT 1 AS found FROM trial_key_issues WHERE ip_hash = ? AND day = ?")
+      .bind(ipHash, day).first();
+    if (existing) throw new OwnerzError("trial_already_issued", "A trial key was already issued for this network today", 429);
+    throw new OwnerzError("trial_capacity_reached", "Daily trial capacity reached; connect a Starknet wallet for a full key", 429);
+  }
+  return {
+    api_key: token,
+    credits: 25,
+    spending_cap_credits: 25,
+    expires_at: expiresAt,
+    warning: "Shown once. Store it as a secret; never print it in chat, logs, or transcripts.",
+  };
+}

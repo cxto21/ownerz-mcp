@@ -1,0 +1,445 @@
+import { TOOLS } from "./catalog";
+
+export const OWNERZ_LOGO_URL = "/assets/ownerz_logotype.webp";
+export const OWNERZ_BACKGROUND_PATH = "/assets/ownerz_cosmic_background.png";
+
+export interface OwnerzStatusSnapshot {
+  state?: "operational" | "degraded" | "unavailable" | "unknown";
+  database?: "ready" | "unavailable" | "unknown";
+  version?: string;
+  checkedAt?: string;
+}
+
+export interface OwnerzPageOptions {
+  origin?: string;
+  logoUrl?: string;
+  backgroundUrl?: string;
+  supportEmail?: string;
+  version?: string;
+  updatedAt?: string;
+  status?: OwnerzStatusSnapshot;
+}
+
+interface ResolvedPageOptions {
+  origin: string;
+  logoUrl: string;
+  backgroundUrl: string;
+  supportEmail?: string;
+  version: string;
+  updatedAt: string;
+  status: Required<OwnerzStatusSnapshot>;
+}
+
+const NAV = [
+  ["/developers", "Developers"],
+  ["/pricing", "Pricing"],
+  ["/status", "Status"],
+  ["/support", "Support"],
+] as const;
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function safeAssetUrl(value: string | undefined, fallback: string): string {
+  if (!value) return fallback;
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function cssUrl(value: string): string {
+  return `url("${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}")`;
+}
+
+function resolveOptions(options: OwnerzPageOptions = {}): ResolvedPageOptions {
+  const origin = (options.origin ?? "").replace(/\/+$/, "");
+  const fallbackBackground = `${origin}${OWNERZ_BACKGROUND_PATH}`;
+  return {
+    origin,
+    logoUrl: safeAssetUrl(options.logoUrl, OWNERZ_LOGO_URL),
+    backgroundUrl: safeAssetUrl(options.backgroundUrl, fallbackBackground),
+    supportEmail: options.supportEmail?.trim() || undefined,
+    version: options.version ?? "0.6.0",
+    updatedAt: options.updatedAt ?? "December 18, 2026",
+    status: {
+      state: options.status?.state ?? "unknown",
+      database: options.status?.database ?? "unknown",
+      version: options.status?.version ?? options.version ?? "0.6.0",
+      checkedAt: options.status?.checkedAt ?? "Not checked in this render",
+    },
+  };
+}
+
+function href(options: ResolvedPageOptions, path: string): string {
+  return escapeHtml(`${options.origin}${path}`);
+}
+
+function trialCta(options: ResolvedPageOptions, label = "Get a trial key"): string {
+  return `<div class="cta-row">
+    <button class="button primary" type="button" data-ownerz-trial>${escapeHtml(label)}</button>
+    <a class="button" href="${href(options, "/")}">Connect Starknet wallet</a>
+    <a class="button ghost" href="${href(options, "/developers")}">Connect MCP</a>
+  </div>
+  <div class="trial-result" data-ownerz-trial-result hidden>
+    <strong>Save this key now. It is shown once.</strong>
+    <pre data-ownerz-trial-key></pre>
+    <p>Use it as <code>Authorization: Bearer &lt;key&gt;</code> with <code>${escapeHtml(options.origin || "this origin")}/mcp</code>.</p>
+  </div>
+  <p class="fine-print" data-ownerz-trial-status aria-live="polite">Trial keys include 25 test credits, a 25-credit spending cap, and 7-day expiry. Issuance is rate-limited by network and daily capacity.</p>`;
+}
+
+function layout(
+  options: ResolvedPageOptions,
+  activePath: string,
+  title: string,
+  description: string,
+  body: string,
+): string {
+  const nav = NAV.map(([path, label]) => {
+    const active = path === activePath ? ' aria-current="page"' : "";
+    return `<a href="${href(options, path)}"${active}>${label}</a>`;
+  }).join("");
+
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)} · Ownerz</title>
+<meta name="description" content="${escapeHtml(description)}">
+<meta name="theme-color" content="#050716">
+<link rel="icon" type="image/png" href="/assets/ownerz-butterfly-favicon.png">
+<link rel="apple-touch-icon" href="/assets/ownerz-butterfly-favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f2f5ff;--muted:#b8c3e8;--faint:#8f9cc9;--line:rgba(139,158,232,.42);--panel:rgba(7,11,34,.82);--panel-2:rgba(13,20,58,.76);--accent:#8fd8ff;--violet:#b7a6ff;--good:#7df0c2;--warn:#ffd38a;--bad:#ff9aaa}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#050716;line-height:1.6}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background-image:linear-gradient(180deg,rgba(5,7,22,.35),rgba(5,7,22,.88) 68%,#050716),${cssUrl(options.backgroundUrl)};background-size:cover;background-position:center top}
+body::after{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 78% 8%,rgba(65,92,255,.34),transparent 34rem),radial-gradient(circle at 8% 42%,rgba(116,75,255,.18),transparent 28rem);pointer-events:none}
+a{color:var(--accent);text-underline-offset:3px}a:hover{color:#c9efff}.shell{width:min(1120px,calc(100% - 40px));margin:auto}
+header{position:sticky;top:0;z-index:10;backdrop-filter:blur(18px);background:rgba(5,7,22,.72);border-bottom:1px solid rgba(139,158,232,.22)}
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:14px 0}.brand{display:flex;align-items:center;gap:16px;text-decoration:none;color:var(--ink)}
+.brand img{width:250px;max-width:62vw;height:auto;object-fit:contain;object-position:left center}
+nav{display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:flex-end}nav a{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none;font-weight:600}nav a:hover,nav a[aria-current="page"]{color:var(--ink)}
+main{padding:72px 0 84px}.eyebrow{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 16px}
+h1,h2,h3{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase}h1{font-size:clamp(36px,6vw,68px);font-weight:800;line-height:1.04;letter-spacing:.01em;margin:0 0 22px;max-width:900px}h2{font-size:clamp(22px,3.4vw,34px);font-weight:700;line-height:1.2;letter-spacing:.03em;margin:0 0 14px}
+h3{font-size:19px;margin:0 0 8px}.lede{font-size:clamp(18px,2.6vw,23px);line-height:1.5;color:#dbe4ff;max-width:820px;margin:0 0 30px}
+.section{margin-top:54px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:16px}.grid.two{grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
+.card{background:linear-gradient(145deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.card p,.card li{color:var(--muted)}.card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}
+.badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted);font-size:12px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--warn);box-shadow:0 0 18px currentColor}.dot.good{background:var(--good);color:var(--good)}.dot.bad{background:var(--bad);color:var(--bad)}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 14px}.button{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 18px;border:1px solid var(--line);border-radius:999px;background:rgba(10,16,48,.82);color:var(--ink);font:inherit;font-weight:780;text-decoration:none;cursor:pointer}
+.button:hover{border-color:var(--accent);color:var(--ink)}.button.primary{background:var(--ink);color:#07102e;border-color:var(--ink)}.button.primary:hover{background:#c9efff}.button.ghost{background:transparent}
+button:disabled{opacity:.58;cursor:wait}.fine-print{font-size:13px;color:var(--faint);max-width:780px}.trial-result{margin:18px 0;padding:18px;border:1px solid rgba(125,240,194,.5);border-radius:16px;background:rgba(4,32,28,.72)}
+pre{overflow:auto;white-space:pre;word-break:normal;background:rgba(3,5,18,.88);border:1px solid rgba(139,158,232,.34);border-radius:14px;padding:16px;color:#e8eeff;line-height:1.5}
+code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em;color:#d9f4ff}table{width:100%;border-collapse:collapse;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:15px 14px;border-bottom:1px solid rgba(139,158,232,.24)}th{color:var(--ink);font-size:12px;letter-spacing:.12em;text-transform:uppercase}td{color:var(--muted)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px;background:var(--panel)}.price{font-size:30px;font-weight:850;color:var(--ink);letter-spacing:-.03em}
+.callout{border-left:3px solid var(--accent);padding:4px 0 4px 20px;color:#dbe4ff}.warning{border-color:var(--warn)}ul,ol{padding-left:22px}li+li{margin-top:7px}
+footer{border-top:1px solid rgba(139,158,232,.24);background:rgba(5,7,22,.78);padding:34px 0 46px;color:var(--faint);font-size:14px}
+.footer-grid{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap}.footer-links{display:flex;gap:18px;flex-wrap:wrap}.footer-links a{color:var(--muted);text-decoration:none}
+@media(max-width:760px){.shell{width:min(100% - 28px,1120px)}header{position:static}.header-inner{align-items:flex-start;flex-direction:column}.brand img{width:220px;height:auto}nav{justify-content:flex-start;gap:15px}main{padding-top:46px}th,td{padding:12px 10px}}
+</style>
+</head>
+<body>
+<header><div class="shell header-inner">
+  <a class="brand" href="${href(options, "/")}"><img src="${escapeHtml(options.logoUrl)}" alt="Ownerz"></a>
+  <nav aria-label="Ownerz">${nav}</nav>
+</div></header>
+<main class="shell">${body}</main>
+<footer><div class="shell footer-grid">
+  <div>Ownerz lab preview · Version ${escapeHtml(options.version)} · Updated ${escapeHtml(options.updatedAt)}<br>PQC-ready by layer. Sandbox tools are not end-to-end encrypted.</div>
+  <div class="footer-links">
+    <a href="${href(options, "/developers")}">Developers</a><a href="${href(options, "/pricing")}">Pricing</a>
+    <a href="${href(options, "/status")}">Status</a><a href="${href(options, "/support")}">Support</a>
+    <a href="${href(options, "/terms")}">Terms</a><a href="${href(options, "/privacy")}">Privacy</a>
+    <a href="${href(options, "/llms.txt")}">llms.txt</a>
+  </div>
+</div></footer>
+<script>
+(() => {
+  const button = document.querySelector("[data-ownerz-trial]");
+  if (!button) return;
+  const result = document.querySelector("[data-ownerz-trial-result]");
+  const key = document.querySelector("[data-ownerz-trial-key]");
+  const status = document.querySelector("[data-ownerz-trial-status]");
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    status.textContent = "Issuing a capped trial key...";
+    try {
+      const response = await fetch("/api/trial-key", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || payload.error?.message || "Trial issuance failed");
+      key.textContent = payload.api_key;
+      result.hidden = false;
+      status.textContent = "Trial issued with " + payload.balance_credits + " test credits. Store the key in a credential store.";
+    } catch (error) {
+      status.textContent = error.message || String(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>`;
+}
+
+export function statusPage(options: OwnerzPageOptions = {}): string {
+  const resolved = resolveOptions(options);
+  const state = resolved.status.state;
+  const dotClass = state === "operational" ? "good" : state === "unavailable" ? "bad" : "";
+  const stateLabel = {
+    operational: "Operational",
+    degraded: "Degraded",
+    unavailable: "Unavailable",
+    unknown: "Check live health",
+  }[state];
+
+  return layout(resolved, "/status", "Status", "Current Ownerz lab status, component readiness, and honest integration boundaries.", `
+    <p class="eyebrow">// System status</p>
+    <h1>Working core. Open loops named.</h1>
+    <p class="lede">Ownerz is a live lab preview, not a finished production service. This page separates verified capability from integrations still being proven.</p>
+    <section class="grid two">
+      <article class="card">
+        <span class="badge"><span class="dot ${dotClass}"></span>${stateLabel}</span>
+        <h2 style="margin-top:20px">Worker health</h2>
+        <p>Version <code>${escapeHtml(resolved.status.version)}</code> · Database <code>${escapeHtml(resolved.status.database)}</code></p>
+        <p>Snapshot: ${escapeHtml(resolved.status.checkedAt)}. For the current machine-readable state, open <a href="${href(resolved, "/health")}">/health</a>.</p>
+      </article>
+      <article class="card">
+        <h2>Privacy boundary</h2>
+        <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools process plaintext ephemerally. That is operational confidentiality, not end-to-end encryption or total post-quantum security.</p>
+      </article>
+    </section>
+    <section class="section">
+      <h2>Component readiness</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Component</th><th>State</th><th>What it means</th></tr></thead>
+        <tbody>
+          <tr><td>MCP and HTTP core</td><td>Live lab</td><td>Catalog, quote, run, jobs, balance, history, export, trial keys, and per-tool endpoints.</td></tr>
+          <tr><td>Deterministic file tools</td><td>Live lab</td><td>PDF extraction, text-to-PDF, PII redaction, and extractive summary with declared privacy levels.</td></tr>
+          <tr><td>Proton Mail</td><td>Manual Free flow</td><td>Structured drafts and import are prepared. A completed distinct-account PQC loop and Bridge automation are not yet claimed.</td></tr>
+          <tr><td>Starknet wallet keys</td><td>Verification pending</td><td>SNIP-12 challenge code is deployed; real-wallet acceptance remains a release gate.</td></tr>
+          <tr><td>Sepolia USDC top-up</td><td>Configuration pending</td><td>Intent and transaction verification exist, but treasury configuration and a real testnet credit remain open.</td></tr>
+          <tr><td>STRK20 private top-up</td><td>Proof track</td><td>Merchant note reconciliation is not yet proven. Ownerz never asks for a buyer viewing key.</td></tr>
+          <tr><td>ERC-8257 and x402</td><td>Pre-registration</td><td>Manifests are published for compatibility. Onchain registration and x402 settlement are not live.</td></tr>
+          <tr><td>Marketplace and Ownerz Pass</td><td>Deferred</td><td>They wait for repeat tool usage, payment proof, and credential transfer/revocation tests.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="section card">
+      <h2>Try the verified path</h2>
+      <p>Start with a capped trial key, quote before execution, and keep the signed receipt. Do not send production secrets or irreplaceable files to a lab preview.</p>
+      ${trialCta(resolved)}
+    </section>`);
+}
+
+export function pricingPage(options: OwnerzPageOptions = {}): string {
+  const resolved = resolveOptions(options);
+  const rows = TOOLS.map((tool) => {
+    const variable = tool.variableCredits
+      ? `+ ${tool.variableCredits} per ${escapeHtml(tool.variableUnit)}`
+      : "No variable charge";
+    return `<tr>
+      <td><strong>${escapeHtml(tool.title)}</strong><br><code>${escapeHtml(tool.id)}</code></td>
+      <td>${escapeHtml(tool.description)}</td>
+      <td><span class="price">${tool.baseCredits}</span> credits<br>${variable}</td>
+      <td>${escapeHtml(tool.privacyLevel)}<br>${escapeHtml(tool.contentAccess.replaceAll("_", " "))}</td>
+    </tr>`;
+  }).join("");
+
+  return layout(resolved, "/pricing", "Pricing", "Ownerz test-credit pricing, trial limits, quote-before-charge rules, and payment readiness.", `
+    <p class="eyebrow">// Pricing</p>
+    <h1>Quote first. Spend capped credits.</h1>
+    <p class="lede">Ownerz currently prices jobs in test credits. Every paid run is quoted before execution, reserved idempotently, settled once on success, and refunded once on tool failure.</p>
+    <section class="grid">
+      <article class="card"><span class="badge">Instant trial</span><p class="price">25 credits</p><p>Seven-day key, 25-credit spending cap, one issuance per network per day, and a daily capacity limit.</p></article>
+      <article class="card"><span class="badge">Wallet account</span><p class="price">100 credits</p><p>Welcome grant after Starknet wallet ownership verification. The agent key remains scoped, capped, expiring, and revocable.</p></article>
+      <article class="card"><span class="badge">Testnet top-up</span><p class="price">100 credits</p><p>Designed as 1 Sepolia test USDC per 100 credits, plus a unique micro-amount for lab reconciliation. Treasury activation is still pending.</p></article>
+    </section>
+    ${trialCta(resolved, "Start with 25 trial credits")}
+    <section class="section">
+      <h2>Tool prices</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tool</th><th>Task</th><th>Price</th><th>Privacy</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+      <p class="fine-print">Quotes are integer credits and may vary with input size. The quote returned by <code>quote_tool</code> or <code>POST /api/quote</code> is authoritative for that request.</p>
+    </section>
+    <section class="section grid two">
+      <article class="card"><h2>No silent retries</h2><p>Paid execution requires an idempotency key. Reusing it with changed input is rejected. Unknown billing is not zero: reopen the job or export evidence before retrying.</p></article>
+      <article class="card"><h2>No real-money claim yet</h2><p>Credits are for lab validation. Mainnet settlement, STRK20 private top-up, x402, refunds to external rails, taxes, and consumer payment terms require separate approval and review.</p></article>
+    </section>`);
+}
+
+export function developersPage(options: OwnerzPageOptions = {}): string {
+  const resolved = resolveOptions(options);
+  const origin = resolved.origin || "https://your-ownerz-origin.example";
+  return layout(resolved, "/developers", "Developers", "Connect agents to Ownerz through MCP, HTTP, trial keys, discovery manifests, and signed receipts.", `
+    <p class="eyebrow">// Developers and agents</p>
+    <h1>One registry. Thin clients.</h1>
+    <p class="lede">Discover tools by task, inspect price and privacy level, quote before execution, and retrieve encrypted results with signed receipts through MCP or HTTP.</p>
+    ${trialCta(resolved)}
+    <section class="grid two">
+      <article class="card">
+        <h2>MCP endpoint</h2>
+        <pre>${escapeHtml(origin)}/mcp</pre>
+        <p>Agents without a key can call <code>get_trial_key</code>, store the returned secret, then reconnect with a bearer header.</p>
+        <pre>{
+  "mcpServers": {
+    "ownerz": {
+      "url": "${escapeHtml(origin)}/mcp",
+      "headers": {
+        "Authorization": "Bearer &lt;ownerz-api-key&gt;"
+      }
+    }
+  }
+}</pre>
+      </article>
+      <article class="card">
+        <h2>Safe call sequence</h2>
+        <ol>
+          <li><code>catalog_search</code> by task.</li>
+          <li><code>catalog_get</code> for limits, price, and privacy.</li>
+          <li><code>quote_tool</code> before spending.</li>
+          <li><code>run_tool</code> with a unique <code>idempotency_key</code>.</li>
+          <li><code>get_job</code> for result and receipt; never repay to retrieve them.</li>
+        </ol>
+        <p>Unknown billing is not zero. Do not automatically retry an ambiguous paid request.</p>
+      </article>
+    </section>
+    <section class="section">
+      <h2>HTTP quick start</h2>
+      <div class="card"><pre>curl -X POST ${escapeHtml(origin)}/api/trial-key \\
+  -H 'content-type: application/json' \\
+  -d '{}'
+
+curl -X POST ${escapeHtml(origin)}/api/quote \\
+  -H 'authorization: Bearer &lt;ownerz-api-key&gt;' \\
+  -H 'content-type: application/json' \\
+  -d '{"tool_id":"redact_pii","input":{"text":"Email ana@example.com"}}'
+
+curl -X POST ${escapeHtml(origin)}/api/tools/redact_pii \\
+  -H 'authorization: Bearer &lt;ownerz-api-key&gt;' \\
+  -H 'idempotency-key: replace-with-unique-key' \\
+  -H 'content-type: application/json' \\
+  -d '{"input":{"text":"Email ana@example.com"}}'</pre></div>
+    </section>
+    <section class="section grid">
+      <article class="card"><h2>Discovery</h2><p><a href="${href(resolved, "/llms.txt")}">/llms.txt</a><br><a href="${href(resolved, "/auth.md")}">/auth.md</a><br><a href="${href(resolved, "/.well-known/ownerz.json")}">/.well-known/ownerz.json</a><br><a href="${href(resolved, "/api/openapi.json")}">OpenAPI 3.1</a></p></article>
+      <article class="card"><h2>Agent skill</h2><p>Installable operating instructions are indexed at <a href="${href(resolved, "/.well-known/agent-skills/index.json")}">/.well-known/agent-skills/index.json</a>.</p></article>
+      <article class="card"><h2>Tool manifests</h2><p>ERC-8257-style manifests live under <code>/.well-known/ai-tool/&lt;slug&gt;.json</code>. They are explicitly pre-registration until creator address, hash commitment, access predicate, and onchain registration are live.</p></article>
+    </section>
+    <section class="section card warning">
+      <h2>Privacy contract for integrators</h2>
+      <p>Declare the exact layer. Hybrid post-quantum TLS applies where negotiated. Sandbox tools see ephemeral plaintext and are not end-to-end encrypted. Results are encrypted at rest for one hour; receipts are content-free and Ed25519-signed. Never request or transmit a user's STRK20 viewing key.</p>
+    </section>`);
+}
+
+export function supportPage(options: OwnerzPageOptions = {}): string {
+  const resolved = resolveOptions(options);
+  const contact = resolved.supportEmail
+    ? `<p>Email <a href="mailto:${escapeHtml(resolved.supportEmail)}">${escapeHtml(resolved.supportEmail)}</a> with the request ID, job ID, tool ID, timestamp, and billing status.</p>`
+    : `<p>A public support mailbox has not been published for this lab preview. Use the channel through which you received tester access, and include the request ID, job ID, tool ID, timestamp, and billing status.</p>`;
+
+  return layout(resolved, "/support", "Support", "Ownerz lab support boundaries, safe diagnostics, billing recovery, and privacy guidance.", `
+    <p class="eyebrow">// Support</p>
+    <h1>Bring IDs, not secrets.</h1>
+    <p class="lede">Ownerz support can diagnose jobs from request IDs, job IDs, hashes, and receipts. Never send API keys, wallet signatures, private keys, viewing keys, or the sensitive file itself.</p>
+    <section class="grid two">
+      <article class="card"><h2>Contact</h2>${contact}<p>Lab support is best-effort. There is no production SLA, emergency response commitment, or guaranteed recovery of expired results.</p></article>
+      <article class="card"><h2>Before contacting support</h2><ul><li>Check <a href="${href(resolved, "/status")}">status</a> and <a href="${href(resolved, "/health")}">/health</a>.</li><li>Reopen the job with <code>get_job</code>.</li><li>Check balance and private job history.</li><li>Export credential-free evidence if billing is unclear.</li></ul></article>
+    </section>
+    <section class="section grid">
+      <article class="card"><h2>Insufficient balance</h2><p>Quote first and compare the estimate with available credits. Trial keys cannot exceed their spending cap or expiry.</p></article>
+      <article class="card"><h2>Duplicate request</h2><p>Reuse the same idempotency key only for the exact same input. A changed input with the same key is rejected to prevent accidental double execution.</p></article>
+      <article class="card"><h2>Unknown billing</h2><p>Do not retry automatically. Unknown is distinct from zero. Reopen the job or export evidence first.</p></article>
+      <article class="card"><h2>Expired result</h2><p>Encrypted results expire after one hour. Receipts and hashes remain evidence, but expired content is not recoverable from Ownerz.</p></article>
+      <article class="card"><h2>Wallet will not connect</h2><p>Use a Starknet wallet such as Ready or Xverse, confirm the network, and sign only the Ownerz challenge. Ownerz never needs a seed phrase or private key.</p></article>
+      <article class="card"><h2>Proton order</h2><p>The Free flow is manual: review the structured draft, send it yourself, and wait for explicit approval before execution. Bridge automation is not part of the Free tier.</p></article>
+    </section>
+    <section class="section card">
+      <h2>Security reports</h2>
+      <p>Report suspected key exposure, billing inconsistency, privacy leakage, or receipt verification failure through the tester channel. Include timestamps and IDs only. Rotate or stop using an exposed key immediately; do not paste it into a report.</p>
+      ${trialCta(resolved, "Get a fresh trial key")}
+    </section>`);
+}
+
+export function termsPage(options: OwnerzPageOptions = {}): string {
+  const resolved = resolveOptions(options);
+  return layout(resolved, "/terms", "Terms", "Ownerz lab preview terms for test credits, acceptable use, privacy boundaries, and service limits.", `
+    <p class="eyebrow">// Terms</p>
+    <h1>Lab preview terms.</h1>
+    <p class="lede">Effective ${escapeHtml(resolved.updatedAt)}. Ownerz is an experimental service for evaluating private agent tools with test credits. These terms do not create a production, custody, marketplace, or real-money payment service.</p>
+    <section class="grid two">
+      <article class="card"><h2>1. Lab status</h2><p>Features may change, fail, expire, or be withdrawn. Availability, tool output, wallet support, Proton flow, and payment rails are not guaranteed. Do not rely on Ownerz for irreplaceable files, regulated records, emergency work, or production deadlines.</p></article>
+      <article class="card"><h2>2. Accounts and keys</h2><p>You are responsible for safeguarding API keys and wallet access. Keys may be capped, expired, rate-limited, or revoked for abuse or security. Never share a key in chat, logs, source code, or support messages.</p></article>
+      <article class="card"><h2>3. Test credits</h2><p>Credits are non-transferable lab units with no cash value unless a separate written production agreement says otherwise. Quotes precede execution. Successful jobs settle once; tool failures refund once. Unknown billing must be reconciled before retry.</p></article>
+      <article class="card"><h2>4. Your content</h2><p>You must have the right to submit content and instructions. You retain your rights in submitted content and outputs. You grant Ownerz only the limited permission needed to process the job, store the encrypted result until expiry, and maintain content-free operational evidence.</p></article>
+      <article class="card"><h2>5. Acceptable use</h2><p>Do not submit malware, unlawful content, credentials belonging to others, or material intended to evade law or third-party rights. Do not probe, overload, scrape, bypass caps, create abusive trial accounts, or interfere with other users.</p></article>
+      <article class="card"><h2>6. Privacy boundary</h2><p>Each tool declares its privacy level. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted. Ownerz is PQC-ready by named layer, not fully post-quantum. Proton PQC applies only to eligible encrypted mail when enabled by both accounts.</p></article>
+      <article class="card"><h2>7. Wallets and payments</h2><p>Wallet signing proves control for key issuance; it does not authorize Ownerz to move funds. Testnet top-ups, STRK20, x402, marketplace escrow, and mainnet settlement are separate features and are not promised by these lab terms.</p></article>
+      <article class="card"><h2>8. Outputs and receipts</h2><p>Deterministic tools can still produce incomplete or incorrect output. Review results before relying on them. Signed receipts evidence job metadata and hashes; they do not certify legal ownership, authorship, or fitness for a particular purpose.</p></article>
+      <article class="card"><h2>9. Suspension and changes</h2><p>Ownerz may suspend access, rotate keys, change prices, or retire tools to protect users and the service. Material production terms require a separate published version and approval path.</p></article>
+      <article class="card"><h2>10. Liability</h2><p>To the maximum extent permitted by law, the lab preview is provided as-is without warranties. Ownerz is not liable for lost expired results, test-credit loss, wallet mistakes, third-party wallet or Proton behavior, or decisions made from unverified output.</p></article>
+    </section>
+    <section class="section callout warning">
+      <p>These are product-readiness terms for a lab preview, not a substitute for jurisdiction-specific legal review before charging real money, holding prepaid balances, operating escrow, or launching a marketplace.</p>
+    </section>
+    ${trialCta(resolved)}`);
+}
+
+export function privacyPage(options: OwnerzPageOptions = {}): string {
+  const resolved = resolveOptions(options);
+  return layout(resolved, "/privacy", "Privacy", "What Ownerz processes, encrypts, retains, and never asks for during the lab preview.", `
+    <p class="eyebrow">// Privacy</p>
+    <h1>Minimum data. Named boundaries.</h1>
+    <p class="lede">Ownerz is designed to process sensitive file jobs with explicit privacy levels, short-lived encrypted results, content-free receipts, and no custody of private keys or viewing keys.</p>
+    <section class="section">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Data</th><th>Why it exists</th><th>Retention</th></tr></thead>
+        <tbody>
+          <tr><td>Submitted text or PDF</td><td>Execute the requested deterministic tool.</td><td>Ephemeral plaintext during sandbox execution; not written to job history as content.</td></tr>
+          <tr><td>Encrypted result</td><td>Let the account retrieve output and receipt.</td><td>AES-GCM encrypted at rest with one-hour expiry.</td></tr>
+          <tr><td>Job and ledger metadata</td><td>Billing, idempotency, refunds, history, and dispute evidence.</td><td>Account-scoped operational records; hashes instead of content.</td></tr>
+          <tr><td>API key hash and prefix</td><td>Authenticate scoped agent access without storing the secret.</td><td>Until expiry or revocation, plus security records as needed.</td></tr>
+          <tr><td>Wallet address and challenge state</td><td>Prove wallet control and bind a full key to an account.</td><td>Challenge is short-lived and single-use; address remains account metadata.</td></tr>
+          <tr><td>Linked Proton address</td><td>Prepare receipt and mail-order flows.</td><td>Stored encrypted and marked unverified until ownership verification is completed.</td></tr>
+          <tr><td>Trial network signal</td><td>Limit trial issuance and daily abuse.</td><td>Hashed network identifier by day; not a verified identity.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="section grid two">
+      <article class="card"><h2>What Ownerz never asks for</h2><ul><li>Seed phrases or private keys.</li><li>STRK20 viewing keys.</li><li>Proton passwords, 2FA codes, or recovery material.</li><li>Proton Drive session tokens or key password.</li><li>API keys in support messages or logs.</li></ul></article>
+      <article class="card"><h2>PQC-ready, precisely</h2><p>Hybrid post-quantum TLS applies where negotiated. Proton Mail post-quantum protection applies only to eligible encrypted mail when enabled by both accounts. Receipts currently use Ed25519. Sandbox processing and current STRK20 viewing-key channels are not claimed as fully post-quantum.</p></article>
+      <article class="card"><h2>External processors</h2><p>Current deterministic tools run in the Ownerz Worker. External AI such as Lumo is disabled. If an external provider is enabled later, the catalog must name the provider, privacy level, retention, and price before execution.</p></article>
+      <article class="card"><h2>Your controls</h2><p>Use capped expiring keys, retrieve results before expiry, export credential-free evidence, and stop using exposed keys. Account deletion, key-management UI, and verified Proton unlinking remain production-readiness work.</p></article>
+    </section>
+    <section class="section callout warning">
+      <p>Do not submit production secrets or irreplaceable regulated records to the lab preview. Sandbox confidentiality is operational, not mathematical end-to-end encryption.</p>
+    </section>
+    ${trialCta(resolved)}`);
+}
+
+export const OWNERZ_PAGE_ROUTES = [
+  { path: "/status", render: statusPage },
+  { path: "/pricing", render: pricingPage },
+  { path: "/developers", render: developersPage },
+  { path: "/support", render: supportPage },
+  { path: "/terms", render: termsPage },
+  { path: "/privacy", render: privacyPage },
+] as const;

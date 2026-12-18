@@ -1,0 +1,277 @@
+export const LLMS_TXT = `# Ownerz MCP
+
+Ownerz is a private tool registry for sensitive file work.
+
+Connect an MCP client to /mcp. Agents without a key can call get_trial_key or POST /api/trial-key for a capped 7-day trial key, then reconnect with Authorization: Bearer. Full keys are issued after Starknet wallet ownership verification.
+Use catalog_search to find a tool by task, catalog_get to inspect price and privacy level, quote_tool before execution,
+run_tool with an idempotency_key, get_job for the encrypted result and signed receipt, list_jobs for private history, export_evidence for credential-free evidence, get_balance for credits, import_mail_order plus approve_mail_order for the Proton loop, list_api_keys/revoke_api_key/rotate_api_key for key lifecycle,
+and create_topup for a Starknet Sepolia USDC payment intent.
+
+Discovery: /.well-known/ownerz.json, /auth.md, /.well-known/agent-skills/index.json, /api/openapi.json, /developers, /pricing, /status, and ERC-8257-style per-tool manifests at /.well-known/ai-tool/<slug>.json (pre-registration).
+
+Privacy claim: PQC-ready layers only. Hybrid post-quantum TLS where negotiated, encrypted short-lived results,
+signed receipts, and explicit privacy levels. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted.
+`;
+
+export function homePage(origin: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ownerz MCP</title>
+<link rel="icon" type="image/png" href="/assets/ownerz-butterfly-favicon.png">
+<link rel="apple-touch-icon" href="/assets/ownerz-butterfly-favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/assets/ownerz_cosmic_background.png" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/ownerz_logotype.webp" fetchpriority="high">
+<meta name="description" content="Private sensitive-file tools through MCP or Proton Mail. PQC-ready layers, prepaid credits, encrypted results, signed receipts.">
+<style>
+:root{color-scheme:dark;--ink:#eef2ff;--muted:#cbd6f5;--line:#43508a;--panel:rgba(8,12,34,.78);--accent:#8fd8ff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94) 0%,rgba(5,10,42,.78) 46%,rgba(5,7,22,.28) 100%),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.88) 78%,#050716),url("/assets/ownerz_cosmic_background.png") center top/cover fixed no-repeat #050716;min-height:100vh}
+main{max-width:1040px;margin:auto;padding:28px 20px 64px}.brand{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.brand img{width:min(300px,62vw);height:auto}.tag{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--accent)}
+.hero{padding:64px 0 36px;max-width:860px}h1,h2{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase}h1{font-size:clamp(38px,6.5vw,72px);font-weight:800;line-height:1.02;margin:0 0 22px;letter-spacing:.01em}
+.hero p{font-size:clamp(18px,3vw,24px);line-height:1.45;color:#dbe4ff}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:28px 0}@media(max-width:640px){.grid{grid-template-columns:1fr}.brand{align-items:flex-start;flex-direction:column}.hero{padding-top:44px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;backdrop-filter:blur(14px)}
+.card h2{margin:0 0 10px;font-size:17px;letter-spacing:.04em;line-height:1.35}.card p{color:var(--muted);line-height:1.55}
+button{font-family:"IBM Plex Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.14em;font-size:12px;background:#eef2ff;color:#07102e;border:0;border-radius:999px;padding:13px 20px;font-weight:700;cursor:pointer}
+button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}select,input{background:#050716;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:12px 16px;max-width:100%}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}.nav{display:flex;flex-wrap:wrap;gap:14px}.nav a{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none}.announcement{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 0;padding:13px 16px;border:1px solid rgba(143,216,255,.45);border-radius:14px;background:rgba(8,18,48,.72);backdrop-filter:blur(14px)}.announcement strong{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent)}.announcement span{color:#dbe4ff}.announcement a{margin-left:auto;color:var(--ink);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid #2d3972;border-radius:8px;padding:2px 7px}pre{background:#050716;border:1px solid #2d3972;border-radius:12px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}#protonStatus{margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+  <header class="brand">
+    <img src="/assets/ownerz_logotype.webp" width="900" height="324" fetchpriority="high" alt="Ownerz">
+    <nav class="nav" aria-label="Ownerz"><a href="/developers">Developers</a><a href="/pricing">Pricing</a><a href="/status">Status</a><a href="/support">Support</a></nav>
+  </header>
+  <aside class="announcement" aria-label="New integration">
+    <strong>// New integration</strong>
+    <span>Proton Mail is now an Ownerz channel for structured tool orders.</span>
+    <a href="#proton">Explore channel ↗</a>
+  </aside>
+  <section class="hero">
+    <p class="tag">// Private tool registry</p>
+    <h1>Private tools for agents.</h1>
+    <p>Connect a Starknet wallet, receive a capped MCP key, and run sensitive file tools with prepaid credits, encrypted results, and signed receipts.</p>
+    <p class="small">Network: Starknet Sepolia. Signing the challenge proves wallet ownership and does not move funds. The issued key is spend-capped, expires in 30 days, and can be revoked or rotated.</p>
+    <div class="actions">
+      <select id="walletSelect" aria-label="Choose Starknet wallet"><option value="">Detecting wallets...</option></select>
+      <button id="connect">Connect selected wallet</button>
+      <button id="trial" class="secondary">Get trial key</button>
+      <button id="disconnect" class="secondary" hidden>Disconnect</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div id="keyBox" hidden>
+      <p><strong>Your MCP API key. Save it now.</strong></p>
+      <pre id="apiKey"></pre>
+      <p class="small">MCP endpoint: <code>${origin}/mcp</code></p>
+      <div class="actions">
+        <input id="topupCredits" type="number" min="100" max="100000" step="100" value="1000" aria-label="Top-up credits">
+        <button id="topup" class="secondary">Create Sepolia top-up</button>
+      </div>
+      <p class="small" id="topupStatus">Top-up activates after the Sepolia treasury is configured. No mainnet payment is requested here.</p>
+    </div>
+  </section>
+  <section class="grid">
+    <article class="card"><h2>PDF to text</h2><p>Extract text from small PDFs. Ephemeral plaintext, encrypted result for one hour.</p></article>
+    <article class="card"><h2>Text to PDF</h2><p>Create a clean PDF from plain text without an external converter.</p></article>
+    <article class="card"><h2>Redact PII</h2><p>Deterministic redaction for emails, cards, phone numbers, and URL tokens.</p></article>
+    <article class="card"><h2>Extractive summary</h2><p>Summarize without sending content to an external AI provider.</p></article>
+  </section>
+  <section class="card" id="proton" style="margin:28px 0">
+    <p class="tag">// New channel · Proton Mail</p>
+    <h2>Proton Mail orders, approved by you</h2>
+    <p>Ownerz generates a structured <code>OWNERZ/1</code> draft for Proton Mail Free. You review and send it manually, so no Bridge or paid Proton plan is required. Eligible encrypted mail between Proton accounts can use Proton post-quantum protection when enabled by both accounts. The imported order waits for explicit approval before any tool runs or credit is charged.</p>
+    <div class="actions">
+      <input id="protonTo" type="email" placeholder="you@proton.me" aria-label="Your Proton email">
+      <select id="protonTool" aria-label="Choose tool"><option value="redact_pii">Redact PII</option><option value="summarize">Summarize</option><option value="text_to_pdf">Text to PDF</option><option value="pdf_to_text">PDF to text</option></select>
+      <button id="protonDraft" class="secondary">Create Proton draft</button>
+    </div>
+    <textarea id="protonBody" rows="4" style="width:100%;background:#050716;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px" aria-label="Order content" placeholder="Paste the text for this order"></textarea>
+    <p class="status" id="protonStatus" role="status" aria-live="polite"></p>
+    <div id="protonResult" hidden><pre id="protonDraftText"></pre><p><a id="protonMailto" href="#" style="color:var(--accent)">Open draft in your mail app</a></p></div>
+    <p class="small">Bridge automation is an optional paid upgrade. Ownerz never asks for your Proton password, 2FA code, recovery material, Drive session, or STRK20 viewing key.</p>
+  </section>
+  <section class="card">
+    <h2>Honest privacy boundary</h2>
+    <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private top-up is a separate proof track.</p>
+    <p class="small">Proton Mail orders require explicit approval before execution; Free manual sending is supported without Bridge. Agent entry point: <a href="/llms.txt" style="color:var(--accent)">/llms.txt</a> · Catalog: <a href="/api/catalog" style="color:var(--accent)">/api/catalog</a></p>
+  </section>
+</main>
+<script>
+const button = document.querySelector("#connect");
+const trialButton = document.querySelector("#trial");
+const disconnectButton = document.querySelector("#disconnect");
+const walletSelect = document.querySelector("#walletSelect");
+const status = document.querySelector("#status");
+let issuedKey = "";
+let wallets = [];
+function problem(data, fallback) { return data.detail || data.title || data.error?.message || fallback; }
+function showKey(data, label) {
+  issuedKey = data.api_key;
+  document.querySelector("#apiKey").textContent = issuedKey;
+  document.querySelector("#keyBox").hidden = false;
+  disconnectButton.hidden = false;
+  status.textContent = label + " Balance: " + (data.balance_credits ?? data.credits ?? 0) + " credits.";
+}
+let walletModules = null;
+async function loadWalletModules() {
+  if (walletModules) return walletModules;
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Wallet detection timed out")), 6000));
+  walletModules = await Promise.race([Promise.all([
+    import("https://esm.sh/@starknet-io/get-starknet-discovery@6.1.4"),
+    import("https://esm.sh/starknet@11.14.2")
+  ]), timeout]);
+  return walletModules;
+}
+async function refreshWallets() {
+  try {
+    const [discovery] = await loadWalletModules();
+    wallets = discovery.createStore().getWallets();
+  } catch {
+    wallets = [];
+  }
+  walletSelect.innerHTML = wallets.length ? "" : '<option value="">No Starknet wallet detected</option>';
+  wallets.forEach((wallet, index) => {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = wallet.name || wallet.id || ("Wallet " + (index + 1));
+    walletSelect.append(option);
+  });
+  button.disabled = !wallets.length;
+  button.textContent = wallets.length ? "Connect selected wallet" : "No Starknet wallet detected";
+}
+refreshWallets();
+setTimeout(refreshWallets, 1200);
+trialButton.addEventListener("click", async () => {
+  trialButton.disabled = true;
+  try {
+    status.textContent = "Issuing capped trial key...";
+    const response = await fetch("/api/trial-key", { method: "POST" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(problem(data, "Trial key failed"));
+    showKey(data, "Trial key issued for 7 days.");
+  } catch (error) { status.textContent = error.message || String(error); }
+  finally { trialButton.disabled = false; }
+});
+button.addEventListener("click", async () => {
+  button.disabled = true;
+  try {
+    await refreshWallets();
+    const wallet = wallets[Number(walletSelect.value || 0)];
+    if (!wallet) throw new Error("No Starknet wallet found. Install Ready or Xverse, then retry.");
+    const [, starknet] = await loadWalletModules();
+    const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia.public.blastapi.io/rpc/v0_8" });
+    const account = await starknet.WalletAccountV6.connect(provider, wallet);
+    status.textContent = "Wallet connected. Requesting a five-minute challenge...";
+    const challengeResponse = await fetch("/api/wallet/challenge", {
+      method: "POST", headers: {"content-type":"application/json"},
+      body: JSON.stringify({ wallet_address: account.address })
+    });
+    const challenge = await challengeResponse.json();
+    if (!challengeResponse.ok) throw new Error(problem(challenge, "Challenge failed"));
+    status.textContent = "Sign the Ownerz challenge in your wallet. This does not move funds.";
+    const signature = await account.signMessage(challenge.typed_data);
+    const verifyResponse = await fetch("/api/wallet/verify", {
+      method: "POST", headers: {"content-type":"application/json"},
+      body: JSON.stringify({ challenge_id: challenge.challenge_id, wallet_address: account.address, signature })
+    });
+    const issued = await verifyResponse.json();
+    if (!verifyResponse.ok) throw new Error(problem(issued, "Verification failed"));
+    showKey(issued, "Wallet verified. Welcome grant applied when eligible.");
+  } catch (error) {
+    status.textContent = error.message || String(error);
+  } finally {
+    button.disabled = !wallets.length;
+  }
+});
+disconnectButton.addEventListener("click", () => {
+  issuedKey = "";
+  document.querySelector("#apiKey").textContent = "";
+  document.querySelector("#keyBox").hidden = true;
+  disconnectButton.hidden = true;
+  status.textContent = "Disconnected locally. Revoke the API key through Ownerz if it may have been exposed.";
+});
+document.querySelector("#topup").addEventListener("click", async () => {
+  const topupStatus = document.querySelector("#topupStatus");
+  try {
+    const credits = Number(document.querySelector("#topupCredits").value);
+    topupStatus.textContent = "Creating exact-amount Sepolia intent...";
+    const response = await fetch("/api/topup", {
+      method: "POST",
+      headers: {"content-type":"application/json", "authorization":"Bearer " + issuedKey},
+      body: JSON.stringify({ credits })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(problem(data, "Top-up is not configured yet"));
+    topupStatus.textContent = "Send exactly " + data.amount_usdc + " USDC on Starknet Sepolia to " + data.treasury_address + " before expiry, then verify intent " + data.intent_id + " with the transaction hash through the API.";
+  } catch (error) { topupStatus.textContent = error.message || String(error); }
+});
+document.querySelector("#protonDraft").addEventListener("click", async () => {
+  const statusEl = document.querySelector("#protonStatus");
+  try {
+    statusEl.textContent = "Creating a Proton Free draft and quote...";
+    const response = await fetch("/api/proton/free-draft", { method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify({ to: document.querySelector("#protonTo").value, tool_id: document.querySelector("#protonTool").value, body: document.querySelector("#protonBody").value, idempotency_key: "web-" + crypto.randomUUID() }) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(problem(data, "Draft failed"));
+    document.querySelector("#protonDraftText").textContent = data.subject + "\\n\\n" + data.body;
+    document.querySelector("#protonMailto").href = data.mailto;
+    document.querySelector("#protonResult").hidden = false;
+    statusEl.textContent = "Draft ready. Quote: " + data.quote.credits + " credits. Nothing was sent or charged.";
+  } catch (error) { statusEl.textContent = error.message || String(error); }
+});
+</script>
+</body>
+</html>`;
+}
+
+
+export const AUTH_MD = `# Ownerz auth.md
+
+This document tells AI agents how to authenticate with Ownerz.
+
+## Instant trial key
+
+Agents without a key can call the MCP tool get_trial_key or POST /api/trial-key.
+The trial key includes 25 credits, a 25-credit spending cap, and 7-day expiry.
+Trial issuance is rate-limited by network and daily capacity.
+
+## Full API key
+
+Connect a Starknet wallet on the Ownerz home page and sign the SNIP-12 challenge.
+The issued key is scoped, spend-capped, expiring, and revocable.
+
+## Header
+
+Send the key as Authorization: Bearer <ownerz-api-key> to /mcp and /api/*.
+
+## Key lifecycle and Proton mail
+
+Authenticated agents can list, revoke, and rotate keys. Proton mail orders are imported
+with import_mail_order and execute only after approve_mail_order.
+
+Treat keys as secrets. Store them in a credential store and never print them in chat, logs, or transcripts.
+`;
+
+export const SKILL_MD = `---
+name: ownerz
+description: Run private sensitive-file tools through Ownerz MCP with quote-before-charge, prepaid credits, encrypted results, and signed receipts.
+---
+
+# Ownerz
+
+1. Read /llms.txt and /auth.md.
+2. If no key is configured, call get_trial_key once and store the returned key as a secret.
+3. Use catalog_search by task, then catalog_get for price and privacy level.
+4. Always quote_tool before run_tool.
+5. Always send a unique idempotency_key for paid execution.
+6. Reopen results with get_job; do not repay to retrieve a receipt.
+7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
+8. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
+`;

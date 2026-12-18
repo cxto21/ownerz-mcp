@@ -1,0 +1,40 @@
+export interface Env {
+  DB: D1Database;
+  KV: KVNamespace;
+  STARKNET_RPC_URL: string;
+  STARKNET_CHAIN_ID: string;
+  USDC_ADDRESS: string;
+  TREASURY_ADDRESS?: string;
+  RECEIPT_PUBLIC_KEY_JWK?: string;
+  RESULT_ENCRYPTION_KEY?: string;
+  RECEIPT_PRIVATE_KEY_JWK?: string;
+  OWNERZ_ENVIRONMENT?: string;
+  OWNERZ_KILL_SWITCH?: string;
+  OWNERZ_DISABLED_OPERATIONS?: string;
+  OWNERZ_SUPPORT_EMAIL?: string;
+  ERC8257_CREATOR_ADDRESS?: string;
+  ERC8257_IMAGES_APPROVED?: string;
+  X402_ENABLED?: string;
+  X402_NETWORK?: string;
+  X402_PAY_TO?: string;
+  X402_MAINNET_APPROVED?: string;
+}
+
+export interface AuthContext {
+  accountId: string;
+  apiKeyId: string;
+  walletAddress: string;
+  scopes: string[];
+  spendingCapCredits: number;
+}
+
+export class OwnerzError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+    public status = 400,
+    public details: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}

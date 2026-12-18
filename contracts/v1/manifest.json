@@ -1,0 +1,20 @@
+{
+  "schema_version": "ownerz.contracts.v1",
+  "contracts": {
+    "catalog.tool": "Tool manifest with price model, privacy level, content access, retention, provider, input, and output.",
+    "quote": "Exact integer credits before execution, with expiry and privacy declaration.",
+    "job": "Idempotent paid execution with input/output hashes, billing status, encrypted result expiry, and signed receipt.",
+    "receipt": "ownerz.receipt.v1 payload signed with Ed25519; contains hashes and metadata, never content.",
+    "problem": "RFC 9457 problem details with request_id, retryable, and billing_status.",
+    "evidence_export": "ownerz.evidence-export.v1 credential-free account evidence without file content or secrets."
+  },
+  "billing_statuses": ["not_charged", "settled", "refunded", "unknown"],
+  "invariants": [
+    "Quote before charge.",
+    "Reserve, settle, or refund exactly once.",
+    "Duplicate idempotency key with same input returns the original job.",
+    "Duplicate idempotency key with changed input is rejected.",
+    "Unknown billing is distinct from zero and is never auto-retried by Ownerz.",
+    "Receipts and exports exclude file content, extracted text, API keys, wallet signatures, and private keys."
+  ]
+}

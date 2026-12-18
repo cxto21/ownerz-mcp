@@ -1,0 +1,56 @@
+Ownerz Source-Available License 1.0
+
+Copyright (c) 2026 Ownerz. All rights reserved.
+
+Ownerz is source-available for transparency, security review, and personal
+non-commercial use. It is not open-source software under the Open Source
+Definition, and no commercial rights are granted by this license.
+
+1. Permitted use
+
+You may, free of charge:
+
+a. view, download, and audit the source code;
+b. run the software for personal, non-commercial purposes, including
+   self-hosting an instance exclusively for your own data and your own agents;
+c. modify the software for the personal, non-commercial purposes above;
+d. share security findings, bug reports, and patches back to the Ownerz
+   project, and quote short excerpts for review, research, or education with
+   attribution.
+
+2. Commercial use requires an explicit license
+
+Without a prior explicit written commercial license from the licensor, you
+may not:
+
+a. use the software, in whole or in part, for commercial purposes;
+b. offer the software, or a service substantially based on it, to third
+   parties, whether paid or free, including hosted, managed, or API access;
+c. copy, redistribute, sublicense, sell, rent, or rebrand the software or
+   derivative works for commercial purposes;
+d. use the Ownerz name, logo, butterfly mark, or other brand assets in a
+   product or service.
+
+Commercial use includes use by or for a business, use in a product or service
+offered to others, and use intended to generate revenue or commercial
+advantage, directly or indirectly.
+
+3. Contributions
+
+By submitting a contribution, you grant the licensor a perpetual, worldwide,
+royalty-free right to use, modify, and relicense that contribution as part of
+Ownerz, including under commercial licenses.
+
+4. No warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM
+THE SOFTWARE OR ITS USE.
+
+5. Commercial licensing
+
+To obtain a commercial license, contact the licensor through the Ownerz
+project channels. No commercial right is granted by silence, by access to
+this repository, or by use of any hosted Ownerz service.

@@ -1,0 +1,13 @@
+{
+  "type": "https://ownerz.pages.dev/problems/insufficient_balance",
+  "title": "insufficient_balance",
+  "status": 402,
+  "detail": "Insufficient Ownerz credits",
+  "code": "insufficient_balance",
+  "request_id": "req_example",
+  "retryable": false,
+  "billing_status": "not_charged",
+  "balance_credits": 3,
+  "estimated_cost_credits": 6,
+  "topup_tool": "create_topup"
+}

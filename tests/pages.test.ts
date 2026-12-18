@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import { TOOLS } from "../src/catalog";
+import {
+  OWNERZ_BACKGROUND_PATH,
+  OWNERZ_LOGO_URL,
+  OWNERZ_PAGE_ROUTES,
+  developersPage,
+  pricingPage,
+  privacyPage,
+  statusPage,
+  supportPage,
+  termsPage,
+} from "../src/pages";
+
+const options = {
+  origin: "https://ownerz.example",
+  backgroundUrl: "https://ownerz.example/assets/ownerz_cosmic_background.png",
+  version: "0.4.1",
+  updatedAt: "December 18, 2026",
+};
+
+describe("Ownerz product pages", () => {
+  it("exports the complete route set", () => {
+    expect(OWNERZ_PAGE_ROUTES.map((route) => route.path)).toEqual([
+      "/status",
+      "/pricing",
+      "/developers",
+      "/support",
+      "/terms",
+      "/privacy",
+    ]);
+  });
+
+  it("uses original branding, shared navigation, and trial/wallet/MCP calls to action", () => {
+    for (const route of OWNERZ_PAGE_ROUTES) {
+      const html = route.render(options);
+      expect(html).toContain(OWNERZ_LOGO_URL);
+      expect(html).toContain(options.backgroundUrl);
+      expect(html).toContain('href="https://ownerz.example/developers"');
+      expect(html).toContain('href="https://ownerz.example/pricing"');
+      expect(html).toContain('href="https://ownerz.example/status"');
+      expect(html).toContain('href="https://ownerz.example/support"');
+      expect(html).toContain("data-ownerz-trial");
+      expect(html).toContain("Connect Starknet wallet");
+      expect(html).toContain("Connect MCP");
+    }
+  });
+
+  it("defaults the background to the served original-asset path", () => {
+    expect(statusPage({ origin: "https://ownerz.example" })).toContain(
+      `https://ownerz.example${OWNERZ_BACKGROUND_PATH}`,
+    );
+  });
+
+  it("keeps status honest about open integration loops", () => {
+    const html = statusPage({
+      ...options,
+      status: { state: "operational", database: "ready", checkedAt: "2026-12-18T17:42:00Z" },
+    });
+    expect(html).toContain("Operational");
+    expect(html).toContain("Manual Free flow");
+    expect(html).toContain("Verification pending");
+    expect(html).toContain("Configuration pending");
+    expect(html).toContain("Pre-registration");
+    expect(html).toContain("not end-to-end encryption");
+    expect(html).not.toContain("fully post-quantum security.</p>");
+  });
+
+  it("renders pricing from the live catalog and names test-credit limits", () => {
+    const html = pricingPage(options);
+    for (const tool of TOOLS) {
+      expect(html).toContain(tool.title);
+      expect(html).toContain(`<code>${tool.id}</code>`);
+      expect(html).toContain(`<span class="price">${tool.baseCredits}</span>`);
+    }
+    expect(html).toContain("25 credits");
+    expect(html).toContain("100 credits");
+    expect(html).toContain("No real-money claim yet");
+    expect(html).toContain("Unknown billing is not zero");
+  });
+
+  it("gives developers a safe MCP and HTTP sequence", () => {
+    const html = developersPage(options);
+    expect(html).toContain("https://ownerz.example/mcp");
+    expect(html).toContain("catalog_search");
+    expect(html).toContain("quote_tool");
+    expect(html).toContain("idempotency_key");
+    expect(html).toContain("/api/tools/redact_pii");
+    expect(html).toContain("pre-registration");
+    expect(html).toContain("Never request or transmit a user's STRK20 viewing key");
+  });
+
+  it("does not invent a support mailbox and warns against sending secrets", () => {
+    const withoutEmail = supportPage(options);
+    expect(withoutEmail).toContain("public support mailbox has not been published");
+    expect(withoutEmail).toContain("Never send API keys");
+    expect(withoutEmail).not.toContain("mailto:");
+
+    const withEmail = supportPage({ ...options, supportEmail: "support@ownerz.example" });
+    expect(withEmail).toContain('href="mailto:support@ownerz.example"');
+  });
+
+  it("keeps terms and privacy scoped to the lab preview", () => {
+    const terms = termsPage(options);
+    expect(terms).toContain("Lab preview terms");
+    expect(terms).toContain("no cash value");
+    expect(terms).toContain("not end-to-end encrypted");
+    expect(terms).toContain("jurisdiction-specific legal review");
+
+    const privacy = privacyPage(options);
+    expect(privacy).toContain("one-hour expiry");
+    expect(privacy).toContain("STRK20 viewing keys");
+    expect(privacy).toContain("External AI such as Lumo is disabled");
+    expect(privacy).toContain("not claimed as fully post-quantum");
+  });
+
+  it("escapes configurable text and rejects unsafe asset URLs", () => {
+    const html = statusPage({
+      origin: "https://ownerz.example",
+      logoUrl: "javascript:alert(1)",
+      backgroundUrl: "javascript:alert(2)",
+      version: "<script>alert(3)</script>",
+      status: { checkedAt: "<img src=x onerror=alert(4)>" },
+    });
+    expect(html).not.toContain("javascript:alert");
+    expect(html).not.toContain("<script>alert(3)</script>");
+    expect(html).not.toContain("<img src=x onerror=alert(4)>");
+    expect(html).toContain("&lt;script&gt;alert(3)&lt;/script&gt;");
+  });
+});

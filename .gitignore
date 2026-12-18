@@ -1,0 +1,39 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-min/
+.wrangler/
+coverage/
+
+# Secrets and local configuration — never commit these
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Operator deployment config (contains real account/database IDs).
+# Copy wrangler.example.jsonc to wrangler.jsonc and fill in your own values.
+wrangler.jsonc
+
+# Logs and OS noise
+*.log
+npm-debug.log*
+.DS_Store
+
+# Heavy generated assets. Blender scripts are source; renders and GLB
+# binaries are reproducible output and stay out of git.
+blender/*.png
+blender/__pycache__/
+public/*.glb
+public/ownerz-erc-icon.png
+public/ownerz-erc-featured.png
+__pycache__/
+*.pyc
+
+# Local Ownerz Context vault state
+.ownerz-context/
+ownerz-memory.md

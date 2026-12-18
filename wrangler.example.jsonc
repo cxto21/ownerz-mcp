@@ -1,0 +1,51 @@
+{
+  // Copy this file to wrangler.jsonc and replace every placeholder with
+  // your own Cloudflare values. wrangler.jsonc is gitignored on purpose:
+  // it holds your real D1/KV IDs and receipt public key.
+  "name": "ownerz-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-18",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "webcrypto_modern_algorithms"
+  ],
+  "vars": {
+    "STARKNET_RPC_URL": "https://starknet-sepolia.public.blastapi.io/rpc/v0_8",
+    "STARKNET_CHAIN_ID": "SN_SEPOLIA",
+    "USDC_ADDRESS": "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343",
+    // Leave empty to keep top-ups disabled. Set to your own Sepolia
+    // treasury address only after you control and have tested it.
+    "TREASURY_ADDRESS": "",
+    // Public half of your Ed25519 receipt-signing keypair (JWK, OKP).
+    // Generate your own; never reuse another operator's key.
+    "RECEIPT_PUBLIC_KEY_JWK": "{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"replace-with-your-public-key\"}",
+    "OWNERZ_ENVIRONMENT": "production",
+    "OWNERZ_KILL_SWITCH": "false",
+    "OWNERZ_DISABLED_OPERATIONS": "",
+    "ERC8257_CREATOR_ADDRESS": "",
+    "ERC8257_IMAGES_APPROVED": "false",
+    "X402_ENABLED": "false",
+    "X402_NETWORK": "base-sepolia",
+    "X402_PAY_TO": "",
+    "X402_MAINNET_APPROVED": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ownerz-mcp",
+      "database_id": "replace-with-your-d1-database-id",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "replace-with-your-kv-namespace-id"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "17 4 * * *"
+    ]
+  }
+}
