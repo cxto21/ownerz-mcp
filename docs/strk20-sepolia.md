@@ -31,9 +31,9 @@ available. The coordinator decides if and when any of this is integrated.
 `resolveStrk20SepoliaConfig(input)` returns `ready: false` unless **all** of
 these hold: `enabled === true` explicitly, chain is `SN_SEPOLIA` (name or the
 felt `0x534e5f5345504f4c4941` wallets report), a Sepolia token address is
-configured, and a merchant/treasury recipient is configured. Mainnet
-(`SN_MAIN` or anything else) is a blocker, never coerced. No token or
-treasury address is invented as a default. An optional `maxAmountAtomic` cap
+configured, and an Ownerz Checkout contract recipient is configured
+(never a personal wallet). Mainnet (`SN_MAIN` or anything else) is a
+blocker, never coerced. No token or checkout address is invented as a default. An optional `maxAmountAtomic` cap
 is enforced before any wallet call. Every client method re-checks the gate,
 so a disabled config never reaches the wallet object.
 
@@ -42,7 +42,7 @@ Suggested coordinator wiring names (not yet read anywhere):
 ```text
 STRK20_SEPOLIA_ENABLED=false
 STRK20_SEPOLIA_TOKEN_ADDRESS=
-STRK20_SEPOLIA_MERCHANT_ADDRESS=
+STRK20_SEPOLIA_CHECKOUT_CONTRACT_ADDRESS=
 STRK20_SEPOLIA_MAX_AMOUNT_ATOMIC=
 ```
 
@@ -64,7 +64,7 @@ strings):
 | Unshield | `{ type: "withdraw", token, amount, recipient }` |
 | Register | `{ type: "register" }` (only action in its request) |
 
-`privateTopup` additionally forces the intent's token and merchant to match
+`privateTopup` additionally forces the intent's token and checkout contract to match
 the configured ones and refuses to resubmit an intent that already left
 `created`/`awaiting_wallet`. Wallets without `strk20InvokeTransaction` fail
 with `wallet_strk20_unsupported` instead of a confusing downstream error.
@@ -72,7 +72,7 @@ with `wallet_strk20_unsupported` instead of a confusing downstream error.
 ### Private top-up intent and state machine (pure)
 
 `createPrivateTopupIntent(...)` quotes an intent (credits, exact atomic
-amount, token, merchant, `orderCommitment` hash, expiry). Creating an intent
+amount, token, checkout contract, `orderCommitment` hash, expiry). Creating an intent
 moves no funds and is safe while the wallet path is disabled.
 
 ```text
@@ -95,7 +95,7 @@ manual review, because funds may already have moved.
 ### Reconciliation and exactly-once credit decision (pure)
 
 `decidePrivateTopupCredit({ intents, observation, ledger })` takes a
-merchant-side note observation (hashes only, never raw note/viewing material)
+checkout-side note observation (hashes only, never raw note/viewing material)
 plus ledger facts loaded by the caller, and returns one of:
 
 - `credit_once` — unique eligible match; carries the stable
@@ -110,7 +110,7 @@ plus ledger facts loaded by the caller, and returns one of:
 Rules that matter: an observation carrying an order commitment can only match
 that exact commitment and never falls back to amount-only matching;
 amount-only matching credits only when exactly one eligible intent matches
-token + merchant + amount; expired matches never auto-credit.
+token + checkout contract + amount; expired matches never auto-credit.
 `applyCreditDecision` walks the matched intent to `credited` (recording an
 honest manual-review detour if a note appears without a submission record) or
 parks ambiguous candidates in `manual_review` with the reason.
@@ -125,8 +125,8 @@ settle, or refund exactly once.
 
 `createMockStrk20Wallet()` records every action batch and balance call and
 can be made to fail. `STRK20_TEST_FIXTURES`, `fixturePrivateTopupIntent()`,
-and `fixtureMerchantObservation()` use clearly fake addresses/hashes; they
-are not a Sepolia token, treasury, or merchant.
+and `fixtureCheckoutObservation()` use clearly fake addresses/hashes; they
+are not a Sepolia token, checkout contract, or wallet.
 
 ## Honest blockers
 
@@ -137,17 +137,18 @@ can claim readiness while they remain:
    Sepolia register/shield/private-transfer/unshield path against this code.
    Wallet API support and consent behavior vary by wallet/version and must be
    verified with the actual wallet Ethan will use.
-2. **Sepolia treasury and test USDC unconfirmed.** No merchant/treasury
-   recipient address and no Sepolia test-token address have been confirmed
-   for STRK20 top-up, so both config fields intentionally have no defaults.
-3. **Merchant registration and discovery unproven.** How the Ownerz merchant
+2. **Sepolia checkout contract and test USDC unconfirmed.** No checkout
+   contract recipient address and no Sepolia test-token address have been
+   confirmed for STRK20 top-up, so both config fields intentionally have
+   no defaults.
+3. **Checkout registration and discovery unproven.** How the Ownerz checkout
    account registers in the pool and how buyers discover the correct
-   recipient, without exposing merchant viewing material to the Worker or
+   recipient, without exposing checkout viewing material to the Worker or
    logs, is not designed or proven.
-4. **Merchant note reconciliation proof pending.** The core open problem:
+4. **Checkout note reconciliation proof pending.** The core open problem:
    the Wallet API transfer action carries only `token`, `amount`, and
    `recipient` — there is no memo or order-commitment field a dapp can
-   attach. How the merchant detects an incoming private note and binds it to
+   attach. How the checkout side detects an incoming private note and binds it to
    a specific intent (unique amounts, a separate commitment channel, shadow
    accounts, or something else) must be proven on Sepolia before any credit
    is automated. Until then, amount-only ambiguity and unmatched commitments
@@ -178,7 +179,7 @@ machines. That consolidation was out of scope here; `distribution.ts`,
 `tests/strk20.test.ts` (22 tests) covers: disabled-by-default and mainnet
 rejection, action shapes and amount/address validation, the gate never
 touching the wallet while disabled, shield/transfer/unshield/register/balance
-through the mock, merchant/token forcing and resubmission refusal, the amount
+through the mock, checkout/token forcing and resubmission refusal, the amount
 cap, unsupported-wallet errors, state-machine happy path/history/terminal
 `credited`, missing-proof rejections, expiry sweep, and reconciliation:
 unique credit + duplicate deduplication, ambiguity to manual review,

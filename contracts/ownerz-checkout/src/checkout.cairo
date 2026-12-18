@@ -1,0 +1,329 @@
+//! OwnerzCheckout: exactly-once escrow for Ownerz payment intents.
+//!
+//! Security notes:
+//! - Every state transition is written to storage BEFORE the token transfer
+//!   (checks-effects-interactions), and a reentrancy lock covers each
+//!   external token call, so a hostile token cannot reenter and replay a
+//!   payment, release, or refund. If the transfer panics or returns false,
+//!   the whole transaction reverts and the state write is rolled back.
+//! - `pay` / `pay_from_helper` are exactly-once per intent key: a second
+//!   call for the same key panics regardless of token, amount, or caller.
+//! - Pause blocks new payments only. Release and refund stay available
+//!   while paused so funds can never be trapped by the pause switch.
+//! - The operator is trusted to release to the correct beneficiary after
+//!   off-chain intent verification; the contract cannot verify the intent
+//!   preimage. Keep owner and operator on separate keys, ideally multisig.
+
+#[starknet::contract]
+pub mod OwnerzCheckout {
+    use starknet::storage::{
+        Map, StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess,
+        StoragePointerWriteAccess,
+    };
+    use starknet::{ContractAddress, get_block_timestamp, get_caller_address, get_contract_address};
+    use crate::interfaces::{
+        IERC20Dispatcher, IERC20DispatcherTrait, IOwnerzCheckout, PaymentView, STATUS_HELD,
+        STATUS_NONE, STATUS_REFUNDED, STATUS_RELEASED,
+    };
+
+    #[derive(Drop, Copy, starknet::Store)]
+    pub struct Payment {
+        payer: ContractAddress,
+        token: ContractAddress,
+        amount: u256,
+        expiry: u64,
+        status: u8,
+        is_private: bool,
+    }
+
+    #[storage]
+    struct Storage {
+        owner: ContractAddress,
+        operator: ContractAddress,
+        helper: ContractAddress,
+        paused: bool,
+        locked: bool,
+        payments: Map<felt252, Payment>,
+    }
+
+    #[event]
+    #[derive(Drop, starknet::Event)]
+    pub enum Event {
+        PaymentReceived: PaymentReceived,
+        PaymentReleased: PaymentReleased,
+        PaymentRefunded: PaymentRefunded,
+        OperatorUpdated: OperatorUpdated,
+        HelperUpdated: HelperUpdated,
+        OwnershipTransferred: OwnershipTransferred,
+        Paused: Paused,
+        Unpaused: Unpaused,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct PaymentReceived {
+        #[key]
+        pub intent_hash: felt252,
+        #[key]
+        pub payer: ContractAddress,
+        pub token: ContractAddress,
+        pub amount: u256,
+        pub expiry: u64,
+        pub is_private: bool,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct PaymentReleased {
+        #[key]
+        pub intent_hash: felt252,
+        #[key]
+        pub beneficiary: ContractAddress,
+        pub token: ContractAddress,
+        pub amount: u256,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct PaymentRefunded {
+        #[key]
+        pub intent_hash: felt252,
+        #[key]
+        pub payer: ContractAddress,
+        pub token: ContractAddress,
+        pub amount: u256,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct OperatorUpdated {
+        pub old_operator: ContractAddress,
+        pub new_operator: ContractAddress,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct HelperUpdated {
+        pub old_helper: ContractAddress,
+        pub new_helper: ContractAddress,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct OwnershipTransferred {
+        pub old_owner: ContractAddress,
+        pub new_owner: ContractAddress,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct Paused {
+        pub by: ContractAddress,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct Unpaused {
+        pub by: ContractAddress,
+    }
+
+    #[constructor]
+    fn constructor(ref self: ContractState, owner: ContractAddress, operator: ContractAddress) {
+        assert_nonzero(owner, 'owner is zero');
+        assert_nonzero(operator, 'operator is zero');
+        self.owner.write(owner);
+        self.operator.write(operator);
+        // Helper starts unset (zero): the private path is disabled until the
+        // owner explicitly authorizes the deployed helper with set_helper.
+        self.helper.write(zero_address());
+        self.paused.write(false);
+        self.locked.write(false);
+    }
+
+    #[abi(embed_v0)]
+    impl OwnerzCheckoutImpl of IOwnerzCheckout<ContractState> {
+        fn pay(
+            ref self: ContractState,
+            intent_hash: felt252,
+            token: ContractAddress,
+            amount: u256,
+            expiry: u64,
+        ) {
+            let payer = get_caller_address();
+            self.record_payment(intent_hash, payer, token, amount, expiry, false);
+        }
+
+        fn pay_from_helper(
+            ref self: ContractState,
+            intent_commitment: felt252,
+            token: ContractAddress,
+            amount: u256,
+            expiry: u64,
+        ) {
+            let caller = get_caller_address();
+            let authorized = self.helper.read();
+            assert(authorized != zero_address(), 'helper not set');
+            assert(caller == authorized, 'only helper');
+            // The helper is the payer of record: the real payer is hidden
+            // inside the STRK20 pool. Refunds therefore return to the helper.
+            self.record_payment(intent_commitment, caller, token, amount, expiry, true);
+        }
+
+        fn release(ref self: ContractState, intent_hash: felt252, beneficiary: ContractAddress) {
+            assert(get_caller_address() == self.operator.read(), 'only operator');
+            assert_nonzero(beneficiary, 'beneficiary is zero');
+            let mut payment = self.payments.read(intent_hash);
+            assert(payment.status == STATUS_HELD, 'not held');
+            // Effects before interactions: mark released before transferring.
+            payment.status = STATUS_RELEASED;
+            self.payments.write(intent_hash, payment);
+            self.enter_lock();
+            let ok = IERC20Dispatcher { contract_address: payment.token }
+                .transfer(beneficiary, payment.amount);
+            self.exit_lock();
+            assert(ok, 'transfer failed');
+            self
+                .emit(
+                    PaymentReleased {
+                        intent_hash, beneficiary, token: payment.token, amount: payment.amount,
+                    },
+                );
+        }
+
+        fn refund(ref self: ContractState, intent_hash: felt252) {
+            // Permissionless trigger: funds can only go to the recorded
+            // payer, so anyone (payer, backend, keeper) may call this.
+            let mut payment = self.payments.read(intent_hash);
+            assert(payment.status == STATUS_HELD, 'not held');
+            assert(get_block_timestamp() >= payment.expiry, 'not expired');
+            payment.status = STATUS_REFUNDED;
+            self.payments.write(intent_hash, payment);
+            self.enter_lock();
+            let ok = IERC20Dispatcher { contract_address: payment.token }
+                .transfer(payment.payer, payment.amount);
+            self.exit_lock();
+            assert(ok, 'transfer failed');
+            self
+                .emit(
+                    PaymentRefunded {
+                        intent_hash,
+                        payer: payment.payer,
+                        token: payment.token,
+                        amount: payment.amount,
+                    },
+                );
+        }
+
+        fn get_payment(self: @ContractState, intent_hash: felt252) -> PaymentView {
+            let payment = self.payments.read(intent_hash);
+            PaymentView {
+                payer: payment.payer,
+                token: payment.token,
+                amount: payment.amount,
+                expiry: payment.expiry,
+                status: payment.status,
+                is_private: payment.is_private,
+            }
+        }
+
+        fn owner(self: @ContractState) -> ContractAddress {
+            self.owner.read()
+        }
+
+        fn operator(self: @ContractState) -> ContractAddress {
+            self.operator.read()
+        }
+
+        fn helper(self: @ContractState) -> ContractAddress {
+            self.helper.read()
+        }
+
+        fn is_paused(self: @ContractState) -> bool {
+            self.paused.read()
+        }
+
+        fn set_operator(ref self: ContractState, new_operator: ContractAddress) {
+            self.assert_owner();
+            assert_nonzero(new_operator, 'operator is zero');
+            let old_operator = self.operator.read();
+            self.operator.write(new_operator);
+            self.emit(OperatorUpdated { old_operator, new_operator });
+        }
+
+        fn set_helper(ref self: ContractState, new_helper: ContractAddress) {
+            self.assert_owner();
+            // Zero is allowed here: it disables the private path.
+            let old_helper = self.helper.read();
+            self.helper.write(new_helper);
+            self.emit(HelperUpdated { old_helper, new_helper });
+        }
+
+        fn transfer_ownership(ref self: ContractState, new_owner: ContractAddress) {
+            self.assert_owner();
+            assert_nonzero(new_owner, 'owner is zero');
+            let old_owner = self.owner.read();
+            self.owner.write(new_owner);
+            self.emit(OwnershipTransferred { old_owner, new_owner });
+        }
+
+        fn pause(ref self: ContractState) {
+            self.assert_owner();
+            self.paused.write(true);
+            self.emit(Paused { by: get_caller_address() });
+        }
+
+        fn unpause(ref self: ContractState) {
+            self.assert_owner();
+            self.paused.write(false);
+            self.emit(Unpaused { by: get_caller_address() });
+        }
+    }
+
+    #[generate_trait]
+    impl InternalImpl of InternalTrait {
+        fn record_payment(
+            ref self: ContractState,
+            intent_hash: felt252,
+            payer: ContractAddress,
+            token: ContractAddress,
+            amount: u256,
+            expiry: u64,
+            is_private: bool,
+        ) {
+            assert(!self.paused.read(), 'paused');
+            assert(intent_hash != 0, 'intent is zero');
+            assert_nonzero(token, 'token is zero');
+            assert(amount > 0, 'amount is zero');
+            assert(expiry > get_block_timestamp(), 'expiry in past');
+            let existing = self.payments.read(intent_hash);
+            assert(existing.status == STATUS_NONE, 'intent already used');
+            // Effects before interactions: the intent is consumed before
+            // the token is touched, so reentry or retry cannot pay twice.
+            self
+                .payments
+                .write(
+                    intent_hash,
+                    Payment { payer, token, amount, expiry, status: STATUS_HELD, is_private },
+                );
+            self.enter_lock();
+            let ok = IERC20Dispatcher { contract_address: token }
+                .transfer_from(payer, get_contract_address(), amount);
+            self.exit_lock();
+            assert(ok, 'transfer_from failed');
+            self.emit(PaymentReceived { intent_hash, payer, token, amount, expiry, is_private });
+        }
+
+        fn assert_owner(self: @ContractState) {
+            assert(get_caller_address() == self.owner.read(), 'only owner');
+        }
+
+        fn enter_lock(ref self: ContractState) {
+            assert(!self.locked.read(), 'reentrant call');
+            self.locked.write(true);
+        }
+
+        fn exit_lock(ref self: ContractState) {
+            self.locked.write(false);
+        }
+    }
+
+    fn zero_address() -> ContractAddress {
+        0_felt252.try_into().unwrap()
+    }
+
+    fn assert_nonzero(address: ContractAddress, message: felt252) {
+        assert(address != zero_address(), message);
+    }
+}

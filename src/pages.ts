@@ -19,7 +19,9 @@ export interface OwnerzPageOptions {
   version?: string;
   updatedAt?: string;
   status?: OwnerzStatusSnapshot;
-  treasuryAddress?: string;
+  /** Public Ownerz Checkout contract address; empty while pending deployment. */
+  checkoutContractAddress?: string;
+  paymentsEnabled?: boolean;
 }
 
 interface ResolvedPageOptions {
@@ -30,7 +32,8 @@ interface ResolvedPageOptions {
   version: string;
   updatedAt: string;
   status: Required<OwnerzStatusSnapshot>;
-  treasuryAddress?: string;
+  checkoutContractAddress?: string;
+  paymentsEnabled: boolean;
 }
 
 const NAV = [
@@ -80,7 +83,8 @@ function resolveOptions(options: OwnerzPageOptions = {}): ResolvedPageOptions {
       version: options.status?.version ?? options.version ?? "0.7.2",
       checkedAt: options.status?.checkedAt ?? "Not checked in this render",
     },
-    treasuryAddress: options.treasuryAddress?.trim() || undefined,
+    checkoutContractAddress: options.checkoutContractAddress?.trim() || undefined,
+    paymentsEnabled: options.paymentsEnabled === true && Boolean(options.checkoutContractAddress?.trim()),
   };
 }
 
@@ -95,7 +99,12 @@ function trialCta(options: ResolvedPageOptions, label = "Connect wallet, then cl
   </div>
   <p class="fine-print" data-ownerz-trial-status>Connect and verify a Starknet wallet first. Only then can that wallet account claim the one-time 25-credit trial. Initial grants total at most 125 credits: 100 welcome credits plus 25 trial credits.</p>`;
 }
-function paymentDestination(o:ResolvedPageOptions){return o.treasuryAddress?`<p><strong>Payment destination:</strong> Starknet Sepolia testnet treasury <code>${escapeHtml(o.treasuryAddress)}</code>. Each top-up intent repeats this address before payment. Mainnet payments are disabled pending explicit approval and legal review.</p>`:`<p><strong>Payment destination: not configured.</strong> Payments are disabled and no wallet receives funds until the operator sets <code>TREASURY_ADDRESS</code> to a Starknet treasury wallet they control.</p>`}
+function paymentDestination(o: ResolvedPageOptions): string {
+  if (o.paymentsEnabled && o.checkoutContractAddress) {
+    return `<p><strong>Payment destination:</strong> Ownerz Checkout contract on Starknet Sepolia testnet <code>${escapeHtml(o.checkoutContractAddress)}</code>. Each top-up intent binds the exact amount, token, payer, expiry, and intent hash; the contract holds funds in escrow, releases to the configured beneficiary after verified credit, and refunds the payer after expiry if the intent was not credited. Never pay a personal wallet for Ownerz credits. Mainnet payments are disabled pending explicit approval and legal review.</p>`;
+  }
+  return `<p><strong>Payment destination: Ownerz Checkout contract pending deployment.</strong> Payments are disabled, no contract or wallet receives funds, and no personal treasury address is published. When deployed on Starknet Sepolia, top-ups will be paid to the checkout contract in escrow (release to the server-side configured beneficiary after verified credit, refund to the payer after expiry if not credited), never to a personal wallet. Mainnet payments are disabled pending explicit approval and legal review.</p>`;
+}
 function layout(
   options: ResolvedPageOptions,
   activePath: string,
@@ -208,8 +217,8 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
           <tr><td>Deterministic file tools</td><td>Live lab</td><td>PDF extraction, text-to-PDF, PII redaction, and extractive summary with declared privacy levels.</td></tr>
           <tr><td>Proton Mail</td><td>Manual Free flow</td><td>Structured drafts and import are prepared. A completed distinct-account PQC loop and Bridge automation are not yet claimed.</td></tr>
           <tr><td>Starknet wallet keys</td><td>Verification pending</td><td>SNIP-12 challenge code is deployed; real-wallet acceptance remains a release gate.</td></tr>
-          <tr><td>Sepolia USDC top-up</td><td>${resolved.treasuryAddress?"Treasury configured":"Payments disabled"}</td><td>${resolved.treasuryAddress?`Sepolia testnet payments go to Starknet treasury <code>${escapeHtml(resolved.treasuryAddress)}</code>. Mainnet payments are disabled pending explicit approval and legal review.`:"No treasury wallet is configured, so no wallet receives funds."} 100 credits = 1 USDC = USD 1 reference.</td></tr>
-          <tr><td>STRK20 private top-up</td><td>Proof track</td><td>Merchant note reconciliation is not yet proven. Ownerz never asks for a buyer viewing key.</td></tr>
+          <tr><td>Sepolia USDC top-up</td><td>${resolved.paymentsEnabled ? "Checkout escrow configured" : "Checkout pending deployment"}</td><td>${resolved.paymentsEnabled && resolved.checkoutContractAddress ? `Sepolia testnet payments go to the Ownerz Checkout contract <code>${escapeHtml(resolved.checkoutContractAddress)}</code> in escrow, bound by intent hash, with release after verified credit or refund after expiry. Mainnet payments are disabled pending explicit approval and legal review.` : "The Ownerz Checkout contract is not deployed/configured yet, so payments are disabled and no wallet receives funds. No personal treasury address is published."} 100 credits = 1 USDC = USD 1 reference.</td></tr>
+          <tr><td>STRK20 private top-up</td><td>Gated proof track</td><td>Disabled by default. Note reconciliation to a checkout-bound intent is not yet proven, and the recipient would be the checkout contract, never a personal wallet. Ownerz never asks for a buyer viewing key.</td></tr>
           <tr><td>ERC-8257 and x402</td><td>Pre-registration</td><td>Manifests are published for compatibility. Onchain registration and x402 settlement are not live.</td></tr>
           <tr><td>Marketplace and Ownerz Pass</td><td>Deferred</td><td>They wait for repeat tool usage, payment proof, and credential transfer/revocation tests.</td></tr>
         </tbody>
@@ -256,7 +265,7 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
     </section>
     <section class="section grid two">
       <article class="card"><h2>No silent retries</h2><p>Paid execution requires an idempotency key. Reusing it with changed input is rejected. Unknown billing is not zero: reopen the job or export evidence before retrying.</p></article>
-      <article class="card"><h2>No real-money claim yet</h2><p>Credits are for lab validation. Mainnet settlement, STRK20 private top-up, x402, refunds to external rails, taxes, and consumer payment terms require separate approval and review.</p></article>
+      <article class="card"><h2>No real-money claim yet</h2><p>Credits are for lab validation. Mainnet settlement, STRK20 private top-up, x402, escrow release/refund operation beyond Sepolia testnet, taxes, and consumer payment terms require separate approval and review.</p></article>
     </section>`);
 }
 
@@ -318,7 +327,7 @@ curl -X POST ${escapeHtml(origin)}/api/tools/redact_pii \\
       <article class="card"><h2>Agent skill</h2><p>Installable operating instructions are indexed at <a href="${href(resolved, "/.well-known/agent-skills/index.json")}">/.well-known/agent-skills/index.json</a>.</p></article>
       <article class="card"><h2>Tool manifests</h2><p>ERC-8257-style manifests live under <code>/.well-known/ai-tool/&lt;slug&gt;.json</code>. They are explicitly pre-registration until creator address, hash commitment, access predicate, and onchain registration are live.</p></article>
     </section>
-    <section class="section card"><h2>Where payments go</h2><p>Reference rate: <strong>100 credits = 1 USDC = USD 1; 1 credit = USD 0.01</strong>. Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom available.</p>${paymentDestination(resolved)}<p>ERC-8257 creator and x402 payTo are separate EVM addresses, not the Starknet treasury. Future marketplace revenue splits are not live.</p></section>
+    <section class="section card"><h2>Where payments go</h2><p>Reference rate: <strong>100 credits = 1 USDC = USD 1; 1 credit = USD 0.01</strong>. Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom available.</p>${paymentDestination(resolved)}<p>ERC-8257 creator and x402 payTo are separate EVM addresses, not the Starknet checkout contract or its server-side beneficiary. Future marketplace revenue splits are not live.</p></section>
     <section class="section card warning">
       <h2>Privacy contract for integrators</h2>
       <p>Declare the exact layer. Hybrid post-quantum TLS applies where negotiated. Sandbox tools see ephemeral plaintext and are not end-to-end encrypted. Results are encrypted at rest for one hour; receipts are content-free and Ed25519-signed. Never request or transmit a user's STRK20 viewing key.</p>
@@ -367,7 +376,7 @@ export function termsPage(options: OwnerzPageOptions = {}): string {
       <article class="card"><h2>4. Your content</h2><p>You must have the right to submit content and instructions. You retain your rights in submitted content and outputs. You grant Ownerz only the limited permission needed to process the job, store the encrypted result until expiry, and maintain content-free operational evidence.</p></article>
       <article class="card"><h2>5. Acceptable use</h2><p>Do not submit malware, unlawful content, credentials belonging to others, or material intended to evade law or third-party rights. Do not probe, overload, scrape, bypass caps, create abusive trial accounts, or interfere with other users.</p></article>
       <article class="card"><h2>6. Privacy boundary</h2><p>Each tool declares its privacy level. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted. Ownerz is PQC-ready by named layer, not fully post-quantum. Proton PQC applies only to eligible encrypted mail when enabled by both accounts.</p></article>
-      <article class="card"><h2>7. Wallets and payments</h2><p>Wallet signing proves control for key issuance; it does not authorize Ownerz to move funds. Testnet top-ups, STRK20, x402, marketplace escrow, and mainnet settlement are separate features and are not promised by these lab terms.</p></article>
+      <article class="card"><h2>7. Wallets and payments</h2><p>Wallet signing proves control for key issuance; it does not authorize Ownerz to move funds. When enabled, Sepolia testnet top-ups are paid to the Ownerz Checkout contract in escrow, never to a personal wallet; release follows verified credit and refund follows intent expiry under the contract rules. STRK20, x402, marketplace escrow, and mainnet settlement are separate gated features and are not promised by these lab terms.</p></article>
       <article class="card"><h2>8. Outputs and receipts</h2><p>Deterministic tools can still produce incomplete or incorrect output. Review results before relying on them. Signed receipts evidence job metadata and hashes; they do not certify legal ownership, authorship, or fitness for a particular purpose.</p></article>
       <article class="card"><h2>9. Suspension and changes</h2><p>Ownerz may suspend access, rotate keys, change prices, or retire tools to protect users and the service. Material production terms require a separate published version and approval path.</p></article>
       <article class="card"><h2>10. Liability</h2><p>To the maximum extent permitted by law, the lab preview is provided as-is without warranties. Ownerz is not liable for lost expired results, test-credit loss, wallet mistakes, third-party wallet or Proton behavior, or decisions made from unverified output.</p></article>

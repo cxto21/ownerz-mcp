@@ -19,7 +19,7 @@
  * Note the honest constraint that shapes reconciliation below: the transfer
  * action carries only token/amount/recipient. There is no memo or order
  * commitment field a dapp can attach through the Wallet API, so binding a
- * detected merchant note to a top-up intent is not proven yet and ambiguity
+ * detected checkout note to a top-up intent is not proven yet and ambiguity
  * always goes to manual review instead of guessing.
  */
 import type {
@@ -50,9 +50,9 @@ export const STRK20_SEPOLIA_CHAIN_ID_FELT = "0x534e5f5345504f4c4941" as const;
  */
 export const STRK20_SEPOLIA_EXTERNAL_BLOCKERS = [
   "ethan_wallet_acceptance_pending",
-  "sepolia_treasury_and_test_usdc_unconfirmed",
-  "merchant_registration_and_discovery_unproven",
-  "merchant_note_reconciliation_proof_pending",
+  "sepolia_checkout_contract_and_test_usdc_unconfirmed",
+  "checkout_registration_and_discovery_unproven",
+  "checkout_note_reconciliation_proof_pending",
   "order_commitment_binding_unproven",
 ] as const;
 export type Strk20ExternalBlocker =
@@ -141,8 +141,8 @@ export interface Strk20SepoliaConfigInput {
   chainId?: string;
   /** Sepolia test token (e.g. test USDC) address. No default is invented. */
   tokenAddress?: string;
-  /** Merchant/treasury recipient for private top-ups. No default invented. */
-  merchantAddress?: string;
+  /** Ownerz Checkout contract recipient for private top-ups. No default invented; never a personal wallet. */
+  checkoutContractAddress?: string;
   /** Optional per-intent cap in atomic units. */
   maxAmountAtomic?: string;
 }
@@ -151,7 +151,7 @@ export interface Strk20SepoliaConfig {
   enabled: boolean;
   chainId: typeof STRK20_SEPOLIA_CHAIN_ID;
   tokenAddress?: string;
-  merchantAddress?: string;
+  checkoutContractAddress?: string;
   maxAmountAtomic?: string;
   /** True only when enabled and every required field is present and valid. */
   ready: boolean;
@@ -177,20 +177,20 @@ export function resolveStrk20SepoliaConfig(
     blockers.push("chain_must_be_sn_sepolia_mainnet_not_allowed");
   }
   let tokenAddress: string | undefined;
-  let merchantAddress: string | undefined;
+  let checkoutContractAddress: string | undefined;
   let maxAmountAtomic: string | undefined;
   if (input.tokenAddress) {
     tokenAddress = normalizeStrk20Address(input.tokenAddress, "tokenAddress");
   } else {
     blockers.push("sepolia_token_address_missing");
   }
-  if (input.merchantAddress) {
-    merchantAddress = normalizeStrk20Address(
-      input.merchantAddress,
-      "merchantAddress",
+  if (input.checkoutContractAddress) {
+    checkoutContractAddress = normalizeStrk20Address(
+      input.checkoutContractAddress,
+      "checkoutContractAddress",
     );
   } else {
-    blockers.push("sepolia_merchant_address_missing");
+    blockers.push("sepolia_checkout_contract_missing");
   }
   if (input.maxAmountAtomic !== undefined) {
     maxAmountAtomic = requirePositiveAmount(input.maxAmountAtomic);
@@ -199,7 +199,7 @@ export function resolveStrk20SepoliaConfig(
     enabled,
     chainId: STRK20_SEPOLIA_CHAIN_ID,
     tokenAddress,
-    merchantAddress,
+    checkoutContractAddress,
     maxAmountAtomic,
     ready: blockers.length === 0,
     blockers,
@@ -327,7 +327,7 @@ export interface Strk20SepoliaClient {
     amountAtomic: string;
     recipientAddress: string;
   }): Promise<Strk20Submission>;
-  /** Private top-up: recipient is forced to the configured merchant. */
+  /** Private top-up: recipient is forced to the configured checkout contract. */
   privateTopup(intent: PrivateTopupIntent): Promise<Strk20Submission>;
   balances(validUntil?: number): Promise<Strk20BalanceEntry[]>;
 }
@@ -406,10 +406,10 @@ export function createStrk20SepoliaClient(input: {
           "Top-up intent token does not match the configured Sepolia token",
         );
       }
-      if (intent.merchantAddress !== config.merchantAddress) {
+      if (intent.checkoutContractAddress !== config.checkoutContractAddress) {
         throw new Strk20Error(
-          "intent_merchant_mismatch",
-          "Top-up intent merchant does not match the configured merchant",
+          "intent_checkout_mismatch",
+          "Top-up intent checkout contract does not match the configured checkout contract",
         );
       }
       if (intent.status !== "created" && intent.status !== "awaiting_wallet") {
@@ -464,7 +464,7 @@ export interface PrivateTopupIntent {
   credits: number;
   amountAtomic: string;
   tokenAddress: string;
-  merchantAddress: string;
+  checkoutContractAddress: string;
   /**
    * Hash binding this intent to an order. Never a viewing key, and (today)
    * not attachable to the Wallet API transfer itself; see module header.
@@ -474,7 +474,7 @@ export interface PrivateTopupIntent {
   createdAt: number;
   expiresAt: number;
   txHash?: string;
-  /** Hash of the merchant-side note reference. Raw note material is never stored. */
+  /** Hash of the checkout-side note reference. Raw note material is never stored. */
   noteReferenceHash?: string;
   /** Stable exactly-once ledger reference, set only on the credit path. */
   creditReference?: string;
@@ -494,7 +494,7 @@ export function createPrivateTopupIntent(input: {
   credits: number;
   amountAtomic: string;
   tokenAddress: string;
-  merchantAddress: string;
+  checkoutContractAddress: string;
   orderCommitment: string;
   nowSeconds: number;
   ttlSeconds?: number;
@@ -529,9 +529,9 @@ export function createPrivateTopupIntent(input: {
     credits: input.credits,
     amountAtomic: requirePositiveAmount(input.amountAtomic),
     tokenAddress: normalizeStrk20Address(input.tokenAddress, "tokenAddress"),
-    merchantAddress: normalizeStrk20Address(
-      input.merchantAddress,
-      "merchantAddress",
+    checkoutContractAddress: normalizeStrk20Address(
+      input.checkoutContractAddress,
+      "checkoutContractAddress",
     ),
     orderCommitment: normalizeStrk20Hash(
       input.orderCommitment,
@@ -551,7 +551,7 @@ export function buildPrivateTopupActions(
     buildPrivateTransferAction({
       tokenAddress: intent.tokenAddress,
       amountAtomic: intent.amountAtomic,
-      recipientAddress: intent.merchantAddress,
+      recipientAddress: intent.checkoutContractAddress,
     }),
   ];
 }
@@ -618,7 +618,7 @@ export function transitionPrivateTopup(
   if (nextStatus === "note_detected" && !merged.noteReferenceHash) {
     throw new Strk20Error(
       "missing_note_reference",
-      "note_detected requires the merchant note reference hash",
+      "note_detected requires the checkout note reference hash",
     );
   }
   if (nextStatus === "manual_review" && !options.reason && !merged.manualReviewReason) {
@@ -677,13 +677,13 @@ export function expirePrivateTopups(
 }
 
 // ---------------------------------------------------------------------------
-// Merchant note reconciliation + exactly-once credit decision (pure)
+// Checkout note reconciliation + exactly-once credit decision (pure)
 // ---------------------------------------------------------------------------
 
-/** What the merchant side claims to have detected. Hashes only, no raw notes. */
-export interface MerchantNoteObservation {
+/** What the checkout side claims to have detected. Hashes only, no raw notes. */
+export interface CheckoutNoteObservation {
   tokenAddress: string;
-  merchantAddress: string;
+  checkoutContractAddress: string;
   amountAtomic: string;
   orderCommitment?: string;
   noteReferenceHash: string;
@@ -746,7 +746,7 @@ const RECONCILABLE: ReadonlySet<PrivateTopupStatus> = new Set([
 ]);
 
 /**
- * Decide what one merchant note observation means for a set of intents.
+ * Decide what one checkout note observation means for a set of intents.
  *
  * Rules, in order:
  * 1. A note already credited to the same intent is an idempotent duplicate.
@@ -756,7 +756,7 @@ const RECONCILABLE: ReadonlySet<PrivateTopupStatus> = new Set([
  *    exact commitment can match. No commitment match means manual review,
  *    never a silent fall-back to amount-only matching.
  * 4. Amount-only matching credits only when exactly one eligible intent
- *    matches token + merchant + amount; more than one is ambiguous.
+ *    matches token + checkout contract + amount; more than one is ambiguous.
  * 5. A unique match detected after expiry does not auto-credit.
  *
  * The caller must still enforce uniqueness of `creditReference` and
@@ -765,14 +765,14 @@ const RECONCILABLE: ReadonlySet<PrivateTopupStatus> = new Set([
  */
 export function decidePrivateTopupCredit(input: {
   intents: PrivateTopupIntent[];
-  observation: MerchantNoteObservation;
+  observation: CheckoutNoteObservation;
   ledger?: CreditLedgerView;
 }): CreditDecision {
   const { observation } = input;
   const token = normalizeStrk20Address(observation.tokenAddress, "observation.tokenAddress");
-  const merchant = normalizeStrk20Address(
-    observation.merchantAddress,
-    "observation.merchantAddress",
+  const checkout = normalizeStrk20Address(
+    observation.checkoutContractAddress,
+    "observation.checkoutContractAddress",
   );
   const amount = requirePositiveAmount(observation.amountAtomic);
   const noteReferenceHash = normalizeStrk20Hash(
@@ -823,7 +823,7 @@ export function decidePrivateTopupCredit(input: {
     (intent) =>
       RECONCILABLE.has(intent.status) &&
       intent.tokenAddress === token &&
-      intent.merchantAddress === merchant &&
+      intent.checkoutContractAddress === checkout &&
       intent.amountAtomic === amount &&
       observation.detectedAt >= intent.createdAt - 300,
   );
@@ -961,9 +961,9 @@ export function applyCreditDecision(
 // ---------------------------------------------------------------------------
 
 export const STRK20_TEST_FIXTURES = {
-  /** Fixture-only addresses. Not a Sepolia token, treasury, or merchant. */
+  /** Fixture-only addresses. Not a Sepolia token, checkout contract, or wallet. */
   tokenAddress: `0x${"11".repeat(32)}`,
-  merchantAddress: `0x${"22".repeat(32)}`,
+  checkoutContractAddress: `0x${"22".repeat(32)}`,
   userAddress: `0x${"33".repeat(32)}`,
   txHash: `0x${"ab".repeat(32)}`,
   noteReferenceHash: `0x${"cd".repeat(32)}`,
@@ -1017,19 +1017,19 @@ export function fixturePrivateTopupIntent(
     credits: 1000,
     amountAtomic: STRK20_TEST_FIXTURES.amountAtomic,
     tokenAddress: STRK20_TEST_FIXTURES.tokenAddress,
-    merchantAddress: STRK20_TEST_FIXTURES.merchantAddress,
+    checkoutContractAddress: STRK20_TEST_FIXTURES.checkoutContractAddress,
     orderCommitment: STRK20_TEST_FIXTURES.orderCommitment,
     nowSeconds: STRK20_TEST_FIXTURES.nowSeconds,
     ...overrides,
   });
 }
 
-export function fixtureMerchantObservation(
-  overrides: Partial<MerchantNoteObservation> = {},
-): MerchantNoteObservation {
+export function fixtureCheckoutObservation(
+  overrides: Partial<CheckoutNoteObservation> = {},
+): CheckoutNoteObservation {
   return {
     tokenAddress: STRK20_TEST_FIXTURES.tokenAddress,
-    merchantAddress: STRK20_TEST_FIXTURES.merchantAddress,
+    checkoutContractAddress: STRK20_TEST_FIXTURES.checkoutContractAddress,
     amountAtomic: STRK20_TEST_FIXTURES.amountAtomic,
     noteReferenceHash: STRK20_TEST_FIXTURES.noteReferenceHash,
     detectedAt: STRK20_TEST_FIXTURES.nowSeconds + 120,

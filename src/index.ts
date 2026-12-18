@@ -23,7 +23,7 @@ import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { verifyTurnstile } from "./turnstile";
 
-const VERSION = "0.7.2";
+const VERSION = "0.8.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -42,7 +42,15 @@ async function guard(env: Env, operation: Operation, request: Request, auth?: Au
 }
 
 function pageOptions(env: Env, origin: string) {
-  return { origin, version: VERSION, updatedAt: "December 18, 2026", supportEmail: env.OWNERZ_SUPPORT_EMAIL, treasuryAddress: env.TREASURY_ADDRESS };
+  const destination = paymentDestination(env);
+  return {
+    origin,
+    version: VERSION,
+    updatedAt: "December 18, 2026",
+    supportEmail: env.OWNERZ_SUPPORT_EMAIL,
+    checkoutContractAddress: destination.checkoutContractAddress ?? undefined,
+    paymentsEnabled: destination.paymentsEnabled,
+  };
 }
 
 function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
@@ -78,7 +86,13 @@ app.use("*", async (c, next) => {
   await next();
 });
 
-app.get("/", (c) => c.html(homePage(new URL(c.req.url).origin, c.env.TURNSTILE_SITE_KEY)));
+app.get("/", (c) => {
+  const destination = paymentDestination(c.env);
+  return c.html(homePage(new URL(c.req.url).origin, c.env.TURNSTILE_SITE_KEY, {
+    checkoutContractAddress: destination.checkoutContractAddress,
+    paymentsEnabled: destination.paymentsEnabled,
+  }));
+});
 app.get("/assets/ownerz_cosmic_background.png", () => new Response(fromBase64(OWNERZ_BACKGROUND_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
 app.get("/assets/ownerz_logotype.webp", () => new Response(fromBase64(OWNERZ_LOGO_WEBP_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }));
 app.get("/assets/ownerz-butterfly-favicon.png", () => new Response(fromBase64(OWNERZ_FAVICON_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }));
@@ -105,7 +119,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: c.env.TREASURY_ADDRESS ? "configured" : "treasury_pending", distribution: "pre-registration", strk20: "sepolia_gated_not_live", private_brain: "local_agent", free_tools: 5, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_gated_not_live", private_brain: "local_agent", free_tools: 5, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -128,7 +142,7 @@ app.get("/.well-known/ownerz.json", (c) => {
     privacy: { claim: "PQC-ready by layer", sandbox_plaintext: "ephemeral", result_retention_seconds: 3600 },
     pages: { status: `${origin}/status`, pricing: `${origin}/pricing`, developers: `${origin}/developers`, support: `${origin}/support`, terms: `${origin}/terms`, privacy: `${origin}/privacy` },
     proton_mail: { mode: "free_manual_or_paid_bridge", import: `${origin}/api/proton/mail/import`, approval_required: true },
-    distribution: { erc8257: "pre-registration", x402: "disabled_until_fixed_pricing_and_settlement_approval", strk20_topup: "reconciliation_proof_pending" },
+    distribution: { erc8257: "pre-registration", x402: "disabled_until_fixed_pricing_and_settlement_approval", strk20_topup: "gated_reconciliation_proof_pending" },
   });
 });
 app.get("/api/openapi.json", (c) => c.json(openApi(new URL(c.req.url).origin)));
@@ -418,7 +432,8 @@ function openApi(origin: string) {
       "/api/jobs": { get: { summary: "Private job history without content", security: bearer, responses: { "200": { description: "Jobs" }, "401": problem } } },
       "/api/jobs/{id}": { get: { summary: "Reopen a job result and receipt without repaying", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Job" }, "401": problem, "404": problem } } },
       "/api/export": { get: { summary: "Credential-free evidence export", security: bearer, responses: { "200": { description: "Evidence export" }, "401": problem } } },
-      "/api/topup": { post: { summary: "Create Starknet Sepolia USDC top-up intent", security: bearer, responses: { "200": { description: "Payment intent" }, "401": problem, "503": problem } } },
+      "/api/topup": { post: { summary: "Create Starknet Sepolia USDC top-up intent bound by intent hash to the Ownerz Checkout escrow contract (disabled until deployed/configured; never pay a personal wallet)", security: bearer, responses: { "200": { description: "Checkout payment intent with intent_hash and checkout contract destination" }, "401": problem, "503": problem } } },
+      "/api/topup/verify": { post: { summary: "Verify checkout PaymentReceived event (intent hash, payer, token, exact amount, beneficiary, expiry) and credit exactly once", security: bearer, responses: { "200": { description: "Credited top-up receipt" }, "401": problem, "402": problem, "409": problem, "410": problem } } },
       "/api/proton/mail/import": { post: { summary: "Import an authenticated OWNERZ/1 Proton mail order for explicit approval", security: bearer, responses: { "200": { description: "Mail order awaiting approval" }, "401": problem, "403": problem, "409": problem } } },
       "/api/proton/mail/orders/{id}/approve": { post: { summary: "Approve and execute a mail order exactly once", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Delivered job and result draft state" }, "401": problem, "402": problem, "409": problem } } },
       "/api/keys": { get: { summary: "List API-key lifecycle metadata", security: bearer, responses: { "200": { description: "API keys" }, "401": problem } } },
@@ -651,7 +666,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_topup",
     {
-      description: "Create a Starknet Sepolia native-USDC top-up intent. Send the exact amount, then verify the transaction hash.",
+      description: "Create a Starknet Sepolia native-USDC top-up intent bound by intent_hash to the Ownerz Checkout escrow contract. Disabled until the checkout contract is deployed/configured. Pay the contract (never a personal wallet) the exact amount passing intent_hash, then verify the transaction hash; escrow releases after verified credit or refunds after expiry.",
       inputSchema: { credits: z.number().int().min(100).max(100_000) },
     },
     async ({ credits }) => textResult(await createTopup(env, requireAuth(auth), credits)),

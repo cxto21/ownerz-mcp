@@ -165,7 +165,7 @@ describe("STRK20 top-up model", () => {
       credits: 1000,
       amountMicroUsdc: "10000001",
       tokenAddress: "0x512",
-      merchantAddress: "0xabc",
+      checkoutContractAddress: "0xabc",
       orderCommitment: `0x${commitmentByte.repeat(32)}`,
       nowSeconds: 1000,
     });
@@ -181,7 +181,7 @@ describe("STRK20 top-up model", () => {
     const second = baseIntent("pay_2", "bb");
     const result = reconcileStrk20Note([first, second], {
       tokenAddress: "0x512",
-      merchantAddress: "0xabc",
+      checkoutContractAddress: "0xabc",
       amountMicroUsdc: "10000001",
       orderCommitment: `0x${"bb".repeat(32)}`,
       detectedAt: 1100,
@@ -197,7 +197,7 @@ describe("STRK20 top-up model", () => {
       [baseIntent("pay_1", "aa"), baseIntent("pay_2", "bb")],
       {
         tokenAddress: "0x512",
-        merchantAddress: "0xabc",
+        checkoutContractAddress: "0xabc",
         amountMicroUsdc: "10000001",
         detectedAt: 1100,
         noteReferenceHash: `0x${"cc".repeat(32)}`,

@@ -1,5 +1,6 @@
 import { fromBase64, randomToken, sha256Hex } from "./crypto";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { resolvePaymentConfig } from "./payments";
 
 /**
  * Security and operations primitives for the coordinator to wire into HTTP/MCP.
@@ -318,7 +319,13 @@ export interface SecurityConfigReport {
 
 export function validateSecurityConfig(
   env: SecurityEnv,
-  options: { production?: boolean; requireTreasury?: boolean } = {},
+  options: {
+    production?: boolean;
+    /** Require checkout + server-side beneficiary (payments must be live). */
+    requirePayments?: boolean;
+    /** @deprecated Legacy alias for requirePayments; treasury is not public. */
+    requireTreasury?: boolean;
+  } = {},
 ): SecurityConfigReport {
   const environment = (env.OWNERZ_ENVIRONMENT ?? "development").trim().toLowerCase() || "development";
   const production = options.production ?? environment === "production";
@@ -362,12 +369,24 @@ export function validateSecurityConfig(
   checks.starknet_rpc_https = /^https:\/\//i.test(env.STARKNET_RPC_URL ?? "");
   checks.starknet_chain = ["SN_SEPOLIA", "SN_MAIN"].includes(env.STARKNET_CHAIN_ID ?? "");
   checks.usdc_address = /^0x[0-9a-fA-F]{64}$/.test(env.USDC_ADDRESS ?? "");
-  checks.treasury_address = /^0x[0-9a-fA-F]{64}$/.test(env.TREASURY_ADDRESS ?? "");
+  // Payment destination is the checkout contract. The beneficiary is
+  // server-side only: report booleans/codes, never the address itself.
+  const payments = resolvePaymentConfig(env);
+  checks.checkout_contract_address = payments.checkoutConfigured;
+  checks.beneficiary_address = payments.beneficiaryConfigured;
+  checks.payments_enabled = payments.paymentsEnabled;
   if (!checks.starknet_rpc_https) errors.push("starknet_rpc_must_use_https");
   if (!checks.starknet_chain) errors.push("starknet_chain_invalid");
   if (!checks.usdc_address) errors.push("usdc_address_invalid");
-  if (!checks.treasury_address) {
-    (options.requireTreasury ? errors : warnings).push("treasury_address_not_configured");
+  const requirePayments = options.requirePayments ?? options.requireTreasury ?? false;
+  if (!payments.checkoutConfigured) {
+    (requirePayments ? errors : warnings).push("checkout_contract_not_configured");
+  }
+  if (!payments.beneficiaryConfigured) {
+    (requirePayments ? errors : warnings).push("beneficiary_address_not_configured");
+  }
+  if (payments.checkoutConfigured && !payments.testnetOnly) {
+    errors.push("checkout_mainnet_disabled");
   }
   if (production && env.STARKNET_CHAIN_ID === "SN_SEPOLIA") warnings.push("production_environment_uses_sepolia");
   if (truthy(env.OWNERZ_KILL_SWITCH)) warnings.push("kill_switch_enabled");
@@ -375,7 +394,10 @@ export function validateSecurityConfig(
   return { ok: errors.length === 0, environment, errors, warnings, checks };
 }
 
-export function assertSecurityConfig(env: SecurityEnv, options: { production?: boolean; requireTreasury?: boolean } = {}): SecurityConfigReport {
+export function assertSecurityConfig(
+  env: SecurityEnv,
+  options: { production?: boolean; requirePayments?: boolean; requireTreasury?: boolean } = {},
+): SecurityConfigReport {
   const report = validateSecurityConfig(env, options);
   if (!report.ok) {
     throw new OwnerzError("security_config_invalid", "Ownerz security configuration is incomplete.", 503, {

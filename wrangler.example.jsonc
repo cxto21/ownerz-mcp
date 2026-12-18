@@ -13,9 +13,14 @@
     "STARKNET_RPC_URL": "https://starknet-sepolia.public.blastapi.io/rpc/v0_8",
     "STARKNET_CHAIN_ID": "SN_SEPOLIA",
     "USDC_ADDRESS": "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343",
-    // Leave empty to keep top-ups disabled. Set to your own Sepolia
-    // treasury address only after you control and have tested it.
-    "TREASURY_ADDRESS": "",
+    // Ownerz Checkout escrow contract on Starknet Sepolia. Leave empty
+    // (pending deployment) to keep top-ups disabled; set only after the
+    // contract is deployed, audited/tested, and approved.
+    "CHECKOUT_CONTRACT_ADDRESS": "",
+    // Escrow beneficiary, server-side only. Never published in pages,
+    // health, catalog, manifests, or intents. Prefer a Worker secret /
+    // private operator config over committing a real value.
+    "BENEFICIARY_ADDRESS": "",
     // Public half of your Ed25519 receipt-signing keypair (JWK, OKP).
     // Generate your own; never reuse another operator's key.
     "RECEIPT_PUBLIC_KEY_JWK": "{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"replace-with-your-public-key\"}",

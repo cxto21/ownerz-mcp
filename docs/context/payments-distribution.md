@@ -94,7 +94,7 @@ Do not put facilitator credentials in frontend code or repository files.
 
 ### STRK20 top-up intent and reconciliation model
 
-The model defines intent creation, allowed state transitions, and merchant-side
+The model defines intent creation, allowed state transitions, and checkout-side
 note reconciliation:
 
 ```text
@@ -107,7 +107,7 @@ awaiting_wallet -> submitted -> note_detected -> reconciling -> credited
 Rules:
 
 - Ownerz never asks for or stores a buyer's viewing key.
-- Only an order commitment and a hash of the merchant-side note reference are
+- Only an order commitment and a hash of the checkout-side note reference are
   modeled. Raw note/viewing material must not be persisted.
 - Exact order-commitment matches win.
 - Amount-only matching is accepted only when exactly one eligible intent
@@ -120,8 +120,8 @@ Rules:
 
 Coordinator integration still requires:
 
-- a merchant STRK20 registration/discovery process operated without exposing
-  merchant viewing material to the Worker or logs;
+- a checkout STRK20 registration/discovery process operated without exposing
+  checkout viewing material to the Worker or logs;
 - a helper/commitment design proving how `orderCommitment` is bound to the
   private transfer;
 - wallet capability detection for Ready/Xverse and a Sepolia proof;
@@ -178,14 +178,14 @@ approve the candidates visually before they are used in a public listing.
 ## Remaining Ethan decisions
 
 1. Test the real Starknet wallet signature.
-2. Confirm the Starknet Sepolia treasury address for public USDC top-up.
+2. Deploy/confirm the Ownerz Checkout escrow contract on Starknet Sepolia for public USDC top-up (beneficiary stays server-side, never published).
 3. Approve or reject the ERC image candidates.
 4. Supply/approve the EVM creator address and access-predicate decision.
 5. Choose prepaid-credit listing verification versus fixed x402 pricing; if
    x402, approve network, `payTo`, and fixed price per tool.
 6. Approve public terms, support contact, domain/endpoint stability, registry
    chain, registration transaction, and gas spend.
-7. Approve any Base mainnet, Starknet mainnet, STRK20 merchant operation, or
+7. Approve any Base mainnet, Starknet mainnet, STRK20 checkout operation, or
    public launch separately.
 
 ## Verification

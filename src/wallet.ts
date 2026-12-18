@@ -2,6 +2,14 @@ import { hash, typedData } from "starknet";
 import { creditTopup, id, issueApiKey, now } from "./core";
 import { randomToken } from "./crypto";
 import { OwnerzError, type Env } from "./types";
+import {
+  computeTopupIntentHash,
+  normalizeIntentHash,
+  normalizeStarknetAddressOrNull,
+  resolvePaymentConfig,
+  verifyPaymentReceivedReceipt,
+  type StarknetTransactionReceipt,
+} from "./payments";
 
 export function normalizeAddress(address: string): string {
   const value = address.trim().toLowerCase();
@@ -91,34 +99,93 @@ export async function verifyChallenge(env: Env, challengeId: string, walletAddre
   return issueApiKey(env, address);
 }
 
-export async function verifyTopup(env: Env, accountId: string, walletAddress: string, intentId: string, txHash: string) {
+export async function verifyTopup(
+  env: Env,
+  accountId: string,
+  walletAddress: string,
+  intentId: string,
+  txHash: string,
+  deps: {
+    fetchReceipt?: (txHash: string) => Promise<StarknetTransactionReceipt>;
+    nowSeconds?: number;
+  } = {},
+) {
   if (!/^0x[0-9a-f]{1,64}$/i.test(txHash)) throw new OwnerzError("invalid_tx_hash", "Invalid transaction hash");
   const intent = await env.DB.prepare("SELECT * FROM payment_intents WHERE id = ? AND account_id = ?")
     .bind(intentId, accountId).first<Record<string, unknown>>();
   if (!intent) throw new OwnerzError("intent_not_found", "Payment intent not found", 404);
   if (intent.status === "credited") return creditTopup(env, accountId, intentId, String(intent.tx_hash));
-  if (Number(intent.expires_at) <= now()) throw new OwnerzError("intent_expired", "Payment intent expired", 410);
-  const receipt = await rpc(env, "starknet_getTransactionReceipt", { transaction_hash: txHash });
-  if (receipt.execution_status !== "SUCCEEDED") {
-    throw new OwnerzError("payment_not_successful", "Transaction did not succeed", 402);
+  if (intent.status !== "pending") {
+    throw new OwnerzError("intent_not_creditable", `Payment intent in status ${String(intent.status)} cannot be credited`, 409);
   }
-  if (!["ACCEPTED_ON_L2", "ACCEPTED_ON_L1"].includes(receipt.finality_status)) {
-    throw new OwnerzError("payment_not_final", "Transaction is not accepted yet", 409);
+  const nowSeconds = deps.nowSeconds ?? now();
+  if (Number(intent.expires_at) <= nowSeconds) throw new OwnerzError("intent_expired", "Payment intent expired; refund from the checkout contract under its expiry rules", 410);
+
+  // Legacy wallet-transfer intents (no checkout/intent hash) are never
+  // credited under the escrow model, and no personal wallet is a fallback.
+  const checkoutContractAddress = normalizeStarknetAddressOrNull(
+    String(intent.checkout_contract_address ?? ""),
+  );
+  const intentHash = normalizeIntentHash(String(intent.intent_hash ?? ""));
+  const payerAddress = normalizeStarknetAddressOrNull(
+    String(intent.payer_address ?? walletAddress),
+  );
+  const tokenAddress = normalizeStarknetAddressOrNull(String(intent.token_address ?? ""));
+  if (!checkoutContractAddress || !intentHash || !payerAddress || !tokenAddress) {
+    throw new OwnerzError(
+      "intent_not_checkout_bound",
+      "Payment intent is not bound to the Ownerz Checkout contract and cannot be credited",
+      409,
+    );
   }
-  const transferSelector = hash.getSelectorFromName("Transfer").toLowerCase();
-  const token = normalizeAddress(String(intent.token_address));
-  const from = normalizeAddress(walletAddress);
-  const to = normalizeAddress(String(intent.treasury_address));
-  const expected = BigInt(Number(intent.amount_micro_usdc));
-  const matched = (receipt.events ?? []).some((event: any) => {
-    if (normalizeAddress(event.from_address) !== token) return false;
-    if (String(event.keys?.[0] ?? "").toLowerCase() !== transferSelector) return false;
-    if (normalizeAddress(event.keys?.[1] ?? "0x0") !== from) return false;
-    if (normalizeAddress(event.keys?.[2] ?? "0x0") !== to) return false;
-    const low = BigInt(event.data?.[0] ?? "0x0");
-    const high = BigInt(event.data?.[1] ?? "0x0");
-    return low + (high << 128n) === expected;
+  if (payerAddress !== normalizeAddress(walletAddress)) {
+    throw new OwnerzError("payer_mismatch", "Payment intent belongs to a different payer wallet", 403);
+  }
+  if (String(intent.chain_id) !== "SN_SEPOLIA") {
+    throw new OwnerzError("mainnet_disabled", "Only Starknet Sepolia checkout intents can be verified; mainnet payments are disabled", 409);
+  }
+  // Recompute the commitment from stored fields: a tampered amount, token,
+  // checkout, payer, credits, or expiry cannot verify against the hash the
+  // payer passed to the contract.
+  const recomputed = await computeTopupIntentHash({
+    intentId,
+    accountId,
+    payerAddress,
+    credits: Number(intent.credits),
+    amountMicroUsdc: Number(intent.amount_micro_usdc),
+    tokenAddress,
+    checkoutContractAddress,
+    chainId: String(intent.chain_id),
+    expiresAt: Number(intent.expires_at),
   });
-  if (!matched) throw new OwnerzError("payment_not_matched", "No exact USDC transfer matched this intent", 402);
+  if (recomputed !== intentHash) {
+    throw new OwnerzError("intent_hash_mismatch", "Stored payment intent does not match its intent hash", 409);
+  }
+  // Beneficiary is server-side only: snapshot on the intent first, then
+  // current server configuration. It is checked in the event, never returned.
+  const beneficiaryAddress =
+    normalizeStarknetAddressOrNull(String(intent.beneficiary_address ?? "")) ??
+    resolvePaymentConfig(env).beneficiaryAddress;
+  if (!beneficiaryAddress) {
+    throw new OwnerzError("topup_not_configured", "Escrow beneficiary is not configured server-side", 503);
+  }
+
+  const receipt = deps.fetchReceipt
+    ? await deps.fetchReceipt(txHash)
+    : (await rpc(env, "starknet_getTransactionReceipt", { transaction_hash: txHash })) as StarknetTransactionReceipt;
+  const result = verifyPaymentReceivedReceipt(receipt, {
+    checkoutContractAddress,
+    intentHash,
+    payerAddress,
+    tokenAddress,
+    amountMicroUsdc: Number(intent.amount_micro_usdc),
+    expiresAt: Number(intent.expires_at),
+    txHash,
+    nowSeconds,
+  });
+  if (!result.ok) {
+    const status = result.code === "payment_not_final" ? 409 : result.code === "intent_expired" ? 410 : 402;
+    throw new OwnerzError(result.code, result.message, status);
+  }
   return creditTopup(env, accountId, intentId, txHash);
 }

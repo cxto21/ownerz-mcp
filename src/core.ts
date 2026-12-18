@@ -1,6 +1,12 @@
 import { findTool, quoteCredits } from "./catalog";
 import { creditsToUsd, TOPUP_PACKS } from "./pricing";
 import { decryptResult, encryptResult, randomToken, sha256Hex, signReceipt } from "./crypto";
+import {
+  amountMicroUsdcForCredits,
+  computeTopupIntentHash,
+  normalizeStarknetAddressOrNull,
+  resolvePaymentConfig,
+} from "./payments";
 import { runDeterministicTool } from "./tools";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
@@ -229,33 +235,98 @@ export async function getJob(env: Env, auth: AuthContext, jobId: string) {
 }
 
 export async function createTopup(env: Env, auth: AuthContext, credits: number) {
-  if (!env.TREASURY_ADDRESS) {
-    throw new OwnerzError("topup_not_configured", "Sepolia treasury address is not configured yet", 503);
-  }
   if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
+  const payments = resolvePaymentConfig(env);
+  if (!payments.paymentsEnabled || !payments.checkoutContractAddress || !payments.beneficiaryAddress) {
+    throw new OwnerzError(
+      "topup_not_configured",
+      "Ownerz Checkout contract is pending deployment on Starknet Sepolia; payments are disabled and no wallet receives funds",
+      503,
+      { payments_enabled: false, payment_status: payments.status },
+    );
+  }
+  const payerAddress = normalizeStarknetAddressOrNull(auth.walletAddress);
+  if (!payerAddress) {
+    throw new OwnerzError("wallet_required", "A verified Starknet wallet is required to create a top-up intent", 403);
+  }
+  const tokenAddress = normalizeStarknetAddressOrNull(env.USDC_ADDRESS);
+  if (!tokenAddress) {
+    throw new OwnerzError("topup_not_configured", "Sepolia USDC token is not configured", 503);
+  }
   const intentId = id("pay");
-  const uniqueMicro = 1 + Math.floor(Math.random() * 999);
-  const amountMicro = Math.floor(credits / 100) * 1_000_000 + (credits % 100) * 10_000 + uniqueMicro;
-  const expiresAt = now() + 1800;
+  // Exact pack amount. Binding comes from intent_hash, not a unique
+  // micro-amount suffix (that fallback is documented only, not implemented).
+  const amountMicro = amountMicroUsdcForCredits(credits);
+  const createdAt = now();
+  const expiresAt = createdAt + 1800;
+  const intentHash = await computeTopupIntentHash({
+    intentId,
+    accountId: auth.accountId,
+    payerAddress,
+    credits,
+    amountMicroUsdc: amountMicro,
+    tokenAddress,
+    checkoutContractAddress: payments.checkoutContractAddress,
+    chainId: payments.network,
+    expiresAt,
+  });
   await env.DB.prepare(
     `INSERT INTO payment_intents
-       (id, account_id, credits, amount_micro_usdc, treasury_address, token_address, chain_id, status, expires_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
-  ).bind(intentId, auth.accountId, credits, amountMicro, env.TREASURY_ADDRESS, env.USDC_ADDRESS, env.STARKNET_CHAIN_ID, expiresAt, now()).run();
+       (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
+        payer_address, intent_hash, token_address, chain_id, status, expires_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+  ).bind(
+    intentId,
+    auth.accountId,
+    credits,
+    amountMicro,
+    payments.checkoutContractAddress,
+    // Server-side snapshot for event verification; never returned below.
+    payments.beneficiaryAddress,
+    payerAddress,
+    intentHash,
+    tokenAddress,
+    payments.network,
+    expiresAt,
+    createdAt,
+  ).run();
   return {
     intent_id: intentId,
-    chain_id: env.STARKNET_CHAIN_ID,
-    token_address: env.USDC_ADDRESS,
-    treasury_address: env.TREASURY_ADDRESS,
-    payment_destination: env.TREASURY_ADDRESS,
+    intent_hash: intentHash,
+    commitment: intentHash,
+    chain_id: payments.network,
+    network: "Starknet Sepolia testnet",
+    token_address: tokenAddress,
+    checkout_contract_address: payments.checkoutContractAddress,
+    payment_destination: payments.checkoutContractAddress,
+    destination_type: "ownerz_checkout_contract",
+    payer_address: payerAddress,
+    checkout_call: {
+      entrypoint: "pay",
+      // pay(intent_hash, token, amount: u256, expiry); approve the checkout
+      // contract for the exact token amount first.
+      calldata: [
+        intentHash,
+        tokenAddress,
+        `0x${amountMicro.toString(16)}`,
+        "0x0",
+        `0x${expiresAt.toString(16)}`,
+      ],
+    },
     topup_packs: TOPUP_PACKS,
     amount_micro_usdc: amountMicro,
     amount_usdc: (amountMicro / 1_000_000).toFixed(6),
     credits,
     expires_at: expiresAt,
-    next_step: "Send the exact amount from the connected wallet, then submit the transaction hash to /api/topup/verify.",
+    escrow: {
+      model: "checkout_contract_escrow",
+      release: "After the PaymentReceived event is verified, credits are granted exactly once and escrow releases to the configured beneficiary.",
+      refund: "If the intent expires without a verified credit, refund from the checkout contract under its expiry rules.",
+    },
+    next_step:
+      "Pay the Ownerz Checkout contract (not a personal wallet) the exact amount on Starknet Sepolia, passing intent_hash so the contract emits PaymentReceived for this intent, then submit the transaction hash to /api/topup/verify before expiry.",
   };
 }
 
@@ -306,27 +377,59 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
   const intent = await env.DB.prepare("SELECT * FROM payment_intents WHERE id = ? AND account_id = ?")
     .bind(intentId, accountId).first<Record<string, unknown>>();
   if (!intent) throw new OwnerzError("intent_not_found", "Payment intent not found", 404);
-  if (intent.status === "credited") return { intent_id: intentId, status: "credited", tx_hash: intent.tx_hash };
-  const update = await env.DB.prepare(
-    "UPDATE payment_intents SET status = 'credited', tx_hash = ? WHERE id = ? AND status = 'pending'",
-  ).bind(txHash.toLowerCase(), intentId).run();
-  if (update.meta.changes) {
-    await env.DB.batch([
-      env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ? WHERE id = ?")
-        .bind(Number(intent.credits), accountId),
-      env.DB.prepare(
-        `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-         VALUES (?, ?, 'topup', ?, ?, ?)`,
-      ).bind(id("led"), accountId, Number(intent.credits), intentId, now()),
-    ]);
+  if (intent.status !== "pending" && intent.status !== "credited") {
+    throw new OwnerzError("intent_not_creditable", `Payment intent in status ${String(intent.status)} cannot be credited`, 409);
   }
+  const normalizedTxHash = (intent.status === "credited" && intent.tx_hash
+    ? String(intent.tx_hash)
+    : txHash
+  ).toLowerCase();
+  const creditedAt = now();
+  // Exactly once, atomically: the intent flips pending -> credited, the
+  // balance moves only while credited_at is still unset, and the ledger
+  // entry is unique per intent. A duplicate/concurrent verify (or a retry
+  // after a crash between status and balance in older code) cannot
+  // double-credit; it can only complete the one unset credit.
+  await env.DB.batch([
+    env.DB.prepare(
+      "UPDATE payment_intents SET status = 'credited', tx_hash = ? WHERE id = ? AND status = 'pending'",
+    ).bind(normalizedTxHash, intentId),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
+       SELECT ?, ?, 'topup', ?, ?, ?
+        WHERE EXISTS (
+          SELECT 1 FROM payment_intents
+           WHERE id = ? AND status = 'credited' AND credited_at IS NULL
+        )`,
+    ).bind(id("led"), accountId, Number(intent.credits), intentId, creditedAt, intentId),
+    env.DB.prepare(
+      `UPDATE accounts SET balance_credits = balance_credits + ?
+        WHERE id = ? AND EXISTS (
+          SELECT 1 FROM payment_intents
+           WHERE id = ? AND status = 'credited' AND credited_at IS NULL
+        )`,
+    ).bind(Number(intent.credits), accountId, intentId),
+    env.DB.prepare(
+      "UPDATE payment_intents SET credited_at = ? WHERE id = ? AND status = 'credited' AND credited_at IS NULL",
+    ).bind(creditedAt, intentId),
+  ]);
   const receipt = await createReceipt(env, accountId, "topup", intentId, {
     credits: Number(intent.credits),
     amount_micro_usdc: Number(intent.amount_micro_usdc),
-    tx_hash: txHash.toLowerCase(),
+    tx_hash: normalizedTxHash,
     chain_id: intent.chain_id,
+    intent_hash: intent.intent_hash ?? null,
+    checkout_contract_address: intent.checkout_contract_address ?? null,
+    escrow: "checkout_contract",
   });
-  return { intent_id: intentId, status: "credited", tx_hash: txHash.toLowerCase(), receipt };
+  return {
+    intent_id: intentId,
+    status: "credited",
+    tx_hash: normalizedTxHash,
+    intent_hash: intent.intent_hash ?? null,
+    checkout_contract_address: intent.checkout_contract_address ?? null,
+    receipt,
+  };
 }
 
 export { id, now };

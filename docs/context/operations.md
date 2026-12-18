@@ -15,7 +15,7 @@ They are not active until the coordinator applies migration
 3. Extend the shared `Env` type with the three optional variables, or pass the
    existing environment as `SecurityEnv`.
 4. Call `assertSecurityConfig(env, { production: true })` during startup/health
-   checks. Require treasury only when top-ups are enabled.
+   checks. Require checkout contract + server-side beneficiary only when top-ups are enabled (`requirePayments`).
 5. Call `assertOperationEnabled` before paid execution, wallet challenges,
    trial issuance, top-ups, mail simulation, export, and deletion.
 6. Apply rate-limit policies before expensive or abuse-prone work.
@@ -139,11 +139,12 @@ Suggested routes:
 `validateSecurityConfig` returns codes and booleans only. It never returns
 secret values. It checks D1/KV bindings, a 32-byte result-encryption key,
 Ed25519 receipt private/public JWK shape, HTTPS Starknet RPC, chain ID, USDC
-address, and optional treasury address.
+address, checkout contract configuration, and server-side beneficiary configuration (booleans only, never the beneficiary value).
 
 Production health should fail when required secrets are missing. A missing
-treasury should disable top-ups rather than take the whole MCP offline unless
-the coordinator explicitly requires treasury for the deployment.
+checkout contract or beneficiary should disable top-ups rather than take the
+whole MCP offline unless the coordinator explicitly requires payments for
+the deployment.
 
 ## Backup and restore runbook
 

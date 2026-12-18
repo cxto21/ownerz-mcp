@@ -4,6 +4,11 @@ export interface Env {
   STARKNET_RPC_URL: string;
   STARKNET_CHAIN_ID: string;
   USDC_ADDRESS: string;
+  /** Ownerz Checkout escrow contract on Starknet Sepolia; empty = payments disabled. */
+  CHECKOUT_CONTRACT_ADDRESS?: string;
+  /** Escrow beneficiary, server-side only; never returned in public responses. */
+  BENEFICIARY_ADDRESS?: string;
+  /** Legacy server-side alias for BENEFICIARY_ADDRESS; never a public destination. */
   TREASURY_ADDRESS?: string;
   RECEIPT_PUBLIC_KEY_JWK?: string;
   RESULT_ENCRYPTION_KEY?: string;

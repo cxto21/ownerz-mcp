@@ -567,7 +567,7 @@ export function buildErc8257Manifest(
       baseUsdReference: tool.baseUsdReference ?? tool.baseCredits / 100,
       variableUsdReference: tool.variableUsdReference ?? tool.variableCredits / 100,
       priceLabel: tool.priceLabel ?? "",
-      paymentDestination: "Starknet treasury configured by operator; disabled until TREASURY_ADDRESS is set. ERC-8257 creator/payTo is a separate EVM address.",
+      paymentDestination: "Ownerz Checkout escrow contract on Starknet Sepolia, pending deployment; payments disabled until CHECKOUT_CONTRACT_ADDRESS is configured. Never pay a personal wallet; the escrow beneficiary is server-side only. ERC-8257 creator/payTo is a separate EVM address.",
     },
   };
 
@@ -891,7 +891,7 @@ export interface Strk20TopupIntent {
   credits: number;
   amountMicroUsdc: string;
   tokenAddress: string;
-  merchantAddress: string;
+  checkoutContractAddress: string;
   /** Hash/commitment binding the private payment to this intent; never a viewing key. */
   orderCommitment: string;
   status: Strk20TopupStatus;
@@ -904,11 +904,11 @@ export interface Strk20TopupIntent {
 
 export interface Strk20IncomingNote {
   tokenAddress: string;
-  merchantAddress: string;
+  checkoutContractAddress: string;
   amountMicroUsdc: string;
   orderCommitment?: string;
   detectedAt: number;
-  /** Hash of the merchant-side note reference. Raw viewing material must never be stored. */
+  /** Hash of the checkout-side note reference. Raw viewing material must never be stored. */
   noteReferenceHash: string;
   txHash?: string;
 }
@@ -954,7 +954,7 @@ export function createStrk20TopupIntent(input: {
   credits: number;
   amountMicroUsdc: string;
   tokenAddress: string;
-  merchantAddress: string;
+  checkoutContractAddress: string;
   orderCommitment: string;
   nowSeconds: number;
   ttlSeconds?: number;
@@ -977,7 +977,7 @@ export function createStrk20TopupIntent(input: {
     credits: input.credits,
     amountMicroUsdc: amount,
     tokenAddress: normalizeStarknetAddress(input.tokenAddress, "tokenAddress"),
-    merchantAddress: normalizeStarknetAddress(input.merchantAddress, "merchantAddress"),
+    checkoutContractAddress: normalizeStarknetAddress(input.checkoutContractAddress, "checkoutContractAddress"),
     orderCommitment: input.orderCommitment.toLowerCase(),
     status: "awaiting_wallet",
     createdAt: input.nowSeconds,
@@ -994,7 +994,7 @@ export interface Strk20Reconciliation {
 }
 
 /**
- * Reconciles merchant-detected private notes to intents without requesting a
+ * Reconciles checkout-detected private notes to intents without requesting a
  * buyer's viewing key. Exact commitment matches win. Amount-only matches are
  * accepted only when unique; ambiguity always goes to manual review.
  */
@@ -1003,7 +1003,7 @@ export function reconcileStrk20Note(
   note: Strk20IncomingNote,
 ): Strk20Reconciliation {
   const token = normalizeStarknetAddress(note.tokenAddress, "note.tokenAddress");
-  const merchant = normalizeStarknetAddress(note.merchantAddress, "note.merchantAddress");
+  const checkout = normalizeStarknetAddress(note.checkoutContractAddress, "note.checkoutContractAddress");
   const amount = validateAtomicAmount(note.amountMicroUsdc);
   if (!/^0x[0-9a-f]{64}$/.test(note.noteReferenceHash.toLowerCase())) {
     throw new DistributionError("invalid_note_reference", "noteReferenceHash must be a 32-byte lowercase hex hash");
@@ -1013,7 +1013,7 @@ export function reconcileStrk20Note(
     (intent) =>
       !["credited", "failed", "refund_required"].includes(intent.status) &&
       intent.tokenAddress === token &&
-      intent.merchantAddress === merchant &&
+      intent.checkoutContractAddress === checkout &&
       intent.amountMicroUsdc === amount &&
       note.detectedAt >= intent.createdAt - 300,
   );
@@ -1075,7 +1075,7 @@ export const WALLET_UX_REQUIREMENTS = [
   },
   {
     id: "topup-quote",
-    requirement: "Show credits, exact USDC amount, token, treasury, network, expiry, and privacy level before payment.",
+    requirement: "Show credits, exact USDC amount, token, Ownerz Checkout contract, intent hash, network, expiry, escrow release/refund, and privacy level before payment; never show a personal treasury/beneficiary address.",
     acceptance: "Public Sepolia, STRK20 private, and x402 Base options are never presented as interchangeable.",
   },
   {

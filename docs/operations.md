@@ -95,7 +95,7 @@ and booleans only, never secret values):
 | `version` | Worker version string |
 | `database` | `ready` / `unavailable` |
 | `configuration` | `ready` / `attention_required` (omitted when DB is down) |
-| `topups` | `configured` / `treasury_pending` |
+| `topups` | `configured` / `checkout_pending` / `beneficiary_pending` / `mainnet_disabled` |
 | `distribution` | `pre-registration` |
 
 `GET /status` is the human page over the same database readiness signal and
@@ -107,7 +107,7 @@ Operator interpretation:
 - `503` + `configuration: attention_required` → a required secret/binding
   is missing or malformed; check configuration codes, rotate/repair per
   `docs/secret-rotation.md`. Do not "fix" by printing secret values.
-- `200` + `topups: treasury_pending` → healthy, top-ups intentionally off.
+- `200` + `topups: checkout_pending` → healthy, top-ups intentionally off until the Ownerz Checkout contract is deployed and configured. The escrow beneficiary is server-side only and never appears in health output.
 
 ## 3. Metrics spec
 

@@ -13,7 +13,7 @@ import {
   creditReferenceFor,
   decidePrivateTopupCredit,
   expirePrivateTopups,
-  fixtureMerchantObservation,
+  fixtureCheckoutObservation,
   fixturePrivateTopupIntent,
   resolveStrk20SepoliaConfig,
   STRK20_TEST_FIXTURES,
@@ -26,7 +26,7 @@ const enabledConfig = {
   enabled: true,
   chainId: "SN_SEPOLIA",
   tokenAddress: F.tokenAddress,
-  merchantAddress: F.merchantAddress,
+  checkoutContractAddress: F.checkoutContractAddress,
 };
 
 describe("STRK20 Sepolia config gate", () => {
@@ -38,9 +38,9 @@ describe("STRK20 Sepolia config gate", () => {
     expect(config.viewingKeyPolicy).toBe("never_requested");
     expect(config.blockers).toContain("strk20_disabled_by_default");
     expect(config.blockers).toContain("sepolia_token_address_missing");
-    expect(config.blockers).toContain("sepolia_merchant_address_missing");
+    expect(config.blockers).toContain("sepolia_checkout_contract_missing");
     expect(config.externalBlockers).toContain(
-      "merchant_note_reconciliation_proof_pending",
+      "checkout_note_reconciliation_proof_pending",
     );
   });
 
@@ -75,13 +75,13 @@ describe("Wallet API action builders", () => {
       buildPrivateTransferAction({
         tokenAddress: F.tokenAddress,
         amountAtomic: "255",
-        recipientAddress: F.merchantAddress,
+        recipientAddress: F.checkoutContractAddress,
       }),
     ).toEqual({
       type: "transfer",
       token: F.tokenAddress,
       amount: "0xff",
-      recipient: F.merchantAddress,
+      recipient: F.checkoutContractAddress,
     });
     expect(
       buildUnshieldAction({
@@ -127,7 +127,7 @@ describe("gated wallet client", () => {
     expect(shield.transactionHash).toBe(F.txHash);
     await client.privateTransfer({
       amountAtomic: "5000000",
-      recipientAddress: F.merchantAddress,
+      recipientAddress: F.checkoutContractAddress,
     });
     await client.unshield({
       amountAtomic: "1000",
@@ -145,18 +145,18 @@ describe("gated wallet client", () => {
     expect(wallet.balanceCalls).toEqual([[F.tokenAddress]]);
   });
 
-  it("forces private top-ups to the configured merchant and token", async () => {
+  it("forces private top-ups to the configured checkout contract and token", async () => {
     const wallet = createMockStrk20Wallet();
     const client = createStrk20SepoliaClient({ config: enabledConfig, wallet });
     const intent = fixturePrivateTopupIntent();
     const submission = await client.privateTopup(intent);
     expect(submission.actions).toEqual(buildPrivateTopupActions(intent));
 
-    const wrongMerchant = fixturePrivateTopupIntent({
-      merchantAddress: F.userAddress,
+    const wrongCheckout = fixturePrivateTopupIntent({
+      checkoutContractAddress: F.userAddress,
     });
-    await expect(client.privateTopup(wrongMerchant)).rejects.toMatchObject({
-      code: "intent_merchant_mismatch",
+    await expect(client.privateTopup(wrongCheckout)).rejects.toMatchObject({
+      code: "intent_checkout_mismatch",
     });
     const alreadySubmitted = transitionPrivateTopup(intent, "submitted", {
       at: F.nowSeconds + 10,
@@ -257,7 +257,7 @@ describe("private top-up intent state machine", () => {
         credits: 10,
         amountAtomic: "10",
         tokenAddress: F.tokenAddress,
-        merchantAddress: F.merchantAddress,
+        checkoutContractAddress: F.checkoutContractAddress,
         orderCommitment: "0x1234",
         nowSeconds: F.nowSeconds,
       }),
@@ -291,7 +291,7 @@ describe("reconciliation and exactly-once credit decision", () => {
 
   it("credits a unique amount-only match exactly once, then deduplicates", () => {
     const intent = submittedIntent("pay_1");
-    const observation = fixtureMerchantObservation();
+    const observation = fixtureCheckoutObservation();
     const decision = decidePrivateTopupCredit({
       intents: [intent],
       observation,
@@ -337,7 +337,7 @@ describe("reconciliation and exactly-once credit decision", () => {
     const intents = [submittedIntent("pay_1"), submittedIntent("pay_2")];
     const decision = decidePrivateTopupCredit({
       intents,
-      observation: fixtureMerchantObservation(),
+      observation: fixtureCheckoutObservation(),
     });
     expect(decision).toMatchObject({
       action: "manual_review",
@@ -362,7 +362,7 @@ describe("reconciliation and exactly-once credit decision", () => {
     ];
     const decision = decidePrivateTopupCredit({
       intents,
-      observation: fixtureMerchantObservation({
+      observation: fixtureCheckoutObservation({
         orderCommitment: otherCommitment,
       }),
     });
@@ -372,7 +372,7 @@ describe("reconciliation and exactly-once credit decision", () => {
   it("never falls back to amount-only when a commitment does not match", () => {
     const decision = decidePrivateTopupCredit({
       intents: [submittedIntent("pay_1")],
-      observation: fixtureMerchantObservation({
+      observation: fixtureCheckoutObservation({
         orderCommitment: `0x${"99".repeat(32)}`,
       }),
     });
@@ -386,7 +386,7 @@ describe("reconciliation and exactly-once credit decision", () => {
     const intent = submittedIntent("pay_1");
     const decision = decidePrivateTopupCredit({
       intents: [intent],
-      observation: fixtureMerchantObservation({
+      observation: fixtureCheckoutObservation({
         detectedAt: intent.expiresAt + 1,
       }),
     });
@@ -399,7 +399,7 @@ describe("reconciliation and exactly-once credit decision", () => {
   it("rejects observations with no matching intent", () => {
     const decision = decidePrivateTopupCredit({
       intents: [submittedIntent("pay_1")],
-      observation: fixtureMerchantObservation({ amountAtomic: "999" }),
+      observation: fixtureCheckoutObservation({ amountAtomic: "999" }),
     });
     expect(decision).toMatchObject({
       action: "reject",
@@ -410,7 +410,7 @@ describe("reconciliation and exactly-once credit decision", () => {
   it("parks a note already credited to another intent as a replay conflict", () => {
     const decision = decidePrivateTopupCredit({
       intents: [submittedIntent("pay_2")],
-      observation: fixtureMerchantObservation(),
+      observation: fixtureCheckoutObservation(),
       ledger: {
         creditedNoteReferenceHashes: [F.noteReferenceHash],
         creditedNoteByIntentId: { pay_1: F.noteReferenceHash },
@@ -424,7 +424,7 @@ describe("reconciliation and exactly-once credit decision", () => {
     }
     const conflict = decidePrivateTopupCredit({
       intents: [submittedIntent("pay_2")],
-      observation: fixtureMerchantObservation(),
+      observation: fixtureCheckoutObservation(),
       ledger: { creditedNoteReferenceHashes: [F.noteReferenceHash] },
     });
     expect(conflict).toMatchObject({

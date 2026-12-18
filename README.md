@@ -18,7 +18,7 @@ Ownerz is a **functional live lab, not a finished product and not a
 real-money service**. The reference deployment runs on Cloudflare Workers
 with D1 and KV. What is proven: the MCP/HTTP tool loop, wallet-gated trial claims, the
 ledger, receipts, the Proton mail-order loop in software, and Sepolia
-testnet top-up verification code. What is not live: mainnet payments,
+checkout-escrow top-up verification code (contract pending deployment, so payments are disabled). What is not live: mainnet payments,
 ERC-8257 onchain registration, x402 settlement, STRK20 private top-up, a
 marketplace, and soulbound credentials. Those are gated behind explicit
 approvals and proofs, listed under [Roadmap and gates](#roadmap-and-gates).
@@ -122,11 +122,17 @@ One TypeScript Worker, no separate backend:
   happens exactly once, and results return as manual drafts. Works with
   Proton Free; Bridge automation is an optional paid upgrade. Note the
   honest limit: sender binding does not yet prove mailbox ownership.
-- **Payments** — Starknet Sepolia native-USDC top-up with intent expiry
-  and onchain verification (receipt, finality, event, sender, recipient,
-  exact amount, credited exactly once). Disabled until the operator sets
-  `TREASURY_ADDRESS`. Prepaid balances absorb fixed network fees across
-  jobs instead of charging per call.
+- **Payments** — Starknet Sepolia native-USDC top-up paid to the Ownerz
+  Checkout contract in escrow, never to a personal wallet. Intents are
+  bound by `intent_hash` (payer, credits, exact amount, token, checkout,
+  chain, expiry); verification checks the receipt, finality, and the
+  contract `PaymentReceived` event, then credits exactly once. Escrow
+  releases to the server-side configured beneficiary after verified credit
+  or refunds the payer after expiry. Disabled until the checkout contract
+  is deployed and `CHECKOUT_CONTRACT_ADDRESS` is set (empty by default);
+  the beneficiary is never published. Prepaid balances absorb fixed
+  network fees across jobs instead of charging per call.
+  See [docs/payments-checkout.md](docs/payments-checkout.md).
 - **Operations** — D1 rate limits, kill switches, content-free audit
   events, export safeguards, two-step account deletion, daily cleanup
   cron, backup verifier.
@@ -167,8 +173,9 @@ Workers, D1, and KV.
 6. Verify `/health`, `/llms.txt`, and the MCP tool list on your own domain
    before pointing agents at it.
 
-Keep `TREASURY_ADDRESS` empty until you control a treasury wallet and have
-tested top-ups end to end on Sepolia. Mainnet, real-money balances, and
+Keep `CHECKOUT_CONTRACT_ADDRESS` empty until your Ownerz Checkout escrow
+contract is deployed and tested end to end on Sepolia; keep
+`BENEFICIARY_ADDRESS` in private operator config only and never publish it. Mainnet, real-money balances, and
 prepaid custody need legal, tax, and accounting review in your
 jurisdiction first — this codebase does not provide that.
 
@@ -229,4 +236,4 @@ every tool, and no absolute anonymity or post-quantum claims.
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 
-Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Welcome + trial = 125 credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Sepolia testnet payments go only to the configured Starknet treasury repeated in each intent; mainnet payments are disabled pending explicit approval and legal review. See docs/payments-treasury.md.
+Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Welcome + trial = 125 credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract in escrow (pending deployment; payments disabled until CHECKOUT_CONTRACT_ADDRESS is configured), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review. See docs/payments-checkout.md.

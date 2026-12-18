@@ -60,7 +60,8 @@ describe("Ownerz product pages", () => {
     expect(html).toContain("Operational");
     expect(html).toContain("Manual Free flow");
     expect(html).toContain("Verification pending");
-    expect(html).toContain("Payments disabled");
+    expect(html).toContain("Checkout pending deployment");
+    expect(html).toContain("payments are disabled");
     expect(html).toContain("no wallet receives funds");
     expect(html).toContain("Pre-registration");
     expect(html).toContain("not end-to-end encryption");

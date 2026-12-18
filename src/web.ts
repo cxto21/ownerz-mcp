@@ -7,7 +7,7 @@ Use catalog_search to find a tool by task, catalog_get to inspect price and priv
 run_tool with an idempotency_key, get_job for the encrypted result and signed receipt, list_jobs for private history, export_evidence for credential-free evidence, get_balance for credits, import_mail_order plus approve_mail_order for the Proton loop, list_api_keys/revoke_api_key/rotate_api_key for key lifecycle,
 and create_topup for a Starknet Sepolia USDC payment intent.
 
-Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet payments go only to the configured Starknet treasury in each intent; mainnet payments are disabled pending explicit approval and legal review.
+Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract in escrow (pending deployment; payments disabled until CHECKOUT_CONTRACT_ADDRESS is configured), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
 Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair (size and rate limited). Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
 
 Discovery: /.well-known/ownerz.json, /auth.md, /.well-known/agent-skills/index.json, /api/openapi.json, /developers, /pricing, /status, and ERC-8257-style per-tool manifests at /.well-known/ai-tool/<slug>.json (pre-registration).
@@ -16,7 +16,16 @@ Privacy claim: PQC-ready layers only. Hybrid post-quantum TLS where negotiated, 
 signed receipts, and explicit privacy levels. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted.
 `;
 
-export function homePage(origin: string, turnstileSiteKey = ""): string {
+export function homePage(
+  origin: string,
+  turnstileSiteKey = "",
+  payment: { checkoutContractAddress?: string | null; paymentsEnabled?: boolean } = {},
+): string {
+  const checkoutContractAddress = payment.checkoutContractAddress?.trim() || "";
+  const paymentsEnabled = payment.paymentsEnabled === true && Boolean(checkoutContractAddress);
+  const topupStatus = paymentsEnabled
+    ? `Sepolia testnet top-ups are paid to the Ownerz Checkout contract ${checkoutContractAddress} in escrow, bound by intent hash. Never pay a personal wallet. Custom packs from 100 credits via API. Mainnet payments are disabled; no mainnet payment is requested here.`
+    : "Sepolia top-ups are disabled: the Ownerz Checkout contract is pending deployment, so no contract or wallet receives funds and no personal treasury address is published. When enabled, payment goes to the checkout contract in escrow, never to a personal wallet. Mainnet payments are disabled.";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -81,9 +90,9 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
       <p class="small">MCP endpoint: <code>${origin}/mcp</code></p>
       <div class="actions">
         <select id="topupCredits" aria-label="Top-up pack"><option value="500">500 credits · 5 USDC</option><option value="1000" selected>1,000 credits · 10 USDC</option><option value="5000">5,000 credits · 50 USDC</option></select>
-        <button id="topup" class="secondary">Create Sepolia top-up</button>
+        <button id="topup" class="secondary"${paymentsEnabled ? "" : " disabled"}>Create Sepolia top-up</button>
       </div>
-      <p class="small" id="topupStatus">Sepolia testnet top-ups are enabled to the treasury shown in each intent. Custom packs from 100 credits via API. Mainnet payments are disabled; no mainnet payment is requested here.</p>
+      <p class="small" id="topupStatus">${topupStatus}</p>
     </div>
   </section>
   <section class="grid">
@@ -110,7 +119,7 @@ button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid
   </section>
   <section class="card">
     <h2>Honest privacy boundary</h2>
-    <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private top-up is a separate proof track.</p>
+    <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private top-up is a separate gated proof track and is not live.</p>
     <p class="small">Proton Mail orders require explicit approval before execution; Free manual sending is supported without Bridge. Agent entry point: <a href="/llms.txt" style="color:var(--accent)">/llms.txt</a> · Catalog: <a href="/api/catalog" style="color:var(--accent)">/api/catalog</a></p>
   </section>
 </main>
@@ -215,7 +224,7 @@ document.querySelector("#topup").addEventListener("click", async () => {
   const topupStatus = document.querySelector("#topupStatus");
   try {
     const credits = Number(document.querySelector("#topupCredits").value);
-    topupStatus.textContent = "Creating exact-amount Sepolia intent...";
+    topupStatus.textContent = "Creating checkout-bound Sepolia intent...";
     const response = await fetch("/api/topup", {
       method: "POST",
       headers: {"content-type":"application/json", "authorization":"Bearer " + issuedKey},
@@ -223,7 +232,7 @@ document.querySelector("#topup").addEventListener("click", async () => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(problem(data, "Top-up is not configured yet"));
-    topupStatus.textContent = "Send exactly " + data.amount_usdc + " USDC on Starknet Sepolia to " + data.treasury_address + " before expiry, then verify intent " + data.intent_id + " with the transaction hash through the API.";
+    topupStatus.textContent = "Pay exactly " + data.amount_usdc + " USDC on Starknet Sepolia to the Ownerz Checkout contract " + data.checkout_contract_address + " (not a personal wallet), passing intent_hash " + data.intent_hash + " before expiry, then verify intent " + data.intent_id + " with the transaction hash through the API. Escrow releases after verified credit or refunds after expiry if not credited.";
   } catch (error) { topupStatus.textContent = error.message || String(error); }
 });
 document.querySelector("#protonDraft").addEventListener("click", async () => {
@@ -287,7 +296,7 @@ description: Run private sensitive-file tools through Ownerz MCP with quote-befo
 5. Always send a unique idempotency_key for paid execution.
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
-8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet payments go only to the configured Starknet treasury in each intent; mainnet payments are disabled pending explicit approval and legal review.
+8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract in escrow (pending deployment; payments disabled until CHECKOUT_CONTRACT_ADDRESS is configured), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
 Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair (size and rate limited). Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;

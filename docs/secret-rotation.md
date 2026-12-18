@@ -21,8 +21,12 @@ only names, locations, and procedures.
 
 Non-secret configuration (do not rotate as secrets, change via reviewed
 config): `STARKNET_RPC_URL`, `STARKNET_CHAIN_ID`, `USDC_ADDRESS`,
-`TREASURY_ADDRESS`, `TURNSTILE_SITE_KEY`, `OWNERZ_ENVIRONMENT`,
-`OWNERZ_KILL_SWITCH`, `OWNERZ_DISABLED_OPERATIONS`.
+`CHECKOUT_CONTRACT_ADDRESS` (public escrow destination), `TURNSTILE_SITE_KEY`,
+`OWNERZ_ENVIRONMENT`, `OWNERZ_KILL_SWITCH`, `OWNERZ_DISABLED_OPERATIONS`.
+`BENEFICIARY_ADDRESS` is server-side-only configuration: keep it in private
+operator config / a Worker secret, never publish it in pages, health,
+catalog, manifests, or intents, and treat a change as a reviewed payment
+change (the checkout contract's onchain beneficiary must match).
 
 Never request or store a user's Proton password, session, Drive key, or
 STRK20 viewing key — there is nothing to rotate because Ownerz must never

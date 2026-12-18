@@ -232,7 +232,7 @@ Purpose: close technical loops before inviting users.
 
 - Ethan sends and imports the Proton Free test order.
 - Ethan verifies a real Starknet wallet signature.
-- A Sepolia treasury is configured only after explicit approval.
+- The Sepolia Ownerz Checkout escrow contract is deployed/configured only after explicit approval; the beneficiary stays server-side and unpublished.
 - One testnet top-up credits exactly once.
 - One external MCP client completes quote, run, reopen, and export.
 
@@ -343,7 +343,7 @@ actual boundary and task.
   live and verified.
 - **Do not claim Proton automation** until a real Bridge or official API loop completes without
   manual import.
-- **Do not claim STRK20 checkout** until merchant reconciliation is proven without requesting a
+- **Do not claim STRK20 checkout** until checkout note reconciliation is proven without requesting a
   buyer viewing key.
 
 ## Weekly validation report

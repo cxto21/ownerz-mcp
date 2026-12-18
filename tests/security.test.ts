@@ -100,7 +100,8 @@ function makeEnv(): { env: SecurityEnv; db: DatabaseSyncInstance; auth: AuthCont
     STARKNET_RPC_URL: "https://example.invalid/rpc",
     STARKNET_CHAIN_ID: "SN_SEPOLIA",
     USDC_ADDRESS: `0x${"1".repeat(64)}`,
-    TREASURY_ADDRESS: "",
+    CHECKOUT_CONTRACT_ADDRESS: "",
+    BENEFICIARY_ADDRESS: "",
     RESULT_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
     RECEIPT_PRIVATE_KEY_JWK: JSON.stringify({ kty: "OKP", crv: "Ed25519", x: "public", d: "private" }),
     RECEIPT_PUBLIC_KEY_JWK: JSON.stringify({ kty: "OKP", crv: "Ed25519", x: "public" }),
@@ -169,9 +170,12 @@ describe("operational controls and config", () => {
 
   it("reports config problems without exposing secret values", () => {
     const { env } = makeEnv();
-    const report = validateSecurityConfig(env, { production: true, requireTreasury: true });
+    const report = validateSecurityConfig(env, { production: true, requirePayments: true });
     expect(report.ok).toBe(false);
-    expect(report.errors).toContain("treasury_address_not_configured");
+    expect(report.errors).toContain("checkout_contract_not_configured");
+    expect(report.errors).toContain("beneficiary_address_not_configured");
+    expect(report.checks.checkout_contract_address).toBe(false);
+    expect(report.checks.payments_enabled).toBe(false);
     expect(JSON.stringify(report)).not.toContain('"private"');
     expect(JSON.stringify(report)).not.toContain(env.RESULT_ENCRYPTION_KEY);
   });

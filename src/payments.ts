@@ -1,0 +1,419 @@
+import { hash } from "starknet";
+import { sha256Hex } from "./crypto";
+
+/**
+ * Ownerz Checkout payment model (Starknet Sepolia, escrow contract).
+ *
+ * The public payment destination is the Ownerz Checkout contract, never a
+ * personal/treasury wallet. The beneficiary that escrow releases to is
+ * server-side configuration only: it is validated here and checked against
+ * the contract event, but it is never included in a public response, page,
+ * manifest, catalog, or payment intent returned to a payer.
+ *
+ * `CHECKOUT_CONTRACT_ADDRESS` is empty until the Sepolia checkout contract
+ * is deployed and approved. While it is empty (or the server-side
+ * beneficiary is missing, or the network is not Sepolia) payments are
+ * disabled and no wallet or contract receives funds through Ownerz.
+ */
+
+export interface PaymentEnv {
+  CHECKOUT_CONTRACT_ADDRESS?: string;
+  /** Server-side only. Never serialize this value to a client. */
+  BENEFICIARY_ADDRESS?: string;
+  /**
+   * Legacy server-side alias for BENEFICIARY_ADDRESS, accepted only so an
+   * operator can migrate configuration. Never serialize this value either;
+   * it is not a public payment destination anymore.
+   */
+  TREASURY_ADDRESS?: string;
+  STARKNET_CHAIN_ID?: string;
+  USDC_ADDRESS?: string;
+}
+
+export type PaymentStatus =
+  | "configured"
+  | "checkout_pending"
+  | "beneficiary_pending"
+  | "mainnet_disabled";
+
+export interface ResolvedPaymentConfig {
+  network: string;
+  testnetOnly: boolean;
+  mainnetEnabled: false;
+  checkoutContractAddress: string | null;
+  checkoutConfigured: boolean;
+  /** Server-side only; do not copy into public payloads. */
+  beneficiaryAddress: string | null;
+  beneficiaryConfigured: boolean;
+  configured: boolean;
+  paymentsEnabled: boolean;
+  status: PaymentStatus;
+}
+
+/** Normalize a Starknet address, or return null for empty/invalid/zero. */
+export function normalizeStarknetAddressOrNull(
+  value: string | undefined | null,
+): string | null {
+  const normalized = (value ?? "").trim().toLowerCase();
+  if (!/^0x[0-9a-f]{1,64}$/.test(normalized) || /^0x0+$/.test(normalized)) {
+    return null;
+  }
+  return `0x${normalized.slice(2).padStart(64, "0")}`;
+}
+
+export function isValidStarknetAddress(value: string | undefined | null): boolean {
+  return normalizeStarknetAddressOrNull(value) !== null;
+}
+
+export function resolvePaymentConfig(env: PaymentEnv): ResolvedPaymentConfig {
+  const network = (env.STARKNET_CHAIN_ID ?? "SN_SEPOLIA").trim() || "SN_SEPOLIA";
+  const testnetOnly = network === "SN_SEPOLIA";
+  const checkoutContractAddress = normalizeStarknetAddressOrNull(
+    env.CHECKOUT_CONTRACT_ADDRESS,
+  );
+  const beneficiaryAddress = normalizeStarknetAddressOrNull(
+    env.BENEFICIARY_ADDRESS?.trim() ? env.BENEFICIARY_ADDRESS : env.TREASURY_ADDRESS,
+  );
+  const checkoutConfigured = checkoutContractAddress !== null;
+  const beneficiaryConfigured = beneficiaryAddress !== null;
+  // Fail closed: checkout configured is necessary, and the server-side
+  // beneficiary + Sepolia network are also required before any intent can
+  // be created. Mainnet is never enabled by configuration alone.
+  const paymentsEnabled = checkoutConfigured && beneficiaryConfigured && testnetOnly;
+  const status: PaymentStatus = !testnetOnly
+    ? "mainnet_disabled"
+    : !checkoutConfigured
+      ? "checkout_pending"
+      : !beneficiaryConfigured
+        ? "beneficiary_pending"
+        : "configured";
+  return {
+    network,
+    testnetOnly,
+    mainnetEnabled: false,
+    checkoutContractAddress,
+    checkoutConfigured,
+    beneficiaryAddress,
+    beneficiaryConfigured,
+    configured: paymentsEnabled,
+    paymentsEnabled,
+    status,
+  };
+}
+
+/**
+ * Public payment destination for home/pricing/status/health/well-known/
+ * catalog. Contains the checkout contract only; the beneficiary/treasury
+ * address is deliberately absent in every state.
+ */
+export function publicPaymentDestination(env: PaymentEnv) {
+  const config = resolvePaymentConfig(env);
+  const message = config.paymentsEnabled
+    ? "Sepolia testnet top-ups are paid to the Ownerz Checkout contract, which holds them in escrow and releases to the configured beneficiary or refunds the payer under the contract rules. Never pay a personal wallet for Ownerz credits. Mainnet payments are disabled pending explicit approval and legal review."
+    : config.status === "mainnet_disabled"
+      ? "Payments are disabled: Ownerz top-ups are Starknet Sepolia testnet only and mainnet payments are disabled pending explicit approval and legal review. Never pay a personal wallet for Ownerz credits."
+      : "Payments are disabled: the Ownerz Checkout contract is pending deployment on Starknet Sepolia, so no contract or wallet receives funds. The escrow beneficiary is server-side configuration and is not published. Mainnet payments are disabled pending explicit approval and legal review.";
+  return {
+    configured: config.configured,
+    status: config.status,
+    network: config.network,
+    networkLabel: config.testnetOnly ? "Starknet Sepolia testnet" : "Starknet",
+    testnetOnly: config.testnetOnly,
+    mainnetEnabled: false as const,
+    asset: "USDC",
+    checkoutContractAddress: config.checkoutContractAddress,
+    checkout_contract_address: config.checkoutContractAddress,
+    paymentDestination: config.checkoutContractAddress,
+    payment_destination: config.checkoutContractAddress,
+    destinationType: "ownerz_checkout_contract" as const,
+    beneficiaryPublished: false as const,
+    paymentsEnabled: config.paymentsEnabled,
+    escrow: {
+      model: "checkout_contract_escrow",
+      release:
+        "The checkout contract releases escrowed Sepolia USDC to the server-side configured beneficiary after a verified PaymentReceived event credits the intent.",
+      refund:
+        "If an intent expires without a verified credit, the payer can refund from the checkout contract under its expiry rules; Ownerz does not refund to a personal wallet.",
+    },
+    message,
+  };
+}
+
+/** Exact USDC atomic amount (6 decimals) for a credit pack. No micro suffix. */
+export function amountMicroUsdcForCredits(credits: number): number {
+  // 100 credits = 1 USDC = 1,000,000 micro-USDC, so 1 credit = 10,000 micro.
+  return credits * 10_000;
+}
+
+export interface TopupIntentCommitmentInput {
+  intentId: string;
+  accountId: string;
+  payerAddress: string;
+  credits: number;
+  amountMicroUsdc: number;
+  tokenAddress: string;
+  checkoutContractAddress: string;
+  chainId: string;
+  expiresAt: number;
+}
+
+/**
+ * Canonical commitment preimage. The beneficiary is intentionally excluded
+ * so the public intent hash cannot be used as a confirmation oracle for the
+ * server-side beneficiary; the contract enforces the beneficiary onchain
+ * and the Worker checks it in the PaymentReceived event.
+ */
+export function topupIntentCommitmentPreimage(
+  input: TopupIntentCommitmentInput,
+): string {
+  const payer = normalizeStarknetAddressOrNull(input.payerAddress);
+  const token = normalizeStarknetAddressOrNull(input.tokenAddress);
+  const checkout = normalizeStarknetAddressOrNull(input.checkoutContractAddress);
+  if (!payer || !token || !checkout) {
+    throw new Error("intent commitment requires payer, token, and checkout addresses");
+  }
+  return [
+    "ownerz.topup-intent.v1",
+    `intent_id=${input.intentId}`,
+    `account_id=${input.accountId}`,
+    `payer=${payer}`,
+    `credits=${input.credits}`,
+    `amount_micro_usdc=${input.amountMicroUsdc}`,
+    `token=${token}`,
+    `checkout=${checkout}`,
+    `chain_id=${input.chainId}`,
+    `expires_at=${input.expiresAt}`,
+  ].join("\n");
+}
+
+/**
+ * Intent hash / commitment passed to the checkout contract and emitted back
+ * in PaymentReceived. SHA-256 masked to a Starknet felt252 (< 2^251) so it
+ * can be a contract argument/event key without truncation ambiguity beyond
+ * the documented mask.
+ */
+export async function computeTopupIntentHash(
+  input: TopupIntentCommitmentInput,
+): Promise<string> {
+  const digest = await sha256Hex(topupIntentCommitmentPreimage(input));
+  const bytes = digest.match(/.{2}/g)!.map((part) => Number.parseInt(part, 16));
+  bytes[0] &= 0x07; // keep the value below 2^251 (felt252 range)
+  return `0x${bytes.map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function normalizeIntentHash(value: string | undefined | null): string | null {
+  const normalized = (value ?? "").trim().toLowerCase();
+  if (!/^0x[0-9a-f]{1,64}$/.test(normalized) || /^0x0+$/.test(normalized)) return null;
+  return `0x${normalized.slice(2).padStart(64, "0")}`;
+}
+
+// ---------------------------------------------------------------------------
+// PaymentReceived event verification (pure; fixtures/mocks in tests)
+// ---------------------------------------------------------------------------
+
+/**
+ * Canonical checkout contract event the Worker verifies:
+ *
+ *   PaymentReceived {
+ *     #[key] intent_hash: felt252,
+ *     #[key] payer: ContractAddress,
+ *     token: ContractAddress,
+ *     amount: u256,            // serialized as low, high felts
+ *     expiry: u64,
+ *     is_private: bool,
+ *   }
+ *
+ * Keys: [selector, intent_hash, payer]
+ * Data: [token, amount_low, amount_high, expiry, is_private]
+ *
+ * The beneficiary is not a payment-time field: escrow release pays the
+ * server-side configured beneficiary after verified credit, so it is never
+ * published to the payer. Public top-up verification requires
+ * is_private == false (the STRK20 helper path is gated separately). A flat
+ * layout (keys: [selector], data: [intent_hash, payer, token, amount_low,
+ * amount_high, expiry, is_private]) and a layout without the trailing
+ * is_private felt are also accepted without weakening checks: emitter,
+ * intent hash, payer, token, exact amount, and expiry must still match the
+ * stored intent exactly.
+ */
+export const PAYMENT_RECEIVED_SELECTOR = hash
+  .getSelectorFromName("PaymentReceived")
+  .toLowerCase();
+
+export interface StarknetReceiptEvent {
+  from_address?: string;
+  keys?: string[];
+  data?: string[];
+}
+
+export interface StarknetTransactionReceipt {
+  transaction_hash?: string;
+  execution_status?: string;
+  finality_status?: string;
+  events?: StarknetReceiptEvent[];
+}
+
+export interface ParsedPaymentReceived {
+  intentHash: string;
+  payerAddress: string;
+  tokenAddress: string;
+  amountMicroUsdc: bigint;
+  expiresAt: number;
+  isPrivate: boolean;
+}
+
+export interface ExpectedTopupPayment {
+  checkoutContractAddress: string;
+  intentHash: string;
+  payerAddress: string;
+  tokenAddress: string;
+  amountMicroUsdc: number | bigint;
+  expiresAt: number;
+  txHash?: string;
+  nowSeconds?: number;
+}
+
+export type PaymentVerificationResult =
+  | { ok: true; event: ParsedPaymentReceived }
+  | { ok: false; code: string; message: string };
+
+function parseFelt(value: string | undefined): bigint | null {
+  if (typeof value !== "string" || !/^0x[0-9a-f]+$/i.test(value.trim())) return null;
+  try {
+    return BigInt(value.trim());
+  } catch {
+    return null;
+  }
+}
+
+export function parsePaymentReceivedEvent(
+  event: StarknetReceiptEvent,
+): ParsedPaymentReceived | null {
+  const keys = event.keys ?? [];
+  const data = event.data ?? [];
+  if ((keys[0] ?? "").toLowerCase() !== PAYMENT_RECEIVED_SELECTOR) return null;
+
+  let intentHashRaw: string | undefined;
+  let payerRaw: string | undefined;
+  let rest: string[];
+  if (keys.length === 3 && (data.length === 4 || data.length === 5)) {
+    intentHashRaw = keys[1];
+    payerRaw = keys[2];
+    rest = data;
+  } else if (keys.length === 1 && (data.length === 6 || data.length === 7)) {
+    intentHashRaw = data[0];
+    payerRaw = data[1];
+    rest = data.slice(2);
+  } else {
+    return null;
+  }
+  const intentHash = normalizeIntentHash(intentHashRaw);
+  const payerAddress = normalizeStarknetAddressOrNull(payerRaw);
+  const tokenAddress = normalizeStarknetAddressOrNull(rest[0]);
+  const amountLow = parseFelt(rest[1]);
+  const amountHigh = parseFelt(rest[2]);
+  const expiresAtFelt = parseFelt(rest[3]);
+  const isPrivateFelt = rest.length === 5 ? parseFelt(rest[4]) : 0n;
+  if (
+    !intentHash ||
+    !payerAddress ||
+    !tokenAddress ||
+    amountLow === null ||
+    amountHigh === null ||
+    expiresAtFelt === null ||
+    expiresAtFelt > BigInt(Number.MAX_SAFE_INTEGER) ||
+    (isPrivateFelt !== 0n && isPrivateFelt !== 1n)
+  ) {
+    return null;
+  }
+  return {
+    intentHash,
+    payerAddress,
+    tokenAddress,
+    amountMicroUsdc: amountLow + (amountHigh << 128n),
+    expiresAt: Number(expiresAtFelt),
+    isPrivate: isPrivateFelt === 1n,
+  };
+}
+
+function mismatch(
+  event: ParsedPaymentReceived,
+  expected: ExpectedTopupPayment,
+): string | null {
+  if (event.intentHash !== normalizeIntentHash(expected.intentHash)) {
+    return "intent_hash_mismatch";
+  }
+  if (event.payerAddress !== normalizeStarknetAddressOrNull(expected.payerAddress)) {
+    return "payer_mismatch";
+  }
+  if (event.tokenAddress !== normalizeStarknetAddressOrNull(expected.tokenAddress)) {
+    return "token_mismatch";
+  }
+  if (event.amountMicroUsdc !== BigInt(expected.amountMicroUsdc)) {
+    return "amount_mismatch";
+  }
+  if (event.expiresAt !== expected.expiresAt) return "expiry_mismatch";
+  if (event.isPrivate) return "private_payment_gated";
+  return null;
+}
+
+/**
+ * Verify a transaction receipt against a stored intent. Pure and
+ * fixture-friendly: no RPC, no DB, no crediting. Crediting exactly once is
+ * the caller's conditional-update responsibility.
+ */
+export function verifyPaymentReceivedReceipt(
+  receipt: StarknetTransactionReceipt,
+  expected: ExpectedTopupPayment,
+): PaymentVerificationResult {
+  if (
+    expected.txHash &&
+    receipt.transaction_hash &&
+    receipt.transaction_hash.toLowerCase() !== expected.txHash.toLowerCase()
+  ) {
+    return { ok: false, code: "tx_hash_mismatch", message: "Receipt transaction hash does not match the submitted hash" };
+  }
+  if (receipt.execution_status !== "SUCCEEDED") {
+    return { ok: false, code: "payment_not_successful", message: "Transaction did not succeed" };
+  }
+  if (!["ACCEPTED_ON_L2", "ACCEPTED_ON_L1"].includes(receipt.finality_status ?? "")) {
+    return { ok: false, code: "payment_not_final", message: "Transaction is not accepted yet" };
+  }
+  if (expected.nowSeconds !== undefined && expected.expiresAt <= expected.nowSeconds) {
+    return { ok: false, code: "intent_expired", message: "Payment intent expired" };
+  }
+  const checkout = normalizeStarknetAddressOrNull(expected.checkoutContractAddress);
+  if (!checkout) {
+    return { ok: false, code: "checkout_not_configured", message: "Ownerz Checkout contract is not configured" };
+  }
+  const candidates = (receipt.events ?? [])
+    .filter(
+      (event) => normalizeStarknetAddressOrNull(event.from_address) === checkout,
+    )
+    .map(parsePaymentReceivedEvent)
+    .filter((event): event is ParsedPaymentReceived => event !== null);
+  if (!candidates.length) {
+    return {
+      ok: false,
+      code: "payment_event_not_found",
+      message: "No PaymentReceived event from the Ownerz Checkout contract matched this intent",
+    };
+  }
+  for (const event of candidates) {
+    if (!mismatch(event, expected)) return { ok: true, event };
+  }
+  const code = mismatch(candidates[0], expected) ?? "payment_not_matched";
+  return {
+    ok: false,
+    code,
+    message: "Checkout PaymentReceived event does not match this intent (intent hash, payer, token, amount, or expiry)",
+  };
+}
+
+/** Fixture-only addresses for tests/mocks. Not Sepolia contracts or wallets. */
+export const PAYMENT_TEST_FIXTURES = {
+  checkoutContractAddress: `0x${"c0".repeat(32)}`,
+  beneficiaryAddress: `0x${"be".repeat(32)}`,
+  payerAddress: `0x${"11".repeat(32)}`,
+  tokenAddress: `0x${"22".repeat(32)}`,
+} as const;
