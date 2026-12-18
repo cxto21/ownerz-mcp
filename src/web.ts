@@ -198,17 +198,19 @@ function renderWallets(found) {
 async function loadWalletModules() {
   if (walletModules) return walletModules;
   const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Wallet modules timed out")), 15000));
-  walletModules = await Promise.race([import("/assets/wallet.js?v=0.9.2"), timeout]);
+  walletModules = await Promise.race([import("/assets/wallet.js?v=0.9.3"), timeout]);
   return walletModules;
 }
+const injectedWalletCache = new Map();
 function directInjectedWallets(InjectedWallet) {
   const found = [];
   for (const key of Object.getOwnPropertyNames(window)) {
     if (!key.startsWith("starknet")) continue;
     const provider = window[key];
     if (!provider || typeof provider !== "object" || typeof provider.request !== "function") continue;
+    if (injectedWalletCache.has(key)) { found.push(injectedWalletCache.get(key)); continue; }
     try {
-      found.push(new InjectedWallet({
+      const wrapped = new InjectedWallet({
         id: provider.id || key.replace(/^starknet_?/, "") || key,
         name: provider.name || (key.includes("ready") || key.includes("argent") ? "Ready" : key.includes("xverse") ? "Xverse" : "Starknet wallet"),
         version: provider.version || "1.0.0",
@@ -216,7 +218,10 @@ function directInjectedWallets(InjectedWallet) {
         request: provider.request.bind(provider),
         on: typeof provider.on === "function" ? provider.on.bind(provider) : () => {},
         off: typeof provider.off === "function" ? provider.off.bind(provider) : () => {}
-      }));
+      });
+      wrapped.__ownerzRaw = provider;
+      injectedWalletCache.set(key, wrapped);
+      found.push(wrapped);
     } catch {}
   }
   return found;
@@ -242,6 +247,57 @@ const detectionPoll = setInterval(() => { refreshWallets(); if (wallets.length |
 window.addEventListener("wallet-standard:register-wallet", () => setTimeout(refreshWallets, 50));
 window.addEventListener("eip6963:announceProvider", () => setTimeout(refreshWallets, 50));
 window.addEventListener("focus", refreshWallets);
+
+async function connectResilient(wallet, starknet, provider) {
+  const raw = wallet.__ownerzRaw || null;
+  const addressSeen = () => wallet.accounts?.[0]?.address || raw?.selectedAddress || raw?.account?.address || raw?.address || "";
+  let standardError = null;
+  const standard = starknet.WalletAccountV6.connect(provider, wallet);
+  standard.catch((error) => { standardError = error; });
+  const startedAt = Date.now();
+  const deadline = startedAt + 90000;
+  let silentProbeAt = startedAt + 8000;
+  let lastDiagAt = 0;
+  while (Date.now() < deadline) {
+    const address = addressSeen();
+    if (address) {
+      diag("connect_address_seen", String(address).slice(0, 10) + "...");
+      const account = await Promise.race([
+        standard.catch(() => null),
+        new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+      ]);
+      if (account?.address) return account;
+      diag("connect_constructed_from_address", "standard connect still pending; using approved address");
+      return new starknet.WalletAccountV6({ provider, walletProvider: wallet, address });
+    }
+    if (standardError) throw standardError;
+    if (silentProbeAt && Date.now() >= silentProbeAt) {
+      silentProbeAt = 0;
+      diag("connect_silent_probe");
+      const request = raw?.request?.bind(raw) || wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
+      if (request) {
+        request({ type: "wallet_requestAccounts", params: { silent_mode: true } })
+          .then((accounts) => { const first = Array.isArray(accounts) ? accounts[0] : null; if (first && raw && !raw.selectedAddress) raw.selectedAddress = first; })
+          .catch((error) => diag("connect_silent_probe_failed", errorText(error)));
+      }
+    }
+    if (Date.now() - lastDiagAt > 10000) {
+      lastDiagAt = Date.now();
+      diag("connect_waiting_approval", Math.round((Date.now() - startedAt) / 1000) + "s");
+      status.textContent = "Step 2/5: waiting for Ready. If you already approved the connection, keep this tab open: Ownerz is polling for the approved account and will continue automatically.";
+    }
+    const winner = await Promise.race([
+      standard.then((account) => ({ account })).catch((error) => ({ error })),
+      new Promise((resolve) => setTimeout(() => resolve(null), 500))
+    ]);
+    if (winner?.account?.address) return winner.account;
+    if (winner?.error) throw winner.error;
+    if (winner?.account && !winner.account.address && !addressSeen()) {
+      throw new Error("Ready returned no account. Allow this site in Ready, select an account, then retry Connect.");
+    }
+  }
+  throw new Error("Wallet connection timed out after approval wait. Unlock Ready, check the site is allowed, then retry Connect.");
+}
 trialButton.addEventListener("click", async () => {
   trialButton.disabled = true;
   try {
@@ -268,7 +324,7 @@ button.addEventListener("click", async () => {
     if (!account?.address) {
       setFlowStatus("connect_approval", "Step 2/5: approve the connection in " + (wallet.name || "your wallet") + ". This approval only connects the site.");
       const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
-      account = await withTimeout(starknet.WalletAccountV6.connect(provider, wallet), 120000, "Wallet connection timed out. Unlock Ready, check for a pending approval, then retry.");
+      account = await connectResilient(wallet, starknet, provider);
       connectedAccount = account;
     } else diag("already_connected", account.address);
     if (!account?.address) throw new Error("Wallet connected without an address. In Ready, allow this site and select an account, then retry.");
@@ -277,7 +333,7 @@ button.addEventListener("click", async () => {
     try {
       const request = wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
       if (request) {
-        let chainId = await withTimeout(request({ type: "wallet_requestChainId" }), 30000, "Wallet chain check timed out.");
+        let chainId = await withTimeout(request({ type: "wallet_requestChainId" }), 8000, "Wallet chain check timed out.");
         diag("chain", String(chainId));
         const sepolia = "0x534e5f5345504f4c4941";
         if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") {
@@ -287,7 +343,7 @@ button.addEventListener("click", async () => {
           if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") throw new Error("Ready is not on Starknet Sepolia. Switch network in Ready, then retry.");
         }
       }
-    } catch (error) { if (/Sepolia|timed out/.test(errorText(error))) throw error; diag("chain_check_skipped", errorText(error)); }
+    } catch (error) { if (/not on Starknet Sepolia/.test(errorText(error))) throw error; diag("chain_check_skipped", errorText(error)); }
     setFlowStatus("challenge", "Step 4/5: requesting a five-minute Ownerz challenge...");
     const { response: challengeResponse, data: challenge } = await fetchJson("/api/wallet/challenge", {
       method: "POST", headers: {"content-type":"application/json"},

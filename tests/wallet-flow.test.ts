@@ -26,3 +26,27 @@ describe("wallet connect/sign flow", () => {
     expect(html).toContain("Signature timed out");
   });
 });
+
+describe("resilient connect after approval", () => {
+  it("proceeds when standard connect hangs but approved address appears", async () => {
+    const html = homePage("https://ownerz.example", "sitekey", {});
+    const fn = html.match(/async function connectResilient[\s\S]*?\n}\n/)?.[0];
+    expect(fn).toBeTruthy();
+    const raw: any = { selectedAddress: "", request: async () => [] };
+    setTimeout(() => { raw.selectedAddress = "0xabc123"; }, 300);
+    class FakeAccount { address: string; constructor(opts: any) { this.address = opts.address; } }
+    const starknet = { WalletAccountV6: Object.assign(FakeAccount, { connect: () => new Promise(() => {}) }) };
+    const wallet: any = { name: "Ready", accounts: [], __ownerzRaw: raw, features: {} };
+    const run = new Function("diag", "errorText", "status", fn + "; return connectResilient;")(
+      () => {}, (e: any) => String(e?.message || e), { textContent: "" });
+    const account = await run(wallet, starknet, {});
+    expect(account.address).toBe("0xabc123");
+  });
+  it("keeps injected wallet identity stable and polls approved address", () => {
+    const html = homePage("https://ownerz.example", "sitekey", {});
+    expect(html).toContain("injectedWalletCache");
+    expect(html).toContain("connect_address_seen");
+    expect(html).toContain("connect_silent_probe");
+    expect(html).toContain("polling for the approved account");
+  });
+});
