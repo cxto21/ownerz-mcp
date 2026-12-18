@@ -6,9 +6,17 @@ Top-up packs: 500 credits / 5 USDC, 1,000 / 10 USDC, 5,000 / 50 USDC, custom fro
 
 ## Where payments go
 
-Starknet top-up payments go to `TREASURY_ADDRESS`, repeated in every payment
-intent before the user pays. If it is empty, payments are disabled and no
-wallet receives funds. Never invent or reuse an unrelated address.
+Current lab treasury: `0x074b…3cb0` (full public receiving address is shown in
+`/health`, `/pricing`, `/status`, and every payment intent). Starknet top-up
+payments go to `TREASURY_ADDRESS`, repeated in every payment intent before
+the user pays. If it is empty, payments are disabled and no wallet receives
+funds. Never invent or reuse an unrelated address.
+
+The same Starknet address can receive on Sepolia testnet even if it is also
+the founder mainnet address: network selection, not the address string,
+determines where funds move. Ownerz currently enables **Sepolia testnet
+top-ups only**. Mainnet payments remain disabled pending explicit founder
+approval and legal review; do not send mainnet funds for Ownerz credits.
 
 Recommended setup: a dedicated Starknet hot receiving treasury for intents,
 periodic sweep to a cold wallet controlled by the founder, balance alerts,

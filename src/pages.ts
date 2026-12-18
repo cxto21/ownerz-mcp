@@ -72,12 +72,12 @@ function resolveOptions(options: OwnerzPageOptions = {}): ResolvedPageOptions {
     logoUrl: safeAssetUrl(options.logoUrl, OWNERZ_LOGO_URL),
     backgroundUrl: safeAssetUrl(options.backgroundUrl, fallbackBackground),
     supportEmail: options.supportEmail?.trim() || undefined,
-    version: options.version ?? "0.7.1",
+    version: options.version ?? "0.7.2",
     updatedAt: options.updatedAt ?? "December 18, 2026",
     status: {
       state: options.status?.state ?? "unknown",
       database: options.status?.database ?? "unknown",
-      version: options.status?.version ?? options.version ?? "0.7.1",
+      version: options.status?.version ?? options.version ?? "0.7.2",
       checkedAt: options.status?.checkedAt ?? "Not checked in this render",
     },
     treasuryAddress: options.treasuryAddress?.trim() || undefined,
@@ -95,7 +95,7 @@ function trialCta(options: ResolvedPageOptions, label = "Connect wallet, then cl
   </div>
   <p class="fine-print" data-ownerz-trial-status>Connect and verify a Starknet wallet first. Only then can that wallet account claim the one-time 25-credit trial. Initial grants total at most 125 credits: 100 welcome credits plus 25 trial credits.</p>`;
 }
-function paymentDestination(o:ResolvedPageOptions){return o.treasuryAddress?`<p><strong>Payment destination:</strong> Starknet treasury <code>${escapeHtml(o.treasuryAddress)}</code>. Each top-up intent repeats this address before payment.</p>`:`<p><strong>Payment destination: not configured.</strong> Payments are disabled and no wallet receives funds until the operator sets <code>TREASURY_ADDRESS</code> to a Starknet treasury wallet they control.</p>`}
+function paymentDestination(o:ResolvedPageOptions){return o.treasuryAddress?`<p><strong>Payment destination:</strong> Starknet Sepolia testnet treasury <code>${escapeHtml(o.treasuryAddress)}</code>. Each top-up intent repeats this address before payment. Mainnet payments are disabled pending explicit approval and legal review.</p>`:`<p><strong>Payment destination: not configured.</strong> Payments are disabled and no wallet receives funds until the operator sets <code>TREASURY_ADDRESS</code> to a Starknet treasury wallet they control.</p>`}
 function layout(
   options: ResolvedPageOptions,
   activePath: string,
@@ -208,7 +208,7 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
           <tr><td>Deterministic file tools</td><td>Live lab</td><td>PDF extraction, text-to-PDF, PII redaction, and extractive summary with declared privacy levels.</td></tr>
           <tr><td>Proton Mail</td><td>Manual Free flow</td><td>Structured drafts and import are prepared. A completed distinct-account PQC loop and Bridge automation are not yet claimed.</td></tr>
           <tr><td>Starknet wallet keys</td><td>Verification pending</td><td>SNIP-12 challenge code is deployed; real-wallet acceptance remains a release gate.</td></tr>
-          <tr><td>Sepolia USDC top-up</td><td>${resolved.treasuryAddress?"Treasury configured":"Payments disabled"}</td><td>${resolved.treasuryAddress?`Payments go to Starknet treasury <code>${escapeHtml(resolved.treasuryAddress)}</code>.`:"No treasury wallet is configured, so no wallet receives funds."} 100 credits = 1 USDC = USD 1 reference.</td></tr>
+          <tr><td>Sepolia USDC top-up</td><td>${resolved.treasuryAddress?"Treasury configured":"Payments disabled"}</td><td>${resolved.treasuryAddress?`Sepolia testnet payments go to Starknet treasury <code>${escapeHtml(resolved.treasuryAddress)}</code>. Mainnet payments are disabled pending explicit approval and legal review.`:"No treasury wallet is configured, so no wallet receives funds."} 100 credits = 1 USDC = USD 1 reference.</td></tr>
           <tr><td>STRK20 private top-up</td><td>Proof track</td><td>Merchant note reconciliation is not yet proven. Ownerz never asks for a buyer viewing key.</td></tr>
           <tr><td>ERC-8257 and x402</td><td>Pre-registration</td><td>Manifests are published for compatibility. Onchain registration and x402 settlement are not live.</td></tr>
           <tr><td>Marketplace and Ownerz Pass</td><td>Deferred</td><td>They wait for repeat tool usage, payment proof, and credential transfer/revocation tests.</td></tr>
