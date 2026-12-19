@@ -12,6 +12,32 @@ Commercial, hosted, copied, redistributed, or rebranded use requires an
 explicit written commercial license from the licensor. Brand assets are
 reserved. This is source-available, not OSI open source.
 
+## Install in your agent
+
+Canonical deployment: https://ownerz.naiamstudio.com (MCP at `/mcp`;
+fallback origin https://ownerz-mcp.naiam-founders.workers.dev).
+
+Paste https://ownerz.naiamstudio.com/agent-install.md to your agent
+harness and it will configure itself. The human only connects a
+Starknet wallet (Sepolia), claims the trial, and puts the issued API
+key in a secret store / `OWNERZ_API_KEY` env var — never in chat.
+
+```json
+{
+  "mcpServers": {
+    "ownerz": {
+      "type": "http",
+      "url": "https://ownerz.naiamstudio.com/mcp",
+      "headers": { "Authorization": "Bearer ${OWNERZ_API_KEY}" }
+    }
+  }
+}
+```
+
+Agent discovery: `/llms.txt`, `/auth.md`, `/agent-install.md`,
+`/.well-known/ownerz.json`, `/.well-known/agent-skills/index.json`,
+`/api/openapi.json`, `/api/catalog`.
+
 ## Honest status
 
 Ownerz is a **functional live lab, not a finished product and not a
