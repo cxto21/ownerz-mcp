@@ -262,6 +262,7 @@ export async function jobResponse(env: Env, row: Record<string, unknown>) {
     tool_id: row.tool_id,
     status: row.status,
     credits: Number(row.quote_credits),
+    credits_charged: row.status === "delivered" ? Number(row.quote_credits) : 0,
     input_hash: row.input_hash,
     output_hash: row.output_hash,
     result,
@@ -686,6 +687,7 @@ export async function listJobs(env: Env, auth: AuthContext, limit = 20) {
     tool_id: row.tool_id,
     status: row.status,
     credits: Number(row.quote_credits),
+    credits_charged: row.status === "delivered" ? Number(row.quote_credits) : 0,
     billing_status: row.status === "delivered" ? "settled" : row.status === "refunded" ? "refunded" : "unknown",
     input_hash: row.input_hash,
     output_hash: row.output_hash,
@@ -694,6 +696,51 @@ export async function listJobs(env: Env, auth: AuthContext, limit = 20) {
     created_at: Number(row.created_at),
     updated_at: Number(row.updated_at),
   })) };
+}
+
+// Recent activity is ledger-based, not jobs-only: top-ups, ZOR sessions,
+// channels, memory, usernames and tool spends all move credits through the
+// ledger, while jobs only cover hosted tool runs. Local tools never upload,
+// so they are deliberately absent (no telemetry). Cursor-paginated and
+// bounded so the wallet UI can never grow without limit.
+const ACTIVITY_LABELS: Record<string, string> = {
+  tool_spend: "Tool run", tool_refund: "Tool refund", topup: "Credits top-up",
+  welcome_grant: "Welcome credits", trial_grant: "Trial credits",
+  zor_session: "ZOR session", zor_session_extend: "ZOR extend", zor_fetch: "ZOR fetch",
+  private_channel: "Private channel", private_channel_file: "Channel file",
+  hosted_memory: "Hosted memory", hosted_memory_extend: "Memory extend",
+  paid_file_unlock: "Paid file listing", paid_file_unlock_refund: "Paid file refund", username_registration: "Username", username_registration_refund: "Username refund", hosted_memory_refund: "Memory refund", hosted_memory_extend_refund: "Memory extend refund", private_channel_refund: "Channel refund", private_channel_file_refund: "Channel file refund",
+  payment_link: "Payment link", payment_link_reversal: "Payment link reversal",
+};
+export async function listActivity(env: Env, auth: AuthContext, limit = 8, cursor?: string | null) {
+  const bounded = Math.min(50, Math.max(1, Math.floor(limit) || 8));
+  let cursorAt: number | null = null; let cursorId: string | null = null;
+  if (cursor) {
+    const [at, ...rest] = cursor.split(":");
+    cursorAt = Number(at); cursorId = rest.join(":") || null;
+    if (!Number.isFinite(cursorAt) || !cursorId) throw new OwnerzError("invalid_cursor", "Invalid activity cursor", 400);
+  }
+  const rows = await env.DB.prepare(
+    `SELECT l.id, l.kind, l.amount_credits, l.created_at, j.tool_id
+       FROM ledger_entries l
+       LEFT JOIN jobs j ON j.id = l.reference_id AND j.account_id = l.account_id
+      WHERE l.account_id = ?
+        AND (? IS NULL OR l.created_at < ? OR (l.created_at = ? AND l.id < ?))
+      ORDER BY l.created_at DESC, l.id DESC LIMIT ?`,
+  ).bind(auth.accountId, cursorAt, cursorAt, cursorAt, cursorId, bounded + 1).all<Record<string, unknown>>();
+  const page = rows.results.slice(0, bounded);
+  const last = page[page.length - 1];
+  return {
+    activity: page.map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      label: row.tool_id ? String(row.tool_id) : (ACTIVITY_LABELS[String(row.kind)] ?? String(row.kind).replaceAll("_", " ")),
+      tool_id: row.tool_id ?? null,
+      amount_credits: Number(row.amount_credits),
+      created_at: Number(row.created_at),
+    })),
+    next_cursor: rows.results.length > bounded && last ? `${Number(last.created_at)}:${String(last.id)}` : null,
+  };
 }
 
 export async function exportEvidence(env: Env, auth: AuthContext) {

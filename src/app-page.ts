@@ -1126,7 +1126,7 @@ async function listPanel(tool, scope) {
   setStatus("Loading...", scope);
   const data = await fetchJson(tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : tool.id === "private_channels" ? "/api/private-channels" : tool.id === "paid_file_unlock" ? "/api/paid-file-unlocks" : tool.id === "usernames" ? "/api/usernames" : "/api/soulbound-badges", {});
   const items = tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : tool.id === "private_channels" ? (data.private_channels || []) : tool.id === "paid_file_unlock" ? (data.paid_file_unlocks || []) : tool.id === "usernames" ? (data.usernames || []) : (data.soulbound_badges || []);
-  const lines = items.map((item) => tool.id === "hosted_memory"
+  const lines = items.slice(0, 20).map((item) => tool.id === "hosted_memory"
     ? item.memory_id + " · " + item.status + " · " + item.byte_size + " bytes · expires " +
       new Date(item.expires_at * 1000).toISOString() + " (" + item.days_remaining + " days left)" +
       (item.warning_message ? "\\nWarning: " + item.warning_message + " Extend +30 days for " + item.extend.credits + " credits." : "")
@@ -1148,7 +1148,7 @@ async function listPanel(tool, scope) {
     ? item.username + " · " + item.status + " · key " + item.public_key_fingerprint + "\\n" + item.profile_url
     : item.name + (item.event_name ? " · " + item.event_name : "") + " · " + item.status + " · " +
       (item.claims_recorded ?? 0) + "/" + item.max_claims + " claimed\\n" + item.claim_url);
-  const text = lines.length ? lines.join("\\n\\n") : "Nothing here yet. Create the first one above.";
+  const text = lines.length ? lines.join("\\n\\n") + (items.length > 20 ? "\\n\\nShowing latest 20 of " + items.length + "." : "") : "Nothing here yet. Create the first one above.";
   showResult(text, tool.id === "hosted_memory" ? { name: tool.id + "-list.txt", text, type: "text/plain" } : null, null, items.length + " on your account.", null, scope);
   setStatus("Done.", scope);
 }

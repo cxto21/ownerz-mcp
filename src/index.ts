@@ -3,7 +3,7 @@ import { createMcpHandler } from "agents/mcp/server";
 import { Hono } from "hono";
 import { z } from "zod";
 import { TOOLS, findTool, searchTools } from "./catalog";
-import { authenticate, createPrivateTopup, createTopup, topupQuote, driveBackupManifest, exportEvidence, freeMailOrderDraft, getBalance, claimTrialKey, getJob, linkProtonEmail, listJobs, protonStatus, quote, receiptEmailDraft, requireAuth, runTool, simulateMailOrder } from "./core";
+import { authenticate, createPrivateTopup, createTopup, topupQuote, driveBackupManifest, exportEvidence, freeMailOrderDraft, getBalance, claimTrialKey, getJob, linkProtonEmail, listActivity, listJobs, protonStatus, quote, receiptEmailDraft, requireAuth, runTool, simulateMailOrder } from "./core";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { createChallenge, verifyChallenge, verifyTopup } from "./wallet";
 import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailResultDraft, rejectMailOrder, type MailImportInput } from "./mail";
@@ -32,7 +32,7 @@ import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockInten
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.29.3";
+const VERSION = "0.29.4";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -697,6 +697,12 @@ app.get("/api/jobs", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     return c.json(await listJobs(c.env, auth, Number(c.req.query("limit") ?? 20)));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/activity", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listActivity(c.env, auth, Number(c.req.query("limit") ?? 8), c.req.query("cursor")));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.get("/api/jobs/:id", async (c) => {
