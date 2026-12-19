@@ -24,8 +24,9 @@ import { OWNERZ_WALLET_JS_GZIP_BASE64 } from "./wallet-bundle";
 import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
+import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.11.1";
+const VERSION = "0.12.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -81,6 +82,11 @@ function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
 }
 
 app.use("*", async (c, next) => {
+  // Sliding web-session renewal (at most hourly): sign once, stay signed in.
+  if (c.req.path.startsWith("/api/")) {
+    const renewed = await touchWebSession(c.env, c.req.raw).catch(() => null);
+    if (renewed) c.header("set-cookie", renewed);
+  }
   const requestId = c.req.header("x-request-id") || crypto.randomUUID();
   c.header("x-request-id", requestId);
   c.header("x-content-type-options", "nosniff");
@@ -228,10 +234,43 @@ app.post("/api/wallet/challenge", async (c) => {
 app.post("/api/wallet/verify", async (c) => {
   try {
     const body = await c.req.json() as Record<string, any>;
-    return c.json(await verifyChallenge(c.env, String(body.challenge_id ?? ""), String(body.wallet_address ?? ""), body.signature));
+    const issued = await verifyChallenge(c.env, String(body.challenge_id ?? ""), String(body.wallet_address ?? ""), body.signature);
+    const { _session_token, ...publicIssued } = issued;
+    // Persistent session: httpOnly cookie, token never in the JSON body.
+    return c.json(publicIssued, 200, { "set-cookie": sessionCookieHeader(_session_token, c.req.raw) });
   } catch (error) {
     return jsonError(error);
   }
+});
+
+// Shared across / and /app (same origin, Path=/ cookie): restore the
+// account, balance, and keys without signing again.
+app.get("/api/session", async (c) => {
+  try {
+    const auth = await authenticate(c.env, c.req.raw);
+    if (!auth) return c.json({ authenticated: false });
+    const balance = await getBalance(c.env, auth);
+    return c.json({
+      authenticated: true,
+      auth_method: auth.authMethod ?? "api_key",
+      wallet_address: auth.walletAddress,
+      account_id: auth.accountId,
+      current_key_id: auth.apiKeyId,
+      balance_credits: balance.balance_credits,
+      available_credits: balance.available_credits,
+      session_expires_at: auth.sessionExpiresAt ?? null,
+      step_up_fresh: auth.authMethod !== "session" ||
+        Math.floor(Date.now() / 1000) - Number(auth.sessionAuthenticatedAt ?? 0) <= STEP_UP_WINDOW_SECONDS,
+    });
+  } catch (error) { return jsonError(error); }
+});
+
+app.post("/api/session/logout", async (c) => {
+  try {
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    await revokeWebSession(c.env, c.req.raw);
+    return c.json({ logged_out: true }, 200, { "set-cookie": clearSessionCookieHeader(c.req.raw) });
+  } catch (error) { return jsonError(error); }
 });
 
 app.post("/api/topup/verify", async (c) => {
@@ -384,6 +423,7 @@ app.get("/api/keys", async (c) => {
 app.post("/api/keys/:id/revoke", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    requireFreshSignature(auth);
     const body = await c.req.json().catch(() => ({})) as Record<string, any>;
     return c.json(await revokeApiKey(c.env, auth, c.req.param("id"), { confirmCurrent: body.confirm_current === true }));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
@@ -391,13 +431,19 @@ app.post("/api/keys/:id/revoke", async (c) => {
 app.post("/api/keys/:id/rotate", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    requireFreshSignature(auth);
     const body = await c.req.json().catch(() => ({})) as Record<string, any>;
-    return c.json(await rotateApiKey(c.env, auth, c.req.param("id"), {
+    const rotated = await rotateApiKey(c.env, auth, c.req.param("id"), {
       scopes: Array.isArray(body.scopes) ? body.scopes.map(String) : undefined,
       spendingCapCredits: body.spending_cap_credits === undefined ? undefined : Number(body.spending_cap_credits),
       expiresInSeconds: body.expires_in_seconds === undefined ? undefined : Number(body.expires_in_seconds),
       graceSeconds: body.grace_seconds === undefined ? undefined : Number(body.grace_seconds),
-    }));
+    });
+    // Keep the web session alive on the replacement key.
+    if (auth.authMethod === "session" && auth.sessionId && auth.apiKeyId === c.req.param("id")) {
+      await rebindWebSession(c.env, auth.sessionId, rotated.key_id).catch(() => undefined);
+    }
+    return c.json(rotated);
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.get("/api/account/export-manifest", async (c) => {
@@ -407,6 +453,7 @@ app.get("/api/account/export-manifest", async (c) => {
 app.post("/api/account/delete/request", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    requireFreshSignature(auth);
     await guard(c.env, "account_deletion", c.req.raw, auth);
     const body = await c.req.json() as Record<string, any>;
     return c.json(await requestAccountDeletion(c.env, auth, {
@@ -419,6 +466,7 @@ app.post("/api/account/delete/request", async (c) => {
 app.post("/api/account/delete/confirm", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    requireFreshSignature(auth);
     await guard(c.env, "account_deletion", c.req.raw, auth);
     const body = await c.req.json() as Record<string, any>;
     return c.json(await confirmAccountDeletion(c.env, auth, { confirmationToken: String(body.confirmation_token ?? "") }));

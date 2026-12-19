@@ -10,7 +10,7 @@ describe("wallet connect/sign flow", () => {
     for (const script of scripts) expect(() => new Function(script)).not.toThrow();
   });
   it("does not let detection overwrite an in-progress approval", () => {
-    expect(html).toContain("if (wallets.length && !flowBusy && !issuedKey)");
+    expect(html).toContain("if (wallets.length && !flowBusy && !issuedKey && !sessionActive)");
     expect(html).toContain("Wallet flow already in progress");
     expect(html).toContain("This approval only connects the site");
     expect(html).toContain("now sign the Ownerz challenge in Ready");

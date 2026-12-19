@@ -79,7 +79,7 @@ class FakeD1 {
 function makeEnv(): { env: SecurityEnv; db: DatabaseSyncInstance; auth: AuthContext } {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0002_proton.sql", "0003_trial_keys.sql", "0005_security_ops.sql"]) {
+  for (const migration of ["0001_init.sql", "0002_proton.sql", "0003_trial_keys.sql", "0005_security_ops.sql", "0009_web_sessions.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   const timestamp = Math.floor(Date.now() / 1000);

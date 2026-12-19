@@ -49,6 +49,11 @@ export interface AuthContext {
   walletAddress: string;
   scopes: string[];
   spendingCapCredits: number;
+  /** "api_key" for Bearer credentials, "session" for the web cookie session. */
+  authMethod?: "api_key" | "session";
+  sessionId?: string;
+  sessionAuthenticatedAt?: number;
+  sessionExpiresAt?: number;
 }
 
 export class OwnerzError extends Error {

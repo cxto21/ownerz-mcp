@@ -87,7 +87,7 @@ code,pre,p,span,li{overflow-wrap:anywhere;word-break:break-word}
     <p class="tag">// Private tool registry</p>
     <h1>Private tools for agents.</h1>
     <p>Connect a Starknet wallet, receive a capped MCP key, and run sensitive file tools with prepaid credits, encrypted results, and signed receipts.</p>
-    <p class="small">Network: Starknet Sepolia. Signing the challenge proves wallet ownership and does not move funds. The issued key is spend-capped, expires in 30 days, and can be revoked or rotated.</p>
+    <p class="small">Network: Starknet Sepolia. Sign once: the challenge proves wallet ownership, does not move funds, and starts a 7-day session on this browser so reconnecting does not ask you to sign again. The issued MCP key is spend-capped, expires in 30 days, and can be revoked or rotated.</p>
     <div class="wallet-panel">
       <div class="steps"><span><b>01</b> Verify wallet</span><span>→</span><span><b>02</b> Claim trial</span><span>→</span><span><b>03</b> Run tools</span></div>
       ${turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${turnstileSiteKey}" data-theme="dark" data-callback="ownerzTurnstile" data-expired-callback="ownerzTurnstileExpired" data-error-callback="ownerzTurnstileError"></div>` : ""}
@@ -199,6 +199,8 @@ const walletSelect = document.querySelector("#walletSelect");
 const status = document.querySelector("#status");
 let issuedKey = "";
 let sessionKey = "";
+let sessionActive = false;
+let sessionWallet = "";
 let connectedAccount = null;
 let wallets = [];
 let flowBusy = false;
@@ -207,17 +209,23 @@ const diagnostics = [];
 function diag(step, detail = "") { flowStep = step; const line = new Date().toISOString() + " " + step + (detail ? " " + detail : ""); diagnostics.push(line); if (diagnostics.length > 40) diagnostics.shift(); const box = document.querySelector("#walletDiagnosticsBox"); const pre = document.querySelector("#walletDiagnostics"); if (box && pre) { box.hidden = false; pre.textContent = diagnostics.join("\\n"); } console.info("[Ownerz wallet]", line); }
 function setFlowStatus(step, message) { diag(step); status.textContent = message; }
 function withTimeout(promise, ms, message) { return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]); }
-async function fetchJson(url, options, timeoutMs = 30000) { const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs); try { const response = await fetch(url, { ...options, signal: controller.signal }); const data = await response.json().catch(() => ({})); return { response, data }; } catch (error) { if (error?.name === "AbortError") throw new Error("Ownerz server timed out at " + url + ". Retry; do not sign again until the status updates."); throw error; } finally { clearTimeout(timer); } }
+async function fetchJson(url, options, timeoutMs = 30000) { const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs); try { const response = await fetch(url, { ...options, headers: { "x-ownerz-csrf": "1", ...(options?.headers || {}) }, signal: controller.signal }); const data = await response.json().catch(() => ({})); return { response, data }; } catch (error) { if (error?.name === "AbortError") throw new Error("Ownerz server timed out at " + url + ". Retry; do not sign again until the status updates."); throw error; } finally { clearTimeout(timer); } }
 function errorText(error) { return String(error?.message || error?.error?.message || error || "Unknown wallet error"); }
 function signatureShape(value) { if (Array.isArray(value)) return "array:" + value.length; if (value && typeof value === "object") return "keys:" + Object.keys(value).sort().join(","); return typeof value; }
 function feltToHexClient(value) { let parsed; if (typeof value === "bigint") parsed = value; else if (typeof value === "number") { if (!Number.isSafeInteger(value)) throw new Error("unsafe"); parsed = BigInt(value); } else { const text = String(value).trim(); if (/^0x[0-9a-f]+$/i.test(text)) parsed = BigInt(text); else if (/^[0-9]+$/.test(text)) parsed = BigInt(text); else throw new Error("not felt"); } const prime = (1n << 251n) + 17n * (1n << 192n) + 1n; if (parsed < 0n || parsed >= prime) throw new Error("range"); return "0x" + parsed.toString(16); }
 function normalizeSignatureClient(input) { let value = input; for (let depth = 0; depth < 4; depth++) { if (Array.isArray(value)) break; if (value && typeof value === "object") { if ("signature" in value) { value = value.signature; continue; } if ("result" in value) { value = value.result; continue; } if ("r" in value && "s" in value) { value = [value.r, value.s]; break; } const keys = Object.keys(value); if (keys.length && keys.every((key) => /^[0-9]+$/.test(key))) { value = keys.sort((a, b) => Number(a) - Number(b)).map((key) => value[key]); break; } } break; } if (!Array.isArray(value) || !value.length || value.length > 32) throw new Error("Ready returned an empty or unsupported signature. Retry and approve the Ownerz challenge signing request."); return value.flatMap((part) => Array.isArray(part) ? part.map(feltToHexClient) : [feltToHexClient(part)]); }
 function problem(data, fallback) { return data.detail || data.title || data.error?.message || fallback; }
-function storeSessionKey(key, address) { sessionKey = key; try { sessionStorage.setItem("ownerz_session_key", key); if (address) sessionStorage.setItem("ownerz_wallet_address", address); } catch {} }
-function clearSessionKey() { sessionKey = ""; try { sessionStorage.removeItem("ownerz_session_key"); sessionStorage.removeItem("ownerz_wallet_address"); } catch {} }
+// The persistent session is an httpOnly cookie (sign once, 7-day sliding
+// expiry). The API key is shown once for MCP use and never persisted here;
+// only the public wallet address is cached for balance preflight.
+function storeSessionKey(key, address) { sessionKey = key; try { if (address) localStorage.setItem("ownerz_wallet_address", address); } catch {} }
+function clearSessionKey() { sessionKey = ""; sessionActive = false; sessionWallet = ""; try { sessionStorage.removeItem("ownerz_session_key"); localStorage.removeItem("ownerz_wallet_address"); } catch {} }
 function authKey() { return sessionKey || issuedKey; }
+function authHeaders(extra) { const key = authKey(); return { ...(key ? { authorization: "Bearer " + key } : {}), ...(extra || {}) }; }
+function sameWallet(a, b) { try { return Boolean(a && b) && BigInt(a) === BigInt(b); } catch { return false; } }
 function showKey(data, label) {
   issuedKey = data.api_key;
+  sessionActive = true;
   if (!sessionKey) storeSessionKey(data.api_key, connectedAccount?.address || "");
   document.querySelector("#apiKey").textContent = issuedKey;
   document.querySelector("#keyBox").hidden = false;
@@ -227,8 +235,8 @@ function showKey(data, label) {
 }
 let currentKeyId = "";
 async function loadApiKeys() {
-  if (!issuedKey) return;
-  const { response, data } = await fetchJson("/api/keys", { headers: { "authorization": "Bearer " + issuedKey } });
+  if (!issuedKey && !sessionActive) return;
+  const { response, data } = await fetchJson("/api/keys", { headers: authHeaders() });
   if (!response.ok) throw new Error(problem(data, "Could not list API keys"));
   const list = document.querySelector("#keyList");
   list.innerHTML = "";
@@ -249,7 +257,8 @@ async function loadApiKeys() {
       revoke.className = "secondary"; revoke.type = "button"; revoke.textContent = "Revoke";
       revoke.addEventListener("click", async () => {
         if (!confirm("Revoke this API key immediately?")) return;
-        const result = await fetchJson("/api/keys/" + encodeURIComponent(key.key_id) + "/revoke", { method: "POST", headers: { "authorization": "Bearer " + issuedKey, "content-type": "application/json" }, body: "{}" });
+        let result = await fetchJson("/api/keys/" + encodeURIComponent(key.key_id) + "/revoke", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: "{}" });
+        if (result.data.code === "step_up_required") { status.textContent = "Sensitive action: sign once more to confirm, then the revoke retries automatically."; await verifyWalletFlow({ forceSign: true }); result = await fetchJson("/api/keys/" + encodeURIComponent(key.key_id) + "/revoke", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: "{}" }); }
         if (!result.response.ok) { status.textContent = problem(result.data, "Revoke failed"); return; }
         status.textContent = "API key revoked.";
         await loadApiKeys();
@@ -259,13 +268,14 @@ async function loadApiKeys() {
     list.append(row);
   }
 }
-async function rotateApiKeyById(keyId, replacingRevoked) {
-  if (!issuedKey || !keyId) { status.textContent = "Verify your wallet first, then rotate the key."; return; }
+async function rotateApiKeyById(keyId, replacingRevoked, retried) {
+  if ((!issuedKey && !sessionActive) || !keyId) { status.textContent = "Verify your wallet first, then rotate the key."; return; }
   if (!confirm(replacingRevoked ? "Issue a replacement trial key? The revoked key stays revoked and no credits are granted again." : "Rotate this API key? The old key stops working immediately and the new key is shown once.")) return;
   status.textContent = "Rotating API key...";
-  const { response, data } = await fetchJson("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", headers: { "authorization": "Bearer " + issuedKey, "content-type": "application/json" }, body: JSON.stringify({ grace_seconds: 0 }) });
+  const { response, data } = await fetchJson("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ grace_seconds: 0 }) });
+  if (data.code === "step_up_required" && !retried) { status.textContent = "Sensitive action: sign once more to confirm, then rotation retries automatically."; await verifyWalletFlow({ forceSign: true }); return rotateApiKeyById(keyId, replacingRevoked, true); }
   if (!response.ok) { status.textContent = problem(data, "Rotation failed"); return; }
-  storeSessionKey(data.api_key, connectedAccount?.address || ""); showKey({ api_key: data.api_key, balance_credits: data.balance_credits }, "API key rotated. Old key revoked; save the new key now and never share it in chat.");
+  showKey({ api_key: data.api_key, balance_credits: data.balance_credits }, "API key rotated. Old key revoked; save the new key now and never share it in chat.");
 }
 let walletModules = null;
 let walletStore = null;
@@ -284,8 +294,8 @@ function renderWallets(found) {
     walletSelect.append(option);
   });
   if (previous) { const index = wallets.findIndex((wallet) => walletKey(wallet) === walletKey(previous)); if (index >= 0) walletSelect.value = String(index); }
-  if (!flowBusy) { button.disabled = false; button.textContent = wallets.length ? "Connect selected wallet" : "Retry wallet detection"; }
-  if (wallets.length && !flowBusy && !issuedKey) status.textContent = "Detected: " + wallets.map((wallet) => wallet.name || wallet.id).join(", ") + ". Click Connect, approve connection, then sign the challenge.";
+  if (!flowBusy) { button.disabled = false; button.textContent = sessionActive ? "Wallet session active" : wallets.length ? "Connect selected wallet" : "Retry wallet detection"; }
+  if (wallets.length && !flowBusy && !issuedKey && !sessionActive) status.textContent = "Detected: " + wallets.map((wallet) => wallet.name || wallet.id).join(", ") + ". Click Connect, approve connection, then sign once; your session then lasts 7 days.";
   else if (!flowBusy && Date.now() - detectionStartedAt > 15000) {
     walletSelect.innerHTML = '<option value="">No Starknet wallet detected</option>';
     status.textContent = "No Starknet wallet detected yet. Unlock Ready/Xverse, allow this site in the extension, then retry detection.";
@@ -397,15 +407,16 @@ async function connectResilient(wallet, starknet, provider) {
 trialButton.addEventListener("click", async () => {
   trialButton.disabled = true;
   try {
-    if (!issuedKey) { status.textContent = "Connect and verify your Starknet wallet first, then claim the trial."; return; } status.textContent = "Claiming one-time trial for this wallet account...";
+    if (!issuedKey && !sessionActive) { status.textContent = "Connect and verify your Starknet wallet first, then claim the trial."; return; } status.textContent = "Claiming one-time trial for this wallet account...";
     const token = await freshTurnstileToken();
-    const { response, data } = await fetchJson("/api/trial-key", { method: "POST", headers: { "authorization": "Bearer " + issuedKey, "content-type": "application/json" }, body: JSON.stringify({ turnstile_token: token }) });
+    const { response, data } = await fetchJson("/api/trial-key", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ turnstile_token: token }) });
     if (!response.ok) throw new Error(problem(data, "Trial key failed"));
     if (data.api_key) showKey(data, "Trial claimed for this wallet account."); else status.textContent = "Trial already claimed for this wallet account. Balance: " + data.balance_credits + " credits.";
   } catch (error) { status.textContent = error.message || String(error); }
   finally { trialButton.disabled = false; }
 });
-async function verifyWalletFlow() {
+async function verifyWalletFlow(options) {
+  const forceSign = Boolean(options?.forceSign);
   if (flowBusy) { status.textContent = "Wallet flow already in progress (" + flowStep + "). Check Ready for a pending approval; do not click again."; return; }
   flowBusy = true; button.disabled = true; button.textContent = "Wallet flow in progress...";
   try {
@@ -431,6 +442,21 @@ async function verifyWalletFlow() {
     } else diag("already_connected", account.address);
     if (!account?.address) throw new Error("Wallet connected without an address. In Ready, allow this site and select an account, then retry.");
     diag("connected", account.address);
+    if (!forceSign) {
+      // Persistent session: same wallet + live cookie = no signature.
+      const { response: sessResponse, data: sess } = await fetchJson("/api/session", {});
+      if (sessResponse.ok && sess.authenticated && sameWallet(sess.wallet_address, account.address)) {
+        sessionActive = true; sessionWallet = sess.wallet_address;
+        try { localStorage.setItem("ownerz_wallet_address", account.address); } catch {}
+        diag("session_restored_no_sign");
+        document.querySelector("#keyBox").hidden = false;
+        disconnectButton.hidden = false; trialButton.disabled = false;
+        if (sess.balance_credits != null) document.querySelector("#balanceLabel").textContent = "Balance: " + sess.balance_credits + " credits";
+        status.textContent = "Wallet connected. Session restored for " + account.address.slice(0, 10) + "..., balance " + sess.balance_credits + " credits. No signature needed; signing is only asked again after 7 days, disconnect, or a sensitive action.";
+        loadApiKeys().catch(() => {}); refreshUsdcPreflight();
+        return;
+      }
+    }
     setFlowStatus("chain_check", stepNo(2) + ": connected " + account.address.slice(0, 10) + "... Checking Starknet Sepolia...");
     try {
       const request = wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
@@ -465,7 +491,10 @@ async function verifyWalletFlow() {
     });
     if (!verifyResponse.ok) throw new Error(problem(issued, "Verification failed"));
     diag("verified");
-    showKey(issued, "Wallet verified. Welcome grant applied when eligible.");
+    sessionWallet = account.address;
+    try { localStorage.setItem("ownerz_wallet_address", account.address); } catch {}
+    showKey(issued, "Wallet verified. Session saved for 7 days on this browser; reconnecting will not ask you to sign again. Welcome grant applied when eligible.");
+    if (returnToPath()) status.textContent += " Use the Return to the app link above when you are done here; the session is shared.";
   } catch (error) {
     const message = errorText(error);
     diag("error", flowStep + ": " + message);
@@ -473,18 +502,19 @@ async function verifyWalletFlow() {
     if (window.turnstile?.reset) window.turnstile.reset();
   } finally {
     flowBusy = false; button.disabled = false;
-    button.textContent = issuedKey ? "Wallet verified" : wallets.length ? "Connect selected wallet" : "Retry wallet detection";
+    button.textContent = sessionActive ? "Wallet session active" : issuedKey ? "Wallet verified" : wallets.length ? "Connect selected wallet" : "Retry wallet detection";
   }
 }
-button.addEventListener("click", verifyWalletFlow);
+button.addEventListener("click", () => verifyWalletFlow());
 document.querySelector("#copyDiagnostics")?.addEventListener("click", async () => { await navigator.clipboard.writeText(diagnostics.join("\\n")); status.textContent = "Diagnostics copied. They contain no seed, private key, signature, or API key."; });
-disconnectButton.addEventListener("click", () => {
+disconnectButton.addEventListener("click", async () => {
+  try { await fetchJson("/api/session/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch {}
   issuedKey = ""; clearSessionKey();
   connectedAccount = null;
   document.querySelector("#apiKey").textContent = "";
   document.querySelector("#keyBox").hidden = true;
   disconnectButton.hidden = true; trialButton.disabled = true;
-  status.textContent = "Disconnected locally. Revoke the API key through Ownerz if it may have been exposed.";
+  status.textContent = "Disconnected. The web session was revoked on the server; connecting again will ask for one signature. Your API key stays valid for MCP unless you revoke it.";
 });
 document.querySelector("#copyKey")?.addEventListener("click", async () => { if (!issuedKey) return; await navigator.clipboard.writeText(issuedKey); status.textContent = "API key copied. Store it in a credential store, never in chat."; });
 document.querySelector("#refreshKeys")?.addEventListener("click", () => loadApiKeys().catch((error) => { status.textContent = errorText(error); }));
@@ -536,7 +566,7 @@ async function refreshQuote() {
 async function refreshUsdcPreflight() {
   const currency = payCurrency();
   const label = document.querySelector("#usdcBalanceLabel"); const warning = document.querySelector("#usdcWarning");
-  const pub = document.querySelector("#topup"); const address = connectedAccount?.address || sessionStorage.getItem("ownerz_wallet_address") || "";
+  const pub = document.querySelector("#topup"); const address = connectedAccount?.address || sessionWallet || localStorage.getItem("ownerz_wallet_address") || "";
   await refreshQuote();
   if (!address) { if (label) label.textContent = ""; if (warning) warning.hidden = true; return null; }
   try {
@@ -619,8 +649,8 @@ function buildPublicPayCalls(intent) {
 function savePendingPayment(pending) { try { pending ? sessionStorage.setItem("ownerz_pending_payment", JSON.stringify(pending)) : sessionStorage.removeItem("ownerz_pending_payment"); } catch {} document.querySelector("#checkPayment").hidden = !pending; }
 function pendingPayment() { try { return JSON.parse(sessionStorage.getItem("ownerz_pending_payment") || "null"); } catch { return null; } }
 async function refreshBalance() {
-  const key = authKey(); if (!key) return null;
-  const { response, data } = await fetchJson("/api/balance", { headers: { authorization: "Bearer " + key } });
+  if (!authKey() && !sessionActive) return null;
+  const { response, data } = await fetchJson("/api/balance", { headers: authHeaders() });
   if (!response.ok) return null;
   const bal = data.available_credits ?? data.balance_credits ?? data.credits;
   if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
@@ -632,7 +662,7 @@ async function verifyWithPolling(intentId, txHash, steps) {
   for (let attempt = 0; attempt < 24; attempt++) {
     payStepsRender(steps, 3);
     topupStatus.textContent = "Payment submitted (" + txHash.slice(0, 14) + "...). Verifying on-chain" + (attempt ? " (retry " + attempt + ")" : "") + ". Do not pay again.";
-    const { response, data } = await fetchJson("/api/topup/verify", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ intent_id: intentId, tx_hash: txHash }) });
+    const { response, data } = await fetchJson("/api/topup/verify", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ intent_id: intentId, tx_hash: txHash }) });
     if (response.ok) {
       savePendingPayment(null);
       const added = data.credits_added ?? data.credits ?? data.receipt?.credits ?? "";
@@ -657,11 +687,13 @@ async function verifyWithPolling(intentId, txHash, steps) {
   throw new Error("Verification is still pending for tx " + txHash + ". Use Check payment status; do not pay again.");
 }
 async function ensurePaySession() {
-  if (authKey() && connectedAccount?.address) return true;
+  if ((authKey() || sessionActive) && connectedAccount?.address) return true;
   const topupStatus = document.querySelector("#topupStatus");
-  topupStatus.textContent = "Verifying your wallet first, then payment continues automatically...";
+  topupStatus.textContent = sessionActive
+    ? "Reconnecting your wallet (no signature needed with your saved session), then payment continues automatically..."
+    : "Verifying your wallet first, then payment continues automatically...";
   await verifyWalletFlow();
-  return Boolean(authKey() && connectedAccount?.address);
+  return Boolean((authKey() || sessionActive) && connectedAccount?.address);
 }
 async function payOneClick(mode) {
   const topupStatus = document.querySelector("#topupStatus");
@@ -680,11 +712,11 @@ async function payOneClick(mode) {
     payStepsRender(steps, 0);
     topupStatus.textContent = "Creating " + (mode === "private" ? "private STRK20" : "public") + " intent for " + credits + " credits...";
     const intentPath = mode === "private" ? "/api/topup/private" : "/api/topup";
-    let { response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ credits, currency }) });
+    let { response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ credits, currency }) });
     if (response.status === 401) {
       clearSessionKey();
       if (!(await ensurePaySession())) throw new Error("Session expired and wallet re-verification did not complete. Click Pay again.");
-      ({ response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ credits, currency }) }));
+      ({ response, data: intent } = await fetchJson(intentPath, { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ credits, currency }) }));
     }
     if (!response.ok) throw new Error(problem(intent, "Could not create payment intent"));
     diag("pay_intent_created", mode + " " + intent.intent_id);
@@ -788,20 +820,50 @@ document.querySelector("#checkPayment")?.addEventListener("click", async () => {
   try { await verifyWithPolling(pending.intent_id, pending.tx_hash, ["Intent created", "Wallet approval", "Submitted", "Verifying on-chain", "Credits added"]); }
   catch (error) { topupStatus.textContent = errorText(error); }
 });
-// Restore session after reload: no manual key copy. Wallet approval is still
-// required to pay, and Pay re-runs verification automatically if needed.
+// Restore the persistent session after reload, shared with /app: the
+// httpOnly cookie is checked server-side, so balance and keys come back
+// with no signature and no key copy. Signing is asked again only after
+// expiry, disconnect, a new device, or a sensitive action.
+function returnToPath() {
+  try {
+    const value = new URLSearchParams(location.search).get("returnTo") || "";
+    return value.startsWith("/") && !value.startsWith("//") ? value : "";
+  } catch { return ""; }
+}
 (function restoreSession() {
   refreshPayLabels();
-  let key = ""; try { key = sessionStorage.getItem("ownerz_session_key") || ""; } catch {}
-  if (key) {
-    sessionKey = key; issuedKey = key;
-    document.querySelector("#apiKey").textContent = key;
-    document.querySelector("#keyBox").hidden = false;
-    disconnectButton.hidden = false; trialButton.disabled = false;
-    button.textContent = "Wallet verified";
-    status.textContent = "Session restored. Click Pay and approve in your wallet; no key copy needed.";
-    refreshUsdcPreflight(); refreshBalance().then((bal) => { if (bal == null) { clearSessionKey(); status.textContent = "Saved session expired. Click Connect to verify your wallet again."; } }).catch(() => {});
+  const target = returnToPath();
+  if (target) {
+    const banner = document.createElement("p");
+    banner.className = "small";
+    banner.innerHTML = 'You came from the web app. <a href="' + target + '" style="color:var(--accent)">Return to the app</a> any time; your session is shared, no extra login there.';
+    status.after(banner);
   }
+  fetchJson("/api/session", {}).then(({ response, data }) => {
+    if (response.ok && data.authenticated) {
+      sessionActive = true; sessionWallet = data.wallet_address || "";
+      document.querySelector("#keyBox").hidden = false;
+      try { if (sessionWallet) localStorage.setItem("ownerz_wallet_address", sessionWallet); } catch {}
+      disconnectButton.hidden = false; trialButton.disabled = false;
+      button.textContent = "Wallet session active";
+      if (data.balance_credits != null) document.querySelector("#balanceLabel").textContent = "Balance: " + data.balance_credits + " credits";
+      status.textContent = "Session restored for " + String(sessionWallet).slice(0, 10) + "..., balance " + data.balance_credits + " credits. No signature needed. Click Pay and approve the payment in your wallet, or Connect to reconnect the wallet for signing transactions.";
+      diag("session_restored", String(sessionWallet).slice(0, 10));
+      loadApiKeys().catch(() => {}); refreshUsdcPreflight();
+      return;
+    }
+    // Legacy fallback: a key saved by an older build in this tab session.
+    let key = ""; try { key = sessionStorage.getItem("ownerz_session_key") || ""; } catch {}
+    if (key) {
+      sessionKey = key; issuedKey = key;
+      document.querySelector("#apiKey").textContent = key;
+      document.querySelector("#keyBox").hidden = false;
+      disconnectButton.hidden = false; trialButton.disabled = false;
+      button.textContent = "Wallet verified";
+      status.textContent = "Session restored. Click Pay and approve in your wallet; no key copy needed.";
+      refreshUsdcPreflight(); refreshBalance().then((bal) => { if (bal == null) { clearSessionKey(); status.textContent = "Saved session expired. Click Connect to verify your wallet again."; } }).catch(() => {});
+    }
+  }).catch(() => {});
   if (pendingPayment()?.tx_hash) document.querySelector("#checkPayment").hidden = false;
 })();
 document.querySelector("#protonDraft").addEventListener("click", async () => {
@@ -842,6 +904,16 @@ The issued key is scoped, spend-capped, expiring, and revocable.
 ## Header
 
 Send the key as Authorization: Bearer <ownerz-api-key> to /mcp and /api/*.
+
+## Web session (humans)
+
+Signing the challenge once on the home page or /app also starts a 7-day
+sliding web session behind an httpOnly cookie, shared across both pages.
+Reconnecting restores balance and keys without signing again; signing is
+asked again only after expiry, disconnect, a new device, or a sensitive
+action (rotate/revoke keys, account deletion) older than 15 minutes.
+Agents keep using Bearer keys; the cookie is a browser convenience, not a
+second credential to copy.
 
 ## Key lifecycle and Proton mail
 

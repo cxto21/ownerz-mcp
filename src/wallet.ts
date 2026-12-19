@@ -1,5 +1,6 @@
 import { hash, typedData } from "starknet";
 import { creditTopup, id, issueApiKey, now } from "./core";
+import { createWebSession } from "./session";
 import { decryptResult, randomToken, sha256Hex } from "./crypto";
 import { OwnerzError, type Env } from "./types";
 import {
@@ -148,7 +149,12 @@ export async function verifyChallenge(env: Env, challengeId: string, walletAddre
     "UPDATE wallet_challenges SET used_at = ? WHERE id = ? AND used_at IS NULL",
   ).bind(now(), challengeId).run();
   if (!used.meta.changes) throw new OwnerzError("challenge_used", "Wallet challenge was already used", 409);
-  return issueApiKey(env, address);
+  const issued = await issueApiKey(env, address);
+  // Sign once, then reconnect with the session cookie. The raw session
+  // token travels only in the Set-Cookie header the route adds; the route
+  // strips _session_token from the JSON body.
+  const session = await createWebSession(env, String(issued.account_id), issued.key_id, address);
+  return { ...issued, session_expires_at: session.expiresAt, _session_token: session.token };
 }
 
 export async function verifyTopup(

@@ -835,11 +835,14 @@ export async function cleanupExpiredSecurityData(
       .bind(timestamp),
     env.DB.prepare("DELETE FROM wallet_challenges WHERE expires_at < ?")
       .bind(timestamp - 7 * 24 * 3600),
+    env.DB.prepare("DELETE FROM web_sessions WHERE expires_at < ? OR revoked_at < ?")
+      .bind(timestamp - 7 * 24 * 3600, timestamp - 7 * 24 * 3600),
   ]);
   return {
     rate_limit_buckets_deleted: Number(results[0]?.meta.changes ?? 0),
     audit_events_deleted: Number(results[1]?.meta.changes ?? 0),
     deletion_requests_expired: Number(results[2]?.meta.changes ?? 0),
     wallet_challenges_deleted: Number(results[3]?.meta.changes ?? 0),
+    web_sessions_deleted: Number(results[4]?.meta.changes ?? 0),
   };
 }

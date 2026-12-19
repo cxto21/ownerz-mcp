@@ -21,6 +21,7 @@ import {
   resolvePaymentConfig,
 } from "./payments";
 import { runDeterministicTool } from "./tools";
+import { authenticateSession } from "./session";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -29,7 +30,9 @@ const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", 
 export async function authenticate(env: Env, request: Request): Promise<AuthContext | null> {
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  if (!token) return null;
+  // No Bearer credential: fall back to the persistent web session cookie
+  // (sign once, reconnect without signing). Bearer always wins when sent.
+  if (!token) return authenticateSession(env, request);
   const hash = await sha256Hex(token);
   const row = await env.DB.prepare(
     `SELECT k.id AS api_key_id, k.account_id, k.scopes, k.spending_cap_credits, k.expires_at, k.revoked_at,
@@ -44,6 +47,7 @@ export async function authenticate(env: Env, request: Request): Promise<AuthCont
     walletAddress: String(row.wallet_address),
     scopes: JSON.parse(String(row.scopes)) as string[],
     spendingCapCredits: Number(row.spending_cap_credits),
+    authMethod: "api_key",
   };
 }
 
@@ -537,6 +541,7 @@ export async function issueApiKey(env: Env, walletAddress: string) {
   ).run();
   return {
     account_id: account.id,
+    key_id: keyId,
     wallet_address: normalized,
     api_key: apiKey,
     spending_cap_credits: 10_000,
