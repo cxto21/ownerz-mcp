@@ -57,6 +57,7 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `ocr_image` | Image/screenshot text via Workers AI vision model | 10 | processor |
 | `website_screenshot` | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
 | `cert_search` | Certificate Transparency records for a domain/subdomains, proxied from crt.sh | 0 | processor |
+| `zor_proxy` | Fetch a public URL through Ownerz egress; clean text, title and links back | 2 | processor |
 | `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
 | `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance | 0 local | local |
 

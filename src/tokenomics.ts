@@ -41,6 +41,8 @@ export const DAILY_CAPS: Record<string, DailyCap> = {
   website_screenshot: { account: 10, global: 40 },
   // crt.sh is free upstream; caps are courtesy + abuse bounds, KV cache 1h.
   cert_search: { account: 30, global: 500 },
+  // ZOR proxy egress: paid per fetch, caps bound abuse of Ownerz egress IP.
+  zor_proxy: { account: 50, global: 1_000 },
 };
 export const FREE_DAILY_CAP: DailyCap = { account: 100, global: 2_000 };
 export const PAID_DAILY_CAP: DailyCap = { account: 500, global: 10_000 };
@@ -126,6 +128,12 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       text(input.domain, 253, "domain");
       const limit = Number(input.limit ?? 50);
       if (!Number.isFinite(limit) || limit < 1 || limit > 200) throw new OwnerzError("invalid_input", "limit must be 1-200");
+      return;
+    }
+    case "zor_proxy": {
+      text(input.url, LIMITS.urlChars, "url");
+      const maxChars = Number(input.max_chars ?? 20_000);
+      if (!Number.isFinite(maxChars) || maxChars < 1_000 || maxChars > 20_000) throw new OwnerzError("invalid_input", "max_chars must be 1000-20000");
       return;
     }
     case "qr_generate": {

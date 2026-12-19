@@ -1,5 +1,6 @@
 import { OwnerzError } from "../types";
 import { certSearchTool } from "./cert-search";
+import { zorProxyTool } from "./zor-proxy";
 import { cleanMetadataTool } from "./clean-metadata";
 import { detectPiiTool } from "./detect-pii";
 import { extractPaletteTool } from "./extract-palette";
@@ -30,7 +31,7 @@ export type { ToolManifest, ToolModule } from "./types";
 export const TOOL_MODULES: ToolModule[] = [
   pdfToTextTool, pdfToMarkdownTool, textToPdfTool, markdownToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
   verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, extractPaletteTool, removeBackgroundTool,
-  imageResizeTool, qrGenerateTool, ocrImageTool, websiteScreenshotTool, certSearchTool,
+  imageResizeTool, qrGenerateTool, ocrImageTool, websiteScreenshotTool, certSearchTool, zorProxyTool,
   ...privateBrainTools,
 ];
 
