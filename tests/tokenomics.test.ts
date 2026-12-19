@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findTool, quoteCredits, runDeterministicTool } from "../src/tools/registry";
 import { DAILY_CAPS, LIMITS, dailyCapFor, imageInfo } from "../src/tokenomics";
+import { cleanOcrText, mergeOcrPasses } from "../src/tools/ocr-image";
 
 function pngHeader(width: number, height: number): string {
   const bytes = new Uint8Array(33);
@@ -43,8 +44,21 @@ describe("tokenomics hard bounds", () => {
     const env = { AI: { run: async (_m: string, input: any) => { seen = input; return { response: "hello" }; } }, OCR_ENABLED: "true" } as any;
     await runDeterministicTool("ocr_image", { image_base64: pngHeader(800, 600) }, env);
     expect(seen.max_tokens).toBe(LIMITS.ocrMaxTokens);
+    expect(seen.temperature).toBe(0);
+    expect(seen.messages[0].content).toContain("ALL text");
     expect(LIMITS.screenshotTimeoutMs).toBe(15_000);
     expect(DAILY_CAPS.website_screenshot.global * LIMITS.screenshotTimeoutMs).toBeLessThanOrEqual(600_000);
+  });
+  it("retries OCR once when the first pass returns a single line and merges passes", async () => {
+    expect(cleanOcrText("**Transcribed Text:**\n\n* Ownerz Private Tools\n* OCR TEST 2026\n\n**Note:** commentary"))
+      .toBe("Ownerz Private Tools\nOCR TEST 2026");
+    expect(mergeOcrPasses("OCR TEST 2026", "Ownerz Private Tools\nOCR TEST 2026"))
+      .toBe("Ownerz Private Tools\nOCR TEST 2026");
+    let calls = 0;
+    const env = { AI: { run: async () => { calls += 1; return { response: calls === 1 ? "OCR TEST 2026" : "Ownerz Private Tools\nSee your site on multiple screens\nPQC-ready. Agent-native.\nOCR TEST 2026" }; } }, OCR_ENABLED: "true" } as any;
+    const out: any = await runDeterministicTool("ocr_image", { image_base64: pngHeader(1200, 800) }, env);
+    expect(calls).toBe(2);
+    expect(out.text.split("\n")).toHaveLength(4);
   });
   it("keeps combined Images caps inside the included monthly transformations", () => {
     const perDay = DAILY_CAPS.remove_background.global + DAILY_CAPS.image_resize.global;
