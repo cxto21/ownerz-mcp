@@ -26,7 +26,7 @@ import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, paymentLinksPage, verifyPaymentLink } from "./payment-links";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.16.0";
+const VERSION = "0.16.1";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -814,10 +814,11 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_payment_link",
     {
-      description: "Create a Starknet Sepolia payment link: amount in credits or USD, currency USDC/STRK, mode public/private/both (both = payer chooses; pay page shows only allowed buttons and the server enforces it), note, expiry. Returns URL and QR SVG. Payer pays the Ownerz Checkout escrow, never a personal wallet directly; on verified payment your account is credited exactly once and escrow release is owed to your address. Mainnet disabled.",
+      description: "Create a Starknet Sepolia payment link: amount in credits, USD, or exact amount_token (e.g. 6 STRK), currency USDC/STRK, mode public/private/both (both = payer chooses; pay page shows only allowed buttons and the server enforces it), note, expiry. Returns URL and QR SVG. Payer pays the Ownerz Checkout escrow, never a personal wallet directly; on verified payment your account is credited exactly once and escrow release is owed to your address. Mainnet disabled.",
       inputSchema: {
         credits: z.number().int().min(100).max(10_000).optional(),
         amount_usd: z.number().min(1).max(100).optional(),
+        amount_token: z.number().positive().optional(),
         currency: z.enum(["USDC", "STRK"]).default("USDC"),
         mode: z.enum(["public", "private", "both"]).default("both"),
         note: z.string().max(140).optional(),

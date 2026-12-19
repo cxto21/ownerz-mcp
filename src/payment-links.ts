@@ -1,6 +1,6 @@
 import QRCodeCore from "qrcode/lib/core/qrcode.js";
 import { createPrivateTopup, createTopup, id, now } from "./core";
-import { normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./payments";
+import { formatAtomicAmount, getStrkRateQuote, normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./payments";
 import { verifyTopup } from "./wallet";
 import { COPY_SCRIPT, NAVBAR_CSS, navbarHtml } from "./navbar";
 import { OwnerzError, type AuthContext, type Env } from "./types";
@@ -50,6 +50,10 @@ function publicLink(row: Record<string, unknown>, origin: string) {
     url: `${origin}/pay/${row.id}`,
     credits: Number(row.credits),
     amount_usd: Number(row.credits) / 100,
+    amount_atomic: row.amount_atomic ? String(row.amount_atomic) : null,
+    amount_display: row.amount_atomic
+      ? `${formatAtomicAmount(BigInt(String(row.amount_atomic)), String(row.currency) as "USDC" | "STRK")} ${row.currency}`
+      : `$${(Number(row.credits) / 100).toFixed(2)} in ${row.currency}`,
     currency: row.currency,
     allowed_modes: row.allowed_modes,
     note: row.note ?? null,
@@ -69,18 +73,41 @@ function publicLink(row: Record<string, unknown>, origin: string) {
 export async function createPaymentLink(
   env: Env,
   auth: AuthContext,
-  input: { credits?: unknown; amount_usd?: unknown; currency?: unknown; mode?: unknown; note?: unknown; expires_in_seconds?: unknown },
+  input: { credits?: unknown; amount_usd?: unknown; amount_token?: unknown; currency?: unknown; mode?: unknown; note?: unknown; expires_in_seconds?: unknown },
   origin: string,
 ) {
-  const credits = input.credits !== undefined
-    ? Number(input.credits)
-    : Math.round(Number(input.amount_usd) * 100);
-  if (!Number.isInteger(credits) || credits < PAYMENT_LINK_MIN_CREDITS || credits > PAYMENT_LINK_MAX_CREDITS) {
-    throw new OwnerzError("invalid_amount", `Amount must be between USD ${PAYMENT_LINK_MIN_CREDITS / 100} and USD ${PAYMENT_LINK_MAX_CREDITS / 100} (100 to 10,000 credits)`);
-  }
   let currency: string;
   try { currency = normalizeTopupCurrency(input.currency ?? "USDC"); }
   catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
+  // Fixed token amount (e.g. exactly 6 STRK): the payer pays that exact
+  // amount; credits credited are the USD reference value at creation.
+  let amountAtomic: bigint | null = null;
+  let credits: number;
+  if (input.amount_token !== undefined) {
+    const amountToken = Number(input.amount_token);
+    if (!Number.isFinite(amountToken) || amountToken <= 0) {
+      throw new OwnerzError("invalid_amount", "amount_token must be a positive number");
+    }
+    const decimals = currency === "STRK" ? 18 : 6;
+    amountAtomic = BigInt(Math.round(amountToken * 10 ** Math.min(decimals, 6))) * 10n ** BigInt(decimals - Math.min(decimals, 6));
+    if (amountAtomic <= 0n) throw new OwnerzError("invalid_amount", "amount_token is too small");
+    if (currency === "USDC") {
+      credits = Math.round(amountToken * 100);
+    } else {
+      const rate = await getStrkRateQuote(env);
+      credits = Math.max(1, Math.floor(amountToken * rate.rateUsd * 100));
+    }
+    if (credits > PAYMENT_LINK_MAX_CREDITS) {
+      throw new OwnerzError("invalid_amount", `Amount must be at most USD ${PAYMENT_LINK_MAX_CREDITS / 100} reference value`);
+    }
+  } else {
+    credits = input.credits !== undefined
+      ? Number(input.credits)
+      : Math.round(Number(input.amount_usd) * 100);
+    if (!Number.isInteger(credits) || credits < PAYMENT_LINK_MIN_CREDITS || credits > PAYMENT_LINK_MAX_CREDITS) {
+      throw new OwnerzError("invalid_amount", `Amount must be between USD ${PAYMENT_LINK_MIN_CREDITS / 100} and USD ${PAYMENT_LINK_MAX_CREDITS / 100} (100 to 10,000 credits)`);
+    }
+  }
   const mode = normalizePaymentLinkMode(input.mode);
   const note = String(input.note ?? "").trim().slice(0, 140) || null;
   const ttl = input.expires_in_seconds === undefined ? 7 * 24 * 3600 : Number(input.expires_in_seconds);
@@ -99,9 +126,9 @@ export async function createPaymentLink(
   const createdAt = now();
   await env.DB.prepare(
     `INSERT INTO payment_links
-       (id, creator_account_id, credits, currency, allowed_modes, note, beneficiary_address, status, expires_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
-  ).bind(linkId, auth.accountId, credits, currency, mode, note, beneficiary, createdAt + ttl, createdAt).run();
+       (id, creator_account_id, credits, currency, allowed_modes, note, beneficiary_address, status, expires_at, created_at, amount_atomic)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
+  ).bind(linkId, auth.accountId, credits, currency, mode, note, beneficiary, createdAt + ttl, createdAt, amountAtomic?.toString() ?? null).run();
   const row = await getLinkRow(env, linkId);
   return { ...publicLink(row!, origin), qr_svg: qrSvg(`${origin}/pay/${linkId}`) };
 }
@@ -196,6 +223,7 @@ export async function createPaymentLinkIntent(
       beneficiaryAddress: String(row.beneficiary_address),
       paymentLinkId: linkId,
       expiresAt: intentExpiresAt,
+      fixedAmountAtomic: row.amount_atomic ? BigInt(String(row.amount_atomic)) : undefined,
     };
     const intent = requested === "private"
       ? await createPrivateTopup(env, creatorAuth, Number(row.credits), row.currency, opts)
@@ -303,12 +331,12 @@ export function payPage(link: ReturnType<typeof publicLink>, origin: string): st
   const allowed = link.allowed_modes as PaymentLinkMode;
   const active = link.status === "active";
   const buttons = !active ? "" : `
-    ${modeAllowed(allowed, "public") ? `<button id="payPublic" type="button">Pay ${link.amount_usd} USD in ${esc(String(link.currency))} · Public<small>Approve + pay the escrow in one wallet transaction</small></button>` : ""}
-    ${modeAllowed(allowed, "private") ? `<button id="payPrivate" class="secondary" type="button">Pay ${link.amount_usd} USD in ${esc(String(link.currency))} · Private STRK20<small>Shielded balance to escrow, payer hidden. Needs shielded funds + 2 STRK pool fee</small></button>` : ""}`;
+    ${modeAllowed(allowed, "public") ? `<button id="payPublic" type="button">Pay ${esc(link.amount_display)} · Public<small>Approve + pay the escrow in one wallet transaction</small></button>` : ""}
+    ${modeAllowed(allowed, "private") ? `<button id="payPrivate" class="secondary" type="button">Pay ${esc(link.amount_display)} · Private STRK20<small>Shielded balance to escrow, payer hidden. Needs shielded funds + 2 STRK pool fee</small></button>` : ""}`;
   const body = `<main class="card center">
     <p class="eyebrow">// Payment link · Starknet Sepolia testnet</p>
     <h1>${link.status === "paid" ? "Already paid" : link.status === "expired" ? "Link expired" : "Payment request"}</h1>
-    <div class="amount">$${link.amount_usd.toFixed(2)} <span class="small">in ${esc(String(link.currency))} Sepolia</span></div>
+    <div class="amount">${esc(link.amount_display)} <span class="small">Sepolia</span></div>
     ${link.note ? `<p>${esc(String(link.note))}</p>` : ""}
     <p class="small">Recipient ${esc(String(link.recipient ?? ""))} · ${link.credits} credits · expires ${new Date(link.expires_at * 1000).toUTCString()}</p>
     <p class="small">${esc(link.escrow_note)}</p>

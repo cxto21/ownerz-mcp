@@ -62,7 +62,7 @@ function makeEnv() {
   for (const migration of [
     "0001_init.sql", "0002_proton.sql", "0003_trial_keys.sql", "0005_security_ops.sql",
     "0006_checkout_payments.sql", "0007_private_strk20_topups.sql", "0008_topup_currencies.sql",
-    "0010_escrow_releases.sql", "0011_payment_links.sql",
+    "0010_escrow_releases.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql",
   ]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
@@ -191,6 +191,19 @@ describe("payment link lifecycle", () => {
     expect(intent.wallet_api_actions).toHaveLength(3);
     // Open-note recipient is the payer, not the creator.
     expect(intent.wallet_api_actions[1].recipient).toBe(`0x${BigInt(PAYER).toString(16)}`);
+  });
+
+  it("fixed token amount link shows exact amount and intent charges it", async () => {
+    const { env, auth } = makeEnv();
+    const link = await createPaymentLink(env, auth, { amount_token: 6, currency: "USDC", mode: "both", note: "Ownerz payment link test" }, ORIGIN) as any;
+    expect(link.amount_display).toBe("6 USDC");
+    expect(link.amount_atomic).toBe("6000000");
+    const page = payPage(link, ORIGIN);
+    expect(page).toContain("Pay 6 USDC · Public");
+    expect(page).toContain("Pay 6 USDC · Private STRK20");
+    const intent = await createPaymentLinkIntent(env, String(link.payment_link_id), { payer_address: PAYER, mode: "public" }) as any;
+    expect(intent.amount_atomic).toBe("6000000");
+    expect(intent.amount_display).toBe("6 USDC");
   });
 
   it("expired link reports expired and rejects intents", async () => {

@@ -277,7 +277,7 @@ export async function getJob(env: Env, auth: AuthContext, jobId: string) {
   return jobResponse(env, row);
 }
 
-async function resolveTopupToken(env: Env, credits: number, currencyInput: unknown) {
+async function resolveTopupToken(env: Env, credits: number, currencyInput: unknown, fixedAmountAtomic?: bigint) {
   let currency: TopupCurrency;
   try { currency = normalizeTopupCurrency(currencyInput); }
   catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
@@ -286,11 +286,11 @@ async function resolveTopupToken(env: Env, credits: number, currencyInput: unkno
   );
   if (!tokenAddress) throw new OwnerzError("topup_not_configured", `Sepolia ${currency} token is not configured`, 503);
   let rate: StrkRateQuote | null = null;
-  if (currency === "STRK") {
+  if (currency === "STRK" && fixedAmountAtomic === undefined) {
     try { rate = await getStrkRateQuote(env); }
     catch (error) { throw new OwnerzError("rate_unavailable", error instanceof Error ? error.message : "STRK/USD rate unavailable", 503); }
   }
-  const amountAtomic = amountAtomicForCredits(credits, currency, rate?.rateUsd);
+  const amountAtomic = fixedAmountAtomic ?? amountAtomicForCredits(credits, currency, rate?.rateUsd);
   return { currency, tokenAddress, amountAtomic, rate };
 }
 function topupQuoteFields(currency: TopupCurrency, amountAtomic: bigint, rate: StrkRateQuote | null) {
@@ -322,10 +322,12 @@ export interface TopupIntentOptions {
   paymentLinkId?: string;
   /** Intent expiry override, bounded by the caller (payment link expiry). */
   expiresAt?: number;
+  /** Exact token amount for fixed-amount payment links (e.g. 6 STRK). */
+  fixedAmountAtomic?: bigint;
 }
 
 export async function createTopup(env: Env, auth: AuthContext, credits: number, currencyInput: unknown = "USDC", opts: TopupIntentOptions = {}) {
-  if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
+  if (!Number.isInteger(credits) || credits < (opts.fixedAmountAtomic ? 1 : 100) || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
   const payments = resolvePaymentConfig(env);
@@ -341,7 +343,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
   if (!payerAddress) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet is required to create a top-up intent", 403);
   }
-  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput);
+  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput, opts.fixedAmountAtomic);
   const intentId = id("pay");
   // Exact pack amount. Binding comes from intent_hash, not a unique
   // micro-amount suffix (that fallback is documented only, not implemented).
@@ -429,7 +431,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
 
 
 export async function createPrivateTopup(env: Env, auth: AuthContext, credits: number, currencyInput: unknown = "USDC", opts: TopupIntentOptions = {}) {
-  if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
+  if (!Number.isInteger(credits) || credits < (opts.fixedAmountAtomic ? 1 : 100) || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
   const payments = resolvePaymentConfig(env);
@@ -446,7 +448,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   if (!accountWallet) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to create a private top-up intent", 403);
   }
-  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput);
+  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput, opts.fixedAmountAtomic);
   const poolAddress = normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS);
   const intentId = id("pay");
   const amountMicro = amountMicroUsdcForCredits(credits);
