@@ -100,8 +100,9 @@ Minimal organization, no new surfaces:
   channel config hash (v2; legacy ttl-0 channels keep their v1 hash).
   Expired ciphertext rows are auto-deleted on poll, by the daily
   cron, and with the channel at expiry.
-- **Paid-by management**: payment cards and the payments API show
-  who paid. Public payments show the truncated payer address;
+- **Paid-by management**: who paid is visible ONLY to the payment
+  link creator, server-enforced (other members see paid status only).
+  Public payments show the truncated payer address to the creator;
   private STRK20 payments report "private STRK20 payer (hidden)" and
   are never deanonymized. The creator's channel list in `/app`
   (List my channels) shows members, messages, files/payments config,

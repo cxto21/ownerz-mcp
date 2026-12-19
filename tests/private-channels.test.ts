@@ -373,7 +373,15 @@ describe("private E2E channels", () => {
       db.prepare("UPDATE payment_links SET status = 'paid', paid_at = ?, paid_intent_id = ? WHERE id = ?")
         .run(ts, intentId, link.payment_link_id);
     }
-    const payments = await listChannelPayments(env, channelId, member, "https://ownerz.example") as any;
+    // Paid-by is creator-only, server-enforced: members without the
+    // creator auth see status only, never who paid.
+    const memberView = await listChannelPayments(env, channelId, member, "https://ownerz.example") as any;
+    expect(memberView.payments.map((x: any) => x.paid_by)).toEqual([null, null]);
+    expect(memberView.payments.map((x: any) => x.status)).toEqual(["paid", "paid"]);
+    const otherView = await listChannelPayments(env, channelId, member, "https://ownerz.example",
+      { ...auth, accountId: "acct_other" }) as any;
+    expect(otherView.payments.map((x: any) => x.paid_by)).toEqual([null, null]);
+    const payments = await listChannelPayments(env, channelId, member, "https://ownerz.example", auth) as any;
     expect(payments.payments.map((x: any) => x.paid_by)).toEqual([
       payer.slice(0, 10) + "...beef", "private STRK20 payer (hidden)"]);
     expect(JSON.stringify(payments)).not.toContain(payer);
