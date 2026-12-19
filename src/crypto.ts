@@ -79,17 +79,19 @@ async function hkdfBits(secretMaterial: Uint8Array, label: string, bits: number)
   return new Uint8Array(derived);
 }
 
+let pqcDiag = "not_probed";
 let mlKemKeys: Promise<{ publicKey: CryptoKey; privateKey: CryptoKey } | null> | null = null;
 function deriveMlKem(env: Env) {
   if (!mlKemKeys) {
     mlKemKeys = (async () => {
       try {
-        if (!env.RESULT_ENCRYPTION_KEY || !subtle().encapsulateBits || !subtle().decapsulateBits) return null;
+        if (!env.RESULT_ENCRYPTION_KEY || !subtle().encapsulateBits || !subtle().decapsulateBits) { pqcDiag = `missing:${!env.RESULT_ENCRYPTION_KEY ? "secret" : ""}${!subtle().encapsulateBits ? " encapsulateBits" : ""}${!subtle().decapsulateBits ? " decapsulateBits" : ""} getPublicKey=${Boolean(subtle().getPublicKey)}`; return null; }
         const seed = await hkdfBits(fromBase64(env.RESULT_ENCRYPTION_KEY), "ownerz:ml-kem-768:envelope-wrap:v1", 512);
         const privateKey = await (crypto.subtle.importKey as (...a: unknown[]) => Promise<CryptoKey>)("raw-seed", seed, { name: "ML-KEM-768" }, true, ["decapsulateBits"]);
         const publicKey = subtle().getPublicKey ? await subtle().getPublicKey!(privateKey) : null;
+        if (!publicKey) pqcDiag = "mlkem_no_public_key";
         return publicKey ? { publicKey, privateKey } : null;
-      } catch { return null; }
+      } catch (e) { pqcDiag = `mlkem_error:${e instanceof Error ? e.name + ":" + e.message.slice(0, 120) : "unknown"}`; return null; }
     })();
   }
   return mlKemKeys;
@@ -121,6 +123,7 @@ export async function pqcStatus(env: Env): Promise<Record<string, unknown>> {
     ml_kem_768_envelope_wrap: kem ? "live_hybrid_with_aes_256_gcm_master" : "unavailable_in_runtime_fallback_v1",
     ml_dsa_44_receipt_cosignature: dsa ? "live_dual_sign_with_ed25519" : "unavailable_in_runtime_ed25519_only",
     falcon: "signature_only_not_encryption_not_used",
+    runtime_diagnostic: pqcDiag,
     honest_limit: "PQC-ready by layer, not full PQC: Starknet accounts/STRK20 viewing keys and Proton Drive remain classical; hosted plaintext still transits Worker memory",
   };
 }
