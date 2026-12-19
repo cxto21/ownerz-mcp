@@ -287,7 +287,8 @@ app.post("/api/channels/:id/payments", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_poll_per_ip", clientIp(c.req.raw), {});
     const body = await c.req.json() as Record<string, any>;
-    return c.json(await listChannelPayments(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
+    const auth = await authenticate(c.env, c.req.raw).catch(() => null);
+    return c.json(await listChannelPayments(c.env, c.req.param("id"), body, new URL(c.req.url).origin, auth));
   } catch (error) { return jsonError(error); }
 });
 

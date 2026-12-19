@@ -625,22 +625,27 @@ export async function createChannelPaymentLink(
 
 export async function listChannelPayments(
   env: Env, channelId: string, input: Record<string, unknown>, origin: string,
+  auth?: AuthContext | null,
 ) {
   const { row } = await requireChannelMember(env, channelId, input);
   requireFeature(row, "allow_payments");
   const rows = await env.DB.prepare(
-    "SELECT payment_link_id, created_at FROM private_channel_payments WHERE channel_id = ? ORDER BY created_at ASC LIMIT 100",
+    "SELECT payment_link_id, account_id, created_at FROM private_channel_payments WHERE channel_id = ? ORDER BY created_at ASC LIMIT 100",
   ).bind(channelId).all<Record<string, unknown>>();
   const payments = [];
   for (const row of rows.results) {
     try {
       const link = await getPublicPaymentLink(env, String(row.payment_link_id), origin);
-      // Paid-by for the creator to manage who paid: public payments show
-      // the truncated payer address; private STRK20 stays hidden by
-      // design and is reported as such, never deanonymized.
+      // Paid-by is visible ONLY to the payment link creator (the
+      // authenticated account that created it), never to other channel
+      // members. Server-enforced: without that auth, paid_by/paid_mode
+      // are null and only the paid status is shared. Public payments
+      // show the truncated payer address; private STRK20 stays hidden
+      // by design and is reported as such, never deanonymized.
+      const isCreator = Boolean(auth && String(row.account_id) === auth.accountId);
       let paidBy: string | null = null;
       let paidMode: string | null = null;
-      if (link.status === "paid") {
+      if (link.status === "paid" && isCreator) {
         const intent = await env.DB.prepare(
           `SELECT i.payer_address, i.payment_mode FROM payment_links l
              JOIN payment_intents i ON i.id = l.paid_intent_id WHERE l.id = ?`,
@@ -652,7 +657,7 @@ export async function listChannelPayments(
           : payer ? `${payer.slice(0, 10)}...${payer.slice(-4)}` : "paid (payer not recorded)";
       }
       payments.push({ ...link, shared_at: Number(row.created_at),
-        paid_by: paidBy, paid_mode: paidMode });
+        paid_by: paidBy, paid_mode: paidMode, paid_by_visible: isCreator });
     } catch { /* link deleted elsewhere; skip */ }
   }
   return { channel_id: channelId, payments, count: payments.length };
@@ -865,7 +870,7 @@ async function refreshPaymentStatuses(){
     document.querySelectorAll("[data-payment-status]").forEach((el) => {
       if (el.dataset.paymentStatus === payment.payment_link_id) {
         el.textContent = "Status: " + payment.status + (payment.status === "paid"
-          ? " · paid by " + (payment.paid_by || "recorded payer") + " · payout owed to creator address" : "");
+          ? (payment.paid_by ? " · paid by " + payment.paid_by : "") + " · payout owed to creator address" : "");
       }
     });
     document.querySelectorAll("[data-payment-pay]").forEach((el) => {
