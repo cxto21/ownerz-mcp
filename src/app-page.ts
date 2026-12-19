@@ -87,6 +87,25 @@ a{color:var(--accent)}
 .rp-viewport{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#fff}
 .rp-viewport iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}
 .rp-blocked{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:22px;background:#0a1030;color:var(--ink);font-size:14px;line-height:1.55}
+
+/* Glass navbar + components (Ownerz original site language) */
+body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#050716),url("/assets/ownerz_cosmic_background.png") center top/cover fixed no-repeat #050716}
+header.brand{position:sticky;top:10px;z-index:60;padding:10px 16px;border:1px solid rgba(143,216,255,.38);border-radius:18px;background:linear-gradient(145deg,rgba(16,24,68,.52),rgba(6,10,34,.42));backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(238,242,255,.16)}
+header.brand img{width:min(180px,42vw)}
+.nav a{border-radius:999px;padding:9px 12px;transition:background .2s,color .2s,border-color .2s;border:1px solid transparent}
+.nav a:hover{color:#fff;background:rgba(143,216,255,.14);border-color:rgba(143,216,255,.35)}
+.card,.wallet-panel,.pay-panel,.announcement{background:linear-gradient(145deg,rgba(16,24,68,.48),rgba(6,10,34,.40));border-color:rgba(143,216,255,.30);backdrop-filter:blur(16px) saturate(1.45);-webkit-backdrop-filter:blur(16px) saturate(1.45);box-shadow:0 22px 60px rgba(0,0,0,.30),inset 0 1px 0 rgba(238,242,255,.12);transition:border-color .2s,transform .2s,background .2s}
+.card:hover{border-color:rgba(143,216,255,.55);transform:translateY(-2px)}
+select,input,textarea,code,pre{background:rgba(4,7,26,.55)!important;backdrop-filter:blur(10px)}
+button{transition:transform .15s,box-shadow .15s,background .15s}button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 28px rgba(143,216,255,.25)}
+button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button.secondary:hover{background:rgba(143,216,255,.16)}
+@media(max-width:640px){header.brand{top:8px;flex-direction:row;align-items:center;flex-wrap:nowrap;padding:8px 12px;border-radius:16px}header.brand img{width:118px}.nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-left:auto}.nav::-webkit-scrollbar{display:none}.nav a{white-space:nowrap;padding:8px 9px;font-size:10px}}
+
+.tool-card,.meta,.swatch{background:linear-gradient(145deg,rgba(16,24,68,.46),rgba(6,10,34,.38));border-color:rgba(143,216,255,.28);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);transition:border-color .2s,transform .2s,background .2s}
+.tool-card:hover{transform:translateY(-2px);border-color:rgba(143,216,255,.6)}
+.tool-card[aria-pressed="true"]{background:linear-gradient(145deg,rgba(28,44,110,.62),rgba(10,16,52,.52))}
+.filters button,.badge,.rp-devices label{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}
+.rp-blocked{background:rgba(8,14,44,.78);backdrop-filter:blur(12px)}
 </style>
 </head>
 <body>

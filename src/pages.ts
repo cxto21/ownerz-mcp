@@ -162,6 +162,19 @@ th,td{text-align:left;vertical-align:top;padding:15px 14px;border-bottom:1px sol
 footer{border-top:1px solid rgba(139,158,232,.24);background:rgba(5,7,22,.78);padding:34px 0 46px;color:var(--faint);font-size:14px}
 .footer-grid{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap}.footer-links{display:flex;gap:18px;flex-wrap:wrap}.footer-links a{color:var(--muted);text-decoration:none}
 @media(max-width:760px){.shell{width:min(100% - 28px,1120px)}header{position:static}.header-inner{align-items:flex-start;flex-direction:column}.brand img{width:220px;height:auto}nav{justify-content:flex-start;gap:15px}main{padding-top:46px}th,td{padding:12px 10px}}
+
+/* Glass navbar + components (Ownerz original site language) */
+header{position:sticky;top:0;z-index:60;background:linear-gradient(180deg,rgba(10,16,52,.58),rgba(5,7,22,.44));backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border-bottom:1px solid rgba(143,216,255,.30);box-shadow:0 14px 44px rgba(0,0,0,.30)}
+.header-inner{padding:10px 0}.brand img{width:190px}
+nav a{border-radius:999px;padding:9px 12px;border:1px solid transparent;transition:background .2s,color .2s,border-color .2s}
+nav a:hover,nav a[aria-current="page"]{background:rgba(143,216,255,.14);border-color:rgba(143,216,255,.35);color:#fff}
+.card,.table-wrap{background:linear-gradient(145deg,rgba(16,24,68,.48),rgba(6,10,34,.40));border-color:rgba(143,216,255,.30);backdrop-filter:blur(16px) saturate(1.45);-webkit-backdrop-filter:blur(16px) saturate(1.45);box-shadow:0 22px 60px rgba(0,0,0,.30),inset 0 1px 0 rgba(238,242,255,.12);transition:border-color .2s,transform .2s}
+.card:hover{border-color:rgba(143,216,255,.55);transform:translateY(-2px)}
+pre{background:rgba(3,5,18,.58);backdrop-filter:blur(10px)}
+.button{background:rgba(10,16,48,.42);backdrop-filter:blur(10px);transition:transform .15s,background .15s,border-color .15s}.button:hover{transform:translateY(-1px);background:rgba(143,216,255,.16)}
+.button.primary{background:rgba(238,242,255,.94)}
+footer{background:rgba(5,7,22,.52);backdrop-filter:blur(14px)}
+@media(max-width:760px){header{position:sticky}.header-inner{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:12px}.brand img{width:118px}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;margin-left:auto}nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;padding:8px 9px;font-size:10px}main{padding-top:40px}}
 </style>
 </head>
 <body>
