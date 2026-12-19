@@ -180,6 +180,22 @@ const ACCOUNT_TOOLS = [
         hint: "3 credits base + 1 per started 10 KB per started 30 days. Warnings before expiry; extend +30 days in one click; 7-day grace, then deleted." },
     ] as WebParam[],
   },
+  {
+    id: "private_channels", family: "communications", title: "Private channels",
+    description: "Generate a private group-chat link only invited holders can enter. Messages are end-to-end encrypted in the browser (AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. Falcon signs, it does not encrypt; hybrid ML-KEM is the PQC-ready path. Meet voice/video is gated on Cloudflare Realtime SFU.",
+    taskKeywords: ["private", "channel", "chat", "group", "e2e", "encrypted", "meet", "message", "invite"],
+    baseCredits: 2, variableCredits: 0, variableUnit: "channel", priceLabel: "from 2 credits",
+    execution: "hosted", availability: "live", privacyLevel: "account",
+    provider: "ownerz", retention: "ciphertext_until_expiry", runMode: "panel", runLabel: "Create private channel",
+    params: [
+      { name: "name", type: "input", label: "Channel name", optional: true, placeholder: "Launch room" },
+      { name: "max_members", type: "number", label: "Max members (2-50)", defaultValue: "10" },
+      { name: "ttl", type: "select", label: "Channel lifetime", defaultValue: "86400", options: [
+        { value: "3600", label: "1 hour · 2 credits" }, { value: "86400", label: "24 hours · 5 credits" },
+        { value: "604800", label: "7 days · 15 credits" }],
+        hint: "The secret key is generated in this tab and appended as #k=... locally. Anyone with the full link can read and post." },
+    ] as WebParam[],
+  },
 ];
 
 export function webCatalog() {
@@ -208,4 +224,3 @@ export function webCatalog() {
   // Web-only local tools sit in the same grid, in family order with the rest.
   return [...catalog, ...WEB_ONLY_TOOLS, ...ACCOUNT_TOOLS];
 }
-
