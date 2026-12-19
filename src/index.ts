@@ -30,7 +30,7 @@ import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNo
 import { channelPage, cleanupPrivateChannels, createChannelPaymentLink, createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, uploadChannelFile } from "./private-channels";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.23.0";
+const VERSION = "0.23.1";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -1202,6 +1202,8 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
         access_verifier: z.string().regex(/^[0-9a-f]{64}$/),
         expires_in_seconds: z.union([z.literal(3600), z.literal(86400), z.literal(604800)]).default(86400),
         max_members: z.number().int().min(2).max(50).default(10),
+        allow_files: z.boolean().default(false).describe("Enable encrypted file sending in chat. Chosen at creation, immutable afterwards, default off."),
+        allow_payments: z.boolean().default(false).describe("Enable in-chat payment requests. Chosen at creation, immutable afterwards, default off."),
         name_ciphertext: z.string().max(2000).optional(),
         name_iv: z.string().max(64).optional(),
         idempotency_key: z.string().max(128).optional(),

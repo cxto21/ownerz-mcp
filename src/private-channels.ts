@@ -68,6 +68,30 @@ export function channelFileCredits(sizeBytes: number, remainingSeconds: number):
   return 2 + Math.ceil(sizeBytes / (1024 * 1024)) * days;
 }
 
+// Immutable feature config: the creator decides at creation whether
+// encrypted files and in-chat payments are enabled (default off). There
+// is no update path; the flags are bound into config_hash together with
+// the channel id, member cap, expiry, and access verifier, and the hash
+// is re-verified on every channel access so a tampered row is rejected.
+export async function channelConfigHash(input: {
+  channelId: string; allowFiles: boolean; allowPayments: boolean;
+  maxMembers: number; expiresAt: number; accessVerifier: string;
+}): Promise<string> {
+  return sha256Hex(JSON.stringify({
+    v: 1, channel_id: input.channelId,
+    allow_files: input.allowFiles, allow_payments: input.allowPayments,
+    max_members: input.maxMembers, expires_at: input.expiresAt,
+    access_verifier: input.accessVerifier,
+  }));
+}
+function parseFeatureFlag(value: unknown, name: string): boolean {
+  if (value === undefined || value === null) return false; // default off
+  if (typeof value === "boolean") return value;
+  if (value === "true" || value === 1) return true;
+  if (value === "false" || value === 0) return false;
+  throw new OwnerzError("invalid_input", `${name} must be a boolean chosen at channel creation`);
+}
+
 function isHex64(value: string): boolean { return /^[0-9a-f]{64}$/.test(value); }
 function isBase64(value: string, max: number): boolean {
   return value.length > 0 && value.length <= max && /^[A-Za-z0-9+/=_-]+$/.test(value);
@@ -129,6 +153,10 @@ function channelView(row: Record<string, unknown>, origin: string, at = now()) {
     created_at: Number(row.created_at),
     expires_at: expiresAt,
     time_remaining_seconds: Math.max(0, expiresAt - at),
+    allow_files: row.allow_files === undefined ? true : Number(row.allow_files) === 1,
+    allow_payments: row.allow_payments === undefined ? true : Number(row.allow_payments) === 1,
+    config_hash: row.config_hash ? String(row.config_hash) : null,
+    config_immutable: true,
     name_ciphertext: row.name_ciphertext ? String(row.name_ciphertext) : null,
     name_iv: row.name_iv ? String(row.name_iv) : null,
   };
@@ -174,8 +202,10 @@ export async function createPrivateChannel(
   if ((nameCiphertext && !isBase64(nameCiphertext, 2_000)) || (nameIv && !isBase64(nameIv, 64))) {
     throw new OwnerzError("invalid_input", "name_ciphertext/name_iv must be base64");
   }
+  const allowFiles = parseFeatureFlag(input.allow_files, "allow_files");
+  const allowPayments = parseFeatureFlag(input.allow_payments, "allow_payments");
   const idempotencyKey = String(input.idempotency_key ?? "").slice(0, 128) || null;
-  const inputHash = await sha256Hex(JSON.stringify({ ttl, maxMembers, verifier, nameCiphertext, nameIv }));
+  const inputHash = await sha256Hex(JSON.stringify({ ttl, maxMembers, verifier, nameCiphertext, nameIv, allowFiles, allowPayments }));
   if (idempotencyKey) {
     const existing = await env.DB.prepare(
       "SELECT * FROM private_channels WHERE account_id = ? AND idempotency_key = ?",
@@ -195,15 +225,21 @@ export async function createPrivateChannel(
   }
   const ts = now();
   const channelId = id("chan");
+  const configHash = await channelConfigHash({
+    channelId, allowFiles, allowPayments, maxMembers,
+    expiresAt: ts + ttl, accessVerifier: verifier,
+  });
   await charge(env, auth, credits, channelId, ts);
   try {
     await env.DB.prepare(
       `INSERT INTO private_channels
          (id, account_id, api_key_id, idempotency_key, input_hash, access_verifier,
-          name_ciphertext, name_iv, max_members, credits_paid, status, created_at, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
+          name_ciphertext, name_iv, max_members, credits_paid, status, created_at, expires_at,
+          allow_files, allow_payments, config_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
     ).bind(channelId, auth.accountId, auth.apiKeyId, idempotencyKey, inputHash, verifier,
-      nameCiphertext, nameIv, maxMembers, credits, ts, ts + ttl).run();
+      nameCiphertext, nameIv, maxMembers, credits, ts, ts + ttl,
+      allowFiles ? 1 : 0, allowPayments ? 1 : 0, configHash).run();
   } catch (error) {
     await refund(env, auth, credits, channelId, ts);
     throw error;
@@ -215,6 +251,8 @@ export async function createPrivateChannel(
     credits_charged: credits, usd_reference: credits / 100,
     balance_credits: await balanceOf(env, auth.accountId),
     link_instruction: "Append #k=<your locally generated secret> to channel_url before sharing. The fragment never reaches the server; anyone with the full link can read and post.",
+    feature_config: { allow_files: allowFiles, allow_payments: allowPayments, immutable: true,
+      note: "Chosen at creation and bound into config_hash; to change it, create a new channel." },
     crypto: "End-to-end AES-256-GCM in the browser (HKDF from the fragment secret); Ownerz stores ciphertext only. Falcon is a signature scheme and cannot encrypt; hybrid ML-KEM key establishment is the PQC-ready migration path, not live yet.",
     meet: "Voice/video meet is gated: cloudflare/meet needs a Cloudflare Realtime SFU application (app id + secret) and bills SFU egress after the shared free allowance. Not enabled on the free/testnet account.",
   };
@@ -248,6 +286,17 @@ async function requireChannel(env: Env, channelId: string, accessToken: string) 
   const presented = await sha256Hex(accessToken);
   if (!accessToken || presented !== String(row.access_verifier)) {
     throw new OwnerzError("channel_access_denied", "Only holders of the full channel link can enter", 403);
+  }
+  if (row.config_hash) {
+    const expected = await channelConfigHash({
+      channelId, allowFiles: Number(row.allow_files) === 1,
+      allowPayments: Number(row.allow_payments) === 1,
+      maxMembers: Number(row.max_members), expiresAt: Number(row.expires_at),
+      accessVerifier: String(row.access_verifier),
+    });
+    if (expected !== String(row.config_hash)) {
+      throw new OwnerzError("channel_config_tampered", "Channel feature config does not match its creation hash; access denied", 403);
+    }
   }
   return row;
 }
@@ -340,8 +389,17 @@ async function requireChannelMember(env: Env, channelId: string, input: Record<s
   return { row, memberId };
 }
 
+function requireFeature(row: Record<string, unknown>, feature: "allow_files" | "allow_payments") {
+  const enabled = row[feature] === undefined ? true : Number(row[feature]) === 1;
+  if (!enabled) {
+    throw new OwnerzError("channel_feature_disabled",
+      `${feature === "allow_files" ? "Encrypted files" : "In-chat payments"} are disabled for this channel. The creator chose this at creation and it cannot be changed; create a new channel to enable it.`, 403);
+  }
+}
+
 export async function quoteChannelFile(env: Env, channelId: string, input: Record<string, unknown>) {
   const { row } = await requireChannelMember(env, channelId, input);
+  requireFeature(row, "allow_files");
   const size = Math.floor(Number(input.plaintext_size));
   const remaining = Math.max(0, Number(row.expires_at) - now());
   const credits = channelFileCredits(size, remaining);
@@ -362,6 +420,7 @@ export async function uploadChannelFile(
 ) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
   const { row, memberId } = await requireChannelMember(env, channelId, input);
+  requireFeature(row, "allow_files");
   const size = Math.floor(Number(input.plaintext_size));
   const remaining = Math.max(0, Number(row.expires_at) - now());
   // Validate size/pricing before any charge.
@@ -453,7 +512,8 @@ export async function uploadChannelFile(
 export async function downloadChannelFile(
   env: Env, channelId: string, fileId: string, input: Record<string, unknown>,
 ) {
-  await requireChannelMember(env, channelId, input);
+  const { row } = await requireChannelMember(env, channelId, input);
+  requireFeature(row, "allow_files");
   const file = await env.DB.prepare(
     "SELECT * FROM private_channel_files WHERE id = ? AND channel_id = ?",
   ).bind(fileId, channelId).first<Record<string, unknown>>();
@@ -482,7 +542,8 @@ export async function downloadChannelFile(
 export async function createChannelPaymentLink(
   env: Env, auth: AuthContext, channelId: string, input: Record<string, unknown>, origin: string,
 ) {
-  const { memberId } = await requireChannelMember(env, channelId, input);
+  const { row, memberId } = await requireChannelMember(env, channelId, input);
+  requireFeature(row, "allow_payments");
   const link = await createPaymentLink(env, auth, input, origin) as Record<string, unknown>;
   await env.DB.prepare(
     "INSERT INTO private_channel_payments (payment_link_id, channel_id, account_id, member_id, created_at) VALUES (?, ?, ?, ?, ?)",
@@ -494,7 +555,8 @@ export async function createChannelPaymentLink(
 export async function listChannelPayments(
   env: Env, channelId: string, input: Record<string, unknown>, origin: string,
 ) {
-  await requireChannelMember(env, channelId, input);
+  const { row } = await requireChannelMember(env, channelId, input);
+  requireFeature(row, "allow_payments");
   const rows = await env.DB.prepare(
     "SELECT payment_link_id, created_at FROM private_channel_payments WHERE channel_id = ? ORDER BY created_at ASC LIMIT 100",
   ).bind(channelId).all<Record<string, unknown>>();
@@ -533,13 +595,15 @@ button{background:#8fd8ff;border:0;color:#04102a;font-weight:700;cursor:pointer}
 <div class="row"><input id="alias" placeholder="Your name in this channel" maxlength="40" autocomplete="off"></div>
 <div class="row"><input id="text" placeholder="Write an encrypted message" maxlength="4000" autocomplete="off">
 <button id="send" type="button">Send</button></div>
-<div class="row"><input id="file" type="file" aria-label="Encrypted file, up to 5 MB">
-<button id="sendFile" type="button">Send encrypted file</button></div>
+<div class="row"><input id="file" type="file" aria-label="Encrypted file, up to 5 MB" disabled>
+<button id="sendFile" type="button" disabled>Send encrypted file</button></div>
+<p class="small" id="fileNote">Encrypted files: checking channel config...</p>
 <p class="small">Files up to 5 MB are encrypted in this tab (256 KB chunks, filename included) before upload. Priced by size and channel time remaining; quote shown before charging. You must be signed in to Ownerz in this browser to upload or request payment.</p>
-<div class="row"><input id="payAmount" type="number" min="1" max="100" step="0.01" value="5" aria-label="Payment amount in USD">
-<select id="payCurrency" aria-label="Currency"><option>USDC</option><option>STRK</option></select>
-<select id="payMode" aria-label="Payment mode"><option value="both">Both</option><option value="public">Public</option><option value="private">Private STRK20</option></select>
-<button id="requestPay" type="button">Request payment</button></div>
+<div class="row"><input id="payAmount" disabled type="number" min="1" max="100" step="0.01" value="5" aria-label="Payment amount in USD">
+<select id="payCurrency" disabled aria-label="Currency"><option>USDC</option><option>STRK</option></select>
+<select id="payMode" disabled aria-label="Payment mode"><option value="both">Both</option><option value="public">Public</option><option value="private">Private STRK20</option></select>
+<button id="requestPay" type="button" disabled>Request payment</button></div>
+<p class="small" id="payNote">In-chat payments: checking channel config...</p>
 <p class="small" id="status">Connecting...</p>
 <p class="small">Safety fingerprint: <code id="fingerprint">...</code> · compare it with the group out of band.</p>
 <p class="small warn">Voice/video meet is gated for now: it needs a Cloudflare Realtime SFU application and bills media egress, so it stays off while Ownerz runs free/testnet.</p>
@@ -630,6 +694,18 @@ function renderPlain(plain, mine){
 }
 function render(alias, text, mine){ renderPlain({ alias, text }, mine); }
 let pollCount = 0;
+function applyFeatureConfig(data){
+  const files = data.allow_files === true, payments = data.allow_payments === true;
+  $("#file").disabled = !files; $("#sendFile").disabled = !files;
+  $("#fileNote").textContent = files
+    ? "Encrypted files enabled by the creator at creation (immutable)."
+    : "Encrypted files are disabled for this channel. The creator chose this at creation and it cannot be changed.";
+  $("#payAmount").disabled = !payments; $("#payCurrency").disabled = !payments;
+  $("#payMode").disabled = !payments; $("#requestPay").disabled = !payments;
+  $("#payNote").textContent = payments
+    ? "In-chat payments enabled by the creator at creation (immutable)."
+    : "In-chat payments are disabled for this channel. The creator chose this at creation and it cannot be changed.";
+}
 async function refreshPaymentStatuses(){
   if (!document.querySelector("[data-payment-status]")) return;
   const data = await api("/api/channels/" + CHANNEL_ID + "/payments", memberBody());
@@ -662,6 +738,7 @@ async function poll(){
       renderPlain(plain, message.member_id === memberId);
     } catch { render("unknown", "[cannot decrypt with this link key]", false); }
   }
+  applyFeatureConfig(data);
   pollCount += 1;
   if (pollCount % 4 === 1) refreshPaymentStatuses().catch(() => {});
   const mins = Math.max(0, Math.round(data.time_remaining_seconds / 60));
