@@ -14,14 +14,15 @@ import { OwnerzError, type AuthContext, type Env } from "./types";
  *
  * Money flow, honestly: the payer pays the Ownerz Checkout escrow
  * contract, never the creator's wallet directly. On verified payment the
- * creator's Ownerz account is credited exactly once and the escrow
- * release is owed to the creator beneficiary address snapshotted on the
- * intent (operator release, exactly-once on-chain).
+ * link is marked paid exactly once and the escrow release (the payout)
+ * is owed to the creator beneficiary address snapshotted on the intent
+ * (operator release, exactly-once on-chain). A payment link is a payout
+ * request, not a credit top-up: no Ownerz referenceCents are issued.
  */
 
 export type PaymentLinkMode = "public" | "private" | "both";
-export const PAYMENT_LINK_MIN_CREDITS = 100; // USD 1
-export const PAYMENT_LINK_MAX_CREDITS = 10_000; // USD 100, anti-abuse cap
+export const PAYMENT_LINK_MIN_REFERENCE_CENTS = 100; // USD 1
+export const PAYMENT_LINK_MAX_REFERENCE_CENTS = 10_000; // USD 100, anti-abuse cap
 export const PAYMENT_LINK_MAX_ACTIVE = 20;
 export const PAYMENT_LINK_MIN_TTL_SECONDS = 3600;
 export const PAYMENT_LINK_MAX_TTL_SECONDS = 30 * 24 * 3600;
@@ -48,7 +49,6 @@ function publicLink(row: Record<string, unknown>, origin: string) {
   return {
     payment_link_id: row.id,
     url: `${origin}/pay/${row.id}`,
-    credits: Number(row.credits),
     amount_usd: Number(row.credits) / 100,
     amount_atomic: row.amount_atomic ? String(row.amount_atomic) : null,
     amount_display: row.amount_atomic
@@ -66,23 +66,24 @@ function publicLink(row: Record<string, unknown>, origin: string) {
     network: "Starknet Sepolia testnet",
     mainnet_enabled: false,
     escrow_note:
-      "Payment goes to the Ownerz Checkout escrow contract on Starknet Sepolia, not directly to a personal wallet. On verified payment the creator account is credited exactly once and the escrow release is owed to the creator address. Mainnet is disabled.",
+      "Payment goes to the Ownerz Checkout escrow contract on Starknet Sepolia, then the payout is released to the creator address. Release is currently operator-executed, not automatic. Mainnet is disabled.",
   };
 }
 
 export async function createPaymentLink(
   env: Env,
   auth: AuthContext,
-  input: { credits?: unknown; amount_usd?: unknown; amount_token?: unknown; currency?: unknown; mode?: unknown; note?: unknown; expires_in_seconds?: unknown },
+  input: { amount_usd?: unknown; amount_token?: unknown; currency?: unknown; mode?: unknown; note?: unknown; expires_in_seconds?: unknown },
   origin: string,
 ) {
   let currency: string;
   try { currency = normalizeTopupCurrency(input.currency ?? "USDC"); }
   catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
   // Fixed token amount (e.g. exactly 6 STRK): the payer pays that exact
-  // amount; credits credited are the USD reference value at creation.
+  // amount; the internal reference value only sizes the USD cap. The
+  // payout is the token amount itself, released to the creator address.
   let amountAtomic: bigint | null = null;
-  let credits: number;
+  let referenceCents: number;
   if (input.amount_token !== undefined) {
     const amountToken = Number(input.amount_token);
     if (!Number.isFinite(amountToken) || amountToken <= 0) {
@@ -92,20 +93,18 @@ export async function createPaymentLink(
     amountAtomic = BigInt(Math.round(amountToken * 10 ** Math.min(decimals, 6))) * 10n ** BigInt(decimals - Math.min(decimals, 6));
     if (amountAtomic <= 0n) throw new OwnerzError("invalid_amount", "amount_token is too small");
     if (currency === "USDC") {
-      credits = Math.round(amountToken * 100);
+      referenceCents = Math.round(amountToken * 100);
     } else {
       const rate = await getStrkRateQuote(env);
-      credits = Math.max(1, Math.floor(amountToken * rate.rateUsd * 100));
+      referenceCents = Math.max(1, Math.floor(amountToken * rate.rateUsd * 100));
     }
-    if (credits > PAYMENT_LINK_MAX_CREDITS) {
-      throw new OwnerzError("invalid_amount", `Amount must be at most USD ${PAYMENT_LINK_MAX_CREDITS / 100} reference value`);
+    if (referenceCents > PAYMENT_LINK_MAX_REFERENCE_CENTS) {
+      throw new OwnerzError("invalid_amount", `Amount must be at most USD ${PAYMENT_LINK_MAX_REFERENCE_CENTS / 100} reference value`);
     }
   } else {
-    credits = input.credits !== undefined
-      ? Number(input.credits)
-      : Math.round(Number(input.amount_usd) * 100);
-    if (!Number.isInteger(credits) || credits < PAYMENT_LINK_MIN_CREDITS || credits > PAYMENT_LINK_MAX_CREDITS) {
-      throw new OwnerzError("invalid_amount", `Amount must be between USD ${PAYMENT_LINK_MIN_CREDITS / 100} and USD ${PAYMENT_LINK_MAX_CREDITS / 100} (100 to 10,000 credits)`);
+    referenceCents = Math.round(Number(input.amount_usd) * 100);
+    if (!Number.isInteger(referenceCents) || referenceCents < PAYMENT_LINK_MIN_REFERENCE_CENTS || referenceCents > PAYMENT_LINK_MAX_REFERENCE_CENTS) {
+      throw new OwnerzError("invalid_amount", `Amount must be between USD ${PAYMENT_LINK_MIN_REFERENCE_CENTS / 100} and USD ${PAYMENT_LINK_MAX_REFERENCE_CENTS / 100}`);
     }
   }
   const mode = normalizePaymentLinkMode(input.mode);
@@ -128,7 +127,7 @@ export async function createPaymentLink(
     `INSERT INTO payment_links
        (id, creator_account_id, credits, currency, allowed_modes, note, beneficiary_address, status, expires_at, created_at, amount_atomic)
      VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
-  ).bind(linkId, auth.accountId, credits, currency, mode, note, beneficiary, createdAt + ttl, createdAt, amountAtomic?.toString() ?? null).run();
+  ).bind(linkId, auth.accountId, referenceCents, currency, mode, note, beneficiary, createdAt + ttl, createdAt, amountAtomic?.toString() ?? null).run();
   const row = await getLinkRow(env, linkId);
   return { ...publicLink(row!, origin), qr_svg: qrSvg(`${origin}/pay/${linkId}`) };
 }
@@ -242,8 +241,9 @@ export async function createPaymentLinkIntent(
 /**
  * Public verify: no creator auth needed. The intent must belong to this
  * link; payer binding comes from the stored intent, never from the client.
- * Crediting the creator exactly once happens in creditTopup, which also
- * flips the link to paid in the same atomic batch.
+ * Marking the link paid exactly once happens in creditTopup, in the
+ * same atomic batch. No referenceCents are issued: the payout is the escrow
+ * release to the creator address.
  */
 export async function verifyPaymentLink(
   env: Env,
@@ -267,12 +267,19 @@ export async function verifyPaymentLink(
     deps,
   );
   const updated = await getLinkRow(env, linkId);
+  const paidIntent = await env.DB.prepare(
+    "SELECT released_at, release_tx_hash FROM payment_intents WHERE id = ?",
+  ).bind(intentId).first<Record<string, unknown>>();
   return {
     payment_link_id: linkId,
     link_status: updated ? linkStatus(updated) : "paid",
-    credits_credited_to_creator: result.credits,
+    amount_display: publicLink(row, "").amount_display,
+    currency: row.currency,
+    payout_owed_to: String(row.beneficiary_address),
+    payout_status: paidIntent?.released_at ? "released_to_creator" : "payout_owed_to_creator",
     release_owed_to: String(row.beneficiary_address),
-    release_status: "release_owed_to_creator",
+    release_status: paidIntent?.released_at ? "released" : "release_owed_to_creator",
+    release_tx_hash: paidIntent?.release_tx_hash ?? null,
     intent_id: result.intent_id,
     tx_hash: result.tx_hash,
     payment_mode: result.payment_mode,
@@ -299,7 +306,7 @@ function esc(value: string): string {
     .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
 
-const PAGE_CSS = `
+export const PAGE_CSS = `
 *{box-sizing:border-box}html,body{overflow-x:clip}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef2ff;background:#05081f url("/assets/ownerz_cosmic_background.png") center/cover fixed;min-height:100vh}
 .wrap{max-width:880px;margin:0 auto;padding:18px 16px 64px}
@@ -321,7 +328,7 @@ label{display:block;margin-top:14px;font-size:13px;color:#b8c3e8}
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Orbitron:wght@600;800&family=IBM+Plex+Mono:wght@500;600&display=swap");
 `;
 
-function shell(title: string, active: string, body: string): string {
+export function pageShell(title: string, active: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Ownerz</title><link rel="icon" href="/favicon.ico"><style>${NAVBAR_CSS}${PAGE_CSS}</style></head>
 <body><div class="wrap">${navbarHtml(active)}${body}</div>${COPY_SCRIPT}</body></html>`;
@@ -338,7 +345,7 @@ export function payPage(link: ReturnType<typeof publicLink>, origin: string): st
     <h1>${link.status === "paid" ? "Already paid" : link.status === "expired" ? "Link expired" : "Payment request"}</h1>
     <div class="amount">${esc(link.amount_display)} <span class="small">Sepolia</span></div>
     ${link.note ? `<p>${esc(String(link.note))}</p>` : ""}
-    <p class="small">Recipient ${esc(String(link.recipient ?? ""))} · ${link.credits} credits · expires ${new Date(link.expires_at * 1000).toUTCString()}</p>
+    <p class="small">Recipient ${esc(String(link.recipient ?? ""))} · payout to creator address · expires ${new Date(link.expires_at * 1000).toUTCString()}</p>
     <p class="small">${esc(link.escrow_note)}</p>
     ${active ? `<div class="qr">${qrSvg(link.url)}</div>
     <p class="small"><code>${esc(link.url)}</code> <button type="button" class="copy-btn" data-copy="${esc(link.url)}" style="width:auto;margin:0">Copy link</button></p>
@@ -349,14 +356,14 @@ export function payPage(link: ReturnType<typeof publicLink>, origin: string): st
     <button id="manualVerify" class="secondary" type="button">Check payment status</button>` : ""}
   </main>
   ${active ? `<script>${PAY_PAGE_JS.replaceAll("__LINK_ID__", String(link.payment_link_id))}</script>` : ""}`;
-  return shell("Pay", "/pay", body);
+  return pageShell("Pay", "/pay", body);
 }
 
 export function paymentLinksPage(): string {
   const body = `<main class="card">
     <p class="eyebrow">// Payment links · Starknet Sepolia testnet</p>
     <h1>Request a payment</h1>
-    <p class="small">Set an amount, choose how the payer can pay, and share the link or QR. Funds go to the Ownerz Checkout escrow first; on verified payment your Ownerz account is credited exactly once and the escrow release is owed to your wallet address. Mainnet is disabled.</p>
+    <p class="small">Set an amount, choose how the payer can pay, and share the link or QR. Funds go to the Ownerz Checkout escrow first; on verified payment the payout is owed to your wallet address and released from escrow. Release is currently operator-executed, not automatic. Mainnet is disabled.</p>
     <form id="createForm">
       <label>Amount (USD, 1 to 100)<input id="amountUsd" type="number" min="1" max="100" step="0.01" value="5" required></label>
       <label>Currency<select id="currency"><option>USDC</option><option>STRK</option></select></label>
@@ -373,7 +380,7 @@ export function paymentLinksPage(): string {
     <div id="created"></div>
     <h2>Your links</h2><div id="linksList"></div>
   </main><script>${LINKS_PAGE_JS}</script>`;
-  return shell("Payment links", "/links", body);
+  return pageShell("Payment links", "/links", body);
 }
 
 const LINKS_PAGE_JS = `
@@ -386,7 +393,7 @@ async function loadLinks(){
   if(!r.ok){statusEl.textContent=d.detail||"Could not load links";return}
   statusEl.textContent="Session active. Create a link or share an existing one.";
   document.querySelector("#linksList").innerHTML=(d.payment_links||[]).map(l=>
-    '<div class="linkrow"><strong>$'+Number(l.amount_usd).toFixed(2)+' '+esc(l.currency)+'</strong> · '+esc(l.allowed_modes)+' · '+esc(l.status)+
+    '<div class="linkrow"><strong>'+esc(l.amount_display)+'</strong> · '+esc(l.allowed_modes)+' · '+esc(l.status)+
     (l.note?' · '+esc(l.note):'')+'<br><code>'+esc(l.url)+'</code> <button type="button" class="copy-btn" data-copy="'+esc(l.url)+'" style="width:auto;margin:0">Copy</button>'+
     (l.release?'<br><span class="small">Release: '+esc(l.release.status)+' to '+esc(l.release.owed_to)+'</span>':'')+'</div>').join("")||'<p class="small">No payment links yet.</p>';
 }
@@ -446,7 +453,9 @@ async function verifyPolling(intentId,txHash){
     say("Payment submitted ("+txHash.slice(0,14)+"...). Verifying on-chain. Do not pay again.");
     const {r,d}=await api("/api/pay/"+LINK_ID+"/verify",{intent_id:intentId,tx_hash:txHash});
     if(r.ok){try{sessionStorage.removeItem("ownerz_pay_"+LINK_ID)}catch{}
-      say("Paid. The creator account was credited "+d.credits_credited_to_creator+" credits exactly once; escrow release is owed to the creator address. Tx "+txHash);return}
+      document.querySelectorAll("#payPublic,#payPrivate,#manualVerify").forEach(el=>el.hidden=true);
+      const manualLabel=document.querySelector("#manualTx")?.closest("label");if(manualLabel)manualLabel.hidden=true;
+      say("Paid. Payout of "+d.amount_display+" is owed to the creator address and will be released from escrow. Tx "+txHash);return}
     if(r.status!==409&&r.status!==402){say(d.detail||"Verification failed. Use Check payment status; do not pay again.");return}
     await new Promise(res=>setTimeout(res,5000));
   }
@@ -493,5 +502,5 @@ document.querySelector("#manualVerify")?.addEventListener("click",async()=>{
   if(!pending?.intent_id){say("No payment attempt in this browser session. Pay with a button above, or ask the creator to check link status.");return}
   await verifyPolling(pending.intent_id,tx||pending.tx_hash);
 });
-if(pending?.tx_hash)say("A payment was already submitted from this browser. Use Check payment status; do not pay again.");
+if(pending?.tx_hash){say("A payment was already submitted. Verifying automatically; do not pay again.");verifyPolling(pending.intent_id,pending.tx_hash)}
 `;

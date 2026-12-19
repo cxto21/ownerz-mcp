@@ -24,9 +24,10 @@ import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, paymentLinksPage, verifyPaymentLink } from "./payment-links";
+import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.16.1";
+const VERSION = "0.17.1";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -156,6 +157,45 @@ app.post("/api/pay/:id/verify", async (c) => {
     return c.json(await verifyPaymentLink(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
+app.get("/badges", (c) => c.html(badgesPage()));
+app.get("/claim/:id", async (c) => {
+  try {
+    const origin = new URL(c.req.url).origin;
+    return c.html(claimPage(await getPublicBadge(c.env, c.req.param("id"), origin)));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/soulbound-badges", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "topup", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await createSoulboundBadge(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/soulbound-badges", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listSoulboundBadges(c.env, auth, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/claim/:id", async (c) => {
+  try { return c.json(await getPublicBadge(c.env, c.req.param("id"), new URL(c.req.url).origin)); }
+  catch (error) { return jsonError(error); }
+});
+app.post("/api/claim/:id/verify", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await verifySoulboundBadge(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/claim/:id/record", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await recordSoulboundClaim(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
 app.get("/api/responsive/frame-check", async (c) => {
   // Header-only framing check for the local responsive preview. The
   // preview itself is plain browser iframes; Ownerz never proxies the
@@ -179,7 +219,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", private_brain: "local_agent", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", private_brain: "local_agent", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -814,9 +854,8 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_payment_link",
     {
-      description: "Create a Starknet Sepolia payment link: amount in credits, USD, or exact amount_token (e.g. 6 STRK), currency USDC/STRK, mode public/private/both (both = payer chooses; pay page shows only allowed buttons and the server enforces it), note, expiry. Returns URL and QR SVG. Payer pays the Ownerz Checkout escrow, never a personal wallet directly; on verified payment your account is credited exactly once and escrow release is owed to your address. Mainnet disabled.",
+      description: "Create a Starknet Sepolia payment link (payout request, not a credit top-up): amount in USD or exact amount_token (e.g. 6 STRK), currency USDC/STRK, mode public/private/both (both = payer chooses; pay page shows only allowed buttons and the server enforces it), note, expiry. Returns URL and QR SVG. Payer pays the Ownerz Checkout escrow; on verified payment the payout is owed to your address and released from escrow (operator-executed, not automatic yet). No Ownerz credits are issued. Mainnet disabled.",
       inputSchema: {
-        credits: z.number().int().min(100).max(10_000).optional(),
         amount_usd: z.number().min(1).max(100).optional(),
         amount_token: z.number().positive().optional(),
         currency: z.enum(["USDC", "STRK"]).default("USDC"),
@@ -831,6 +870,35 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     "list_payment_links",
     { description: "List your payment links with status (active/paid/expired) and escrow release owed to your address." },
     async () => textResult(await listPaymentLinks(env, requireAuth(auth), "https://ownerz-mcp.naiam-founders.workers.dev")),
+  );
+
+  server.registerTool(
+    "create_soulbound_badge",
+    {
+      description: "Create a soulbound badge claim link on Starknet Sepolia (event attendance / credential proof): name, optional event_name, description, image_url, max_claims, claim expiry. Returns claim URL and QR SVG. Anyone with the link mints one non-transferable token per wallet, paying their own gas; terms are hashed on-chain and cannot be altered, and you as issuer can revoke a token or the whole badge. Public badge: claiming links wallet and event on-chain. Mainnet disabled.",
+      inputSchema: {
+        name: z.string().min(1).max(80),
+        event_name: z.string().max(120).optional(),
+        description: z.string().max(500).optional(),
+        image_url: z.string().url().optional(),
+        max_claims: z.number().int().min(1).max(10_000).default(100),
+        expires_in_seconds: z.number().int().min(3600).max(31_536_000).default(2_592_000),
+      },
+    },
+    async (input) => textResult(await createSoulboundBadge(env, requireAuth(auth), input, "https://ownerz-mcp.naiam-founders.workers.dev")),
+  );
+  server.registerTool(
+    "list_soulbound_badges",
+    { description: "List your soulbound badges with claim URL, status (active/expired), and recorded claims." },
+    async () => textResult(await listSoulboundBadges(env, requireAuth(auth), "https://ownerz-mcp.naiam-founders.workers.dev")),
+  );
+  server.registerTool(
+    "verify_soulbound_badge",
+    {
+      description: "Verify on-chain whether a Starknet wallet holds a valid (not revoked) token for a soulbound badge claim link.",
+      inputSchema: { badge_link_id: z.string(), address: z.string() },
+    },
+    async ({ badge_link_id, address }) => textResult(await verifySoulboundBadge(env, badge_link_id, { address })),
   );
 
   return server;

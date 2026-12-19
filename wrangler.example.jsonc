@@ -19,6 +19,8 @@
     "CHECKOUT_CONTRACT_ADDRESS": "",
     "STRK20_POOL_ADDRESS": "",
     "STRK20_HELPER_ADDRESS": "",
+    // OwnerzSoulboundBadge contract on Starknet Sepolia; empty disables badges.
+    "SOULBOUND_BADGE_CONTRACT_ADDRESS": "",
     // Escrow beneficiary, server-side only. Never published in pages,
     // health, catalog, manifests, or intents. Prefer a Worker secret /
     // private operator config over committing a real value.

@@ -4,6 +4,7 @@ export const NAVBAR_LINKS = [
   ["/", "Home"],
   ["/app", "App"],
   ["/links", "Pay links"],
+  ["/badges", "Badges"],
   ["/pricing", "Pricing"],
   ["/developers", "Developers"],
   ["/status", "Status"],
