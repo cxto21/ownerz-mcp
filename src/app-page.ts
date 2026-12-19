@@ -130,6 +130,7 @@ ${NAVBAR_CSS}
   <section class="card" aria-label="Account">
     <h2>Account</h2>
     <p class="small" id="accountStatus">Checking this browser session...</p>
+    <div id="memoryWarnings" hidden></div>
     <div class="actions">
       <select id="walletSelect" aria-label="Choose Starknet wallet" style="width:auto;flex:1 1 180px"><option value="">Detecting wallets...</option></select>
       <button id="connectWallet" type="button">Connect wallet</button>
@@ -184,6 +185,8 @@ ${NAVBAR_CSS}
       <button id="rpReload" class="secondary" type="button" hidden>Reload all</button>
       <button id="rpOpen" class="secondary" type="button" hidden>Open full site</button>
       <button id="panelList" class="secondary" type="button" hidden>List mine</button>
+      <button id="zorExtend" class="secondary" type="button" hidden>Extend +10 min · 12 credits</button>
+      <button id="memoryExtend" class="secondary" type="button" hidden>Extend expiring memories +30 days</button>
     </div>
     <p class="status" id="runStatus" role="status" aria-live="polite"></p>
 
@@ -343,7 +346,9 @@ function renderWorkspace() {
   $("#rpReload").hidden = !isResponsive;
   $("#rpOpen").hidden = !isResponsive;
   $("#panelList").hidden = tool.runMode !== "panel";
-  $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : "List my badges";
+  $("#zorExtend").hidden = !(tool.id === "zor_proxy" && zorSession.token);
+  $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : "List my badges";
+  $("#memoryExtend").hidden = tool.id !== "hosted_memory";
   $("#quoteButton").textContent = tool.runMode === "hosted" ? "See quote" : "Quote: free";
   $("#runButton").textContent = tool.runLabel || "Run tool";
   $("#runStatus").textContent = "";
@@ -450,6 +455,40 @@ async function fetchJson(url, options) {
   if (!response.ok) throw new Error(data.detail || data.title || ("Request failed (" + response.status + ")"));
   return data;
 }
+
+async function loadMemoryWarnings() {
+  const host = $("#memoryWarnings");
+  try {
+    const data = await fetchJson("/api/hosted-memory/notifications", {});
+    if (!data.notifications || !data.notifications.length) { host.hidden = true; host.innerHTML = ""; return; }
+    host.hidden = false;
+    host.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "small";
+    box.style.cssText = "border:1px solid #ffb454;border-radius:12px;padding:12px;margin:12px 0";
+    const title = document.createElement("strong");
+    title.textContent = "Hosted memories expiring soon";
+    box.append(title);
+    for (const note of data.notifications) {
+      const line = document.createElement("p");
+      line.textContent = note.message + " Extend +30 days for " + note.extend.credits + " credits.";
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "secondary";
+      btn.textContent = "Extend +30 days · " + note.extend.credits + " credits";
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          await fetchJson("/api/hosted-memory/extend", { method: "POST", headers: { "content-type": "application/json" },
+            body: JSON.stringify({ memory_id: note.memory_id, days: 30 }) });
+          await loadMemoryWarnings(); refreshBalance();
+        } catch (error) { btn.textContent = error.message; }
+        finally { btn.disabled = false; }
+      });
+      box.append(line, btn);
+    }
+    host.append(box);
+  } catch { host.hidden = true; }
+}
 async function refreshBalance() {
   try {
     const sess = await fetchJson("/api/session", { headers: { authorization: "" } });
@@ -458,7 +497,7 @@ async function refreshBalance() {
       $("#disconnectWallet").hidden = false;
       $("#connectWallet").textContent = "Wallet session active";
       $("#accountStatus").textContent = "Connected as " + String(sessionWallet).slice(0, 10) + "... Balance: " + sess.available_credits + " credits (100 credits = USD 1 reference). Session shared with the home page; no signature needed here.";
-      return sess.available_credits;
+      loadMemoryWarnings(); return sess.available_credits;
     }
   } catch {}
   sessionActive = false; sessionWallet = "";
@@ -467,7 +506,7 @@ async function refreshBalance() {
   try {
     const data = await fetchJson("/api/balance", {});
     $("#accountStatus").textContent = "Connected with API key. Balance: " + data.available_credits + " credits (100 credits = USD 1 reference).";
-    return data.available_credits;
+    loadMemoryWarnings(); return data.available_credits;
   } catch (error) { $("#accountStatus").textContent = "API key not accepted: " + error.message + " Connect your wallet above instead."; return null; }
 }
 ${APP_WALLET_CLIENT_JS}
@@ -485,6 +524,10 @@ async function buildInput() {
   const text = paramValue("text");
   if (tool.id === "pdf_to_text" || tool.id === "pdf_to_markdown") { if (!file) throw new Error("Choose a PDF file first."); return { pdf_base64: await fileToBase64(file) }; }
   if (tool.id === "remove_background" || tool.id === "ocr_image") { if (!file) throw new Error("Choose an image first."); return { image_base64: await fileToBase64(file) }; }
+  if (tool.id === "zor_proxy") {
+    if (!paramValue("url").trim()) throw new Error("Enter a URL first.");
+    return { url: paramValue("url").trim(), max_chars: Number(paramValue("max_chars") || 20000) };
+  }
   if (tool.id === "website_screenshot") {
     let url = paramValue("url").trim();
     if (!url) throw new Error("Enter a URL first.");
@@ -545,7 +588,7 @@ $("#quoteButton").addEventListener("click", async () => {
     setStatus(tool.runMode === "local-agent"
       ? "Free: Private Brain runs on your device with the local agent. Nothing uploads."
       : tool.runMode === "panel"
-        ? "Free to create. Payment links pay out to your wallet address via escrow; badges are claimed on-chain by each wallet. Sepolia testnet."
+        ? (tool.id === "hosted_memory" ? "Priced by size and retention: 3 credits base + 1 per started 10 KB per started 30 days. Local remember stays free." : "Free to create. Payment links pay out to your wallet address via escrow; badges are claimed on-chain by each wallet. Sepolia testnet.")
         : "Free: this tool runs on your device and uses no credits.");
     return;
   }
@@ -705,9 +748,65 @@ async function runHosted(tool) {
   refreshBalance();
 }
 
+
+// ZOR time session: token kept in memory only (never localStorage, never
+// in a URL). Countdown warns at <=2 minutes or <=20% left; Extend adds
+// +10 minutes on the same token.
+let zorSession = { token: null, expiresAt: 0, packMinutes: 0, timer: null };
+function zorRemaining() { return Math.max(0, zorSession.expiresAt - Math.floor(Date.now() / 1000)); }
+function zorTick() {
+  const button = $("#zorExtend");
+  if (!zorSession.token) { button.hidden = true; return; }
+  const left = zorRemaining();
+  const warn = left > 0 && (left <= 120 || left <= zorSession.packMinutes * 60 * 0.2);
+  button.hidden = !(currentTool() && currentTool().id === "zor_proxy");
+  button.textContent = "Extend +10 min · 12 credits (" + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left)";
+  if (warn) setStatus("Warning: ZOR session time running out, " + left + " seconds left. Extend +10 min for 12 credits without losing the session.");
+  if (left <= 0) setStatus("ZOR session expired. Extend within 5 minutes to keep it, or buy a new pack.");
+}
+function zorStartTimer(session) {
+  zorSession.expiresAt = session.expires_at;
+  zorSession.packMinutes = session.pack_minutes || zorSession.packMinutes;
+  if (zorSession.timer) clearInterval(zorSession.timer);
+  zorSession.timer = setInterval(zorTick, 1000);
+  zorTick();
+}
+async function runZorSession() {
+  if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
+  if (!paramValue("url").trim()) throw new Error("Enter a site URL first.");
+  if (!zorSession.token || zorRemaining() <= 0) {
+    setStatus("Buying ZOR time pack...");
+    const bought = await fetchJson("/api/zor/sessions", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ minutes: Number(paramValue("pack") || 10), idempotency_key: "web-zor-" + crypto.randomUUID() }) });
+    zorSession.token = bought.session_token;
+    zorStartTimer(bought);
+    setStatus("ZOR session active: " + bought.pack_minutes + " minutes, " + bought.requests_cap + " fetches. Fetching...");
+    refreshBalance();
+  }
+  const data = await fetchJson("/api/zor/fetch", { method: "POST", headers: { "content-type": "application/json", "x-zor-session": zorSession.token },
+    body: JSON.stringify({ url: paramValue("url").trim(), max_chars: Number(paramValue("max_chars") || 20000) }) });
+  if (data.session) zorStartTimer(data.session);
+  const text = (data.title ? data.title + "\\n\\n" : "") + (data.text || JSON.stringify(data, null, 2));
+  const warnNote = data.session && data.session.warning_message ? " " + data.session.warning_message : "";
+  showResult(text, { name: "ownerz-zor-result.txt", text, type: "text/plain" }, null,
+    "ZOR session fetch, no extra credits. " + (data.session ? data.session.time_remaining_seconds + " seconds, " +
+      data.session.requests_remaining + " fetches and " + Math.round(data.session.bytes_remaining / 1000000) + " MB left." : "") + warnNote);
+  setStatus(data.session && data.session.warning ? data.session.warning_message : "Done inside your ZOR session.");
+}
+$("#zorExtend").addEventListener("click", async () => {
+  const button = $("#zorExtend"); button.disabled = true;
+  try {
+    const data = await fetchJson("/api/zor/extend", { method: "POST", headers: { "content-type": "application/json", "x-zor-session": zorSession.token }, body: "{}" });
+    if (data.session) zorStartTimer(data.session);
+    setStatus("Extended +10 minutes on the same session. " + data.session.time_remaining_seconds + " seconds left.");
+    refreshBalance();
+  } catch (error) { setStatus(error.message); }
+  finally { button.disabled = false; zorTick(); }
+});
+
 async function runPanel(tool) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. This tool is tied to your account.");
-  setStatus(tool.id === "payment_links" ? "Creating payment link..." : "Creating badge claim link...");
+  setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : "Creating badge claim link...");
   let data, url, headline;
   if (tool.id === "payment_links") {
     data = await fetchJson("/api/payment-links", { method: "POST", headers: { "content-type": "application/json" },
@@ -717,6 +816,18 @@ async function runPanel(tool) {
     url = data.url;
     headline = "Payment link ready: " + data.amount_display + " · " + data.allowed_modes + "\\n" + url +
       "\\n\\nShare the link or QR. The payout goes to your wallet address via escrow; no credits are issued.";
+  } else if (tool.id === "hosted_memory") {
+    if (!paramValue("text").trim()) throw new Error("Write the memory text first.");
+    data = await fetchJson("/api/hosted-memory", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: paramValue("text"), source: paramValue("source") || undefined,
+        tags: paramValue("tags") || undefined, retention_days: Number(paramValue("retention_days") || 30),
+        idempotency_key: "web-mem-" + crypto.randomUUID() }) });
+    headline = "Hosted memory stored encrypted: " + data.memory_id + "\\nExpires " +
+      new Date(data.expires_at * 1000).toISOString() + " (" + data.retention_days + " days, " + data.byte_size + " bytes)" +
+      "\\nCharged " + data.credits_charged + " credits. Balance: " + data.balance_credits + " credits." +
+      "\\n\\nWarnings appear on your account before expiry; extend +30 days for " + data.extend.credits +
+      " credits or it is deleted after the 7-day grace period. Local remember stays free.";
+    refreshBalance();
   } else {
     if (!paramValue("name").trim()) throw new Error("Give the badge a name first.");
     data = await fetchJson("/api/soulbound-badges", { method: "POST", headers: { "content-type": "application/json" },
@@ -735,9 +846,13 @@ async function runPanel(tool) {
 async function listPanel(tool) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
   setStatus("Loading...");
-  const data = await fetchJson(tool.id === "payment_links" ? "/api/payment-links" : "/api/soulbound-badges", {});
-  const items = tool.id === "payment_links" ? (data.payment_links || []) : (data.soulbound_badges || []);
-  const lines = items.map((item) => tool.id === "payment_links"
+  const data = await fetchJson(tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : "/api/soulbound-badges", {});
+  const items = tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : (data.soulbound_badges || []);
+  const lines = items.map((item) => tool.id === "hosted_memory"
+    ? item.memory_id + " · " + item.status + " · " + item.byte_size + " bytes · expires " +
+      new Date(item.expires_at * 1000).toISOString() + " (" + item.days_remaining + " days left)" +
+      (item.warning_message ? "\\nWarning: " + item.warning_message + " Extend +30 days for " + item.extend.credits + " credits." : "")
+    : tool.id === "payment_links"
     ? item.amount_display + " · " + item.allowed_modes + " · " + item.status + (item.note ? " · " + item.note : "") + "\\n" + item.url +
       (item.release ? "\\nRelease: " + item.release.status : "")
     : item.name + (item.event_name ? " · " + item.event_name : "") + " · " + item.status + " · " +
@@ -751,6 +866,26 @@ $("#panelList").addEventListener("click", async () => {
   try { resetResult(); await listPanel(tool); } catch (error) { setStatus(error.message); }
   finally { button.disabled = false; }
 });
+
+$("#memoryExtend").addEventListener("click", async () => {
+  const button = $("#memoryExtend"); button.disabled = true;
+  try {
+    if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
+    const data = await fetchJson("/api/hosted-memory/notifications", {});
+    if (!data.notifications.length) { setStatus("No hosted memories expiring soon. Nothing to extend."); return; }
+    let total = 0;
+    for (const note of data.notifications) {
+      const out = await fetchJson("/api/hosted-memory/extend", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ memory_id: note.memory_id, days: 30 }) });
+      total += out.credits_charged;
+    }
+    setStatus("Extended " + data.notifications.length + " expiring memor" + (data.notifications.length === 1 ? "y" : "ies") +
+      " by 30 days for " + total + " credits.");
+    loadMemoryWarnings(); refreshBalance();
+    resetResult(); await listPanel(currentTool());
+  } catch (error) { setStatus(error.message); }
+  finally { button.disabled = false; }
+});
 $("#runButton").addEventListener("click", async () => {
   const tool = currentTool();
   const button = $("#runButton"); button.disabled = true;
@@ -758,6 +893,7 @@ $("#runButton").addEventListener("click", async () => {
     saveParamValues();
     resetResult();
     if (tool.runMode === "panel") { await runPanel(tool); return; }
+    if (tool.id === "zor_proxy" && paramValue("billing") === "session") { await runZorSession(); return; }
     if (tool.id === "responsive_preview") { await rpLoad(); return; }
     if (tool.id === "local_node") { await runLocalNode(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }
     if (tool.id === "qr_generate") { await runLocalQr(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }

@@ -26,6 +26,24 @@ was balance-based micropayments per minute of browsing.
   caps 50 per account / 1,000 global protecting the egress IP. Credits can
   be topped up publicly or privately via STRK20, which is the payment
   privacy ZOR was reaching for.
+- **Time packs, ZOR's per-minute billing rebuilt:** buy 10 minutes for
+  15 credits, 30 for 36, or 60 for 60 (`buy_zor_session` MCP,
+  `POST /api/zor/sessions`, or the time-pack option in the `/app`
+  zor_proxy modal). The session token is shown once, stored only as a
+  SHA-256 hash, and sent as the `x-zor-session` header or
+  `session_token` field, never in a URL. Fetches inside the window
+  (`zor_fetch`, `POST /api/zor/fetch`) cost no extra credits and deduct
+  hard caps: 60/150/250 requests, 25/60/100 MB bandwidth, 20
+  requests/minute, 1 MB per fetch. Every response carries
+  `time_remaining_seconds` and a `session_expiring_soon` warning at
+  <=2 minutes or <=20% left (the web modal counts down and warns too).
+  **Extend** adds +10 minutes for 12 credits on the same token
+  (`extend_zor_session`, `POST /api/zor/extend`, one-click button in
+  the modal), including within 5 minutes after expiry, max 6 extends.
+  Daily cap 5 packs per account / 100 global; extends count as packs.
+  Pricing math is in `docs/pricing.md`: worst-case Cloudflare cost is
+  under USD 0.00001 per fetch, so a maxed 60-minute pack costs under
+  USD 0.0025 against USD 0.60 of credits.
 
 ## Discarded, deliberately
 

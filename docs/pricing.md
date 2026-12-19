@@ -60,12 +60,49 @@ for that job size.
 | extract_palette (hosted) | Free | 2 MB PNG, 4096px/side, 16 MP, 200k samples | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | qr_generate | Free | 2,000 chars, 1024px | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | cert_search | Free | domain, limit 1-200, 8 MB upstream cap, KV cache 1h | ~USD 0 (crt.sh public) | courtesy/abuse caps | 30 / 500 |
-| zor_proxy | 2 credits | one public URL, 1 MB body cap, 12s timeout, 20k text chars | ~USD 0 egress | egress abuse caps | 50 / 1,000 |
+| zor_proxy | 2 credits | one public URL, 1 MB body cap, 12s timeout, 20k text chars | <USD 0.00001 | >99.9% | 50 / 1,000 |
+| ZOR session 10 min | 15 credits | 60 fetches, 25 MB, 20/min | <USD 0.0006 | >99.6% | 5 packs / 100 packs |
+| ZOR session 30 min | 36 credits | 150 fetches, 60 MB, 20/min | <USD 0.0015 | >99.5% | 5 packs / 100 packs |
+| ZOR session 60 min | 60 credits | 250 fetches, 100 MB, 20/min | <USD 0.0025 | >99.5% | 5 packs / 100 packs |
+| ZOR extend +10 min | 12 credits | +40 fetches, +15 MB, max 6/session | <USD 0.0004 | >99.6% | counts as a pack |
 | Private Brain (7 tools) | Free, local | User-owned vault on user device | USD 0 to Ownerz | n/a | local |
+| hosted_memory (remember_hosted) | from 4 credits | 3 base + 1 per started 10 KB per started 30 days; retention 7/30/90/365 days, 100k chars max, 5 MB / 500 memories per account | <USD 0.0001 (100 KB x 365d D1) | >99.9% | 100 / 2,000 creates |
+| extend_hosted_memory | from 4 credits | +30/90/365 days, same size x time formula | <USD 0.0001 | >99.9% | grace 7 days |
 | responsive_preview | Free, local | 5 fixed widths, direct iframes, no proxy | USD 0 to Ownerz | n/a | local |
 | mp4_to_mp3 | Free, local | 200 MB, 30 minutes, ffmpeg.wasm in tab only | USD 0 to Ownerz | n/a | local |
 | Ownerz Node | Free, local | 100,000 chars code, 100,000 chars output | USD 0 to Ownerz | n/a | local |
 | extract_palette / image_resize / qr_generate in /app | Free, local | 25 MB, 8192px/side, 16 MP (palette/resize) | USD 0 to Ownerz | n/a | local |
+
+ZOR time pricing: minutes are the product, caps are the cost bound.
+Cloudflare list prices checked 2026-12-19: Workers Paid includes 10M
+requests then USD 0.30/million (USD 0.0000003/request), CPU USD 0.02
+per million CPU-ms (a capped 1 MB text fetch stays under 50 CPU-ms),
+D1 writes fractions of a cent per thousand, and no egress bandwidth
+fee. Worst case is under USD 0.00001 per session fetch, so even a
+fully maxed 60-minute pack (250 fetches) costs under USD 0.0025
+against USD 0.60 of credits. The binding constraints are the shared
+egress IP and the free 100k requests/day quota: 100 packs/day global
+at most 25,000 session fetches, inside quota, and per-account 5
+packs/day. Session responses carry `time_remaining_seconds` and a
+`session_expiring_soon` warning at <=2 minutes or <=20% left; extend
+(+10 min, 12 credits, same token, 5-minute post-expiry grace) counts
+against the same daily pack cap.
+
+Hosted memory pricing: storage time is the product, like ZOR minutes.
+Local Private Brain is free because the vault is the user's and Ownerz
+stores nothing. Hosted memories are AES-256-GCM envelope-encrypted at
+rest (fresh data key per memory, versioned wrap layer that can migrate
+to a hybrid PQC KEM: PQC-ready envelope, not full PQC; the Worker sees
+plaintext in memory on write/recall, so it is not end-to-end encrypted).
+Cloudflare list prices checked 2026-12-19: D1 storage USD 0.75/GB-month
+beyond 5 GB, KV USD 0.50/GB-month, R2 USD 0.015/GB-month. Worst case
+D1: 100 KB for 365 days is about USD 0.00009 against 133 credits
+(USD 1.33). Account caps (5 MB, 500 memories) bound total storage.
+Warnings (`memory_expiring_soon` at <=7 days or <=20% left,
+`memory_in_grace_period` after expiry) appear in /app account
+notifications and every API/MCP list response; extend is one click and
+works through the 7-day grace period, after which ciphertext is
+deleted by the daily cron.
 
 Combined Images caps (80 + 80 = 160/day, 4,800 per 30 days) stay inside
 the 5,000 included monthly transformations. Screenshot caps
