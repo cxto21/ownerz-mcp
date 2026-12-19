@@ -20,7 +20,7 @@ import { OWNERZ_FAVICON_BASE64 } from "./favicon";
 import { OWNERZ_BUTTERFLY_BASE64 } from "./butterfly";
 import { OWNERZ_WALLET_JS_GZIP_BASE64 } from "./wallet-bundle";
 import { fromBase64, pqcStatus } from "./crypto";
-import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
+import { AGENT_INSTALL_MD, AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, paymentLinksPage, verifyPaymentLink } from "./payment-links";
 import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
@@ -31,7 +31,7 @@ import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockInten
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.27.1";
+const VERSION = "0.28.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -523,6 +523,7 @@ app.get("/.well-known/ownerz.json", (c) => {
     openapi: `${origin}/api/openapi.json`,
     catalog: `${origin}/api/catalog`,
     llms_txt: `${origin}/llms.txt`,
+    agent_install: `${origin}/agent-install.md`,
     auth: { type: "bearer", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", auth_md: `${origin}/auth.md` },
     agent_skills: `${origin}/.well-known/agent-skills/index.json`,
     tool_manifests: TOOLS.map((tool) => `${origin}/.well-known/ai-tool/${tool.id.replaceAll("_", "-")}.json`),
@@ -535,6 +536,7 @@ app.get("/.well-known/ownerz.json", (c) => {
 });
 app.get("/api/openapi.json", (c) => c.json(openApi(new URL(c.req.url).origin)));
 app.get("/llms.txt", (c) => c.text(LLMS_TXT));
+app.get("/agent-install.md", (c) => c.text(AGENT_INSTALL_MD));
 app.get("/api/catalog", (c) => c.json({ pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env), tools: TOOLS }));
 app.get("/auth.md", (c) => c.text(AUTH_MD));
 app.get("/skills/ownerz/SKILL.md", (c) => c.text(SKILL_MD));
@@ -547,7 +549,7 @@ app.get("/.well-known/agent-skills/index.json", (c) => {
       type: "skill-md",
       description: "Run private sensitive-file tools through Ownerz MCP with quote-before-charge, prepaid credits, encrypted results, and signed receipts.",
       url: `${origin}/skills/ownerz/SKILL.md`,
-      digest: "sha256:343d5e8b9b5988001206358c528b304a47a7dc29479c923ed99476661f444abd",
+      digest: "sha256:a1ff921da48ed19b317843cc9e0d1647500473d999e42862d0bf81b3d5d9ca70",
     }],
   });
 });
