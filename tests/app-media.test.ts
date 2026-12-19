@@ -94,15 +94,17 @@ describe("remove_background gating", () => {
 describe("/app web runner", () => {
   const html = appPage("https://ownerz.example");
   it("offers manual upload, quote, run, download, balance, and receipt", () => {
-    for (const marker of ["toolSelect", "fileInput", "textInput", "quoteButton", "runButton", "downloadButton", "receiptJson", "refreshBalance"]) {
+    for (const marker of ["toolGrid", "toolSearch", "toolFilters", "workspace", "paramFields", "metaQuote", "metaPrivacy", "metaProvider", "quoteButton", "runButton", "downloadButton", "receiptJson", "refreshBalance"]) {
       expect(html).toContain(marker);
     }
   });
   it("declares hosted plaintext and local tools honestly", () => {
     expect(html).toContain("not end-to-end encryption");
     expect(html).toContain("never upload");
-    expect(html).toContain("mp4_to_mp3_local");
-    expect(html).toContain("extract_palette_local");
+    expect(html).toContain("mp4_to_mp3");
+    expect(html).toContain("extract_palette");
+    expect(html).toContain("responsive_preview");
+    expect(html).toContain("local_node");
     expect(html).toContain("Gated");
   });
   it("reuses the existing API and session key", () => {
@@ -115,5 +117,27 @@ describe("/app web runner", () => {
     const ids = TOOLS.map((tool) => tool.id);
     expect(ids).toContain("extract_palette");
     expect(ids).toContain("remove_background");
+  });
+});
+
+describe("/app unified catalog", () => {
+  const html = appPage("https://ownerz.example");
+  it("has one central grid with search and All/Free/Paid/Local/Hosted filters", () => {
+    for (const marker of ["toolGrid", "toolSearch", 'data-filter="all"', 'data-filter="free"', 'data-filter="paid"', 'data-filter="local"', 'data-filter="hosted"']) {
+      expect(html).toContain(marker);
+    }
+  });
+  it("has no differentiated tool sections", () => {
+    expect(html).not.toContain("Responsive preview · free · local");
+    expect(html).not.toContain("Local Node runner · free · experimental");
+    expect(html).not.toContain("toolSelect");
+  });
+  it("drives cards and workspace from catalog metadata for every tool", () => {
+    for (const tool of TOOLS) expect(html).toContain(tool.id);
+    for (const id of ["responsive_preview", "mp4_to_mp3", "local_node", "remove_background"]) {
+      expect(html).toContain(id);
+    }
+    expect(html).toContain("paramFields");
+    expect(html).toContain("?tool=");
   });
 });
