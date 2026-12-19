@@ -153,5 +153,15 @@ describe("one-click payments", () => {
     expect(html).toContain("shieldedBalanceAtomic");
     expect(html).toContain("INSUFFICIENT_PRIVATE_BALANCE");
     expect(html).toContain("payStepsRender(steps, steps.length)");
+    // Repo best practices: capability check, consent balance preflight
+    // incl. pool fee, simulate dry-run, separate register, error codes.
+    expect(html).toContain('id="strk20Register"');
+    expect(html).toContain('id="strk20Shielded"');
+    expect(html).toContain("wallet_supportedWalletApi");
+    expect(html).toContain("strk20PrepareInvoke(intent.wallet_api_actions, true)");
+    expect(html).toContain("pool_fee_strk_atomic");
+    expect(html).toContain("shielded_required_atomic");
+    expect(html).toContain("walletErrorDetail");
+    expect(html).toContain("2 STRK");
   });
 });

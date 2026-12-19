@@ -193,10 +193,10 @@ fn test_pay_from_helper_rejects_direct_caller() {
 
 // --- STRK20 helper path ---------------------------------------------------
 
-/// Simulates the pool leg: mint (withdraw) to the helper, then the pool
-/// calls privacy_invoke. Returns the returned span length.
+/// Simulates the pool leg: mint (withdraw) AMOUNT + 1 dust to the helper,
+/// then the pool calls privacy_invoke. Returns the returned span length.
 fn pool_invoke(token: ContractAddress, helper: ContractAddress, commitment: felt252) -> usize {
-    IMockERC20Dispatcher { contract_address: token }.mint(helper, AMOUNT);
+    IMockERC20Dispatcher { contract_address: token }.mint(helper, AMOUNT + 1);
     cheat_caller_address(helper, pool(), CheatSpan::TargetCalls(1));
     let deposits = IOwnerzStrk20HelperDispatcher { contract_address: helper }
         .privacy_invoke(commitment, token, AMOUNT.try_into().unwrap(), 'note_1');
@@ -204,12 +204,14 @@ fn pool_invoke(token: ContractAddress, helper: ContractAddress, commitment: felt
 }
 
 #[test]
-fn test_privacy_invoke_escrows_and_fills_open_note_with_zero() {
+fn test_privacy_invoke_escrows_and_fills_open_note_with_one_dust_unit() {
     let (token, checkout, helper) = setup();
     let returned = pool_invoke(token, helper, 'commitment_1');
-    assert(returned == 1, 'one zero deposit expected');
+    assert(returned == 1, 'one dust deposit expected');
     assert(balance(token, checkout) == AMOUNT, 'escrow not funded');
-    assert(balance(token, helper) == 0, 'helper must not hold funds');
+    // The pool pulls the 1-unit dust after privacy_invoke returns; in this
+    // harness nothing pulls it, so exactly the dust remains on the helper.
+    assert(balance(token, helper) == 1, 'helper must hold only dust');
     let payment = IOwnerzCheckoutDispatcher { contract_address: checkout }
         .get_payment('commitment_1');
     assert(payment.status == STATUS_HELD, 'not held');
@@ -253,7 +255,8 @@ fn test_private_payment_release_and_refund_to_helper() {
     // owner rescues them (the documented recovery path for private refunds).
     start_cheat_block_timestamp_global(NOW + WINDOW);
     IOwnerzCheckoutDispatcher { contract_address: checkout }.refund('commitment_2');
-    assert(balance(token, helper) == AMOUNT, 'refund must land on helper');
+    // Refund plus the 1-unit dust from each of the two pool invokes.
+    assert(balance(token, helper) == AMOUNT + 2, 'refund must land on helper');
     cheat_caller_address(helper, owner(), CheatSpan::TargetCalls(1));
     IOwnerzStrk20HelperDispatcher { contract_address: helper }.rescue(token, AMOUNT, beneficiary());
     assert(balance(token, beneficiary()) == AMOUNT * 2, 'rescue failed');

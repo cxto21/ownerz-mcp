@@ -9,9 +9,14 @@
 //!
 //! The wallet pairs every invoke with an open note (the classic
 //! withdraw + OPEN transfer + invoke shape); Ready rejects an invoke
-//! without one as INVALID_REQUEST_PAYLOAD. Filling that note with a zero
-//! deposit is exactly right for an escrow deposit: nothing of value
-//! returns to the pool. The amount and token are public on this leg (the
+//! without one as INVALID_REQUEST_PAYLOAD. The pool contract asserts
+//! every open-note deposit amount is non-zero
+//! (`_deposit_to_open_note`: `assert(amount.is_non_zero(), ZERO_AMOUNT)`
+//! in starkware-libs/starknet-privacy), so a zero fill can never settle.
+//! The withdraw therefore carries `amount + 1` atomic units: `amount`
+//! goes to escrow and exactly 1 atomic unit returns to the payer's open
+//! note as dust. Net cost to the payer is still `amount`. The amount
+//! and token are public on this leg (the
 //! pool -> helper -> escrow transfers are visible); only the payer's
 //! identity inside the pool stays hidden. Do not market this as hiding the
 //! amount, the timing, or the fact that a payment happened.
@@ -153,12 +158,16 @@ pub mod OwnerzStrk20Helper {
 
             let amount_u256: u256 = amount.into();
             let erc20 = IERC20Dispatcher { contract_address: token };
-            // The pool withdrew exactly `amount` to this helper earlier in
-            // the same transaction. Checking the balance guards against a
+            // The pool withdrew `amount + 1` to this helper earlier in the
+            // same transaction: `amount` for escrow plus 1 atomic unit of
+            // dust that fills the open note (the pool rejects zero-amount
+            // open-note deposits). Checking the balance guards against a
             // misconfigured pool/token pair silently escrowing less than
             // the commitment promises; idle pre-existing balance is an
             // operational error the owner drains with rescue.
-            assert(erc20.balance_of(get_contract_address()) >= amount_u256, 'insufficient held');
+            assert(
+                erc20.balance_of(get_contract_address()) >= amount_u256 + 1, 'insufficient held',
+            );
             let checkout = self.checkout.read();
             assert(erc20.approve(checkout, amount_u256), 'approve failed');
             let expiry = get_block_timestamp() + self.expiry_window_secs.read();
@@ -167,11 +176,12 @@ pub mod OwnerzStrk20Helper {
 
             self.emit(PrivatePaymentReceived { intent_commitment, token, amount });
 
-            // Fill the wallet-paired open note with a zero deposit and
-            // approve the pool to pull zero: the escrow holds the funds,
-            // nothing of value returns to the pool.
-            assert(erc20.approve(self.pool.read(), 0), 'approve pool failed');
-            array![OpenNoteDeposit { note_id, token, amount: 0 }].span()
+            // Fill the wallet-paired open note with exactly 1 atomic unit
+            // of dust back to the payer and approve the pool to pull it:
+            // the pool asserts open-note deposits are non-zero, and the
+            // escrow holds the real `amount`.
+            assert(erc20.approve(self.pool.read(), 1), 'approve pool failed');
+            array![OpenNoteDeposit { note_id, token, amount: 1 }].span()
         }
 
         fn owner(self: @ContractState) -> ContractAddress {

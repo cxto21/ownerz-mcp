@@ -607,11 +607,26 @@ describe("private STRK20 top-up intent flow (mock D1 + mock receipt)", () => {
     expect(intent.expected_payer).toBe(F.helperAddress);
     expect(intent.amount_micro_usdc).toBe(1_000_000);
     expect(intent.expires_at).toBeGreaterThan(Math.floor(Date.now() / 1000) + 6 * 24 * 3600);
+    // Wallet-facing felts are canonical minimal hex (wallet-api FELT
+    // pattern: at most 63 digits, no leading zero), and the withdraw
+    // carries amount + 1 atomic unit of open-note dust because the pool
+    // rejects zero-amount open-note deposits.
+    const felt = (v: string) => `0x${BigInt(v).toString(16)}`;
     expect(intent.wallet_api_actions).toEqual([
-      { type: "withdraw", token: F.tokenAddress, amount: "0xf4240", recipient: F.helperAddress },
-      { type: "transfer", token: F.tokenAddress, amount: "OPEN", recipient: auth.walletAddress },
-      { type: "invoke", contract: F.helperAddress, calldata: [intent.intent_commitment, F.tokenAddress, "0xf4240", "${openNoteIds[0]}"] },
+      { type: "withdraw", token: felt(F.tokenAddress), amount: "0xf4241", recipient: felt(F.helperAddress) },
+      { type: "transfer", token: felt(F.tokenAddress), amount: "OPEN", recipient: felt(auth.walletAddress) },
+      { type: "invoke", contract: felt(F.helperAddress), calldata: [felt(intent.intent_commitment), felt(F.tokenAddress), "0xf4240", "${openNoteIds[0]}"] },
     ]);
+    expect(intent.open_note_dust_atomic).toBe("1");
+    expect(intent.shielded_required_atomic).toBe("1000001");
+    expect(intent.pool_fee_strk_atomic).toBe("2000000000000000000");
+    for (const action of intent.wallet_api_actions) {
+      for (const value of Object.values(action).flat()) {
+        if (typeof value === "string" && value.startsWith("0x")) {
+          expect(value).toMatch(/^0x(0|[1-9a-f][0-9a-f]*)$/);
+        }
+      }
+    }
     const serialized = JSON.stringify(intent);
     expect(serialized).not.toContain(F.beneficiaryAddress);
     expect(serialized).not.toContain("secret_ciphertext");

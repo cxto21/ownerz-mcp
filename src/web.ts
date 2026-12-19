@@ -118,6 +118,12 @@ code,pre,p,span,li{overflow-wrap:anywhere;word-break:break-word}
           <button id="topup" type="button"${paymentsEnabled ? "" : " disabled"}>Pay 1 USDC · Public<small>Approve + pay in one wallet transaction</small></button>
           <button id="privateTopup" class="secondary" type="button"${paymentsEnabled && strk20HelperAddress ? "" : " disabled"}>Pay 1 USDC · Private STRK20<small>Shielded balance to escrow, payer hidden</small></button>
         </div>
+        <p class="small" style="margin:8px 0 0">Private STRK20 prep, once: register in the pool, then shield the pack amount plus <strong>2 STRK</strong> for the pool fee in Ready (Privacy), and wait about 10 blocks. Amount, token and timing stay public; only the payer inside the pool is hidden. 1 atomic unit returns to your shielded balance as open-note dust.</p>
+        <div class="actions">
+          <button id="strk20Register" class="secondary" type="button">Register in STRK20 pool</button>
+          <button id="strk20Shielded" class="secondary" type="button">Check shielded balance</button>
+          <span class="small" id="shieldedBalanceLabel" aria-live="polite"></span>
+        </div>
         <ol class="pay-steps" id="paySteps" hidden></ol>
         <p class="small" id="topupStatus" role="status" aria-live="polite">${topupStatus}</p>
         <div class="actions"><button id="checkPayment" class="secondary" type="button" hidden>Check payment status</button></div>
@@ -288,7 +294,7 @@ function renderWallets(found) {
 async function loadWalletModules() {
   if (walletModules) return walletModules;
   const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Wallet modules timed out")), 15000));
-  walletModules = await Promise.race([import("/assets/wallet.js?v=0.9.3"), timeout]);
+  walletModules = await Promise.race([import("/assets/wallet.js?v=0.10.0"), timeout]);
   return walletModules;
 }
 const injectedWalletCache = new Map();
@@ -541,22 +547,47 @@ async function refreshUsdcPreflight() {
     return tokenBalanceAtomic;
   } catch (error) { if (label) label.textContent = currency + " Sepolia balance unavailable"; diag("balance_preflight_error", errorText(error)); return null; }
 }
+function walletErrorCode(error) { return String(error?.code || error?.error?.code || error?.data?.code || ""); }
+function walletErrorDetail(error) { const code = walletErrorCode(error); const data = error?.data || error?.error?.data; return (code ? code + " " : "") + errorText(error) + (data ? " " + JSON.stringify(data).slice(0, 300) : ""); }
+function canonicalFeltClient(value) { return "0x" + BigInt(value).toString(16); }
 function humanPayError(error) {
-  const text = errorText(error); const currency = payCurrency();
-  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "Ready rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Check that Ready is updated, that you are registered in the STRK20 pool, and that your shielded " + currency + " balance covers this pack (shield first in Ready if it is empty), then click Pay private again. If it persists, try Xverse.";
+  const text = walletErrorDetail(error); const currency = payCurrency();
+  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Use Register in STRK20 pool and Check shielded balance above: you need the pack amount shielded plus 2 STRK shielded for the pool fee, on Starknet Sepolia, with Ready/Xverse updated. Diagnostics below carry the wallet error code and data, safe to copy.";
   if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded " + currency + " in the STRK20 pool for this pack. Shield " + currency + " Sepolia in Ready first, wait about 10 blocks for the note to mature, then click Pay private again. No funds moved.";
   if (/NOT_REGISTERED|not registered/i.test(text)) return "This wallet is not registered in the STRK20 pool yet. Click Pay private again and approve the registration request in Ready first. No funds moved.";
   if (/USER_REFUSED|user refused|rejected/i.test(text)) return "You rejected the request in the wallet. Nothing was submitted and no credits were charged.";
   if (/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text)) return "Not enough " + currency + " Sepolia in this wallet for the selected pack. Get test " + currency + " at " + TOKEN_CONFIG[currency].faucet + ", refresh the balance, and click Pay again. No credits were charged.";
   return text;
 }
+// Shielded balances are consent-gated in the wallet and are never used as
+// a capability probe. Returns a map currency -> atomic balance, or throws
+// a coded error the caller must surface; proceeding blind after a failed
+// balance read is how a clear NOT_REGISTERED turned into an opaque
+// INVALID_REQUEST_PAYLOAD at invoke time.
+async function shieldedBalancesAtomic() {
+  if (typeof connectedAccount?.strk20Balances !== "function") throw new Error("STRK20_UNSUPPORTED: this wallet does not expose strk20Balances. Update Ready/Xverse and reconnect.");
+  const tokens = [canonicalFeltClient(TOKEN_CONFIG.USDC.address), canonicalFeltClient(TOKEN_CONFIG.STRK.address)];
+  const entries = await withTimeout(connectedAccount.strk20Balances(tokens), 120000, "Shielded balance check timed out. Approve the balance read in your wallet, then retry.");
+  const byToken = new Map((entries || []).map((e) => [canonicalFeltClient(e.token), BigInt(e.balance)]));
+  return { USDC: byToken.get(tokens[0]) ?? 0n, STRK: byToken.get(tokens[1]) ?? 0n };
+}
 async function shieldedBalanceAtomic(currency) {
-  if (typeof connectedAccount?.strk20Balances !== "function") return null;
+  const balances = await shieldedBalancesAtomic();
+  return balances[currency];
+}
+async function strk20CapabilityCheck() {
+  // Capability detection via wallet_supportedWalletApi, never by probing
+  // balances. Best-effort: older wallets may not answer, and the invoke
+  // path still validates. STRK20 core needs Wallet API >= 0.10.3.
   try {
-    const entries = await withTimeout(connectedAccount.strk20Balances([TOKEN_CONFIG[currency].address]), 120000, "Shielded balance check timed out.");
-    const entry = (entries || []).find((e) => String(e.token).toLowerCase().endsWith(TOKEN_CONFIG[currency].address.slice(2).replace(/^0+/, "").toLowerCase())) || (entries || [])[0];
-    return entry ? BigInt(entry.balance) : 0n;
-  } catch (error) { diag("shielded_balance_error", errorText(error)); return null; }
+    const wallet = wallets[Number(walletSelect.value || 0)];
+    const request = wallet?.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
+    if (!request) return;
+    const versions = await withTimeout(request({ type: "wallet_supportedWalletApi" }), 8000, "capability check timed out");
+    diag("wallet_api_versions", JSON.stringify(versions));
+    const ok = (versions || []).some((v) => { const p = String(v).split(".").map(Number); return p[0] > 0 || p[1] > 10 || (p[1] === 10 && p[2] >= 3); });
+    if (Array.isArray(versions) && versions.length && !ok) throw new Error("STRK20_UNSUPPORTED: wallet reports Wallet API " + versions.join(", ") + "; STRK20 needs 0.10.3 or newer. Update Ready/Xverse, then click Pay private again. No funds moved.");
+  } catch (error) { if (/STRK20_UNSUPPORTED/.test(errorText(error))) throw error; diag("capability_check_skipped", walletErrorDetail(error)); }
 }
 function refreshPayLabels() {
   const amount = currentQuote?.amount_display || (packUsdc() + " " + payCurrency());
@@ -650,16 +681,37 @@ async function payOneClick(mode) {
       txHash = submitted.transaction_hash || submitted.transactionHash || "";
     } else {
       if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse, reconnect, then click Pay private. No funds were sent.");
-      const shielded = await shieldedBalanceAtomic(currency);
-      if (shielded !== null) {
-        diag("shielded_balance", formatAtomic(shielded, currency) + " " + currency);
-        if (shielded < BigInt(intent.amount_atomic)) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: shielded balance is " + formatAtomic(shielded, currency) + " " + currency + ", need " + intent.amount_display + ". Shield " + currency + " Sepolia in Ready (Privacy / shield), wait about 10 blocks, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
+      await strk20CapabilityCheck();
+      // Preflight with consent: shielded pack amount + dust, and shielded
+      // STRK for the 2 STRK pool fee the wallet adds as its fee action.
+      // A failed read stops here with the real code; never invoke blind.
+      let shielded;
+      try { shielded = await shieldedBalancesAtomic(); }
+      catch (error) {
+        diag("shielded_balance_error", walletErrorDetail(error));
+        if (/NOT_REGISTERED|not registered/i.test(walletErrorDetail(error))) throw new Error("NOT_REGISTERED: this wallet is not registered in the STRK20 pool yet. Click Register in STRK20 pool above (or Enable private tokens inside Ready), shield the pack amount plus 2 STRK for the pool fee, wait about 10 blocks, then click Pay private again. No funds moved.");
+        throw new Error("Could not read shielded balance (" + walletErrorDetail(error) + "). Approve the balance read in your wallet and click Pay private again. No funds moved.");
+      }
+      diag("shielded_balance", formatAtomic(shielded[currency], currency) + " " + currency + ", " + formatAtomic(shielded.STRK, "STRK") + " STRK for pool fee");
+      const requiredAtomic = BigInt(intent.shielded_required_atomic || intent.amount_atomic);
+      if (shielded[currency] < requiredAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: shielded balance is " + formatAtomic(shielded[currency], currency) + " " + currency + ", need " + intent.amount_display + " plus 1 atomic unit of open-note dust. Shield " + currency + " Sepolia in Ready (Privacy / shield), wait about 10 blocks, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
+      const poolFeeAtomic = BigInt(intent.pool_fee_strk_atomic || "2000000000000000000");
+      const feeCoveredByPack = currency === "STRK" && shielded.STRK >= requiredAtomic + poolFeeAtomic;
+      if (currency !== "STRK" && shielded.STRK < poolFeeAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: the pool fee is 2 STRK from shielded STRK, and your shielded STRK is " + formatAtomic(shielded.STRK, "STRK") + ". Shield at least 2 STRK Sepolia in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
+      if (currency === "STRK" && !feeCoveredByPack) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: paying in STRK needs the pack amount plus the 2 STRK pool fee shielded. Shield more STRK Sepolia in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
+      // Dry-run first: simulate catches payload-shape mistakes cheaply,
+      // before proof generation, with the wallet error code surfaced.
+      if (typeof connectedAccount.strk20PrepareInvoke === "function") {
+        topupStatus.textContent = "Checking the private payment shape with your wallet (simulate, no proof, no funds)...";
+        try { await withTimeout(connectedAccount.strk20PrepareInvoke(intent.wallet_api_actions, true), 180000, "STRK20 simulate timed out."); diag("strk20_simulate_ok"); }
+        catch (error) { diag("strk20_simulate_error", walletErrorDetail(error)); throw error; }
       }
       topupStatus.textContent = "Approve the private STRK20 payment in your wallet. Proving can take a while; shielded " + currency + " balance is required.";
       let submitted;
       try { submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(intent.wallet_api_actions), 600000, "STRK20 approval/proving timed out. Check wallet activity; do not pay again if submitted."); }
       catch (error) {
-        if (!/NOT_REGISTERED|not registered/i.test(errorText(error))) throw error;
+        diag("strk20_invoke_error", walletErrorDetail(error));
+        if (!/NOT_REGISTERED|not registered/i.test(walletErrorDetail(error))) throw error;
         topupStatus.textContent = "Registering in the STRK20 pool first. Approve in your wallet.";
         await withTimeout(connectedAccount.strk20InvokeTransaction([{ type: "register" }]), 600000, "STRK20 registration timed out. Check wallet before retrying.");
         topupStatus.textContent = "Registered. Approve the private payment now.";
@@ -679,6 +731,40 @@ async function payOneClick(mode) {
 }
 document.querySelector("#topup")?.addEventListener("click", () => payOneClick("public"));
 document.querySelector("#privateTopup")?.addEventListener("click", () => payOneClick("private"));
+document.querySelector("#strk20Register")?.addEventListener("click", async () => {
+  const topupStatus = document.querySelector("#topupStatus");
+  try {
+    if (!(await ensurePaySession())) throw new Error("Verify your wallet first, then register.");
+    if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse and reconnect.");
+    await strk20CapabilityCheck();
+    topupStatus.textContent = "Approve STRK20 pool registration in your wallet. Registration is its own request and moves no pack funds.";
+    const result = await withTimeout(connectedAccount.strk20InvokeTransaction([{ type: "register" }]), 600000, "Registration timed out. Check wallet activity before retrying.");
+    diag("strk20_registered", String(result.transaction_hash || "").slice(0, 14));
+    topupStatus.textContent = "Registered in the STRK20 pool. Now shield the pack amount plus 2 STRK for the pool fee in Ready (Privacy), wait about 10 blocks, then Pay private.";
+  } catch (error) {
+    diag("strk20_register_error", walletErrorDetail(error));
+    topupStatus.textContent = /INVALID_REQUEST_PAYLOAD/i.test(walletErrorDetail(error))
+      ? "Registration was rejected (INVALID_REQUEST_PAYLOAD), which usually means this account is already registered in the pool. Check shielded balance, shield the pack amount plus 2 STRK if needed, then Pay private. No funds moved."
+      : humanPayError(error);
+  }
+});
+document.querySelector("#strk20Shielded")?.addEventListener("click", async () => {
+  const label = document.querySelector("#shieldedBalanceLabel");
+  const topupStatus = document.querySelector("#topupStatus");
+  try {
+    if (!(await ensurePaySession())) throw new Error("Verify your wallet first, then check shielded balance.");
+    label.textContent = "Approve the shielded balance read in your wallet...";
+    const shielded = await shieldedBalancesAtomic();
+    label.textContent = "Shielded: " + formatAtomic(shielded.USDC, "USDC") + " USDC · " + formatAtomic(shielded.STRK, "STRK") + " STRK (pool fee needs 2 STRK shielded)";
+    diag("shielded_balance", label.textContent);
+  } catch (error) {
+    diag("shielded_balance_error", walletErrorDetail(error));
+    label.textContent = "";
+    topupStatus.textContent = /NOT_REGISTERED|not registered/i.test(walletErrorDetail(error))
+      ? "Not registered in the STRK20 pool yet. Click Register in STRK20 pool, or Enable private tokens inside Ready, then shield."
+      : "Shielded balance unavailable: " + walletErrorDetail(error);
+  }
+});
 document.querySelector("#checkPayment")?.addEventListener("click", async () => {
   const pending = pendingPayment(); const topupStatus = document.querySelector("#topupStatus");
   if (!pending) { topupStatus.textContent = "No pending payment in this session."; return; }

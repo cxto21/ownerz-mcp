@@ -244,3 +244,48 @@ whose `privacy_invoke(commitment, token, amount, note_id)` escrows the
 funds and fills the open note with a zero deposit. The home now checks
 shielded balance before invoking and maps wallet errors to human steps.
 Real wallet proof is still pending Ethan's retest with shielded USDC.
+
+## Repo study 2026-12-19 and v0.10.0 fix (zero open-note deposit)
+
+Ethan's retest still failed with `INVALID_REQUEST_PAYLOAD`. Deep study of
+starkware-libs/starknet-privacy (pool contract + Vesu/Ekubo/shadow
+anonymizers), odinfree/strk20-skills, PoulavBhowmick03/Erebus,
+starkience/strk20-shadow-account-starter, AVNU private swaps and the
+starknet.js WalletAccountV6 types found what Ownerz had wrong:
+
+1. **Zero open-note fill can never settle.** The pool contract asserts
+   every open-note deposit is non-zero (`_deposit_to_open_note`:
+   `assert(amount.is_non_zero(), ZERO_AMOUNT)`). Helper v2 filled the note
+   with 0. Fix: the withdraw carries `amount + 1` atomic unit, the helper
+   escrows `amount` and fills the open note with exactly 1 atomic unit of
+   dust back to the payer. Helper v3
+   `0x0781764c5cde6bf04c0f680fa37aeffb041ed82a3a3ab03169072026cacf3607`
+   (class `0x06dc88d0eb512d75d44df7615ef84064cbd4870c899f3810bc86264b3979b14d`,
+   deploy tx `0x00632b52c373dae490aac27caa423339a4af0a05d872b1423bf019b9571e7e13`,
+   `set_helper` tx `0x01c9c0591e46e134e1890d00b1f2f77b6eac96359a69bf4dd2b74e27b522dd74`),
+   verified on-chain: checkout `helper()` is v3, helper `pool()`/`checkout()`
+   correct, not paused. 16/16 snforge tests.
+2. **Wallet felts must be canonical.** The wallet-api FELT pattern allows
+   at most 63 hex digits with no leading zero; Ownerz sent zero-padded
+   64-digit token/helper/recipient/commitment values. All
+   `wallet_api_actions` felts are now minimal hex (`canonicalFelt`).
+3. **Pool fee preflight was missing.** Sepolia pool `get_fee_amount()` is
+   2 STRK, charged from shielded STRK on top of the pack amount. The home
+   now checks shielded pack token (amount + dust) and shielded STRK fee
+   with consent, and stops with the real error code instead of invoking
+   blind after a failed balance read (the old code swallowed balance
+   errors and proceeded).
+4. **Best-practice UX from the repos:** capability check via
+   `wallet_supportedWalletApi` (never probe balances), explicit Register
+   and Check-shielded-balance buttons, shield guidance (pack + 2 STRK,
+   ~10 blocks), `strk20PrepareInvoke(actions, true)` simulate dry-run
+   before proving, and wallet `error.code` + `error.data` in diagnostics.
+5. **Screening policy:** helper v3 `get_open_note_screening_policy` on the
+   Sepolia pool is `Required` (default), so the wallet screening
+   round-trip covers the helper address. Only the pool app governor can
+   set Exempt/Delegated. If Ready still rejects a correct payload, test
+   the same flow in Xverse to isolate wallet-build gating of external
+   invokes (reported by other live dapps).
+
+Real wallet proof remains pending Ethan's retest: register if needed,
+shield 1 USDC + 2 STRK Sepolia in Ready, wait ~10 blocks, Pay private.

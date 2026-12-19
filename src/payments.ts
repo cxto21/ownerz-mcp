@@ -69,6 +69,32 @@ export function isValidStarknetAddress(value: string | undefined | null): boolea
   return normalizeStarknetAddressOrNull(value) !== null;
 }
 
+/**
+ * Canonical Wallet API felt encoding: minimal hex, no leading zeros.
+ * The wallet-api FELT pattern is `^0x(0|[a-fA-F1-9][a-fA-F0-9]{0,62})$`
+ * (at most 63 hex digits); Ownerz stores addresses/commitments zero-padded
+ * to 64 digits for stable comparisons, and those padded forms must never
+ * be sent to a wallet as STRK20 action fields or calldata.
+ */
+export function canonicalFelt(value: string): string {
+  return `0x${BigInt(value).toString(16)}`;
+}
+
+/**
+ * Atomic units returned to the payer's open note. The privacy pool asserts
+ * open-note deposits are non-zero, so the withdraw carries amount + dust
+ * and the helper fills the note with exactly this dust.
+ */
+export const OPEN_NOTE_DUST_ATOMIC = 1n;
+
+/**
+ * STRK20 pool fee on Sepolia, verified on-chain 2026-12-19 via
+ * `get_fee_amount()` on the official pool: 2 STRK, charged from shielded
+ * STRK by the wallet's fee action on top of the payment amount. Surfaced
+ * in intents for preflight display; the wallet remains the authority.
+ */
+export const STRK20_POOL_FEE_STRK_ATOMIC = 2_000_000_000_000_000_000n;
+
 export function resolvePaymentConfig(env: PaymentEnv): ResolvedPaymentConfig {
   const network = (env.STARKNET_CHAIN_ID ?? "SN_SEPOLIA").trim() || "SN_SEPOLIA";
   const testnetOnly = network === "SN_SEPOLIA";

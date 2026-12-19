@@ -10,9 +10,12 @@ import {
   SEPOLIA_STRK_ADDRESS,
   type StrkRateQuote,
   type TopupCurrency,
+  canonicalFelt,
   computePrivateIntentCommitment,
   computeTopupIntentHash,
   normalizeStarknetAddressOrNull,
+  OPEN_NOTE_DUST_ATOMIC,
+  STRK20_POOL_FEE_STRK_ATOMIC,
   PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS,
   PRIVATE_INTENT_TTL_SECONDS,
   resolvePaymentConfig,
@@ -455,21 +458,32 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     credits,
     expires_at: expiresAt,
     helper_escrow_window_seconds: PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS,
-    // Classic three-action STRK20 shape (starknet.js WalletAccount guide):
-    // fund the helper, open the note the invoke fills, run the invoke.
-    // Ready rejects an invoke with no paired open note as
-    // INVALID_REQUEST_PAYLOAD; the helper fills the note with a zero
-    // deposit because the funds stay in escrow.
+    // Classic three-action STRK20 shape (starknet.js WalletAccount guide,
+    // AVNU private swaps): withdraw to the helper, open the note the
+    // invoke fills, run the invoke with the open-note id last.
+    // Two hard-won details, both verified against the pool contract in
+    // starkware-libs/starknet-privacy:
+    // 1. The pool asserts open-note deposits are non-zero, so the
+    //    withdraw carries amount + 1 atomic unit and the helper fills
+    //    the note with that 1-unit dust back to the payer. A zero fill
+    //    can never settle.
+    // 2. Every felt sent to the wallet is canonical minimal hex. The
+    //    wallet-api FELT pattern allows at most 63 hex digits with no
+    //    leading zero; Ownerz internal zero-padded 64-digit forms are
+    //    for storage/comparison only.
+    open_note_dust_atomic: OPEN_NOTE_DUST_ATOMIC.toString(),
+    shielded_required_atomic: (amountAtomic + OPEN_NOTE_DUST_ATOMIC).toString(),
+    pool_fee_strk_atomic: STRK20_POOL_FEE_STRK_ATOMIC.toString(),
     wallet_api_actions: [
-      { type: "withdraw", token: tokenAddress, amount: amountFelt, recipient: helperAddress },
-      { type: "transfer", token: tokenAddress, amount: "OPEN", recipient: accountWallet },
-      { type: "invoke", contract: helperAddress, calldata: [intentCommitment, tokenAddress, amountFelt, "${openNoteIds[0]}"] },
+      { type: "withdraw", token: canonicalFelt(tokenAddress), amount: canonicalFelt(`0x${(amountAtomic + OPEN_NOTE_DUST_ATOMIC).toString(16)}`), recipient: canonicalFelt(helperAddress) },
+      { type: "transfer", token: canonicalFelt(tokenAddress), amount: "OPEN", recipient: canonicalFelt(accountWallet) },
+      { type: "invoke", contract: canonicalFelt(helperAddress), calldata: [canonicalFelt(intentCommitment), canonicalFelt(tokenAddress), amountFelt, "${openNoteIds[0]}"] },
     ],
     wallet_instructions: [
       "Use Ready or Xverse on Starknet Sepolia with STRK20 Wallet API support. Never share a viewing key.",
       "Register in the STRK20 pool if the wallet prompts (register must be its own request).",
-      `Shield at least ${formatAtomicAmount(amountAtomic, currency)} Sepolia ${currency}, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
-      "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw the exact amount to the Ownerz helper, open a zero-value note, then invoke the helper with [intent_commitment, token, amount, openNoteId].",
+      `Shield at least ${formatAtomicAmount(amountAtomic, currency)} Sepolia ${currency} plus 2 STRK for the pool fee, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
+      "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw amount + 1 atomic unit to the Ownerz helper, open a note, then invoke the helper with [intent_commitment, token, amount, openNoteId]. The extra atomic unit returns to your shielded balance as open-note dust; the pool rejects zero-amount open-note deposits.",
       "Share only the transaction hash, then verify this intent through POST /api/topup/verify or MCP verify_topup. Do not pay again if status is unknown; verification recovers from the receipt.",
     ],
     privacy_boundary:
