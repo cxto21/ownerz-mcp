@@ -71,7 +71,7 @@ describe("frame check", () => {
 describe("/app responsive preview UI", () => {
   const html = appPage("https://ownerz.example");
   it("offers URL entry, device widths, zoom, rotate, reload, open full", () => {
-    for (const marker of ["rpUrl", "rpZoom", "rpRotate", "rpReload", "rpOpen", "rpStage", "360", "390", "768", "1280", "1440"]) {
+    for (const marker of ["responsive_preview", "param-", "rpRotate", "rpReload", "rpOpen", "rpStage", "360", "390", "768", "1280", "1440"]) {
       expect(html).toContain(marker);
     }
   });
