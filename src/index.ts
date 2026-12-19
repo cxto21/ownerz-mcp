@@ -7,7 +7,7 @@ import { authenticate, createPrivateTopup, createTopup, topupQuote, driveBackupM
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { createChallenge, verifyChallenge, verifyTopup } from "./wallet";
 import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailResultDraft, rejectMailOrder, type MailImportInput } from "./mail";
-import { applySecurityHeaders, assertExportSafe, assertOperationEnabled, cleanupExpiredSecurityData, clientIp, confirmAccountDeletion, enforceRateLimitPolicy, getAccountExportManifest, listApiKeys, recordAuditEvent, requestAccountDeletion, revokeApiKey, rotateApiKey, validateSecurityConfig, type Operation } from "./security";
+import { applySecurityHeaders, assertExportSafe, assertOperationEnabled, cleanupExpiredSecurityData, clientIp, confirmAccountDeletion, enforceRateLimitPolicy, getAccountExportManifest, createApiKey, listApiKeys, recordAuditEvent, requestAccountDeletion, revokeApiKey, rotateApiKey, validateSecurityConfig, type Operation } from "./security";
 import { buildErc8257Manifest } from "./distribution";
 import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
 import { appPage } from "./app-page";
@@ -32,7 +32,7 @@ import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockInten
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.29.4";
+const VERSION = "0.29.6";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -634,6 +634,9 @@ app.get("/api/session", async (c) => {
     const auth = await authenticate(c.env, c.req.raw);
     if (!auth) return c.json({ authenticated: false });
     const balance = await getBalance(c.env, auth);
+    const trial = await c.env.DB.prepare(
+      "SELECT id FROM ledger_entries WHERE account_id = ? AND kind = 'trial_grant' LIMIT 1",
+    ).bind(auth.accountId).first().catch(() => null);
     return c.json({
       authenticated: true,
       auth_method: auth.authMethod ?? "api_key",
@@ -642,6 +645,7 @@ app.get("/api/session", async (c) => {
       current_key_id: auth.apiKeyId,
       balance_credits: balance.balance_credits,
       available_credits: balance.available_credits,
+      trial_claimed: Boolean(trial),
       session_expires_at: auth.sessionExpiresAt ?? null,
       step_up_fresh: auth.authMethod !== "session" ||
         Math.floor(Date.now() / 1000) - Number(auth.sessionAuthenticatedAt ?? 0) <= STEP_UP_WINDOW_SECONDS,
@@ -806,6 +810,18 @@ app.get("/api/proton/mail/orders/:id/result-draft", async (c) => {
   try { return c.json(await mailResultDraft(c.env, requireAuth(await authenticate(c.env, c.req.raw)), c.req.param("id"))); }
   catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
+app.post("/api/keys", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    requireFreshSignature(auth);
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    return c.json(await createApiKey(c.env, auth, {
+      scopes: Array.isArray(body.scopes) ? body.scopes.map(String) : undefined,
+      spendingCapCredits: body.spending_cap_credits === undefined ? undefined : Number(body.spending_cap_credits),
+      expiresInSeconds: body.expires_in_seconds === undefined ? undefined : Number(body.expires_in_seconds),
+    }), 201);
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
 app.get("/api/keys", async (c) => {
   try { return c.json(await listApiKeys(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
   catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
@@ -898,7 +914,7 @@ function openApi(origin: string) {
       "/pay/{id}": { get: { summary: "Public pay page; shows only the modes the creator allowed", responses: { "200": { description: "Pay page" }, "404": problem } } },
       "/api/proton/mail/import": { post: { summary: "Import an authenticated OWNERZ/1 Proton mail order for explicit approval", security: bearer, responses: { "200": { description: "Mail order awaiting approval" }, "401": problem, "403": problem, "409": problem } } },
       "/api/proton/mail/orders/{id}/approve": { post: { summary: "Approve and execute a mail order exactly once", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Delivered job and result draft state" }, "401": problem, "402": problem, "409": problem } } },
-      "/api/keys": { get: { summary: "List API-key lifecycle metadata", security: bearer, responses: { "200": { description: "API keys" }, "401": problem } } },
+      "/api/keys": { post: { summary: "Create an API key from a fresh wallet web session; plaintext is returned once and only its hash is stored", responses: { "201": { description: "New API key shown once" }, "401": problem, "403": problem, "409": problem } }, get: { summary: "List API-key lifecycle metadata", security: bearer, responses: { "200": { description: "API keys" }, "401": problem } } },
       "/api/account/export-manifest": { get: { summary: "Account export manifest without content or credentials", security: bearer, responses: { "200": { description: "Export manifest" }, "401": problem } } },
       "/mcp": { post: { summary: "Model Context Protocol Streamable HTTP endpoint", security: bearer, responses: { "200": { description: "MCP response" } } } },
     },

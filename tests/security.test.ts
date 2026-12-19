@@ -3,6 +3,7 @@ import {
   assertOperationEnabled,
   confirmAccountDeletion,
   consumeRateLimit,
+  createApiKey,
   RATE_LIMIT_POLICIES,
   listApiKeys,
   recordAuditEvent,
@@ -219,6 +220,28 @@ describe("API key lifecycle", () => {
     const after = await listApiKeys(env, auth);
     expect(after.api_keys.find((key) => key.key_id === "key_1")?.status).toBe("revoked");
     expect(after.api_keys.find((key) => key.key_id === rotated.key_id)?.status).toBe("active");
+  });
+});
+
+describe("API key creation from wallet session", () => {
+  it("creates a masked-listable key once, without broadening authority", async () => {
+    const { env, auth } = makeEnv();
+    await expect(createApiKey(env, auth)).rejects.toMatchObject({ code: "wallet_session_required" });
+    const sessionAuth = { ...auth, authMethod: "session" as const };
+    await expect(createApiKey(env, sessionAuth, { scopes: ["topup:create"] }))
+      .rejects.toMatchObject({ code: "scope_broadening_not_allowed" });
+    await expect(createApiKey(env, sessionAuth, { spendingCapCredits: 101 }))
+      .rejects.toMatchObject({ code: "spending_cap_broadening_not_allowed" });
+    const created = await createApiKey(env, sessionAuth);
+    expect(created.api_key).toMatch(/^ownerz_/);
+    expect(created.key_prefix).toBe(created.api_key.slice(0, 14));
+    const listed = await listApiKeys(env, sessionAuth);
+    expect(listed.api_keys.find((key) => key.key_id === created.key_id)).toMatchObject({
+      key_prefix: created.key_prefix,
+      status: "active",
+      spending_cap_credits: 100,
+    });
+    expect(JSON.stringify(listed)).not.toContain(created.api_key);
   });
 });
 

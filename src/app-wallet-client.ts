@@ -60,7 +60,8 @@ function normalizeSignatureApp(input) {
   if (!Array.isArray(value) || !value.length) throw new Error("Wallet returned an unsupported signature. Retry Connect.");
   return value.flatMap((part) => Array.isArray(part) ? part : [part]).map((part) => "0x" + BigInt(part).toString(16));
 }
-async function connectWalletInline() {
+async function connectWalletInline(options) {
+  const forceSign = Boolean(options && options.forceSign);
   const button = $("#connectWallet");
   button.disabled = true;
   try {
@@ -73,7 +74,7 @@ async function connectWalletInline() {
     const account = await mod.WalletAccountV6.connect(provider, wallet);
     if (!account?.address) throw new Error("Wallet connected without an address. Allow this site in the wallet and retry.");
     const sess = await fetchJson("/api/session", { headers: { authorization: "" } }).catch(() => null);
-    if (sess?.authenticated && sameWallet(sess.wallet_address, account.address)) {
+    if (!forceSign && sess?.authenticated && sameWallet(sess.wallet_address, account.address)) {
       await refreshBalance();
       setStatus("Wallet connected. Your saved session covers this wallet, so no signature was needed.");
       return;
@@ -88,13 +89,15 @@ async function connectWalletInline() {
     $("#accountStatus").textContent = "Connect stopped: " + error.message;
   } finally { button.disabled = false; }
 }
-$("#connectWallet").addEventListener("click", connectWalletInline);
+window.ownerzStepUp = () => connectWalletInline({ forceSign: true });
+$("#connectWallet").addEventListener("click", () => connectWalletInline());
 $("#disconnectWallet").addEventListener("click", async () => {
   try { await fetchJson("/api/session/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch {}
   sessionActive = false; sessionWallet = "";
   $("#disconnectWallet").hidden = true;
   $("#connectWallet").textContent = "Connect wallet";
   $("#accountStatus").textContent = "Disconnected. The session was revoked on the server for both home and app; connecting again asks for one signature.";
+  window.dispatchEvent(new Event("ownerz:session"));
 });
 refreshAppWallets();
 $("#refreshBalance").addEventListener("click", refreshBalance);

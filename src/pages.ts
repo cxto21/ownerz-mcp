@@ -2,6 +2,7 @@ import { TOOLS } from "./catalog";
 import { formatUsd, TOPUP_PACKS } from "./pricing";
 import { COPY_SCRIPT, NAVBAR_CSS, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
+import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 
 export const OWNERZ_LOGO_URL = "/assets/ownerz_logotype.webp";
 export const OWNERZ_BACKGROUND_PATH = "/assets/ownerz_cosmic_background.png";
@@ -98,12 +99,51 @@ function href(options: ResolvedPageOptions, path: string): string {
 }
 
 function trialCta(options: ResolvedPageOptions, label = "Connect wallet, then claim trial"): string {
-  return `<div class="cta-row">
-    <a class="button primary" href="${href(options, "/")}">${escapeHtml(label)}</a>
-    <a class="button ghost" href="${href(options, "/developers")}">Connect MCP</a>
+  return `<div data-ownerz-trial-cta>
+  <div class="cta-row">
+    <a class="button primary" data-ownerz-trial-primary href="${href(options, "/#walletPanel")}">${escapeHtml(label)}</a>
+    <a class="button ghost" data-ownerz-trial-secondary href="${href(options, "/developers#agent-access-developers")}">Connect MCP</a>
   </div>
-  <p class="fine-print" data-ownerz-trial-status>Connect and verify a Starknet wallet first. Only then can that wallet account claim the one-time 25-credit trial. Initial grants total at most 125 credits: 100 welcome credits plus 25 trial credits.</p>`;
+  <p class="fine-print" data-ownerz-trial-status>Connect and verify a Starknet wallet first. Only then can that wallet account claim the one-time 25-credit trial. Initial grants total at most 125 credits: 100 welcome credits plus 25 trial credits.</p>
+  </div>`;
 }
+
+const TRIAL_CTA_JS = `
+(function () {
+  var blocks = document.querySelectorAll("[data-ownerz-trial-cta]");
+  if (!blocks.length) return;
+  fetch("/api/session", { credentials: "same-origin", headers: { "x-ownerz-csrf": "1" } })
+    .then(function (response) { return response.json(); })
+    .then(function (session) {
+      if (!session || !session.authenticated) return;
+      var wallet = String(session.wallet_address || "");
+      var shortWallet = wallet.length > 14 ? wallet.slice(0, 10) + "…" + wallet.slice(-4) : wallet;
+      var balance = session.available_credits != null ? session.available_credits : session.balance_credits;
+      blocks.forEach(function (block) {
+        var primary = block.querySelector("[data-ownerz-trial-primary]");
+        var secondary = block.querySelector("[data-ownerz-trial-secondary]");
+        var status = block.querySelector("[data-ownerz-trial-status]");
+        if (primary) {
+          if (session.trial_claimed) {
+            primary.textContent = "Wallet connected · open app";
+            primary.href = "/app";
+          } else {
+            primary.textContent = "Wallet connected · claim trial";
+            primary.href = "/#walletPanel";
+          }
+        }
+        if (secondary) {
+          secondary.textContent = "Manage API key";
+          secondary.href = "/developers#agent-access-developers";
+        }
+        if (status) {
+          status.textContent = "Wallet connected " + shortWallet + (balance != null ? " · " + balance + " credits" : "") + (session.trial_claimed ? ". Trial already claimed for this wallet; no need to connect or claim again." : ". Claim the one-time 25-credit trial from the wallet panel; no need to connect again.");
+        }
+      });
+    })
+    .catch(function () {});
+})();
+`;
 function paymentDestination(o: ResolvedPageOptions): string {
   if (o.paymentsEnabled && o.checkoutContractAddress) {
     return `<p><strong>Payment destination:</strong> Ownerz Checkout contract on Starknet Sepolia testnet <span class="contract-address"><code>${escapeHtml(o.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(o.checkoutContractAddress)}">Copy</button></span>. Each top-up intent binds the exact amount, token, payer, expiry, and intent hash; the contract holds funds in escrow, releases to the configured beneficiary after verified credit, and refunds the payer after expiry if the intent was not credited. Never pay a personal wallet for Ownerz credits. Mainnet payments are disabled pending explicit approval and legal review.</p>`;
@@ -174,6 +214,7 @@ pre{background:rgba(3,5,18,.58);backdrop-filter:blur(10px)}
 footer{background:rgba(5,7,22,.52);backdrop-filter:blur(14px)}
 @media(max-width:760px){header{position:sticky}.header-inner{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:12px}.brand img{width:118px}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;margin-left:auto}nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;padding:8px 9px;font-size:10px}main{padding-top:40px}}
 ${NAVBAR_CSS}
+${AGENT_PROMPT_CSS}
 </style>
 </head>
 <body>
@@ -189,6 +230,8 @@ ${NAVBAR_CSS}
   </div>
 </div></footer>
 
+<script>${TRIAL_CTA_JS}</script>
+${body.includes("copyAgentPrompt-") ? `<script>${agentPromptJs("developers")}</script>` : ""}
 ${COPY_SCRIPT}
 </body>
 </html>`;
@@ -291,6 +334,7 @@ export function developersPage(options: OwnerzPageOptions = {}): string {
     <h1>One registry. Thin clients.</h1>
     <p class="lede">Discover tools by task, inspect price and privacy level, quote before execution, and retrieve encrypted results with signed receipts through MCP or HTTP.</p>
     ${trialCta(resolved)}
+    ${agentPromptHtml("developers")}
     <section class="grid two">
       <article class="card">
         <h2>MCP endpoint</h2>

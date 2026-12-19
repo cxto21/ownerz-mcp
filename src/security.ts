@@ -455,6 +455,78 @@ export async function listApiKeys(env: SecurityEnv, auth: AuthContext) {
   };
 }
 
+export async function createApiKey(
+  env: SecurityEnv,
+  auth: AuthContext,
+  options: {
+    scopes?: string[];
+    spendingCapCredits?: number;
+    expiresInSeconds?: number;
+    requestId?: string;
+  } = {},
+) {
+  // Minting a new credential is a wallet-session action, never something a
+  // bearer key can do to perpetuate itself. The HTTP layer also requires a
+  // fresh wallet signature (requireFreshSignature) before calling this.
+  if (auth.authMethod !== "session") {
+    throw new OwnerzError("wallet_session_required", "Create API keys from the connected wallet session on the website.", 403);
+  }
+  const scopes = options.scopes ?? auth.scopes;
+  if (!scopes.length || scopes.some((scope) => !auth.scopes.includes(scope))) {
+    throw new OwnerzError("scope_broadening_not_allowed", "A new API key cannot broaden the wallet session scopes.", 403);
+  }
+  const spendingCapCredits = Math.floor(options.spendingCapCredits ?? Math.min(auth.spendingCapCredits, 10_000));
+  if (!Number.isFinite(spendingCapCredits) || spendingCapCredits < 0 || spendingCapCredits > auth.spendingCapCredits) {
+    throw new OwnerzError("spending_cap_broadening_not_allowed", "A new API key cannot exceed the wallet session spending cap.", 403);
+  }
+  const expiresInSeconds = Math.min(90 * 24 * 3600, Math.max(3600, Math.floor(options.expiresInSeconds ?? 30 * 24 * 3600)));
+  const timestamp = nowSeconds();
+  const expiresAt = timestamp + expiresInSeconds;
+  const apiKey = `ownerz_${randomToken(32)}`;
+  const keyId = newId("key");
+  const inserted = await env.DB.prepare(
+    `INSERT INTO api_keys
+       (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at)
+     SELECT ?, ?, ?, ?, ?, ?, 0, ?, ?
+      WHERE (SELECT COUNT(*) FROM api_keys
+              WHERE account_id = ? AND revoked_at IS NULL AND expires_at > ?
+                AND key_prefix NOT LIKE 'ownerz_trial%') < 10`,
+  ).bind(
+    keyId,
+    auth.accountId,
+    await tokenHashHex(apiKey),
+    apiKey.slice(0, 14),
+    JSON.stringify(scopes),
+    spendingCapCredits,
+    expiresAt,
+    timestamp,
+    auth.accountId,
+    timestamp,
+  ).run();
+  if (!inserted.meta.changes) {
+    throw new OwnerzError("api_key_limit_reached", "This account already has 10 active API keys. Revoke one before creating another.", 409);
+  }
+  await recordAuditEvent(env, {
+    accountId: auth.accountId,
+    actorType: "account",
+    eventType: "api_key.created",
+    outcome: "completed",
+    requestId: options.requestId,
+    subject: keyId,
+    metadata: { key_id: keyId },
+  }).catch(() => undefined);
+  return {
+    key_id: keyId,
+    api_key: apiKey,
+    key_prefix: apiKey.slice(0, 14),
+    scopes,
+    spending_cap_credits: spendingCapCredits,
+    spent_credits: 0,
+    expires_at: expiresAt,
+    warning: "Store this API key now. Ownerz stores only its hash and cannot show it again.",
+  };
+}
+
 export async function revokeApiKey(
   env: SecurityEnv,
   auth: AuthContext,

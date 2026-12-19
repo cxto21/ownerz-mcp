@@ -559,6 +559,7 @@ async function refreshBalance() {
       $("#disconnectWallet").hidden = false;
       $("#connectWallet").textContent = "Wallet session active";
       $("#accountStatus").textContent = "Connected as " + String(sessionWallet).slice(0, 10) + "... Balance: " + sess.available_credits + " credits (100 credits = USD 1 reference). Session shared with the home page; no signature needed here.";
+      window.dispatchEvent(new Event("ownerz:session"));
       loadMemoryWarnings(); return sess.available_credits;
     }
   } catch {}

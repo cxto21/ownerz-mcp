@@ -96,7 +96,7 @@ describe("API key rotation web UI", () => {
     expect(html).toContain("Replace revoked trial key");
     expect(html).toContain("Never share an API key in chat");
     expect(html).toContain("/api/keys/");
-    expect(html).toContain("Old key revoked; save the new key now");
+    expect(html).toContain("Old key revoked; copy the new key from the popup now");
   });
 });
 

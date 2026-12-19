@@ -241,7 +241,7 @@ ${AGENT_PROMPT_CSS}
     <p>Connect a Starknet wallet, receive a capped MCP key, and run sensitive file tools with prepaid credits, encrypted results, and signed receipts.</p>
     <p class="small">Network: Starknet Sepolia. Sign once: the challenge proves wallet ownership, does not move funds, and starts a 7-day session on this browser so reconnecting does not ask you to sign again. The issued MCP key is spend-capped, expires in 30 days, and can be revoked or rotated.</p>
     ${agentPromptHtml("home")}
-    <div class="wallet-panel">
+    <div class="wallet-panel" id="walletPanel">
       <div class="steps"><span><b>01</b> Verify wallet</span><span>→</span><span><b>02</b> Claim trial</span><span>→</span><span><b>03</b> Run tools</span></div>
       ${turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${turnstileSiteKey}" data-theme="dark" data-callback="ownerzTurnstile" data-expired-callback="ownerzTurnstileExpired" data-error-callback="ownerzTurnstileError"></div>` : ""}
       <div class="actions">
@@ -283,9 +283,9 @@ ${AGENT_PROMPT_CSS}
       </div>
       <details id="developerDetails">
         <summary>Developer details · MCP endpoint and API key</summary>
-        <p><strong>Your MCP API key. Save it now.</strong></p>
-        <pre id="apiKey"></pre>
-        <p class="small"><strong>Never share an API key in chat.</strong> If a key was exposed, rotate it immediately. A new key is shown once; Ownerz stores only its hash.</p>
+        <p><strong>Your MCP API key</strong></p>
+        <p class="small">Existing keys stay masked: Ownerz stores only each key's hash, so a key can be copied only in the one-time popup shown when it is created or rotated. Need to copy one now? Rotate it and copy the new key from the popup. <strong>Never share an API key in chat.</strong></p>
+        <p class="small" id="keyStatus" role="status" aria-live="polite"></p>
         <div class="actions">
           <button id="copyKey" class="secondary" type="button">Copy API key</button>
           <button id="rotateKey" class="secondary" type="button">Rotate API key</button>
@@ -380,8 +380,13 @@ function sameWallet(a, b) { try { return Boolean(a && b) && BigInt(a) === BigInt
 function showKey(data, label) {
   issuedKey = data.api_key;
   sessionActive = true;
-  if (!sessionKey) storeSessionKey(data.api_key, connectedAccount?.address || "");
-  document.querySelector("#apiKey").textContent = issuedKey;
+  // Always replace the in-memory key: keeping a previous (possibly just
+  // revoked) key made later calls authenticate as that dead key and fail
+  // silently, which looked like rotate/copy doing nothing.
+  storeSessionKey(data.api_key, connectedAccount?.address || sessionWallet || "");
+  if (data.api_key && !window.__ownerzSuppressKeyPopup && typeof window.ownerzShowApiKeyOnce === "function") {
+    window.ownerzShowApiKeyOnce(data.api_key, label);
+  }
   document.querySelector("#keyBox").hidden = false;
   disconnectButton.hidden = false; trialButton.disabled = false;
   const bal = data.balance_credits ?? data.credits; status.textContent = label + (bal != null ? " Balance: " + bal + " credits." : ""); if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
@@ -394,7 +399,8 @@ async function loadApiKeys() {
   if (!response.ok) throw new Error(problem(data, "Could not list API keys"));
   const list = document.querySelector("#keyList");
   list.innerHTML = "";
-  for (const key of data.api_keys || []) {
+  const allKeys = [...(data.api_keys || [])].sort((a, b) => Number(Boolean(b.current)) - Number(Boolean(a.current)) || Number(a.status !== "active") - Number(b.status !== "active") || (b.created_at || 0) - (a.created_at || 0));
+  for (const key of allKeys.slice(0, 5)) {
     if (key.current) currentKeyId = key.key_id;
     const row = document.createElement("p");
     const isTrial = String(key.key_prefix || "").startsWith("ownerz_trial");
@@ -421,15 +427,39 @@ async function loadApiKeys() {
     }
     list.append(row);
   }
+  if (allKeys.length > 5) {
+    const more = document.createElement("p");
+    more.textContent = "Showing latest 5 of " + allKeys.length + " keys. Older keys stay masked.";
+    list.append(more);
+  }
 }
+function setKeyStatus(message) { status.textContent = message; const el = document.querySelector("#keyStatus"); if (el) el.textContent = message; }
+let rotateBusy = false;
 async function rotateApiKeyById(keyId, replacingRevoked, retried) {
-  if ((!issuedKey && !sessionActive) || !keyId) { status.textContent = "Verify your wallet first, then rotate the key."; return; }
-  if (!confirm(replacingRevoked ? "Issue a replacement trial key? The revoked key stays revoked and no credits are granted again." : "Rotate this API key? The old key stops working immediately and the new key is shown once.")) return;
-  status.textContent = "Rotating API key...";
-  const { response, data } = await fetchJson("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ grace_seconds: 0 }) });
-  if (data.code === "step_up_required" && !retried) { status.textContent = "Sensitive action: sign once more to confirm, then rotation retries automatically."; await verifyWalletFlow({ forceSign: true }); return rotateApiKeyById(keyId, replacingRevoked, true); }
-  if (!response.ok) { status.textContent = problem(data, "Rotation failed"); return; }
-  showKey({ api_key: data.api_key, balance_credits: data.balance_credits }, "API key rotated. Old key revoked; save the new key now and never share it in chat.");
+  if (rotateBusy) return;
+  if ((!issuedKey && !sessionActive) || !keyId) { setKeyStatus("Verify your wallet first, then rotate the key."); return; }
+  if (!retried && !confirm(replacingRevoked ? "Issue a replacement trial key? The revoked key stays revoked and no credits are granted again. The new key appears once in a popup." : "Rotate this API key? The old key stops working immediately and the new key appears once in a popup to copy.")) return;
+  rotateBusy = true;
+  try {
+    setKeyStatus("Rotating API key...");
+    const { response, data } = await fetchJson("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ grace_seconds: 0 }) });
+    if (data.code === "step_up_required" && !retried) {
+      setKeyStatus("Sensitive action: sign once more in your wallet to confirm, then rotation retries automatically and the new key appears in a popup.");
+      rotateBusy = false;
+      // The step-up signature issues an intermediate session key; only the
+      // rotated key gets the one-time popup, not both.
+      window.__ownerzSuppressKeyPopup = true;
+      try { await verifyWalletFlow({ forceSign: true }); } finally { window.__ownerzSuppressKeyPopup = false; }
+      return rotateApiKeyById(keyId, replacingRevoked, true);
+    }
+    if (!response.ok) { setKeyStatus("Rotation failed: " + problem(data, "unknown error") + " Your current key was not replaced by this attempt."); return; }
+    if (!data.api_key) { setKeyStatus("Rotation response carried no new key. Refresh the key list; do not assume the old key still works."); return; }
+    currentKeyId = data.key_id || currentKeyId;
+    showKey({ api_key: data.api_key, balance_credits: data.balance_credits }, "API key rotated. Old key revoked; copy the new key from the popup now and never share it in chat.");
+    setKeyStatus("API key rotated. Copy the new key from the popup; it cannot be shown again after closing.");
+  } catch (error) {
+    setKeyStatus("Rotation failed: " + errorText(error));
+  } finally { rotateBusy = false; }
 }
 let walletModules = null;
 let walletStore = null;
@@ -565,6 +595,7 @@ trialButton.addEventListener("click", async () => {
     const token = await freshTurnstileToken();
     const { response, data } = await fetchJson("/api/trial-key", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ turnstile_token: token }) });
     if (!response.ok) throw new Error(problem(data, "Trial key failed"));
+    trialButton.disabled = true; trialButton.textContent = "Trial claimed";
     if (data.api_key) showKey(data, "Trial claimed for this wallet account."); else status.textContent = "Trial already claimed for this wallet account. Balance: " + data.balance_credits + " credits.";
   } catch (error) { status.textContent = error.message || String(error); }
   finally { trialButton.disabled = false; }
@@ -648,6 +679,7 @@ async function verifyWalletFlow(options) {
     sessionWallet = account.address;
     try { localStorage.setItem("ownerz_wallet_address", account.address); } catch {}
     showKey(issued, "Wallet verified. Session saved for 7 days on this browser; reconnecting will not ask you to sign again. Welcome grant applied when eligible.");
+    window.dispatchEvent(new Event("ownerz:session"));
     if (returnToPath()) status.textContent += " Use the Return to the app link above when you are done here; the session is shared.";
   } catch (error) {
     const message = errorText(error);
@@ -659,19 +691,29 @@ async function verifyWalletFlow(options) {
     button.textContent = sessionActive ? "Wallet session active" : issuedKey ? "Wallet verified" : wallets.length ? "Connect selected wallet" : "Retry wallet detection";
   }
 }
+window.ownerzStepUp = () => verifyWalletFlow({ forceSign: true });
 button.addEventListener("click", () => verifyWalletFlow());
 document.querySelector("#copyDiagnostics")?.addEventListener("click", async () => { await navigator.clipboard.writeText(diagnostics.join("\\n")); status.textContent = "Diagnostics copied. They contain no seed, private key, signature, or API key."; });
 disconnectButton.addEventListener("click", async () => {
   try { await fetchJson("/api/session/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch {}
   issuedKey = ""; clearSessionKey();
   connectedAccount = null;
-  document.querySelector("#apiKey").textContent = "";
   document.querySelector("#keyBox").hidden = true;
   disconnectButton.hidden = true; trialButton.disabled = true;
   status.textContent = "Disconnected. The web session was revoked on the server; connecting again will ask for one signature. Your API key stays valid for MCP unless you revoke it.";
+  window.dispatchEvent(new Event("ownerz:session"));
 });
-document.querySelector("#copyKey")?.addEventListener("click", async () => { if (!issuedKey) return; await navigator.clipboard.writeText(issuedKey); status.textContent = "API key copied. Store it in a credential store, never in chat."; });
-document.querySelector("#refreshKeys")?.addEventListener("click", () => loadApiKeys().catch((error) => { status.textContent = errorText(error); }));
+document.querySelector("#copyKey")?.addEventListener("click", () => {
+  // Copy works only while the one-time popup is showing the key. After it
+  // closes (or after a session restore) there is nothing to copy: Ownerz
+  // keeps only the hash, so the honest path is rotate -> copy from popup.
+  if (typeof window.ownerzApiKeyRevealOpen === "function" && window.ownerzApiKeyRevealOpen()) {
+    document.querySelector("#agentKeyCopy-home")?.click();
+    return;
+  }
+  setKeyStatus("This key cannot be copied again: it was shown once and Ownerz stores only its hash. Use Rotate API key and copy the new key from the popup.");
+});
+document.querySelector("#refreshKeys")?.addEventListener("click", () => loadApiKeys().then(() => setKeyStatus("Key list refreshed. Existing keys stay masked.")).catch((error) => { setKeyStatus("Could not list API keys: " + errorText(error)); }));
 document.querySelector("#rotateKey")?.addEventListener("click", async () => { if (!currentKeyId) await loadApiKeys().catch(() => {}); rotateApiKeyById(currentKeyId, false); });
 // One-click payments, following the STRK20 Wallet API pattern used by
 // odinfree/strk20-skills, Erebus, and AVNU private swaps: the dapp describes
@@ -998,8 +1040,11 @@ function returnToPath() {
       sessionActive = true; sessionWallet = data.wallet_address || "";
       document.querySelector("#keyBox").hidden = false;
       try { if (sessionWallet) localStorage.setItem("ownerz_wallet_address", sessionWallet); } catch {}
-      disconnectButton.hidden = false; trialButton.disabled = false;
+      disconnectButton.hidden = false;
+      trialButton.disabled = Boolean(data.trial_claimed);
+      trialButton.textContent = data.trial_claimed ? "Trial claimed" : "Claim trial";
       button.textContent = "Wallet session active";
+      window.dispatchEvent(new Event("ownerz:session"));
       if (data.balance_credits != null) document.querySelector("#balanceLabel").textContent = "Balance: " + data.balance_credits + " credits";
       status.textContent = "Session restored for " + String(sessionWallet).slice(0, 10) + "..., balance " + data.balance_credits + " credits. No signature needed. Click Pay and approve the payment in your wallet, or Connect to reconnect the wallet for signing transactions.";
       diag("session_restored", String(sessionWallet).slice(0, 10));
@@ -1010,7 +1055,6 @@ function returnToPath() {
     let key = ""; try { key = sessionStorage.getItem("ownerz_session_key") || ""; } catch {}
     if (key) {
       sessionKey = key; issuedKey = key;
-      document.querySelector("#apiKey").textContent = key;
       document.querySelector("#keyBox").hidden = false;
       disconnectButton.hidden = false; trialButton.disabled = false;
       button.textContent = "Wallet verified";

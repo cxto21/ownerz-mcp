@@ -1,7 +1,9 @@
 // Prominent "Copy prompt to connect agent" call to action, shared by the
-// home hero and /app so the paste-to-agent install prompt is visible
-// immediately instead of buried in discovery files. The button fetches
-// /agent-install.md (same origin) and copies the full prompt text.
+// home hero, /app, and /developers so the paste-to-agent install prompt is
+// visible immediately instead of buried in discovery files. The API-key
+// access panel sits directly beside the prompt: when the wallet session is
+// connected it lists masked keys and can create/rotate one, revealing the
+// plaintext exactly once in a modal popup (Ownerz stores only its hash).
 
 export const AGENT_PROMPT_CSS = `
 .agent-prompt{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:22px 0 6px;padding:16px 18px;border:1px solid rgba(143,216,255,.65);border-radius:18px;background:linear-gradient(145deg,rgba(20,34,92,.66),rgba(6,10,34,.5));backdrop-filter:blur(16px) saturate(1.45);-webkit-backdrop-filter:blur(16px) saturate(1.45);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(238,242,255,.16)}
@@ -12,11 +14,30 @@ export const AGENT_PROMPT_CSS = `
 .agent-prompt .agent-prompt-status{flex-basis:100%;margin:0;color:var(--accent,#8fd8ff);font-size:13px;line-height:1.5}
 .agent-prompt .agent-prompt-status:empty{display:none}
 .agent-prompt a{color:var(--accent,#8fd8ff);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
-@media(max-width:640px){.agent-prompt{display:grid;grid-template-columns:1fr}.agent-prompt button{width:100%}}
+.agent-key-access{flex-basis:100%;border-top:1px solid rgba(143,216,255,.28);padding-top:14px;margin-top:2px}
+.agent-key-access h3{margin:0 0 4px;font-size:13px;letter-spacing:.08em}
+.agent-key-access .agent-key-state{margin:0;color:var(--muted,#cbd6f5);font-size:13px;line-height:1.55}
+.agent-key-access .agent-key-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.agent-key-access .agent-key-actions button{padding:11px 18px;font-size:12px}
+.agent-key-access .agent-key-actions button.secondary{background:rgba(10,16,48,.42);box-shadow:none}
+.agent-key-list{display:grid;gap:8px;margin-top:10px}
+.agent-key-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid rgba(143,216,255,.24);border-radius:12px;padding:9px 12px;background:rgba(3,5,18,.42);font-size:12px;color:var(--muted,#cbd6f5)}
+.agent-key-row code{color:#d9f4ff;overflow-wrap:anywhere}
+.agent-key-row button{padding:8px 14px;font-size:11px}
+.agent-key-modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:18px;background:rgba(2,4,16,.72);backdrop-filter:blur(8px)}
+.agent-key-modal[hidden]{display:none!important}
+.agent-key-dialog{width:min(560px,100%);border:1px solid rgba(125,240,194,.65);border-radius:18px;padding:22px;background:linear-gradient(145deg,rgba(10,34,52,.97),rgba(5,10,34,.97));box-shadow:0 28px 80px rgba(0,0,0,.55)}
+.agent-key-dialog h3{margin:0 0 8px;font-size:18px}
+.agent-key-dialog p{margin:0 0 12px;font-size:13px;line-height:1.55;color:var(--muted,#cbd6f5)}
+.agent-key-dialog input{width:100%;box-sizing:border-box;margin:0 0 14px;padding:14px;border-radius:12px;border:1px solid rgba(125,240,194,.45);background:rgba(3,5,18,.85);color:#eafff5;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px}
+.agent-key-dialog .agent-key-actions{display:flex;flex-wrap:wrap;gap:10px}
+.agent-key-dialog .agent-key-actions button{padding:13px 20px;font-size:12px}
+.agent-key-dialog .agent-key-copy-status{min-height:20px;margin:12px 0 0;color:#8ff5c8}
+@media(max-width:640px){.agent-prompt{display:grid;grid-template-columns:1fr}.agent-prompt button{width:100%}.agent-key-row button{width:auto}}
 `;
 
 export function agentPromptHtml(idSuffix: string): string {
-  return `<div class="agent-prompt">
+  return `<div class="agent-prompt" id="agent-access-${idSuffix}">
       <div class="agent-prompt-copy">
         <strong>Connect your agent in one paste</strong>
         <span>Copy the install prompt and paste it into Claude Code, Cursor, Codex or any MCP harness. It configures Ownerz and tells the agent exactly what to ask you for.</span>
@@ -24,6 +45,27 @@ export function agentPromptHtml(idSuffix: string): string {
       <button id="copyAgentPrompt-${idSuffix}" type="button">Copy prompt to connect agent</button>
       <a href="/agent-install.md" target="_blank" rel="noopener">View prompt ↗</a>
       <p class="agent-prompt-status" id="copyAgentPromptStatus-${idSuffix}" role="status" aria-live="polite"></p>
+      <div class="agent-key-access" aria-label="API key access">
+        <h3>API key access</h3>
+        <p class="agent-key-state" id="agentKeyState-${idSuffix}" role="status" aria-live="polite">Checking wallet session…</p>
+        <div class="agent-key-list" id="agentKeyList-${idSuffix}"></div>
+        <div class="agent-key-actions">
+          <button id="agentKeyCreate-${idSuffix}" class="secondary" type="button" hidden>Create new API key</button>
+          <a id="agentKeyConnect-${idSuffix}" href="/#walletPanel" hidden>Connect wallet</a>
+        </div>
+        <div class="agent-key-modal" id="agentKeyModal-${idSuffix}" hidden>
+          <div class="agent-key-dialog" role="dialog" aria-modal="true" aria-labelledby="agentKeyModalTitle-${idSuffix}">
+            <h3 id="agentKeyModalTitle-${idSuffix}">Your new API key — shown once</h3>
+            <p><strong>Copy and save it now</strong> in your agent secret store as OWNERZ_API_KEY. Ownerz stores only its hash and cannot show or copy it again after you close this popup. Never paste it in chat.</p>
+            <input id="agentKeyValue-${idSuffix}" type="text" readonly autocomplete="off" spellcheck="false" aria-label="New API key, shown once">
+            <div class="agent-key-actions">
+              <button id="agentKeyCopy-${idSuffix}" type="button">Copy API key</button>
+              <button id="agentKeyHide-${idSuffix}" class="secondary" type="button">I saved it · close</button>
+            </div>
+            <p class="agent-key-copy-status" id="agentKeyCopyStatus-${idSuffix}" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
     </div>`;
 }
 
@@ -32,14 +74,24 @@ export function agentPromptJs(idSuffix: string): string {
 (function () {
   var button = document.querySelector("#copyAgentPrompt-${idSuffix}");
   var statusEl = document.querySelector("#copyAgentPromptStatus-${idSuffix}");
+  var keyState = document.querySelector("#agentKeyState-${idSuffix}");
+  var keyList = document.querySelector("#agentKeyList-${idSuffix}");
+  var createButton = document.querySelector("#agentKeyCreate-${idSuffix}");
+  var connectLink = document.querySelector("#agentKeyConnect-${idSuffix}");
+  var reveal = document.querySelector("#agentKeyModal-${idSuffix}");
+  var copyStatus = document.querySelector("#agentKeyCopyStatus-${idSuffix}");
+  var revealValue = document.querySelector("#agentKeyValue-${idSuffix}");
+  var copyKeyButton = document.querySelector("#agentKeyCopy-${idSuffix}");
+  var hideKeyButton = document.querySelector("#agentKeyHide-${idSuffix}");
   if (!button) return;
-  var originalLabel = button.textContent;
-  var resetTimer = null;
+  var revealedKey = "";
   function setStatus(message) { if (statusEl) statusEl.textContent = message; }
+  function setKeyState(message) { if (keyState) keyState.textContent = message; }
   async function copyText(text) {
+    // Clipboard API can reject (permissions/focus) even on secure origins;
+    // fall through to the legacy selection copy instead of failing silently.
     if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return;
+      try { await navigator.clipboard.writeText(text); return; } catch (error) { /* fall through */ }
     }
     var area = document.createElement("textarea");
     area.value = text;
@@ -51,9 +103,159 @@ export function agentPromptJs(idSuffix: string): string {
     try {
       if (!document.execCommand("copy")) throw new Error("copy failed");
     } finally {
-      area.remove();
+      if (area.remove) area.remove();
     }
   }
+  async function api(path, options) {
+    var response = await fetch(path, Object.assign({}, options || {}, {
+      credentials: "same-origin",
+      headers: Object.assign({ "x-ownerz-csrf": "1", "content-type": "application/json" }, (options && options.headers) || {})
+    }));
+    var data = await response.json().catch(function () { return {}; });
+    return { response: response, data: data };
+  }
+  function shortWallet(address) {
+    var value = String(address || "");
+    return value.length > 14 ? value.slice(0, 10) + "…" + value.slice(-4) : value;
+  }
+  function showRevealedKey(key, message) {
+    revealedKey = String(key || "");
+    if (!revealedKey || !reveal || !revealValue) {
+      setKeyState("The server did not return a new API key. Nothing was copied; rotate again to issue one.");
+      return false;
+    }
+    revealValue.value = revealedKey;
+    if (copyStatus) copyStatus.textContent = "";
+    if (copyKeyButton) copyKeyButton.textContent = "Copy API key";
+    reveal.hidden = false;
+    window.__ownerzKeyRevealOpen = true;
+    setKeyState(message);
+    // Pre-select the key so Ctrl/Cmd+C works immediately, and focus Copy.
+    revealValue.focus();
+    revealValue.select();
+    return true;
+  }
+  function hideRevealedKey() {
+    revealedKey = "";
+    window.__ownerzKeyRevealOpen = false;
+    if (revealValue) revealValue.value = "";
+    if (copyStatus) copyStatus.textContent = "";
+    if (reveal) reveal.hidden = true;
+  }
+  // Shared one-time popup for the home wallet panel (verify/trial/rotate).
+  window.ownerzShowApiKeyOnce = showRevealedKey;
+  window.ownerzApiKeyRevealOpen = function () { return Boolean(revealedKey) && !reveal.hidden; };
+  async function refreshKeys() {
+    if (!keyState) return;
+    try {
+      var sessionResult = await api("/api/session", { method: "GET" });
+      var session = sessionResult.data;
+      if (!sessionResult.response.ok || !session.authenticated) {
+        setKeyState("Connect and verify your wallet first. Then create or rotate the API key your agent will use, right here beside the prompt.");
+        if (createButton) createButton.hidden = true;
+        if (connectLink) connectLink.hidden = false;
+        if (keyList) keyList.innerHTML = "";
+        return;
+      }
+      if (connectLink) connectLink.hidden = true;
+      if (createButton) createButton.hidden = false;
+      var balance = session.available_credits != null ? session.available_credits : session.balance_credits;
+      setKeyState("Wallet connected " + shortWallet(session.wallet_address) + (balance != null ? " · " + balance + " credits" : "") + ". Existing keys stay masked; a new or rotated key is shown once.");
+      var keysResult = await api("/api/keys", { method: "GET" });
+      if (!keysResult.response.ok || !keyList) return;
+      keyList.innerHTML = "";
+      var allKeys = (keysResult.data.api_keys || []).slice().sort(function (a, b) { return (b.current ? 1 : 0) - (a.current ? 1 : 0) || (a.status === "active" ? 0 : 1) - (b.status === "active" ? 0 : 1) || (b.created_at || 0) - (a.created_at || 0); });
+      var keys = allKeys.slice(0, 5);
+      if (!keys.length) {
+        var empty = document.createElement("p");
+        empty.className = "agent-key-state";
+        empty.textContent = "No API keys yet. Create one for your agent.";
+        keyList.appendChild(empty);
+        return;
+      }
+      keys.forEach(function (key) {
+        var row = document.createElement("div");
+        row.className = "agent-key-row";
+        var label = document.createElement("span");
+        var code = document.createElement("code");
+        code.textContent = String(key.key_prefix || "ownerz_") + "…";
+        label.appendChild(code);
+        label.appendChild(document.createTextNode(" · " + key.status + " · cap " + key.spending_cap_credits + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString() + (key.current ? " · current session" : "")));
+        row.appendChild(label);
+        if (key.status === "active") {
+          var rotate = document.createElement("button");
+          rotate.type = "button";
+          rotate.className = "secondary";
+          rotate.textContent = "Rotate";
+          rotate.addEventListener("click", function () { rotateKey(key.key_id, rotate, false); });
+          row.appendChild(rotate);
+        }
+        keyList.appendChild(row);
+      });
+      if (allKeys.length > keys.length) {
+        var more = document.createElement("p");
+        more.className = "agent-key-state";
+        more.textContent = "Showing latest " + keys.length + " of " + allKeys.length + " keys. Older keys stay masked; revoke or rotate from the current key.";
+        keyList.appendChild(more);
+      }
+    } catch (error) {
+      setKeyState("Could not check the wallet session. Reload the page; your keys are unchanged.");
+    }
+  }
+  async function withStepUp(action, retried) {
+    var result = await action();
+    if (result.data && result.data.code === "step_up_required" && !retried) {
+      if (typeof window.ownerzStepUp === "function") {
+        setKeyState("Sensitive action: sign the Ownerz challenge once more in your wallet, then this retries automatically.");
+        window.__ownerzSuppressKeyPopup = true;
+        try { await window.ownerzStepUp(); } finally { window.__ownerzSuppressKeyPopup = false; }
+        return withStepUp(action, true);
+      }
+      setKeyState("Sensitive action: sign once more on the home page to confirm, then come back here and retry. Your session and balance stay connected.");
+      if (connectLink) {
+        connectLink.hidden = false;
+        connectLink.textContent = "Sign once to confirm";
+        connectLink.href = "/?returnTo=" + encodeURIComponent(location.pathname) + "#walletPanel";
+      }
+    }
+    return result;
+  }
+  async function createKey() {
+    if (!createButton) return;
+    createButton.disabled = true;
+    try {
+      var result = await withStepUp(function () {
+        return api("/api/keys", { method: "POST", body: "{}" });
+      }, false);
+      if (!result.response.ok) throw new Error(result.data.detail || result.data.title || "Could not create API key");
+      await refreshKeys();
+      if (!result.data.api_key) throw new Error("Server created no key in the response. Refresh the key list before retrying.");
+      showRevealedKey(result.data.api_key, "New API key created. Copy it into your agent secret store as OWNERZ_API_KEY.");
+    } catch (error) {
+      setKeyState(error.message || String(error));
+    } finally {
+      createButton.disabled = false;
+    }
+  }
+  async function rotateKey(keyId, rotateButton, retried) {
+    if (!window.confirm("Rotate this API key? The old key stops working immediately and the new key is shown once.")) return;
+    rotateButton.disabled = true;
+    try {
+      var result = await withStepUp(function () {
+        return api("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", body: JSON.stringify({ grace_seconds: 0 }) });
+      }, retried);
+      if (!result.response.ok) throw new Error(result.data.detail || result.data.title || "Could not rotate API key");
+      window.dispatchEvent(new Event("ownerz:balance"));
+      await refreshKeys();
+      if (!result.data.api_key) throw new Error("Rotation response carried no new key. Refresh the key list; do not assume the old key still works.");
+      showRevealedKey(result.data.api_key, "API key rotated. The old key is revoked; update OWNERZ_API_KEY in your agent secret store.");
+    } catch (error) {
+      setKeyState(error.message || String(error));
+      rotateButton.disabled = false;
+    }
+  }
+  var originalLabel = button.textContent;
+  var resetTimer = null;
   button.addEventListener("click", async function () {
     button.disabled = true;
     button.textContent = "Copying prompt...";
@@ -74,6 +276,30 @@ export function agentPromptJs(idSuffix: string): string {
       resetTimer = setTimeout(function () { button.textContent = originalLabel; }, 4000);
     }
   });
+  if (createButton) createButton.addEventListener("click", createKey);
+  if (copyKeyButton) copyKeyButton.addEventListener("click", async function () {
+    if (!revealedKey) {
+      if (copyStatus) copyStatus.textContent = "No key is being shown. Existing keys cannot be copied again; rotate to issue a new one.";
+      return;
+    }
+    try {
+      await copyText(revealedKey);
+      copyKeyButton.textContent = "API key copied ✓";
+      if (copyStatus) copyStatus.textContent = "Copied. Paste it into your agent secret store as OWNERZ_API_KEY, then close this popup.";
+    } catch (error) {
+      revealValue.focus();
+      revealValue.select();
+      if (copyStatus) copyStatus.textContent = "Automatic copy was blocked. The key is selected: press Ctrl+C (or Cmd+C) now, before closing.";
+    }
+  });
+  if (hideKeyButton) hideKeyButton.addEventListener("click", hideRevealedKey);
+  if (reveal) reveal.addEventListener("click", function (event) { if (event.target === reveal) hideRevealedKey(); });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && reveal && !reveal.hidden) hideRevealedKey();
+  });
+  window.addEventListener("ownerz:session", refreshKeys);
+  window.addEventListener("focus", refreshKeys);
+  refreshKeys();
 })();
 `;
 }
