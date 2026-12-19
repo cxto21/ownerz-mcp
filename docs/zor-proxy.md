@@ -64,6 +64,23 @@ was balance-based micropayments per minute of browsing.
 - Mock provers and server-side shield experiments: the supported STRK20
   route is the Wallet API in the user's wallet, already live in Ownerz.
 
+## Browser view
+
+Inside a time session the `/app` zor_proxy modal is a live browser:
+address bar, back/forward/reload, a session time meter with the
+expiring warning and one-click Extend, and a sandboxed iframe
+(`sandbox="allow-scripts"`, srcdoc) rendering the proxied page
+(`POST /api/zor/browse`, MCP `zor_browse`). Links are rewritten
+server-side and routed back through the authenticated session
+endpoint, external CSS is fetched server-side and inlined, and images
+are proxied as blobs (`POST /api/zor/asset`), so neither the target
+nor asset hosts see the user's IP and the session token never appears
+in a URL. Honest limits: page JavaScript is stripped and never runs
+(the only script in the frame is Ownerz's click interceptor), forms
+are disabled so credentials cannot be submitted through the proxy,
+and JS-rendered sites show their static HTML. It is a reading
+browser inside the session caps, not a full browser engine.
+
 ## Limits and honest privacy
 
 - One public http/https URL per call, GET only, max 3 redirects, 12s

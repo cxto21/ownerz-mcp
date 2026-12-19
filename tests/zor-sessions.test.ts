@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buyZorSession, extendZorSession, zorFetch, zorSessionStatus, ZOR_PACKS, zorPackWorstCostUsd } from "../src/zor-sessions";
+import { buyZorSession, extendZorSession, zorBrowse, zorFetch, zorSessionStatus, ZOR_PACKS, zorPackWorstCostUsd } from "../src/zor-sessions";
 import { appPage } from "../src/app-page";
+import { transformBrowseHtml } from "../src/zor-browse";
 import type { AuthContext, Env } from "../src/types";
 
 interface DatabaseSyncInstance {
@@ -121,6 +122,40 @@ describe("zor time sessions", () => {
     await expect(zorFetch(env, auth, { session_token: bought.session_token, url: "example.com" }))
       .rejects.toMatchObject({ code: "zor_requests_exhausted" });
   });
+  it("browser transform strips scripts/forms and rewrites links/images/css", () => {
+    const out = transformBrowseHtml(
+      `<html><head><title>Hi</title><link rel="stylesheet" href="/a.css"><script>alert(1)</script></head>
+       <body onclick="x()"><a href="/next">Next</a><a href="javascript:evil()">Bad</a>
+       <img src="/i.png" srcset="/i2.png 2x" alt="pic">
+       <form action="https://evil.example/login"><input type="password"><input type="submit" value="Go"></form>
+       <iframe src="https://evil.example"></iframe></body></html>`,
+      "https://example.com/page");
+    expect(out.title).toBe("Hi");
+    expect(out.html).not.toContain("alert(1)");
+    expect(out.html).not.toContain("onclick");
+    expect(out.html).not.toContain("evil.example");
+    expect(out.html).toContain('data-zor-url="https://example.com/next"');
+    expect(out.html).toContain('data-zor-img="https://example.com/i.png"');
+    expect(out.html).not.toContain('src="/i.png"');
+    expect(out.html).toContain("zor-navigate");
+    expect(out.html).toContain("disabled");
+    expect(out.stylesheets).toEqual(["https://example.com/a.css"]);
+    expect(out.images).toEqual(["https://example.com/i.png"]);
+  });
+  it("browse consumes session caps and returns proxied html", async () => {
+    const { env } = makeEnv();
+    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).endsWith(".css")
+      ? new Response("body{color:red}", { status: 200, headers: { "content-type": "text/css" } })
+      : new Response(`<html><head><title>P</title><link rel="stylesheet" href="/a.css"></head><body><a href="/x">X</a></body></html>`,
+        { status: 200, headers: { "content-type": "text/html" } })));
+    const out = await zorBrowse(env, auth, { session_token: bought.session_token, url: "example.com" }) as any;
+    expect(out.html).toContain("color:red");
+    expect(out.html).toContain('data-zor-url="https://example.com/x"');
+    expect(out.session.requests_remaining).toBe(59);
+    expect(out.session.bytes_used).toBeGreaterThan(0);
+    expect(out.session.time_remaining_seconds).toBeGreaterThan(0);
+  });
   it("web modal shows packs, countdown warning and extend button", () => {
     const html = appPage("https://ownerz.example");
     expect(html).toContain("10 min · 15 credits");
@@ -128,5 +163,10 @@ describe("zor time sessions", () => {
     expect(html).toContain("session time running out");
     expect(html).toContain("/api/zor/sessions");
     expect(html).toContain("/api/zor/extend");
+    expect(html).toContain("zorFrame");
+    expect(html).toContain('sandbox="allow-scripts"');
+    expect(html).toContain("zorAddress");
+    expect(html).toContain("zorBack");
+    expect(html).toContain("/api/zor/browse");
   });
 });
