@@ -131,6 +131,10 @@ describe("shared navbar and long-address overflow", () => {
     const { NAVBAR_CSS } = await import("../src/navbar");
     expect(NAVBAR_CSS).toContain("overflow-wrap:anywhere");
     expect(NAVBAR_CSS).toContain("word-break:break-all");
+    // Navbar stays one row on desktop: logo left, links center, credits right.
+    expect(NAVBAR_CSS).toContain('grid-template-areas:"logo nav credits"');
+    expect(NAVBAR_CSS).toContain("flex-wrap:nowrap");
+    expect(NAVBAR_CSS).not.toContain("flex-wrap:wrap;justify-content:flex-end");
     const { pricingPage } = await import("../src/pages");
     const html = pricingPage({ checkoutContractAddress: "0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d", paymentsEnabled: true });
     expect(html).toContain('class="contract-address"');
