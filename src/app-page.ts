@@ -549,9 +549,13 @@ $("#quoteButton").addEventListener("click", async () => {
     setStatus("Quote: " + quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference). Privacy: " + quote.privacy_level + ", provider: " + quote.provider + ".");
   } catch (error) { setStatus(error.message); }
 });
+function assertLocalImage(file, bitmap) {
+  if (file.size > 25000000) throw new Error("Image exceeds 25 MB local limit.");
+  if (bitmap.width > 8192 || bitmap.height > 8192 || bitmap.width * bitmap.height > 16000000) throw new Error("Image exceeds 8192px per side / 16 megapixels local limit.");
+}
 async function runLocalPalette(file) {
   const colorsWanted = Math.min(12, Math.max(2, Math.round(Number(paramValue("colors")) || 6)));
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file); assertLocalImage(file, bitmap);
   const scale = Math.min(1, 160 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -585,6 +589,9 @@ function renderSwatches(palette) {
   }
 }
 async function runLocalMp4(file) {
+  if (file.size > 200000000) throw new Error("Video exceeds 200 MB local limit.");
+  const duration = await new Promise((resolve, reject) => { const v=document.createElement("video"); v.preload="metadata"; v.onloadedmetadata=()=>{const d=v.duration; URL.revokeObjectURL(v.src); resolve(d);}; v.onerror=()=>reject(new Error("Could not read video duration.")); v.src=URL.createObjectURL(file); });
+  if (!Number.isFinite(duration) || duration > 1800) throw new Error("Video exceeds 30 minutes local limit.");
   setStatus("Loading the local converter (about 31 MB, first time only). Your video stays on this device...");
   const [{ FFmpeg }, { fetchFile, toBlobURL }] = await Promise.all([
     import("https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js"),
@@ -598,7 +605,7 @@ async function runLocalMp4(file) {
   });
   setStatus("Extracting audio locally...");
   await ffmpeg.writeFile("input.mp4", await fetchFile(file));
-  await ffmpeg.exec(["-i", "input.mp4", "-vn", "-codec:a", "libmp3lame", "-q:a", "2", "output.mp3"]);
+  await ffmpeg.exec(["-i", "input.mp4", "-t", "1800", "-vn", "-codec:a", "libmp3lame", "-q:a", "2", "output.mp3"]);
   const data = await ffmpeg.readFile("output.mp3");
   const blob = new Blob([data.buffer], { type: "audio/mpeg" });
   $("#swatches").hidden = true;
@@ -608,6 +615,7 @@ async function runLocalMp4(file) {
 }
 let nodeContainer = null;
 async function runLocalNode() {
+  if (paramValue("code").length > 100000) throw new Error("Code exceeds 100,000 characters local limit.");
   setStatus("Loading Ownerz Node (first time only). Your code stays on this device...");
   if (!nodeContainer) {
     const mod = await new Function("return import('https://esm.sh/almostnode@0.2.14')")();
@@ -625,10 +633,10 @@ async function runLocalNode() {
     "Local run in this tab. Nothing uploaded, no credits charged. Only run code you trust.");
 }
 async function runLocalResize(file) {
-  const width = Math.min(4096, Math.max(16, Math.round(Number(paramValue("width")) || 1024)));
+  const width = Math.min(2048, Math.max(16, Math.round(Number(paramValue("width")) || 1024)));
   const format = paramValue("format") || "webp";
   const quality = Math.min(100, Math.max(1, Math.round(Number(paramValue("quality")) || 82))) / 100;
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file); assertLocalImage(file, bitmap);
   const scale = Math.min(1, width / bitmap.width);
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
