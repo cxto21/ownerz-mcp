@@ -964,12 +964,14 @@ async function runPanel(tool) {
         expires_in_seconds: Number(paramValue("ttl") || 86400),
         allow_files: paramValue("allow_files") === "true",
         allow_payments: paramValue("allow_payments") === "true",
+        message_ttl_seconds: Number(paramValue("message_ttl_seconds") || 0),
         idempotency_key: "web-chan-" + crypto.randomUUID() }) });
     url = data.channel_url + "#k=" + secret;
     headline = "Private channel ready" + (channelName ? ": " + channelName : "") + " · up to " + data.max_members +
       " members · expires " + new Date(data.expires_at * 1000).toISOString() + "\\n" + url +
       "\\n\\nShare the full link only with invited people: the #k= fragment is the key and never reaches Ownerz. " +
       "Files: " + (data.allow_files ? "on" : "off") + " · Payments: " + (data.allow_payments ? "on" : "off") +
+      " · Ephemeral: " + (data.message_ttl_seconds ? (data.message_ttl_seconds >= 3600 ? "1 hour" : "5 minutes") : "off") +
       " (immutable, chosen at creation). Charged " + data.credits_charged + " credits. Balance: " + data.balance_credits + " credits.";
     refreshBalance();
   } else {
@@ -999,7 +1001,10 @@ async function listPanel(tool) {
       (item.warning_message ? "\\nWarning: " + item.warning_message + " Extend +30 days for " + item.extend.credits + " credits." : "")
     : tool.id === "private_channels"
     ? item.channel_id + " · " + item.status + " · " + item.members_joined + "/" + item.max_members + " members · " +
-      item.messages + " messages · expires " + new Date(item.expires_at * 1000).toISOString() + "\\n" + item.channel_url +
+      item.messages + " messages · files " + (item.allow_files ? "on" : "off") + " · payments " +
+      (item.allow_payments ? (item.payments_paid || 0) + "/" + (item.payments_total || 0) + " paid" : "off") +
+      " · ephemeral " + (item.message_ttl_seconds ? (item.message_ttl_seconds >= 3600 ? "1h" : "5m") : "off") +
+      " · expires " + new Date(item.expires_at * 1000).toISOString() + "\\n" + item.channel_url +
       " (fragment key not stored; share your original full link)"
     : tool.id === "payment_links"
     ? item.amount_display + " · " + item.allowed_modes + " · " + item.status + (item.note ? " · " + item.note : "") + "\\n" + item.url +

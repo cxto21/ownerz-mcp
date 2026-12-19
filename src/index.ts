@@ -30,7 +30,7 @@ import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNo
 import { channelPage, cleanupPrivateChannels, createChannelPaymentLink, createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, uploadChannelFile } from "./private-channels";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.23.2";
+const VERSION = "0.24.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -414,7 +414,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_files_and_payments", meet: "gated_realtime_sfu_not_enabled", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_threads_files_payments_ephemeral", meet: "gated_realtime_sfu_not_enabled", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -1208,6 +1208,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
         max_members: z.number().int().min(2).max(50).default(10),
         allow_files: z.boolean().default(false).describe("Enable encrypted file sending in chat. Chosen at creation, immutable afterwards, default off."),
         allow_payments: z.boolean().default(false).describe("Enable in-chat payment requests. Chosen at creation, immutable afterwards, default off."),
+        message_ttl_seconds: z.union([z.literal(0), z.literal(300), z.literal(3600)]).default(0).describe("Ephemeral messages: 0 off, 300 auto-delete after 5 minutes, 3600 after 1 hour. Chosen at creation, immutable afterwards."),
         name_ciphertext: z.string().max(2000).optional(),
         name_iv: z.string().max(64).optional(),
         idempotency_key: z.string().max(128).optional(),
