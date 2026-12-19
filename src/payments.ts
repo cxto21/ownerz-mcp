@@ -172,7 +172,7 @@ export function publicPaymentDestination(env: PaymentEnv) {
       checkoutContractAddress: config.checkoutContractAddress,
       status:
         config.paymentsEnabled && normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS)
-          ? "intent_and_verification_live_wallet_proof_pending"
+          ? "private_payment_proven_live_sepolia"
           : "gated_not_live",
       mainnetEnabled: false as const,
       viewingKeyPolicy: "never_requested",

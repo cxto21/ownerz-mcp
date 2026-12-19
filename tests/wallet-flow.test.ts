@@ -170,4 +170,11 @@ describe("one-click payments", () => {
     expect(html).toContain("walletErrorDetail");
     expect(html).toContain("2 STRK");
   });
+  it("credits balance refresh reads available_credits and shows amount added", () => {
+    // Regression: /api/balance returns available_credits; reading only
+    // balance_credits left the label stale after a credited private payment.
+    expect(html).toContain("data.available_credits ?? data.balance_credits");
+    expect(html).toContain("data.credits_added ?? data.credits");
+    expect(html).toContain("Promise.allSettled([refreshUsdcPreflight(), refreshBalance()])");
+  });
 });

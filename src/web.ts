@@ -603,7 +603,7 @@ function refreshPayLabels() {
 }
 document.querySelector("#topupCredits")?.addEventListener("change", () => refreshUsdcPreflight());
 document.querySelector("#topupCurrency")?.addEventListener("change", () => refreshUsdcPreflight());
-document.querySelector("#refreshUsdc")?.addEventListener("click", () => refreshUsdcPreflight());
+document.querySelector("#refreshUsdc")?.addEventListener("click", async () => { await Promise.allSettled([refreshUsdcPreflight(), refreshBalance()]); });
 function payStepsRender(steps, activeIndex) {
   const list = document.querySelector("#paySteps"); if (!list) return;
   list.hidden = false; list.innerHTML = "";
@@ -622,7 +622,7 @@ async function refreshBalance() {
   const key = authKey(); if (!key) return null;
   const { response, data } = await fetchJson("/api/balance", { headers: { authorization: "Bearer " + key } });
   if (!response.ok) return null;
-  const bal = data.balance_credits ?? data.credits;
+  const bal = data.available_credits ?? data.balance_credits ?? data.credits;
   if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
   return bal;
 }
@@ -635,9 +635,19 @@ async function verifyWithPolling(intentId, txHash, steps) {
     const { response, data } = await fetchJson("/api/topup/verify", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + authKey() }, body: JSON.stringify({ intent_id: intentId, tx_hash: txHash }) });
     if (response.ok) {
       savePendingPayment(null);
-      const bal = await refreshBalance();
+      const added = data.credits_added ?? data.credits ?? data.receipt?.credits ?? "";
+      let bal = data.balance_credits ?? data.available_credits ?? null;
+      if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
+      // Refetch until the ledger balance reflects the credit (guards any
+      // read-after-write lag); the verify response balance is the floor.
+      for (let i = 0; i < 5; i++) {
+        const fresh = await refreshBalance();
+        if (fresh != null && (bal == null || fresh >= bal)) { bal = fresh; break; }
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      refreshUsdcPreflight();
       payStepsRender(steps, steps.length);
-      topupStatus.textContent = "Done. +" + (data.credits ?? "") + " credits" + (bal != null ? ", balance " + bal + " credits" : "") + ". Receipt tx " + txHash + ".";
+      topupStatus.textContent = "Done. +" + added + " credits" + (bal != null ? ", balance " + bal + " credits" : "") + ". Receipt tx " + txHash + ".";
       diag("pay_credited", intentId);
       return data;
     }

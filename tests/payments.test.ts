@@ -589,8 +589,10 @@ describe("top-up intent flow (mock D1 + mock receipt)", () => {
   it("creditTopup is idempotent even when called directly twice", async () => {
     const { env, db, auth } = makeEnv();
     const intent = await createTopup(env, auth, 500);
-    await creditTopup(env, auth.accountId, intent.intent_id, TX_HASH);
-    await creditTopup(env, auth.accountId, intent.intent_id, TX_HASH);
+    const first = await creditTopup(env, auth.accountId, intent.intent_id, TX_HASH);
+    expect(first).toMatchObject({ credits: 500, credits_added: 500, balance_credits: 600, available_credits: 600 });
+    const duplicate = await creditTopup(env, auth.accountId, intent.intent_id, TX_HASH);
+    expect(duplicate.balance_credits).toBe(600);
     const account = db
       .prepare("SELECT balance_credits FROM accounts WHERE id = ?")
       .get("acct_1") as Record<string, unknown>;

@@ -59,6 +59,7 @@ export async function getBalance(env: Env, auth: AuthContext) {
   if (!row) throw new OwnerzError("account_not_found", "Account not found", 404);
   return {
     available_credits: Number(row.balance_credits),
+    balance_credits: Number(row.balance_credits),
     reserved_credits: Number(row.reserved_credits),
     spent_credits: Number(row.spent_credits),
   };
@@ -598,9 +599,15 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     checkout_contract_address: intent.checkout_contract_address ?? null,
     escrow: "checkout_contract",
   });
+  const account = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
+    .bind(accountId).first<Record<string, number>>();
   return {
     intent_id: intentId,
     status: "credited",
+    credits: Number(intent.credits),
+    credits_added: Number(intent.credits),
+    balance_credits: account ? Number(account.balance_credits) : null,
+    available_credits: account ? Number(account.balance_credits) : null,
     tx_hash: normalizedTxHash,
     intent_hash: intent.intent_hash ?? null,
     payment_mode: intent.payment_mode ?? "public",
