@@ -39,6 +39,8 @@ export const DAILY_CAPS: Record<string, DailyCap> = {
   ocr_image: { account: 20, global: 100 },
   // 40 x 15s timeout = 10 browser-minutes/day worst case, the free tier.
   website_screenshot: { account: 10, global: 40 },
+  // crt.sh is free upstream; caps are courtesy + abuse bounds, KV cache 1h.
+  cert_search: { account: 30, global: 500 },
 };
 export const FREE_DAILY_CAP: DailyCap = { account: 100, global: 2_000 };
 export const PAID_DAILY_CAP: DailyCap = { account: 500, global: 10_000 };
@@ -118,6 +120,12 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
     case "website_screenshot": {
       text(input.url, LIMITS.urlChars, "url");
       if (!["360","390","768","1280","1440"].includes(String(input.width ?? "390"))) throw new OwnerzError("invalid_input", "width must be 360, 390, 768, 1280, or 1440");
+      return;
+    }
+    case "cert_search": {
+      text(input.domain, 253, "domain");
+      const limit = Number(input.limit ?? 50);
+      if (!Number.isFinite(limit) || limit < 1 || limit > 200) throw new OwnerzError("invalid_input", "limit must be 1-200");
       return;
     }
     case "qr_generate": {
