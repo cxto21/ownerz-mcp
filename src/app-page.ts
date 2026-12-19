@@ -183,6 +183,7 @@ ${NAVBAR_CSS}
       <button id="rpRotate" class="secondary" type="button" hidden>Rotate phones/tablet</button>
       <button id="rpReload" class="secondary" type="button" hidden>Reload all</button>
       <button id="rpOpen" class="secondary" type="button" hidden>Open full site</button>
+      <button id="panelList" class="secondary" type="button" hidden>List mine</button>
     </div>
     <p class="status" id="runStatus" role="status" aria-live="polite"></p>
 
@@ -192,6 +193,7 @@ ${NAVBAR_CSS}
       <div class="swatches" id="swatches" hidden></div>
       <img class="result-preview" id="resultPreview" alt="Result preview" hidden>
       <div class="rp-stage" id="rpStage" hidden></div>
+      <div id="panelQr" hidden style="background:#fff;border-radius:16px;padding:12px;width:fit-content;margin:12px auto"></div>
       <pre id="resultText"></pre>
       <div class="actions">
         <button id="downloadButton" type="button" hidden>Download result</button>
@@ -204,7 +206,7 @@ ${NAVBAR_CSS}
 
   <section class="card">
     <h2>Agents get the same tools</h2>
-    <p class="small">Everything in the catalog is also callable over MCP at <code>${origin}/mcp</code> and HTTP at <code>/api/run</code>, with the same credits and receipts. Catalog: <a href="/api/catalog">/api/catalog</a> · Agent entry point: <a href="/llms.txt">/llms.txt</a></p>
+    <p class="small">Catalog tools are callable over MCP at <code>${origin}/mcp</code> and HTTP at <code>/api/run</code>, with the same credits and receipts. Catalog: <a href="/api/catalog">/api/catalog</a> · Agent entry point: <a href="/llms.txt">/llms.txt</a></p>
   </section>
 </main>
 <script>
@@ -212,7 +214,7 @@ const TOOLS = ${catalogJson};
 const $ = (id) => document.querySelector(id);
 const PRIVACY_LABELS = { sandbox: "Hosted · ephemeral plaintext", local: "Local · no upload", processor: "Processor · declared", account: "Account only" };
 const PROVIDER_LABELS = { ownerz: "Ownerz Worker", "cloudflare-images": "Cloudflare Images", "ownerz-local-agent": "Your local agent", "your-browser": "Your browser" };
-const RETENTION_LABELS = { encrypted_until_expiry: "Result encrypted · 1 hour", none: "None", user_owned: "User-owned vault" };
+const RETENTION_LABELS = { encrypted_until_expiry: "Result encrypted · 1 hour", none: "None", user_owned: "User-owned vault", account_record: "Link record on your account" };
 let activeFilter = "all";
 let searchQuery = "";
 let selectedId = null;
@@ -340,6 +342,8 @@ function renderWorkspace() {
   $("#rpRotate").hidden = !isResponsive;
   $("#rpReload").hidden = !isResponsive;
   $("#rpOpen").hidden = !isResponsive;
+  $("#panelList").hidden = tool.runMode !== "panel";
+  $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : "List my badges";
   $("#quoteButton").textContent = tool.runMode === "hosted" ? "See quote" : "Quote: free";
   $("#runButton").textContent = tool.runLabel || "Run tool";
   $("#runStatus").textContent = "";
@@ -358,6 +362,8 @@ function resetResult() {
   $("#receiptJson").textContent = "";
   $("#rpStage").hidden = true;
   $("#rpStage").innerHTML = "";
+  $("#panelQr").hidden = true;
+  $("#panelQr").innerHTML = "";
   rpCurrentUrl = "";
 }
 let modalOpen = false;
@@ -538,7 +544,9 @@ $("#quoteButton").addEventListener("click", async () => {
     $("#metaQuote").textContent = "Free ($0)";
     setStatus(tool.runMode === "local-agent"
       ? "Free: Private Brain runs on your device with the local agent. Nothing uploads."
-      : "Free: this tool runs on your device and uses no credits.");
+      : tool.runMode === "panel"
+        ? "Free to create. Payment links pay out to your wallet address via escrow; badges are claimed on-chain by each wallet. Sepolia testnet."
+        : "Free: this tool runs on your device and uses no credits.");
     return;
   }
   try {
@@ -696,12 +704,60 @@ async function runHosted(tool) {
   setStatus("Done. Receipt signed; result available for one hour.");
   refreshBalance();
 }
+
+async function runPanel(tool) {
+  if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. This tool is tied to your account.");
+  setStatus(tool.id === "payment_links" ? "Creating payment link..." : "Creating badge claim link...");
+  let data, url, headline;
+  if (tool.id === "payment_links") {
+    data = await fetchJson("/api/payment-links", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ amount_usd: Number(paramValue("amount_usd")), currency: paramValue("currency"),
+        mode: paramValue("mode"), note: paramValue("note") || undefined,
+        expires_in_seconds: Number(paramValue("ttl")) }) });
+    url = data.url;
+    headline = "Payment link ready: " + data.amount_display + " · " + data.allowed_modes + "\\n" + url +
+      "\\n\\nShare the link or QR. The payout goes to your wallet address via escrow; no credits are issued.";
+  } else {
+    if (!paramValue("name").trim()) throw new Error("Give the badge a name first.");
+    data = await fetchJson("/api/soulbound-badges", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: paramValue("name").trim(), event_name: paramValue("event_name") || undefined,
+        description: paramValue("description") || undefined, image_url: paramValue("image_url") || undefined,
+        max_claims: Number(paramValue("max_claims")), expires_in_seconds: Number(paramValue("ttl")) }) });
+    url = data.claim_url;
+    headline = "Badge claim link ready: " + data.name + " · up to " + data.max_claims + " claims\\n" + url +
+      "\\n\\nShare the link or QR; each wallet claims one non-transferable badge.";
+  }
+  showResult(headline, { name: tool.id + ".txt", text: headline, type: "text/plain" }, null,
+    "Created on your account. Also available over MCP for your agent.");
+  if (data.qr_svg) { const qr = $("#panelQr"); qr.innerHTML = data.qr_svg; qr.hidden = false; }
+  setStatus("Done. Copy the link from the result or share the QR.");
+}
+async function listPanel(tool) {
+  if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
+  setStatus("Loading...");
+  const data = await fetchJson(tool.id === "payment_links" ? "/api/payment-links" : "/api/soulbound-badges", {});
+  const items = tool.id === "payment_links" ? (data.payment_links || []) : (data.soulbound_badges || []);
+  const lines = items.map((item) => tool.id === "payment_links"
+    ? item.amount_display + " · " + item.allowed_modes + " · " + item.status + (item.note ? " · " + item.note : "") + "\\n" + item.url +
+      (item.release ? "\\nRelease: " + item.release.status : "")
+    : item.name + (item.event_name ? " · " + item.event_name : "") + " · " + item.status + " · " +
+      (item.claims_recorded ?? 0) + "/" + item.max_claims + " claimed\\n" + item.claim_url);
+  const text = lines.length ? lines.join("\\n\\n") : "Nothing here yet. Create the first one above.";
+  showResult(text, { name: tool.id + "-list.txt", text, type: "text/plain" }, null, items.length + " on your account.");
+  setStatus("Done.");
+}
+$("#panelList").addEventListener("click", async () => {
+  const tool = currentTool(); const button = $("#panelList"); button.disabled = true;
+  try { resetResult(); await listPanel(tool); } catch (error) { setStatus(error.message); }
+  finally { button.disabled = false; }
+});
 $("#runButton").addEventListener("click", async () => {
   const tool = currentTool();
   const button = $("#runButton"); button.disabled = true;
   try {
     saveParamValues();
     resetResult();
+    if (tool.runMode === "panel") { await runPanel(tool); return; }
     if (tool.id === "responsive_preview") { await rpLoad(); return; }
     if (tool.id === "local_node") { await runLocalNode(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }
     if (tool.id === "qr_generate") { await runLocalQr(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }
