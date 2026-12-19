@@ -33,14 +33,14 @@ export const privateBrainTools: ToolModule[] = [
   }),
   privateBrainTool({
     id: "context_pack", title: "Private Brain pack",
-    description: "Build a token-budgeted local evidence pack with citations from an Ownerz Private Brain vault. Free keyword tier; premium semantic layer is gated and not live.",
+    description: "Build a token-budgeted local evidence pack with citations from an Ownerz Private Brain vault. Free local keyword tier; hosted encrypted memories are paid by size and retention time (remember_hosted).",
     taskKeywords: ["private brain", "context", "pack", "evidence", "budget", "proton drive", "vault"],
     input: { query: "Search query", budget_tokens: "Approximate token budget" },
     output: { citations: "Citation list", evidence: "Ranked chunks within budget" },
   }),
   privateBrainTool({
     id: "remember", title: "Remember",
-    description: "Store an Ownerz Private Brain memory with provenance in the user's own vault markdown file. Local only; Ownerz does not host the memory.",
+    description: "Store an Ownerz Private Brain memory with provenance in the user's own vault markdown file. Local and free; Ownerz does not host it. For hosted storage use remember_hosted, priced by size and retention time.",
     taskKeywords: ["remember", "memory", "private brain", "note", "provenance", "proton drive"],
     input: { text: "Memory text", source: "Provenance source", tags: "Comma-separated tags" },
     output: { id: "Memory ID", created_at: "Timestamp", source: "Provenance source" },
