@@ -54,7 +54,7 @@ export async function authenticate(env: Env, request: Request): Promise<AuthCont
 }
 
 export function requireAuth(auth: AuthContext | null): AuthContext {
-  if (!auth) throw new OwnerzError("unauthorized", "A valid Ownerz MCP API key is required", 401);
+  if (!auth) throw new OwnerzError("unauthorized", "A valid Ownerz API key is required", 401);
   return auth;
 }
 

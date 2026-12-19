@@ -1,6 +1,7 @@
 import { TOOLS } from "./catalog";
 import { formatUsd, TOPUP_PACKS } from "./pricing";
 import { COPY_SCRIPT, NAVBAR_CSS, navbarHtml } from "./navbar";
+import { siteHeadHtml } from "./site-meta";
 
 export const OWNERZ_LOGO_URL = "/assets/ownerz_logotype.webp";
 export const OWNERZ_BACKGROUND_PATH = "/assets/ownerz_cosmic_background.png";
@@ -126,11 +127,7 @@ function layout(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(title)} · Ownerz</title>
-<meta name="description" content="${escapeHtml(description)}">
-<meta name="theme-color" content="#050716">
-<link rel="icon" type="image/png" href="/assets/ownerz-butterfly-favicon.png">
-<link rel="apple-touch-icon" href="/assets/ownerz-butterfly-favicon.png">
+${siteHeadHtml({ page: title, description, origin: options.origin, path: activePath })}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">

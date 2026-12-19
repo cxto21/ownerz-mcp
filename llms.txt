@@ -1,4 +1,4 @@
-# Ownerz MCP
+# Ownerz - Post Quantum Sovereign
 
 > Private tools for agents. PQC-ready by layer, agent-native.
 > Canonical: https://ownerz.naiamstudio.com — MCP: https://ownerz.naiamstudio.com/mcp

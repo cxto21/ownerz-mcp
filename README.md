@@ -1,4 +1,4 @@
-# Ownerz MCP
+# Ownerz - Post Quantum Sovereign
 
 Private tools for agents. Ownerz is a source-available, agent-native tool service
 for sensitive documents: a remote MCP server and HTTP API on one Cloudflare

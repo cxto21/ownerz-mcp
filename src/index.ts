@@ -16,7 +16,8 @@ import { paymentDestination, pricingEquivalence } from "./pricing";
 import { OWNERZ_BACKGROUND_JPEG_BASE64 } from "./background";
 import { OWNERZ_ERC_FEATURED_JPEG_BASE64, OWNERZ_ERC_ICON_JPEG_BASE64 } from "./erc-images";
 import { OWNERZ_LOGO_WEBP_BASE64 } from "./logo";
-import { OWNERZ_FAVICON_BASE64 } from "./favicon";
+import { OWNERZ_FAVICON_BASE64, OWNERZ_FAVICONS_BASE64 } from "./favicon";
+import { SITE_TITLE, webManifest } from "./site-meta";
 import { OWNERZ_BUTTERFLY_BASE64 } from "./butterfly";
 import { OWNERZ_WALLET_JS_GZIP_BASE64 } from "./wallet-bundle";
 import { fromBase64, pqcStatus } from "./crypto";
@@ -31,7 +32,7 @@ import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockInten
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.29.0";
+const VERSION = "0.29.1";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -125,8 +126,13 @@ app.get("/", (c) => {
 });
 app.get("/assets/ownerz_cosmic_background.png", () => new Response(fromBase64(OWNERZ_BACKGROUND_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
 app.get("/assets/ownerz_logotype.webp", () => new Response(fromBase64(OWNERZ_LOGO_WEBP_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }));
-app.get("/assets/ownerz-butterfly-favicon.png", () => new Response(fromBase64(OWNERZ_FAVICON_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }));
-app.get("/favicon.ico", () => new Response(fromBase64(OWNERZ_FAVICON_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }));
+const faviconResponse = (size: number) => new Response(fromBase64(OWNERZ_FAVICONS_BASE64[size] ?? OWNERZ_FAVICON_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
+app.get("/assets/ownerz-butterfly-favicon.png", () => faviconResponse(512));
+for (const size of [16, 32, 48, 180, 192, 512]) {
+  app.get(`/assets/ownerz-butterfly-favicon-${size}.png`, () => faviconResponse(size));
+}
+app.get("/favicon.ico", () => faviconResponse(48));
+app.get("/manifest.webmanifest", (c) => c.json(webManifest(new URL(c.req.url).origin), 200, { "content-type": "application/manifest+json" }));
 app.get("/assets/ownerz-butterfly.webp", () => new Response(fromBase64(OWNERZ_BUTTERFLY_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } }));
 app.get("/public/ownerz-erc-icon.png", () => new Response(fromBase64(OWNERZ_ERC_ICON_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
 app.get("/public/ownerz-erc-featured.png", () => new Response(fromBase64(OWNERZ_ERC_FEATURED_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
@@ -516,7 +522,7 @@ app.get("/.well-known/ownerz.json", (c) => {
   const origin = new URL(c.req.url).origin;
   return c.json({
     schema_version: "ownerz.manifest.v1",
-    name: "Ownerz MCP",
+    name: SITE_TITLE,
     version: VERSION,
     mcp_endpoint: `${origin}/mcp`,
     http_api: `${origin}/api`,
@@ -547,9 +553,9 @@ app.get("/.well-known/agent-skills/index.json", (c) => {
     skills: [{
       name: "ownerz",
       type: "skill-md",
-      description: "Run private sensitive-file tools through Ownerz MCP with quote-before-charge, prepaid credits, encrypted results, and signed receipts.",
+      description: "Run private sensitive-file tools through Ownerz with quote-before-charge, prepaid credits, encrypted results, and signed receipts.",
       url: `${origin}/skills/ownerz/SKILL.md`,
-      digest: "sha256:a1ff921da48ed19b317843cc9e0d1647500473d999e42862d0bf81b3d5d9ca70",
+      digest: "sha256:aeb0a2a7a4f88533de5c9c725ef57e454a28d33b77a4462057453de80182b365",
     }],
   });
 });
@@ -868,7 +874,7 @@ function openApi(origin: string) {
   const problem = { description: "RFC 9457 problem details", content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } } };
   return {
     openapi: "3.1.0",
-    info: { title: "Ownerz API", version: VERSION, description: "Private agent tools for sensitive files. Quote before charge; idempotent paid execution; signed receipts." },
+    info: { title: SITE_TITLE, version: VERSION, description: "Private agent tools for sensitive files. Quote before charge; idempotent paid execution; signed receipts." },
     servers: [{ url: origin }],
     paths: {
       "/health": { get: { summary: "Health and D1 readiness", responses: { "200": { description: "Ready" }, "503": problem } } },
@@ -891,7 +897,7 @@ function openApi(origin: string) {
       "/mcp": { post: { summary: "Model Context Protocol Streamable HTTP endpoint", security: bearer, responses: { "200": { description: "MCP response" } } } },
     },
     components: {
-      securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", description: "Ownerz MCP API key issued after Starknet wallet verification" } },
+      securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", description: "Ownerz API key issued after Starknet wallet verification" } },
       schemas: {
         Problem: {
           type: "object",
@@ -912,7 +918,7 @@ function textResult(value: unknown) {
 }
 
 function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") {
-  const server = new McpServer({ name: "Ownerz MCP", version: VERSION });
+  const server = new McpServer({ name: SITE_TITLE, version: VERSION });
 
   server.registerTool(
     "get_trial_key",

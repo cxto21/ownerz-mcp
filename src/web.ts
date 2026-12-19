@@ -1,5 +1,6 @@
 import { NAVBAR_CSS, navbarHtml } from "./navbar";
-export const LLMS_TXT = `# Ownerz MCP
+import { SITE_TITLE, siteHeadHtml } from "./site-meta";
+export const LLMS_TXT = `# ${SITE_TITLE}
 
 > Private tools for agents. PQC-ready by layer, agent-native.
 > Canonical: https://ownerz.naiamstudio.com — MCP: https://ownerz.naiamstudio.com/mcp
@@ -93,7 +94,7 @@ remain classical. Never ask for a STRK20 viewing key, Proton password,
 seed or private key.
 `;
 
-export const AGENT_INSTALL_MD = `# Install Ownerz MCP (paste this to your agent)
+export const AGENT_INSTALL_MD = `# Install ${SITE_TITLE} (paste this to your agent)
 
 You are installing Ownerz, private tools for agents, into this harness.
 
@@ -173,15 +174,12 @@ export function homePage(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ownerz MCP</title>
-<link rel="icon" type="image/png" href="/assets/ownerz-butterfly-favicon.png">
-<link rel="apple-touch-icon" href="/assets/ownerz-butterfly-favicon.png">
+${siteHeadHtml({ origin, path: "/", description: "Private sensitive-file tools through MCP or Proton Mail. PQC-ready layers, prepaid credits, encrypted results, signed receipts." })}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="/assets/ownerz_cosmic_background.png?v=0.14.1" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/ownerz_logotype.webp?v=0.14.1" fetchpriority="high">
-<meta name="description" content="Private sensitive-file tools through MCP or Proton Mail. PQC-ready layers, prepaid credits, encrypted results, signed receipts.">
 <style>
 :root{color-scheme:dark;--ink:#eef2ff;--muted:#cbd6f5;--line:#43508a;--panel:rgba(8,12,34,.78);--accent:#8fd8ff}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94) 0%,rgba(5,10,42,.78) 46%,rgba(5,7,22,.28) 100%),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.88) 78%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716;min-height:100vh}
@@ -1077,10 +1075,10 @@ Treat keys as secrets. Store them in a credential store and never print them in 
 
 export const SKILL_MD = `---
 name: ownerz
-description: Run private sensitive-file tools through Ownerz MCP with quote-before-charge, prepaid credits, encrypted results, and signed receipts.
+description: Run private sensitive-file tools through Ownerz with quote-before-charge, prepaid credits, encrypted results, and signed receipts.
 ---
 
-# Ownerz
+# ${SITE_TITLE}
 
 1. Read /llms.txt, /auth.md and /agent-install.md (canonical https://ownerz.naiamstudio.com/mcp, bearer from OWNERZ_API_KEY env/secret store, never pasted in chat).
 2. If no key is configured, connect and verify a Starknet wallet first; only then claim the one-time trial with get_trial_key.

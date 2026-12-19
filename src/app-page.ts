@@ -9,6 +9,7 @@
 import { webCatalog } from "./app-catalog";
 import { NAVBAR_CSS, navbarHtml } from "./navbar";
 import { APP_WALLET_CLIENT_JS } from "./app-wallet-client";
+import { siteHeadHtml } from "./site-meta";
 
 export function appPage(origin: string): string {
   const catalogJson = JSON.stringify(webCatalog()).replaceAll("<", "\\u003c");
@@ -17,9 +18,7 @@ export function appPage(origin: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ownerz App — run tools in your browser</title>
-<meta name="description" content="Run private Ownerz tools directly in your browser: pick a tool, see the quote, pay with credits or run locally, download the result.">
-<link rel="icon" type="image/png" href="/assets/ownerz-butterfly-favicon.png">
+${siteHeadHtml({ page: "App", origin, path: "/app", description: "Run private Ownerz tools directly in your browser: pick a tool, see the quote, pay with credits or run locally, download the result." })}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
