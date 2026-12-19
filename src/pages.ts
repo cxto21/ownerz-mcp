@@ -1,5 +1,6 @@
 import { TOOLS } from "./catalog";
 import { formatUsd, TOPUP_PACKS } from "./pricing";
+import { COPY_SCRIPT, NAVBAR_CSS, navbarHtml } from "./navbar";
 
 export const OWNERZ_LOGO_URL = "/assets/ownerz_logotype.webp";
 export const OWNERZ_BACKGROUND_PATH = "/assets/ownerz_cosmic_background.png";
@@ -104,7 +105,7 @@ function trialCta(options: ResolvedPageOptions, label = "Connect wallet, then cl
 }
 function paymentDestination(o: ResolvedPageOptions): string {
   if (o.paymentsEnabled && o.checkoutContractAddress) {
-    return `<p><strong>Payment destination:</strong> Ownerz Checkout contract on Starknet Sepolia testnet <code>${escapeHtml(o.checkoutContractAddress)}</code>. Each top-up intent binds the exact amount, token, payer, expiry, and intent hash; the contract holds funds in escrow, releases to the configured beneficiary after verified credit, and refunds the payer after expiry if the intent was not credited. Never pay a personal wallet for Ownerz credits. Mainnet payments are disabled pending explicit approval and legal review.</p>`;
+    return `<p><strong>Payment destination:</strong> Ownerz Checkout contract on Starknet Sepolia testnet <span class="contract-address"><code>${escapeHtml(o.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(o.checkoutContractAddress)}">Copy</button></span>. Each top-up intent binds the exact amount, token, payer, expiry, and intent hash; the contract holds funds in escrow, releases to the configured beneficiary after verified credit, and refunds the payer after expiry if the intent was not credited. Never pay a personal wallet for Ownerz credits. Mainnet payments are disabled pending explicit approval and legal review.</p>`;
   }
   return `<p><strong>Payment destination: Ownerz Checkout contract pending deployment.</strong> Payments are disabled, no contract or wallet receives funds, and no personal treasury address is published. When deployed on Starknet Sepolia, top-ups will be paid to the checkout contract in escrow (release to the server-side configured beneficiary after verified credit, refund to the payer after expiry if not credited), never to a personal wallet. Mainnet payments are disabled pending explicit approval and legal review.</p>`;
 }
@@ -135,7 +136,7 @@ function layout(
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#f2f5ff;--muted:#b8c3e8;--faint:#8f9cc9;--line:rgba(139,158,232,.42);--panel:rgba(7,11,34,.82);--panel-2:rgba(13,20,58,.76);--accent:#8fd8ff;--violet:#b7a6ff;--good:#7df0c2;--warn:#ffd38a;--bad:#ff9aaa}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#050716;line-height:1.6}
+*{box-sizing:border-box}html{scroll-behavior:smooth}html,body{overflow-x:clip}body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#050716;line-height:1.6}
 body::before{content:"";position:fixed;inset:0;z-index:-2;background-image:linear-gradient(180deg,rgba(5,7,22,.35),rgba(5,7,22,.88) 68%,#050716),${cssUrl(options.backgroundUrl)};background-size:cover;background-position:center top}
 body::after{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 78% 8%,rgba(65,92,255,.34),transparent 34rem),radial-gradient(circle at 8% 42%,rgba(116,75,255,.18),transparent 28rem);pointer-events:none}
 a{color:var(--accent);text-underline-offset:3px}a:hover{color:#c9efff}.shell{width:min(1120px,calc(100% - 40px));margin:auto}
@@ -175,13 +176,11 @@ pre{background:rgba(3,5,18,.58);backdrop-filter:blur(10px)}
 .button.primary{background:rgba(238,242,255,.94)}
 footer{background:rgba(5,7,22,.52);backdrop-filter:blur(14px)}
 @media(max-width:760px){header{position:sticky}.header-inner{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:12px}.brand img{width:118px}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;margin-left:auto}nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;padding:8px 9px;font-size:10px}main{padding-top:40px}}
+${NAVBAR_CSS}
 </style>
 </head>
 <body>
-<header><div class="shell header-inner">
-  <a class="brand" href="${href(options, "/")}"><img src="${escapeHtml(options.logoUrl)}" alt="Ownerz"></a>
-  <nav aria-label="Ownerz">${nav}</nav>
-</div></header>
+<div class="shell" style="padding-top:14px">${navbarHtml(activePath, options.logoUrl)}</div>
 <main class="shell">${body}</main>
 <footer><div class="shell footer-grid">
   <div>Ownerz lab preview · Version ${escapeHtml(options.version)} · Updated ${escapeHtml(options.updatedAt)}<br>PQC-ready by layer. Sandbox tools are not end-to-end encrypted.</div>
@@ -193,6 +192,7 @@ footer{background:rgba(5,7,22,.52);backdrop-filter:blur(14px)}
   </div>
 </div></footer>
 
+${COPY_SCRIPT}
 </body>
 </html>`;
 }
@@ -233,7 +233,7 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
           <tr><td>Deterministic file tools</td><td>Live lab</td><td>PDF extraction, text-to-PDF, PII redaction, and extractive summary with declared privacy levels.</td></tr>
           <tr><td>Proton Mail</td><td>Manual Free flow</td><td>Structured drafts and import are prepared. A completed distinct-account PQC loop and Bridge automation are not yet claimed.</td></tr>
           <tr><td>Starknet wallet keys</td><td>Verification pending</td><td>SNIP-12 challenge code is deployed; real-wallet acceptance remains a release gate.</td></tr>
-          <tr><td>Sepolia USDC top-up</td><td>${resolved.paymentsEnabled ? "Checkout escrow configured" : "Checkout pending deployment"}</td><td>${resolved.paymentsEnabled && resolved.checkoutContractAddress ? `Sepolia testnet payments go to the Ownerz Checkout contract <code>${escapeHtml(resolved.checkoutContractAddress)}</code> in escrow, bound by intent hash, with release after verified credit or refund after expiry. Mainnet payments are disabled pending explicit approval and legal review.` : "The Ownerz Checkout contract is not deployed/configured yet, so payments are disabled and no wallet receives funds. No personal treasury address is published."} 100 credits = 1 USDC = USD 1 reference.</td></tr>
+          <tr><td>Sepolia USDC top-up</td><td>${resolved.paymentsEnabled ? "Checkout escrow configured" : "Checkout pending deployment"}</td><td>${resolved.paymentsEnabled && resolved.checkoutContractAddress ? `Sepolia testnet payments go to the Ownerz Checkout contract <span class="contract-address"><code>${escapeHtml(resolved.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(resolved.checkoutContractAddress)}">Copy</button></span> in escrow, bound by intent hash, with release after verified credit or refund after expiry. Mainnet payments are disabled pending explicit approval and legal review.` : "The Ownerz Checkout contract is not deployed/configured yet, so payments are disabled and no wallet receives funds. No personal treasury address is published."} 100 credits = 1 USDC = USD 1 reference.</td></tr>
           <tr><td>STRK20 private top-up</td><td>Sepolia intent support live; wallet proof pending</td><td>Private intents bind a poseidon commitment, exact amount/token, helper as expected payer, and 7-day intent/escrow windows. Worker verifies helper + checkout events and credits exactly once. First Ready/Xverse payment proof is still pending; amount, timing, helper, checkout, and commitment are public, payer inside the pool is hidden. Ownerz never asks for a buyer viewing key.</td></tr>
           <tr><td>ERC-8257 and x402</td><td>Pre-registration</td><td>Manifests are published for compatibility. Onchain registration and x402 settlement are not live.</td></tr>
           <tr><td>Marketplace and Ownerz Pass</td><td>Deferred</td><td>They wait for repeat tool usage, payment proof, and credential transfer/revocation tests.</td></tr>
