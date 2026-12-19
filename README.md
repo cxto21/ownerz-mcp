@@ -49,7 +49,13 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `detect_pii` | Report PII types/locations without echoing values | 0 | sandbox |
 | `json_validate_repair` | Validate and deterministically repair common JSON issues | 0 | sandbox |
 | `extract_palette` | Dominant PNG colors with hex/RGB/share; any format locally in `/app` | 0 | sandbox / local |
-| `remove_background` | Foreground cutout via Cloudflare Images; gated until the provider binding is enabled | 5 | processor (gated) |
+| `remove_background` | Foreground cutout (transparent PNG) via Cloudflare Images | 5 | processor |
+| `pdf_to_markdown` | PDF as Markdown with headings/lists/page breaks | 10 + 2 per 100 KB | sandbox |
+| `markdown_to_pdf` | Render Markdown as a clean PDF | 8 + 1 per 5,000 chars | sandbox |
+| `image_resize` | Resize/compress image; free locally in `/app`, hosted for agents | 2 hosted / 0 web | processor / local |
+| `qr_generate` | QR code PNG from text/URL; also local in `/app` | 0 | sandbox / local |
+| `ocr_image` | Image/screenshot text via Workers AI vision model | 10 | processor |
+| `website_screenshot` | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
 | `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
 | `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance | 0 local | local |
 
@@ -61,7 +67,7 @@ Privacy levels:
   (AES-GCM) and expire after one hour.
 - **account** — no content is processed at all; only account metadata.
 - **processor** — a named external provider processes plaintext (declared
-  per tool before charging); used only by gated `remove_background`.
+  per tool before charging); used by `remove_background`, `image_resize` (hosted), `ocr_image`, and `website_screenshot`, each with a daily cap protecting account quotas.
 - **local** — runs on your device and never uploads; the `/app` web runner
   also runs palette extraction and MP4-to-MP3 locally for free.
 

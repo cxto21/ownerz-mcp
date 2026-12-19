@@ -1,3 +1,4 @@
+import { NAVBAR_CSS, navbarHtml } from "./navbar";
 export const LLMS_TXT = `# Ownerz MCP
 
 Ownerz is a private tool registry for sensitive file work.
@@ -8,7 +9,7 @@ run_tool with an idempotency_key, get_job for the encrypted result and signed re
 create_topup for a public Starknet Sepolia checkout intent, create_private_topup for a private STRK20 Sepolia intent, and verify_topup by tx hash.
 
 Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
-Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background is gated pending the Cloudflare Images provider binding. Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
+Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, image_resize, ocr_image, and website_screenshot run on Cloudflare providers with daily caps; pdf_to_markdown, markdown_to_pdf, and qr_generate are live. Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
 
 Discovery: /.well-known/ownerz.json, /auth.md, /.well-known/agent-skills/index.json, /api/openapi.json, /developers, /pricing, /status, and ERC-8257-style per-tool manifests at /.well-known/ai-tool/<slug>.json (pre-registration).
 
@@ -38,12 +39,12 @@ export function homePage(
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="/assets/ownerz_cosmic_background.png" fetchpriority="high">
-<link rel="preload" as="image" href="/assets/ownerz_logotype.webp" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/ownerz_cosmic_background.png?v=0.14.1" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/ownerz_logotype.webp?v=0.14.1" fetchpriority="high">
 <meta name="description" content="Private sensitive-file tools through MCP or Proton Mail. PQC-ready layers, prepaid credits, encrypted results, signed receipts.">
 <style>
 :root{color-scheme:dark;--ink:#eef2ff;--muted:#cbd6f5;--line:#43508a;--panel:rgba(8,12,34,.78);--accent:#8fd8ff}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94) 0%,rgba(5,10,42,.78) 46%,rgba(5,7,22,.28) 100%),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.88) 78%,#050716),url("/assets/ownerz_cosmic_background.png") center top/cover fixed no-repeat #050716;min-height:100vh}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94) 0%,rgba(5,10,42,.78) 46%,rgba(5,7,22,.28) 100%),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.88) 78%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716;min-height:100vh}
 main{max-width:1040px;margin:auto;padding:28px 20px 64px}.brand{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .brand img{width:min(300px,62vw);height:auto}.tag{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--accent)}
 .hero{padding:64px 0 36px;max-width:860px}h1,h2{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase}h1{font-size:clamp(38px,6.5vw,72px);font-weight:800;line-height:1.02;margin:0 0 22px;letter-spacing:.01em}
@@ -56,7 +57,7 @@ button.secondary{background:transparent;color:var(--ink);border:1px solid var(--
 button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid #2d3972;border-radius:8px;padding:2px 7px}pre{background:#050716;border:1px solid #2d3972;border-radius:12px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word}
 .small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}#protonStatus{margin:8px 0}.wallet-panel{margin-left:auto;max-width:760px;text-align:right;padding:22px;border:1px solid rgba(143,216,255,.5);border-radius:20px;background:linear-gradient(145deg,rgba(13,20,58,.82),rgba(8,12,34,.72));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(238,242,255,.14);backdrop-filter:blur(16px)}.wallet-panel .actions{justify-content:flex-end}.steps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.steps b{color:var(--accent)}.cf-turnstile{display:flex;justify-content:flex-end;margin:14px 0;max-width:100%;overflow:hidden}.wallet-panel{box-sizing:border-box}.pay-panel{margin:18px 0;padding:18px;border:1px solid rgba(143,216,255,.55);border-radius:18px;background:rgba(8,18,48,.72)}.pay-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.pay-buttons button{padding:18px 14px;font-size:13px;line-height:1.45}.pay-buttons button small{display:block;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif;font-weight:500;opacity:.85;margin-top:4px}@media(max-width:640px){.pay-buttons{grid-template-columns:1fr}}.pay-steps{margin:12px 0;padding-left:22px;color:var(--muted);line-height:1.7}.pay-steps .done{color:#9ff0c0}.pay-steps .active{color:var(--accent)}details{margin:14px 0}summary{cursor:pointer;color:var(--muted)}@media(max-width:640px){.wallet-panel{margin-left:0;text-align:left}.wallet-panel .actions,.steps,.cf-turnstile{justify-content:flex-start}select,input,button{max-width:100%}}
 /* Responsive hardening: 360/390px phones and desktop */
-html,body{overflow-x:hidden}img{max-width:100%}button,select,input,textarea{min-height:48px;font-size:16px}
+html,body{overflow-x:clip}img{max-width:100%}button,select,input,textarea{min-height:48px;font-size:16px}
 button{touch-action:manipulation;white-space:normal;overflow-wrap:anywhere}
 .actions>*{min-width:0}.nav{gap:10px 16px}.nav a{padding:10px 2px}
 code,pre,p,span,li{overflow-wrap:anywhere;word-break:break-word}
@@ -72,7 +73,7 @@ code,pre,p,span,li{overflow-wrap:anywhere;word-break:break-word}
 @media(min-width:641px){.actions select{min-width:180px}}
 
 /* Glass navbar + components (Ownerz original site language) */
-body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#050716),url("/assets/ownerz_cosmic_background.png") center top/cover fixed no-repeat #050716}
+body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716}
 header.brand{position:sticky;top:10px;z-index:60;padding:10px 16px;border:1px solid rgba(143,216,255,.38);border-radius:18px;background:linear-gradient(145deg,rgba(16,24,68,.52),rgba(6,10,34,.42));backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(238,242,255,.16)}
 header.brand img{width:min(190px,44vw)}
 .nav a{border-radius:999px;padding:9px 12px;transition:background .2s,color .2s,border-color .2s;border:1px solid transparent}
@@ -83,14 +84,12 @@ select,input,textarea,code,pre{background:rgba(4,7,26,.55)!important;backdrop-fi
 button{transition:transform .15s,box-shadow .15s,background .15s}button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 28px rgba(143,216,255,.25)}
 button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button.secondary:hover{background:rgba(143,216,255,.16)}
 @media(max-width:640px){header.brand{top:8px;flex-direction:row;align-items:center;flex-wrap:nowrap;padding:8px 12px;border-radius:16px}header.brand img{width:118px}.nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-left:auto}.nav::-webkit-scrollbar{display:none}.nav a{white-space:nowrap;padding:8px 9px;font-size:10px}}
+${NAVBAR_CSS}
 </style>
 </head>
 <body>
 <main>
-  <header class="brand">
-    <img src="/assets/ownerz_logotype.webp" width="900" height="324" fetchpriority="high" alt="Ownerz">
-    <nav class="nav" aria-label="Ownerz"><a href="/app">Web app</a><a href="/developers">Developers</a><a href="/pricing">Pricing</a><a href="/status">Status</a><a href="/support">Support</a></nav>
-  </header>
+  ${navbarHtml("/")}
   <aside class="announcement" aria-label="New integration">
     <strong>// New integration</strong>
     <span>Proton Mail is now an Ownerz channel for structured tool orders.</span>
@@ -951,6 +950,6 @@ description: Run private sensitive-file tools through Ownerz MCP with quote-befo
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
 8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
-Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background is gated pending the Cloudflare Images provider binding. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
+Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, image_resize, ocr_image, and website_screenshot run on Cloudflare providers with daily caps; pdf_to_markdown, markdown_to_pdf, and qr_generate are live. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;

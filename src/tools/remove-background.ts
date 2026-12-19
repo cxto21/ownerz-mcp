@@ -6,9 +6,9 @@ import type { ToolModule } from "./types";
 // deterministic trick. The honest provider is Cloudflare Images
 // segment=foreground (BiRefNet via Workers AI): plaintext image processed
 // by Cloudflare, the same provider that hosts this Worker, declared as
-// privacyLevel "processor". It stays gated until the IMAGES binding is
-// deployed and REMOVE_BACKGROUND_ENABLED=true, because the free
-// transformation quota is account-wide and must be capped deliberately.
+// privacyLevel "processor". Enabled with the IMAGES binding and
+// REMOVE_BACKGROUND_ENABLED=true; the free transformation quota is
+// account-wide, so a daily cap protects it.
 // See docs/media-tools.md for the provider evaluation.
 
 const MAX_IMAGE_BYTES = 5_000_000;
@@ -18,10 +18,10 @@ export const removeBackgroundTool: ToolModule = {
   manifest: {
     id: "remove_background", family: "media", title: "Remove image background",
     description:
-      "Remove an image background with Cloudflare Images foreground segmentation (BiRefNet). Gated: not enabled until the provider binding and daily cap are approved. The image is processed in plaintext by Cloudflare; this is not end-to-end encrypted.",
+      "Remove an image background and get a transparent PNG. The image is processed in plaintext by Cloudflare; this is not end-to-end encrypted.",
     taskKeywords: ["background", "remove", "cutout", "transparent", "image", "segment"],
     baseCredits: 5, variableUnit: "image", variableCredits: 0,
-    execution: "hosted", availability: "gated",
+    execution: "hosted", availability: "live",
     privacyLevel: "processor", contentAccess: "ephemeral_plaintext",
     retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated",
     provider: "cloudflare-images",

@@ -4,7 +4,13 @@ import { detectPiiTool } from "./detect-pii";
 import { extractPaletteTool } from "./extract-palette";
 import { getBalanceTool } from "./get-balance";
 import { jsonValidateRepairTool } from "./json-validate-repair";
+import { imageResizeTool } from "./image-resize";
+import { markdownToPdfTool } from "./markdown-to-pdf";
+import { ocrImageTool } from "./ocr-image";
+import { pdfToMarkdownTool } from "./pdf-to-markdown";
 import { pdfToTextTool } from "./pdf-to-text";
+import { qrGenerateTool } from "./qr-generate";
+import { websiteScreenshotTool } from "./website-screenshot";
 import { privateBrainTools } from "./private-brain";
 import { redactPiiTool } from "./redact-pii";
 import { removeBackgroundTool } from "./remove-background";
@@ -20,8 +26,9 @@ export type { ToolManifest, ToolModule } from "./types";
 // The core imports only this registry. Each tool owns its manifest and, for
 // hosted tools, its execution in its own module under src/tools/.
 export const TOOL_MODULES: ToolModule[] = [
-  pdfToTextTool, textToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
+  pdfToTextTool, pdfToMarkdownTool, textToPdfTool, markdownToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
   verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, extractPaletteTool, removeBackgroundTool,
+  imageResizeTool, qrGenerateTool, ocrImageTool, websiteScreenshotTool,
   ...privateBrainTools,
 ];
 
@@ -43,7 +50,7 @@ export function searchTools(query: string): ToolManifest[] {
 export function quoteCredits(tool: ToolManifest, input: Record<string, unknown>): number {
   if (tool.baseCredits === 0 && tool.variableCredits === 0) return 0;
   if (tool.id === "get_balance" || tool.execution === "local") return 0;
-  if (tool.id === "pdf_to_text") {
+  if (tool.id === "pdf_to_text" || tool.id === "pdf_to_markdown") {
     const bytes = Math.ceil(String(input.pdf_base64 ?? "").length * 0.75);
     return tool.baseCredits + Math.ceil(bytes / 100_000) * tool.variableCredits;
   }

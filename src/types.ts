@@ -4,12 +4,19 @@ export interface Env {
   /** Cloudflare Images binding; absent until remove_background is approved. */
   IMAGES?: {
     input(stream: ReadableStream): {
-      transform(options: { segment: "foreground" }): {
-        output(options: { format: "image/png" }): Promise<{ response(): Response }>;
+      transform(options: Record<string, unknown>): {
+        output(options: { format: string; quality?: number }): Promise<{ response(): Response }>;
       };
     };
   };
   REMOVE_BACKGROUND_ENABLED?: string;
+  /** Workers AI binding; absent until ocr_image is approved. */
+  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+  OCR_ENABLED?: string;
+  OCR_MODEL?: string;
+  /** Browser Rendering binding; absent until screenshot mode is approved. */
+  BROWSER?: unknown;
+  SCREENSHOT_ENABLED?: string;
   STARKNET_RPC_URL: string;
   STARKNET_CHAIN_ID: string;
   USDC_ADDRESS: string;

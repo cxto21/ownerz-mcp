@@ -76,10 +76,10 @@ describe("extract_palette", () => {
   });
 });
 
-describe("remove_background gating", () => {
-  it("is catalogued as gated with a declared processor", () => {
+describe("remove_background", () => {
+  it("is live with a declared processor", () => {
     const tool = findTool("remove_background");
-    expect(tool?.availability).toBe("gated");
+    expect(tool?.availability).toBe("live");
     expect(tool?.privacyLevel).toBe("processor");
     expect(tool?.provider).toBe("cloudflare-images");
     expect(tool?.baseCredits).toBe(5);
@@ -134,7 +134,7 @@ describe("/app unified catalog", () => {
   });
   it("drives cards and workspace from catalog metadata for every tool", () => {
     for (const tool of TOOLS) expect(html).toContain(tool.id);
-    for (const id of ["responsive_preview", "mp4_to_mp3", "local_node", "remove_background"]) {
+    for (const id of ["responsive_preview", "mp4_to_mp3", "local_node", "remove_background", "pdf_to_markdown", "markdown_to_pdf", "image_resize", "qr_generate", "ocr_image", "website_screenshot"]) {
       expect(html).toContain(id);
     }
     expect(html).toContain("paramFields");

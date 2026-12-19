@@ -35,6 +35,9 @@
     "X402_NETWORK": "base-sepolia",
     "X402_PAY_TO": "",
     "X402_MAINNET_APPROVED": "false",
+    "REMOVE_BACKGROUND_ENABLED": "true",
+    "OCR_ENABLED": "true",
+    "SCREENSHOT_ENABLED": "true",
     "TURNSTILE_ENABLED": "false",
     "TURNSTILE_SITE_KEY": ""
   },
@@ -52,6 +55,9 @@
       "id": "replace-with-your-kv-namespace-id"
     }
   ],
+  "images": { "binding": "IMAGES" },
+  "ai": { "binding": "AI" },
+  "browser": { "binding": "BROWSER" },
   "triggers": {
     "crons": [
       "17 4 * * *"

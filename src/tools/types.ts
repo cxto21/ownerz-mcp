@@ -16,7 +16,7 @@ export interface ToolManifest {
   contentAccess: "ephemeral_plaintext" | "none" | "local_plaintext";
   retention: "encrypted_until_expiry" | "none" | "user_owned";
   transport: "hybrid_tls_where_negotiated" | "local_only";
-  provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images";
+  provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images" | "cloudflare-workers-ai" | "cloudflare-browser-rendering";
   input: Record<string, string>;
   output: Record<string, string>;
 }

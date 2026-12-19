@@ -1,6 +1,6 @@
 {
   "name": "ownerz-mcp",
-  "version": "0.13.1",
+  "version": "0.14.2",
   "private": false,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Private tools for agents: source-available MCP server, HTTP API, and local Ownerz Private Brain agent for sensitive documents and user-owned Proton Drive vaults.",
@@ -31,12 +31,14 @@
     "agents": "0.37.1",
     "hono": "5.0.3",
     "pdf-lib": "1.17.1",
+    "qrcode": "^1.5.4",
     "starknet": "11.14.2",
     "unpdf": "^3.1.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "latest",
+    "@types/qrcode": "^1.5.6",
     "typescript": "7.1.2",
     "vitest": "5.1.2",
     "wrangler": "4.176.0"
