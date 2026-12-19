@@ -48,3 +48,27 @@ and bills SFU/TURN egress after the shared monthly free allowance
 on purpose, so meet is gated: the channel page says so, and no SFU
 credentials are configured. Enabling it is a deliberate account/cost
 decision by Ethan, priced per minute like ZOR sessions.
+
+## Encrypted files in chat
+
+Members signed in to Ownerz can send files up to 5 MB. The browser
+encrypts the file in 256 KiB AES-256-GCM chunks with the channel key and
+encrypts filename/type metadata the same way, then uploads ciphertext
+only (`POST /api/channels/<id>/files`, quote first at `.../files/quote`).
+Recipients download ciphertext (`.../files/<file_id>/download`) and
+decrypt in the browser. Price covers storage for the channel's remaining
+lifetime: 2 credits base + 1 per started MiB per started day remaining,
+charged exactly once with idempotency. Caps: 50 files and 25 MiB per
+channel; files are deleted with the channel at expiry. The server sees
+file sizes, chunk counts, and timing, never names or content.
+
+## Payments in chat
+
+A signed-in member with a verified wallet can request payment inside the
+channel (`POST /api/channels/<id>/payment-links`): amount, currency, and
+mode public / private STRK20 / both. This creates a normal Ownerz payment
+link (payout to the creator address via escrow, never credits) and the
+client shares it as an encrypted message card with a Pay button opening
+`/pay/<id>`. Card status (active / paid / expired) refreshes from
+`POST /api/channels/<id>/payments`. Sepolia testnet only; escrow release
+is operator-executed, not automatic.

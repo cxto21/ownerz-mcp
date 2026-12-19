@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  channelCredits, channelPage, cleanupPrivateChannels, createPrivateChannel,
-  joinPrivateChannel, listChannelMessages, listPrivateChannels, postChannelMessage,
+  channelCredits, channelFileCredits, channelPage, cleanupPrivateChannels, createChannelPaymentLink,
+  createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages,
+  listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, uploadChannelFile,
 } from "../src/private-channels";
 import { webCatalog } from "../src/app-catalog";
 import { appPage } from "../src/app-page";
@@ -45,7 +46,7 @@ const auth: AuthContext = {
 function makeEnv(balance = 200) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0016_private_channels.sql"]) {
+  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   const ts = Math.floor(Date.now() / 1000);
@@ -73,6 +74,16 @@ async function clientCrypto(secret: string, channelId: string) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(value)));
       return { ciphertext: b64(data), iv: b64(iv) };
+    },
+    async encryptBytes(bytes: Uint8Array) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytes as BufferSource);
+      return { ciphertext: b64(data), iv: b64(iv) };
+    },
+    async decryptBytes(ciphertext: string, iv: string) {
+      const data = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: Buffer.from(iv, "base64") }, key, Buffer.from(ciphertext, "base64"));
+      return new Uint8Array(data);
     },
     async decrypt(ciphertext: string, iv: string) {
       const data = await crypto.subtle.decrypt(
@@ -167,6 +178,91 @@ describe("private E2E channels", () => {
     expect(ts).toBeGreaterThan(0);
   });
 
+  it("encrypted files and in-chat payments: ciphertext only, priced, status updates", async () => {
+    expect(channelFileCredits(1024, 3600)).toBe(3);
+    expect(channelFileCredits(5 * 1024 * 1024, 7 * 86400)).toBe(37);
+    expect(() => channelFileCredits(6 * 1024 * 1024, 3600)).toThrowError(/File size/);
+    const { env, db } = makeEnv();
+    const secret = "12".repeat(32);
+    const accessToken = await shaHex("ownerz-channel-access-v1:" + secret);
+    const verifier = await shaHex(accessToken);
+    const created = await createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 86400, max_members: 3,
+    }, "https://ownerz.example") as any;
+    const channelId = created.channel_id;
+    const alice = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
+    const bob = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
+    const aliceCrypto = await clientCrypto(secret, channelId);
+    const bobCrypto = await clientCrypto(secret, channelId);
+    // 300 KB file -> 2 chunks, filename only inside encrypted metadata.
+    const plain = new Uint8Array(300 * 1024);
+    for (let i = 0; i < plain.length; i++) plain[i] = i % 251;
+    const member = { access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token };
+    const quote = await quoteChannelFile(env, channelId, { ...member, plaintext_size: plain.length }) as any;
+    expect(quote.chunk_count).toBe(2);
+    expect(quote.credits).toBe(3); // 2 base + 1 MiB x 1 day
+    const chunks = [
+      await aliceCrypto.encryptBytes(plain.slice(0, 256 * 1024)),
+      await aliceCrypto.encryptBytes(plain.slice(256 * 1024)),
+    ];
+    const meta = await aliceCrypto.encrypt({ name: "vault-secret.pdf", type: "application/pdf", size: plain.length });
+    const uploaded = await uploadChannelFile(env, auth, channelId, {
+      ...member, plaintext_size: plain.length,
+      metadata_ciphertext: meta.ciphertext, metadata_iv: meta.iv,
+      chunks, idempotency_key: "file-1",
+    }) as any;
+    expect(uploaded.credits_charged).toBe(3);
+    expect(uploaded.balance_credits).toBe(192); // 200 - 5 channel - 3 file
+    const replay = await uploadChannelFile(env, auth, channelId, {
+      ...member, plaintext_size: plain.length,
+      metadata_ciphertext: meta.ciphertext, metadata_iv: meta.iv,
+      chunks, idempotency_key: "file-1",
+    }) as any;
+    expect(replay.already_uploaded).toBe(true);
+    expect(replay.credits_charged).toBe(0);
+    const rows = JSON.stringify(db.prepare("SELECT * FROM private_channel_files").all())
+      + JSON.stringify(db.prepare("SELECT * FROM private_channel_file_chunks").all());
+    expect(rows).not.toContain("vault-secret");
+    expect(rows).not.toContain(secret);
+    // Bob downloads ciphertext and decrypts metadata + chunks locally.
+    const downloaded = await downloadChannelFile(env, channelId, uploaded.file_id, {
+      access_token: accessToken, member_id: bob.member_id, member_token: bob.member_token,
+    }) as any;
+    const plainMeta = await bobCrypto.decrypt(downloaded.metadata_ciphertext, downloaded.metadata_iv);
+    expect(plainMeta.name).toBe("vault-secret.pdf");
+    const parts = [];
+    for (const chunk of downloaded.chunks) parts.push(await bobCrypto.decryptBytes(chunk.ciphertext, chunk.iv));
+    const joined = Buffer.concat(parts.map((part: Uint8Array) => Buffer.from(part)));
+    expect(joined.equals(Buffer.from(plain))).toBe(true);
+    await expect(downloadChannelFile(env, channelId, uploaded.file_id, {
+      access_token: "wrong", member_id: bob.member_id, member_token: bob.member_token,
+    })).rejects.toMatchObject({ code: "channel_access_denied" });
+
+    // Payment request inside the chat, both modes, status readable.
+    const link = await createChannelPaymentLink(env, auth, channelId, {
+      ...member, amount_usd: 5, currency: "USDC", mode: "both",
+    }, "https://ownerz.example") as any;
+    expect(link.url).toContain("/pay/plink_");
+    expect(link.allowed_modes).toBe("both");
+    expect(link.status).toBe("active");
+    const payments = await listChannelPayments(env, channelId, {
+      access_token: accessToken, member_id: bob.member_id, member_token: bob.member_token,
+    }, "https://ownerz.example") as any;
+    expect(payments.count).toBe(1);
+    expect(payments.payments[0]).toMatchObject({ payment_link_id: link.payment_link_id, status: "active" });
+    db.prepare("UPDATE payment_links SET status = 'paid', paid_at = ? WHERE id = ?")
+      .run(Math.floor(Date.now() / 1000), link.payment_link_id);
+    const afterPaid = await listChannelPayments(env, channelId, {
+      access_token: accessToken, member_id: bob.member_id, member_token: bob.member_token,
+    }, "https://ownerz.example") as any;
+    expect(afterPaid.payments[0].status).toBe("paid");
+    // Private-only mode is enforced by the payment link itself.
+    const privateLink = await createChannelPaymentLink(env, auth, channelId, {
+      ...member, amount_usd: 2, currency: "STRK", mode: "private",
+    }, "https://ownerz.example") as any;
+    expect(privateLink.allowed_modes).toBe("private");
+  });
+
   it("catalog card, panel wiring and channel page are honest about crypto and meet", () => {
     const card = webCatalog().find((t) => t.id === "private_channels") as any;
     expect(card.baseCredits).toBe(2);
@@ -181,6 +277,10 @@ describe("private E2E channels", () => {
     expect(page).toContain("AES-GCM");
     expect(page).toContain("never reaches Ownerz");
     expect(page).toContain("Voice/video meet is gated");
+    expect(page).toContain("Send encrypted file");
+    expect(page).toContain("Request payment");
+    expect(page).toContain("/files/quote");
+    expect(page).toContain("data-payment-status");
     expect(page).not.toContain("Falcon encrypt");
   });
 });
