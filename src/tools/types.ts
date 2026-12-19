@@ -1,6 +1,6 @@
 export interface ToolManifest {
   id: string;
-  family: "documents" | "media" | "account" | "private-brain";
+  family: "documents" | "media" | "account" | "private-brain" | "security";
   title: string;
   description: string;
   taskKeywords: string[];
@@ -16,7 +16,7 @@ export interface ToolManifest {
   contentAccess: "ephemeral_plaintext" | "none" | "local_plaintext";
   retention: "encrypted_until_expiry" | "none" | "user_owned";
   transport: "hybrid_tls_where_negotiated" | "local_only";
-  provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images" | "cloudflare-workers-ai" | "cloudflare-browser-rendering";
+  provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images" | "cloudflare-workers-ai" | "cloudflare-browser-rendering" | "crt.sh";
   input: Record<string, string>;
   output: Record<string, string>;
 }
