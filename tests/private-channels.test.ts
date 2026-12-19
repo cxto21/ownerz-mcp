@@ -46,9 +46,10 @@ const auth: AuthContext = {
 function makeEnv(balance = 200) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0018_private_channel_feature_config.sql"]) {
+  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0018_private_channel_feature_config.sql", "0007_private_strk20_topups.sql", "0019_private_channel_threads_ephemeral.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
+  db.exec("ALTER TABLE payment_intents ADD COLUMN payer_address TEXT");
   const ts = Math.floor(Date.now() / 1000);
   db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, ?, 0, 0, ?)")
     .run("acct_1", auth.walletAddress, balance, ts);
@@ -305,6 +306,84 @@ describe("private E2E channels", () => {
     expect(page).toContain('id="sendFile" type="button" disabled');
     expect(page).toContain('id="requestPay" type="button" disabled');
     expect(page).toContain("cannot be changed");
+  });
+
+
+  it("threads, ephemeral auto-delete, immutable TTL, paid-by management", async () => {
+    const { env, db } = makeEnv();
+    const secret = "34".repeat(32);
+    const accessToken = await shaHex("ownerz-channel-access-v1:" + secret);
+    const verifier = await shaHex(accessToken);
+    await expect(createPrivateChannel(env, auth, {
+      access_verifier: verifier, message_ttl_seconds: 60,
+    }, "https://ownerz.example")).rejects.toMatchObject({ code: "invalid_input" });
+    const created = await createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 86400, max_members: 5,
+      allow_payments: true, message_ttl_seconds: 300,
+    }, "https://ownerz.example") as any;
+    expect(created.message_ttl_seconds).toBe(300);
+    expect(created.feature_config).toMatchObject({ message_ttl_seconds: 300, immutable: true });
+    const channelId = created.channel_id;
+    const alice = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
+    const member = { access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token };
+    const cryptoClient = await clientCrypto(secret, channelId);
+    const parent = await postChannelMessage(env, channelId,
+      { ...member, ...(await cryptoClient.encrypt({ alias: "alice", text: "parent topic" })) }) as any;
+    expect(parent.expires_at).toBeGreaterThan(parent.created_at);
+    expect(parent.expires_at - parent.created_at).toBe(300);
+    const reply = await postChannelMessage(env, channelId,
+      { ...member, parent_message_id: parent.message_id,
+        ...(await cryptoClient.encrypt({ alias: "alice", text: "in thread", parent_message_id: parent.message_id })) }) as any;
+    expect(reply.parent_message_id).toBe(parent.message_id);
+    await postChannelMessage(env, channelId,
+      { ...member, ...(await cryptoClient.encrypt({ alias: "alice", text: "other topic" })) });
+    await expect(postChannelMessage(env, channelId,
+      { ...member, parent_message_id: "msg_missing",
+        ...(await cryptoClient.encrypt({ alias: "alice", text: "orphan" })) }))
+      .rejects.toMatchObject({ code: "thread_parent_not_found" });
+    const all = await listChannelMessages(env, channelId, member, "https://ownerz.example") as any;
+    expect(all.message_ttl_seconds).toBe(300);
+    expect(all.messages).toHaveLength(3);
+    expect(all.messages.find((m: any) => m.message_id === parent.message_id).reply_count).toBe(1);
+    const thread = await listChannelMessages(env, channelId,
+      { ...member, thread_parent_id: parent.message_id }, "https://ownerz.example") as any;
+    expect(thread.messages.map((m: any) => m.message_id)).toEqual([parent.message_id, reply.message_id]);
+    // Ephemeral: once the TTL passes the ciphertext row is auto-deleted.
+    db.prepare("UPDATE private_channel_messages SET expires_at = ? WHERE id = ?")
+      .run(Math.floor(Date.now() / 1000) - 1, reply.message_id);
+    const afterExpiry = await listChannelMessages(env, channelId, member, "https://ownerz.example") as any;
+    expect(afterExpiry.messages.map((m: any) => m.message_id)).not.toContain(reply.message_id);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM private_channel_messages WHERE id = ?")
+      .get(reply.message_id)).toMatchObject({ n: 0 });
+    // TTL is immutable: tampering the stored config breaks the hash.
+    db.prepare("UPDATE private_channels SET message_ttl_seconds = 3600 WHERE id = ?").run(channelId);
+    await expect(joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "channel_config_tampered" });
+    db.prepare("UPDATE private_channels SET message_ttl_seconds = 300 WHERE id = ?").run(channelId);
+    // Paid-by: public payer truncated, private STRK20 payer stays hidden.
+    const ts = Math.floor(Date.now() / 1000);
+    const payer = "0x" + "b".repeat(60) + "beef";
+    for (const [mode, intentId] of [["public", "intent_pub"], ["private", "intent_priv"]] as const) {
+      const link = await createChannelPaymentLink(env, auth, channelId,
+        { ...member, amount_usd: 5, currency: "USDC", mode: "both" }, "https://ownerz.example") as any;
+      db.prepare(`INSERT INTO payment_intents (id, account_id, credits, amount_micro_usdc, treasury_address,
+                    token_address, chain_id, status, expires_at, created_at, payer_address, payment_mode, payment_link_id)
+                  VALUES (?, 'acct_1', 500, 5000000, 'x', 'y', 'SN_SEPOLIA', 'credited', ?, ?, ?, ?, ?)`)
+        .run(intentId, ts + 3600, ts, payer, mode, link.payment_link_id);
+      db.prepare("UPDATE payment_links SET status = 'paid', paid_at = ?, paid_intent_id = ? WHERE id = ?")
+        .run(ts, intentId, link.payment_link_id);
+    }
+    const payments = await listChannelPayments(env, channelId, member, "https://ownerz.example") as any;
+    expect(payments.payments.map((x: any) => x.paid_by)).toEqual([
+      payer.slice(0, 10) + "...beef", "private STRK20 payer (hidden)"]);
+    expect(JSON.stringify(payments)).not.toContain(payer);
+    const mine = await listPrivateChannels(env, auth, "https://ownerz.example") as any;
+    expect(mine.private_channels[0]).toMatchObject({
+      message_ttl_seconds: 300, payments_total: 2, payments_paid: 2 });
+    const page = channelPage(channelId);
+    expect(page).toContain("Reply in thread");
+    expect(page).toContain("auto-delete");
+    expect(page).toContain("paid by");
   });
 
   it("catalog card, panel wiring and channel page are honest about crypto and meet", () => {

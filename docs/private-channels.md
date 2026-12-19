@@ -84,3 +84,25 @@ and payment-link creation/status. The chat UI disables the file and
 payment controls when the creator left them off. To change the config,
 create a new channel. Channels created before this toggle keep both
 features enabled.
+
+## Threads, ephemeral messages, paid-by (v0.24.0)
+
+Minimal organization, no new surfaces:
+
+- **Reply threads**: every message has a Reply button; replies carry
+  `parent_message_id` (routing metadata only, content stays
+  ciphertext) and render indented. "Thread (n)" filters the view to
+  the parent plus its replies; the messages API also accepts
+  `thread_parent_id` and returns `reply_count` per message.
+- **Ephemeral messages**: the creator may set `message_ttl_seconds`
+  at creation (0 off, 300 = 5 minutes, 3600 = 1 hour). Like
+  files/payments it is immutable afterwards and bound into the
+  channel config hash (v2; legacy ttl-0 channels keep their v1 hash).
+  Expired ciphertext rows are auto-deleted on poll, by the daily
+  cron, and with the channel at expiry.
+- **Paid-by management**: payment cards and the payments API show
+  who paid. Public payments show the truncated payer address;
+  private STRK20 payments report "private STRK20 payer (hidden)" and
+  are never deanonymized. The creator's channel list in `/app`
+  (List my channels) shows members, messages, files/payments config,
+  paid/total payment requests, ephemeral setting, and expiry.
