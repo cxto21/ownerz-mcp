@@ -22,9 +22,9 @@ import { OWNERZ_BUTTERFLY_BASE64 } from "./butterfly";
 import { OWNERZ_WALLET_JS_GZIP_BASE64 } from "./wallet-bundle";
 import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
-import { verifyTurnstile } from "./turnstile";
+import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 
-const VERSION = "0.10.1";
+const VERSION = "0.10.2";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -90,7 +90,7 @@ app.use("*", async (c, next) => {
 
 app.get("/", (c) => {
   const destination = paymentDestination(c.env);
-  return c.html(homePage(new URL(c.req.url).origin, c.env.TURNSTILE_SITE_KEY, {
+  return c.html(homePage(new URL(c.req.url).origin, turnstileEnabled(c.env) ? c.env.TURNSTILE_SITE_KEY : "", {
     checkoutContractAddress: destination.checkoutContractAddress,
     strk20HelperAddress: destination.strk20HelperAddress,
     paymentsEnabled: destination.paymentsEnabled,

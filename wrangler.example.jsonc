@@ -35,6 +35,7 @@
     "X402_NETWORK": "base-sepolia",
     "X402_PAY_TO": "",
     "X402_MAINNET_APPROVED": "false",
+    "TURNSTILE_ENABLED": "false",
     "TURNSTILE_SITE_KEY": ""
   },
   "d1_databases": [

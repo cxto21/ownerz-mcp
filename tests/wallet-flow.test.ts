@@ -15,6 +15,12 @@ describe("wallet connect/sign flow", () => {
     expect(html).toContain("This approval only connects the site");
     expect(html).toContain("now sign the Ownerz challenge in Ready");
   });
+  it("renders no Turnstile widget or captcha script when no site key is passed (disabled)", () => {
+    const bare = homePage("https://ownerz.example", "", {});
+    expect(bare).not.toContain('class="cf-turnstile"');
+    expect(bare).not.toContain("challenges.cloudflare.com/turnstile");
+    expect(bare).toContain("captchaOn");
+  });
   it("uses fresh single-use Turnstile tokens and visible diagnostics", () => {
     expect(html).toContain("freshTurnstileToken");
     expect(html).toContain("window.turnstile.reset()");

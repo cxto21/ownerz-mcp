@@ -28,6 +28,8 @@ export interface Env {
   X402_NETWORK?: string;
   X402_PAY_TO?: string;
   X402_MAINNET_APPROVED?: string;
+  /** Turnstile is opt-in: only enforced when TURNSTILE_ENABLED is "true"/"1". */
+  TURNSTILE_ENABLED?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
 }

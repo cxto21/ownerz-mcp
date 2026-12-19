@@ -32,8 +32,10 @@ describe("wallet-gated trial",()=>{
 });
 import { verifyTurnstile } from "../src/turnstile";
 describe("turnstile gate",()=>{
- it("is open only when unconfigured and rejects missing token when configured",async()=>{
+ it("is disabled by default even with a secret, and only enforced when TURNSTILE_ENABLED=true",async()=>{
   await expect(verifyTurnstile({} as Env,"")).resolves.toBeUndefined();
-  await expect(verifyTurnstile({TURNSTILE_SECRET_KEY:"secret"} as Env,"")).rejects.toMatchObject({code:"captcha_required",status:403});
+  await expect(verifyTurnstile({TURNSTILE_SECRET_KEY:"secret"} as Env,"")).resolves.toBeUndefined();
+  await expect(verifyTurnstile({TURNSTILE_ENABLED:"false",TURNSTILE_SECRET_KEY:"secret"} as Env,"")).resolves.toBeUndefined();
+  await expect(verifyTurnstile({TURNSTILE_ENABLED:"true",TURNSTILE_SECRET_KEY:"secret"} as Env,"")).rejects.toMatchObject({code:"captcha_required",status:403});
  });
 });

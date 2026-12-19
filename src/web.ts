@@ -409,23 +409,29 @@ async function verifyWalletFlow() {
   if (flowBusy) { status.textContent = "Wallet flow already in progress (" + flowStep + "). Check Ready for a pending approval; do not click again."; return; }
   flowBusy = true; button.disabled = true; button.textContent = "Wallet flow in progress...";
   try {
-    setFlowStatus("captcha", "Step 1/5: checking captcha before opening Ready...");
-    const token = await freshTurnstileToken();
-    diag("captcha_ready");
+    const captchaOn = Boolean(document.querySelector(".cf-turnstile"));
+    const totalSteps = captchaOn ? 5 : 4;
+    const stepNo = (n) => "Step " + (captchaOn ? n + 1 : n) + "/" + totalSteps;
+    let token = "";
+    if (captchaOn) {
+      setFlowStatus("captcha", stepNo(0) + ": checking captcha before opening Ready...");
+      token = await freshTurnstileToken();
+      diag("captcha_ready");
+    }
     await refreshWallets();
     const wallet = wallets[Number(walletSelect.value || 0)];
     if (!wallet) throw new Error("No wallet selected. Unlock Ready, allow this site in the extension, wait for Detected: Ready, then retry.");
     const starknet = await loadWalletModules();
     let account = connectedAccount;
     if (!account?.address) {
-      setFlowStatus("connect_approval", "Step 2/5: approve the connection in " + (wallet.name || "your wallet") + ". This approval only connects the site.");
+      setFlowStatus("connect_approval", stepNo(1) + ": approve the connection in " + (wallet.name || "your wallet") + ". This approval only connects the site.");
       const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
       account = await connectResilient(wallet, starknet, provider);
       connectedAccount = account;
     } else diag("already_connected", account.address);
     if (!account?.address) throw new Error("Wallet connected without an address. In Ready, allow this site and select an account, then retry.");
     diag("connected", account.address);
-    setFlowStatus("chain_check", "Step 3/5: connected " + account.address.slice(0, 10) + "... Checking Starknet Sepolia...");
+    setFlowStatus("chain_check", stepNo(2) + ": connected " + account.address.slice(0, 10) + "... Checking Starknet Sepolia...");
     try {
       const request = wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
       if (request) {
@@ -433,21 +439,21 @@ async function verifyWalletFlow() {
         diag("chain", String(chainId));
         const sepolia = "0x534e5f5345504f4c4941";
         if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") {
-          setFlowStatus("chain_switch", "Step 3/5: approve switching Ready to Starknet Sepolia.");
+          setFlowStatus("chain_switch", stepNo(2) + ": approve switching Ready to Starknet Sepolia.");
           await withTimeout(request({ type: "wallet_switchStarknetChain", params: { chainId: sepolia } }), 120000, "Network switch timed out. Switch Ready to Starknet Sepolia manually, then retry.");
           chainId = await request({ type: "wallet_requestChainId" });
           if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") throw new Error("Ready is not on Starknet Sepolia. Switch network in Ready, then retry.");
         }
       }
     } catch (error) { if (/not on Starknet Sepolia/.test(errorText(error))) throw error; diag("chain_check_skipped", errorText(error)); }
-    setFlowStatus("challenge", "Step 4/5: requesting a five-minute Ownerz challenge...");
+    setFlowStatus("challenge", stepNo(3) + ": requesting a five-minute Ownerz challenge...");
     const { response: challengeResponse, data: challenge } = await fetchJson("/api/wallet/challenge", {
       method: "POST", headers: {"content-type":"application/json"},
       body: JSON.stringify({ wallet_address: account.address, turnstile_token: token })
     });
-    if (!challengeResponse.ok) throw new Error(problem(challenge, "Challenge failed") + " Complete a fresh captcha and retry.");
+    if (!challengeResponse.ok) throw new Error(problem(challenge, "Challenge failed") + (captchaOn ? " Complete a fresh captcha and retry." : ""));
     diag("challenge_ready", challenge.challenge_id || "");
-    setFlowStatus("sign_approval", "Step 5/5: now sign the Ownerz challenge in Ready. This second approval proves ownership and does not move funds.");
+    setFlowStatus("sign_approval", stepNo(4) + ": now sign the Ownerz challenge in Ready. This second approval proves ownership and does not move funds.");
     const rawSignature = await withTimeout(account.signMessage(challenge.typed_data), 120000, "Signature timed out. Check Ready for the pending Ownerz challenge; if none, retry Connect.");
     diag("signed_shape", signatureShape(rawSignature));
     const signature = normalizeSignatureClient(rawSignature);
