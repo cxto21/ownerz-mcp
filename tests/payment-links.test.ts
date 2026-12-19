@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+import {
+  createPaymentLink,
+  createPaymentLinkIntent,
+  getPublicPaymentLink,
+  listPaymentLinks,
+  modeAllowed,
+  normalizePaymentLinkMode,
+  payPage,
+  verifyPaymentLink,
+} from "../src/payment-links";
+import { PAYMENT_RECEIVED_SELECTOR, PAYMENT_TEST_FIXTURES } from "../src/payments";
+import type { AuthContext, Env } from "../src/types";
+
+// Fixtures only: fake addresses, in-memory SQLite as a D1 double, injected
+// receipt fetcher. No RPC, no funds, no mainnet.
+const F = PAYMENT_TEST_FIXTURES;
+const CREATOR = `0x${"cc".repeat(32)}`;
+const PAYER = `0x${"dd".repeat(32)}`;
+const TX_HASH = `0x${"ab".repeat(32)}`;
+const ORIGIN = "https://ownerz.example";
+
+const sqliteSpecifier = "node:sqlite";
+const fsSpecifier = "node:fs";
+const pathSpecifier = "node:path";
+const { DatabaseSync } = (await import(sqliteSpecifier)) as any;
+const { readFileSync } = (await import(fsSpecifier)) as any;
+const { join } = (await import(pathSpecifier)) as any;
+declare const process: { cwd(): string };
+
+class FakeStatement {
+  private params: unknown[] = [];
+  constructor(private db: any, private sql: string) {}
+  bind(...params: unknown[]) { this.params = params; return this; }
+  async first<T>() { return (this.db.prepare(this.sql).get(...this.params) ?? null) as T | null; }
+  async all<T>() { return { results: this.db.prepare(this.sql).all(...this.params) as T[] }; }
+  async run() {
+    const result = this.db.prepare(this.sql).run(...this.params);
+    return { meta: { changes: Number(result.changes) } };
+  }
+}
+class FakeD1 {
+  constructor(private db: any) {}
+  prepare(sql: string) { return new FakeStatement(this.db, sql); }
+  async batch(statements: FakeStatement[]) {
+    this.db.exec("BEGIN");
+    try {
+      const results = [];
+      for (const statement of statements) results.push(await statement.run());
+      this.db.exec("COMMIT");
+      return results;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+}
+
+function makeEnv() {
+  const db = new DatabaseSync(":memory:");
+  const root = process.cwd();
+  for (const migration of [
+    "0001_init.sql", "0002_proton.sql", "0003_trial_keys.sql", "0005_security_ops.sql",
+    "0006_checkout_payments.sql", "0007_private_strk20_topups.sql", "0008_topup_currencies.sql",
+    "0010_escrow_releases.sql", "0011_payment_links.sql",
+  ]) {
+    db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
+  }
+  const ts = Math.floor(Date.now() / 1000);
+  db.prepare(
+    "INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  ).run("acct_creator", CREATOR, 100, 0, 0, ts);
+  const env = {
+    DB: new FakeD1(db),
+    KV: { get: async () => null, put: async () => undefined },
+    STARKNET_RPC_URL: "https://example.invalid/rpc",
+    STARKNET_CHAIN_ID: "SN_SEPOLIA",
+    USDC_ADDRESS: F.tokenAddress,
+    CHECKOUT_CONTRACT_ADDRESS: F.checkoutContractAddress,
+    BENEFICIARY_ADDRESS: F.beneficiaryAddress,
+    STRK20_HELPER_ADDRESS: F.helperAddress,
+    STRK20_POOL_ADDRESS: `0x${"55".repeat(32)}`,
+    RESULT_ENCRYPTION_KEY: Buffer.from(new Uint8Array(32).fill(7)).toString("base64"),
+  } as unknown as Env;
+  const auth: AuthContext = {
+    accountId: "acct_creator", apiKeyId: "key_1", walletAddress: CREATOR,
+    scopes: ["topup:create"], spendingCapCredits: 10_000,
+  };
+  return { env, db, auth };
+}
+
+function receiptFor(intent: Record<string, any>) {
+  const amount = BigInt(intent.amount_atomic);
+  return {
+    transaction_hash: TX_HASH,
+    execution_status: "SUCCEEDED",
+    finality_status: "ACCEPTED_ON_L2",
+    events: [{
+      from_address: F.checkoutContractAddress,
+      keys: [PAYMENT_RECEIVED_SELECTOR, intent.intent_hash, PAYER],
+      data: [
+        F.tokenAddress,
+        `0x${(amount & ((1n << 128n) - 1n)).toString(16)}`,
+        `0x${(amount >> 128n).toString(16)}`,
+        `0x${Number(intent.expires_at).toString(16)}`,
+        "0x0",
+      ],
+    }],
+  };
+}
+
+describe("payment link modes", () => {
+  it("normalizes and enforces creator-chosen mode", () => {
+    expect(normalizePaymentLinkMode("both")).toBe("both");
+    expect(modeAllowed("both", "public")).toBe(true);
+    expect(modeAllowed("both", "private")).toBe(true);
+    expect(modeAllowed("public", "private")).toBe(false);
+    expect(modeAllowed("private", "public")).toBe(false);
+    expect(() => normalizePaymentLinkMode("whatever")).toThrow();
+  });
+
+  it("pay page shows only allowed buttons", async () => {
+    const { env, auth } = makeEnv();
+    const priv = await createPaymentLink(env, auth, { amount_usd: 5, mode: "private" }, ORIGIN);
+    const privPage = payPage(priv as any, ORIGIN);
+    expect(privPage).toContain("id=\"payPrivate\"");
+    expect(privPage).not.toContain("id=\"payPublic\"");
+    const both = await createPaymentLink(env, auth, { amount_usd: 5, mode: "both" }, ORIGIN);
+    const bothPage = payPage(both as any, ORIGIN);
+    expect(bothPage).toContain("id=\"payPublic\"");
+    expect(bothPage).toContain("id=\"payPrivate\"");
+  });
+
+  it("server rejects a mode the creator did not allow", async () => {
+    const { env, auth } = makeEnv();
+    const link = await createPaymentLink(env, auth, { credits: 500, mode: "public" }, ORIGIN);
+    await expect(
+      createPaymentLinkIntent(env, String(link.payment_link_id), { payer_address: PAYER, mode: "private" }),
+    ).rejects.toMatchObject({ code: "mode_not_allowed" });
+  });
+});
+
+describe("payment link lifecycle", () => {
+  it("creates link with QR, caps amount, credits creator exactly once and marks paid", async () => {
+    const { env, db, auth } = makeEnv();
+    await expect(createPaymentLink(env, auth, { amount_usd: 101 }, ORIGIN))
+      .rejects.toMatchObject({ code: "invalid_amount" });
+    const link = await createPaymentLink(env, auth, { amount_usd: 5, mode: "both", note: "Test" }, ORIGIN);
+    expect(link.url).toBe(`${ORIGIN}/pay/${link.payment_link_id}`);
+    expect(link.qr_svg).toContain("<svg");
+    expect(link.status).toBe("active");
+
+    const intent = await createPaymentLinkIntent(
+      env, String(link.payment_link_id), { payer_address: PAYER, mode: "public" },
+    ) as Record<string, any>;
+    expect(intent.payer_address).toBe(PAYER);
+    // Single active intent slot: a second payer cannot start paying.
+    await expect(createPaymentLinkIntent(
+      env, String(link.payment_link_id), { payer_address: PAYER, mode: "public" },
+    )).rejects.toMatchObject({ code: "payment_in_progress" });
+
+    const deps = { fetchReceipt: async () => receiptFor(intent) };
+    const verified = await verifyPaymentLink(
+      env, String(link.payment_link_id), { intent_id: intent.intent_id, tx_hash: TX_HASH }, deps,
+    );
+    expect(verified.link_status).toBe("paid");
+    expect(verified.credits_credited_to_creator).toBe(500);
+    expect(verified.release_owed_to).toBe(CREATOR);
+    const balance = db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_creator'").get();
+    expect(balance.balance_credits).toBe(600);
+
+    // Duplicate verify: same receipt, no double credit.
+    await verifyPaymentLink(env, String(link.payment_link_id), { intent_id: intent.intent_id, tx_hash: TX_HASH }, deps);
+    expect(db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_creator'").get().balance_credits).toBe(600);
+    const ledger = db.prepare("SELECT COUNT(*) AS n FROM ledger_entries WHERE kind = 'payment_link'").get();
+    expect(ledger.n).toBe(1);
+
+    const listed = await listPaymentLinks(env, auth, ORIGIN);
+    expect(listed.payment_links[0].status).toBe("paid");
+    expect((listed.payment_links[0].release as any).status).toBe("release_owed_to_creator");
+    expect((listed.payment_links[0].release as any).owed_to).toBe(CREATOR);
+  });
+
+  it("private mode creates a STRK20 helper intent bound to the link", async () => {
+    const { env, auth } = makeEnv();
+    const link = await createPaymentLink(env, auth, { credits: 100, mode: "private" }, ORIGIN);
+    const intent = await createPaymentLinkIntent(
+      env, String(link.payment_link_id), { payer_address: PAYER, mode: "private" },
+    ) as Record<string, any>;
+    expect(intent.payment_mode).toBe("private_strk20");
+    expect(intent.wallet_api_actions).toHaveLength(3);
+    // Open-note recipient is the payer, not the creator.
+    expect(intent.wallet_api_actions[1].recipient).toBe(`0x${BigInt(PAYER).toString(16)}`);
+  });
+
+  it("expired link reports expired and rejects intents", async () => {
+    const { env, db, auth } = makeEnv();
+    const link = await createPaymentLink(env, auth, { credits: 100, expires_in_seconds: 3600 }, ORIGIN);
+    db.prepare("UPDATE payment_links SET expires_at = ? WHERE id = ?")
+      .run(Math.floor(Date.now() / 1000) - 10, link.payment_link_id);
+    const pub = await getPublicPaymentLink(env, String(link.payment_link_id), ORIGIN);
+    expect(pub.status).toBe("expired");
+    await expect(createPaymentLinkIntent(
+      env, String(link.payment_link_id), { payer_address: PAYER, mode: "public" },
+    )).rejects.toMatchObject({ code: "payment_link_not_active" });
+  });
+});

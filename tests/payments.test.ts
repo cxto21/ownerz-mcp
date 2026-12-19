@@ -98,6 +98,8 @@ function makeEnv(overrides: Partial<Env> = {}) {
     "0006_checkout_payments.sql",
     "0007_private_strk20_topups.sql",
     "0008_topup_currencies.sql",
+    "0010_escrow_releases.sql",
+    "0011_payment_links.sql",
   ]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
