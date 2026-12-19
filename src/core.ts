@@ -123,7 +123,11 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     return jobResponse(env, existing);
   }
 
-  if (tool.availability === "gated" && !(tool.id === "remove_background" && env.IMAGES && env.REMOVE_BACKGROUND_ENABLED === "true")) {
+  const gatedEnabled =
+    (tool.id === "remove_background" && env.IMAGES && env.REMOVE_BACKGROUND_ENABLED === "true") ||
+    (tool.id === "ocr_image" && env.AI && env.OCR_ENABLED === "true") ||
+    (tool.id === "website_screenshot" && env.BROWSER && env.SCREENSHOT_ENABLED === "true");
+  if (tool.availability === "gated" && !gatedEnabled) {
     throw new OwnerzError("provider_not_enabled", `${toolId} is gated and not enabled yet. No credits were charged.`, 503);
   }
   const credits = quoteCredits(tool, input);
