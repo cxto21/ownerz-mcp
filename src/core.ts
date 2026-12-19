@@ -314,7 +314,17 @@ export async function topupQuote(env: Env, credits: number, currencyInput: unkno
   return { credits, token_address: tokenAddress, usd_reference: credits / 100, ...topupQuoteFields(currency, amountAtomic, rate) };
 }
 
-export async function createTopup(env: Env, auth: AuthContext, credits: number, currencyInput: unknown = "USDC") {
+export interface TopupIntentOptions {
+  /** Payer wallet when it differs from the credited account (payment links). */
+  payerAddress?: string;
+  /** Escrow release beneficiary snapshot; defaults to server configuration. */
+  beneficiaryAddress?: string;
+  paymentLinkId?: string;
+  /** Intent expiry override, bounded by the caller (payment link expiry). */
+  expiresAt?: number;
+}
+
+export async function createTopup(env: Env, auth: AuthContext, credits: number, currencyInput: unknown = "USDC", opts: TopupIntentOptions = {}) {
   if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
@@ -327,7 +337,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
       { payments_enabled: false, payment_status: payments.status },
     );
   }
-  const payerAddress = normalizeStarknetAddressOrNull(auth.walletAddress);
+  const payerAddress = normalizeStarknetAddressOrNull(opts.payerAddress ?? auth.walletAddress);
   if (!payerAddress) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet is required to create a top-up intent", 403);
   }
@@ -337,7 +347,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
   // micro-amount suffix (that fallback is documented only, not implemented).
   const amountMicro = amountMicroUsdcForCredits(credits);
   const createdAt = now();
-  const expiresAt = createdAt + 1800;
+  const expiresAt = opts.expiresAt ?? createdAt + 1800;
   const intentHash = await computeTopupIntentHash({
     intentId,
     accountId: auth.accountId,
@@ -355,8 +365,8 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
     `INSERT INTO payment_intents
        (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
         payer_address, intent_hash, token_address, chain_id, status, expires_at, created_at,
-        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)`,
+        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at, payment_link_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     intentId,
     auth.accountId,
@@ -364,7 +374,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
     amountMicro,
     payments.checkoutContractAddress,
     // Server-side snapshot for event verification; never returned below.
-    payments.beneficiaryAddress,
+    normalizeStarknetAddressOrNull(opts.beneficiaryAddress) ?? payments.beneficiaryAddress,
     payerAddress,
     intentHash,
     tokenAddress,
@@ -376,6 +386,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
     rate ? String(rate.rateUsd) : null,
     rate?.source ?? null,
     rate?.fetchedAt ?? null,
+    opts.paymentLinkId ?? null,
   ).run();
   return {
     intent_id: intentId,
@@ -417,7 +428,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
 }
 
 
-export async function createPrivateTopup(env: Env, auth: AuthContext, credits: number, currencyInput: unknown = "USDC") {
+export async function createPrivateTopup(env: Env, auth: AuthContext, credits: number, currencyInput: unknown = "USDC", opts: TopupIntentOptions = {}) {
   if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
@@ -431,7 +442,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
       { payments_enabled: false, payment_status: payments.status },
     );
   }
-  const accountWallet = normalizeStarknetAddressOrNull(auth.walletAddress);
+  const accountWallet = normalizeStarknetAddressOrNull(opts.payerAddress ?? auth.walletAddress);
   if (!accountWallet) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to create a private top-up intent", 403);
   }
@@ -440,7 +451,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   const intentId = id("pay");
   const amountMicro = amountMicroUsdcForCredits(credits);
   const createdAt = now();
-  const expiresAt = createdAt + PRIVATE_INTENT_TTL_SECONDS;
+  const expiresAt = opts.expiresAt ?? createdAt + PRIVATE_INTENT_TTL_SECONDS;
   // 31 random bytes: a felt252-safe secret. It never leaves the server in
   // plaintext, never goes onchain, and is stored only AES-GCM encrypted
   // (RESULT_ENCRYPTION_KEY) plus a SHA-256 integrity hash.
@@ -458,15 +469,15 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
        (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
         payer_address, intent_hash, token_address, chain_id, status, expires_at, created_at,
         payment_mode, helper_address, intent_commitment, secret_ciphertext, secret_iv, secret_hash,
-        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'private_strk20', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at, payment_link_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'private_strk20', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     intentId, auth.accountId, credits, amountMicro, payments.checkoutContractAddress,
-    payments.beneficiaryAddress, accountWallet, intentCommitment, tokenAddress,
+    normalizeStarknetAddressOrNull(opts.beneficiaryAddress) ?? payments.beneficiaryAddress, accountWallet, intentCommitment, tokenAddress,
     payments.network, expiresAt, createdAt, helperAddress, intentCommitment,
     encryptedSecret.ciphertext, encryptedSecret.iv, secretHash,
     currency, amountAtomic.toString(), rate ? String(rate.rateUsd) : null,
-    rate?.source ?? null, rate?.fetchedAt ?? null,
+    rate?.source ?? null, rate?.fetchedAt ?? null, opts.paymentLinkId ?? null,
   ).run();
   const amountFelt = `0x${amountAtomic.toString(16)}`;
   return {
@@ -594,12 +605,12 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     ).bind(normalizedTxHash, intentId),
     env.DB.prepare(
       `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-       SELECT ?, ?, 'topup', ?, ?, ?
+       SELECT ?, ?, ?, ?, ?, ?
         WHERE EXISTS (
           SELECT 1 FROM payment_intents
            WHERE id = ? AND status = 'credited' AND credited_at IS NULL
         )`,
-    ).bind(id("led"), accountId, Number(intent.credits), intentId, creditedAt, intentId),
+    ).bind(id("led"), accountId, intent.payment_link_id ? "payment_link" : "topup", Number(intent.credits), intentId, creditedAt, intentId),
     env.DB.prepare(
       `UPDATE accounts SET balance_credits = balance_credits + ?
         WHERE id = ? AND EXISTS (
@@ -610,6 +621,11 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     env.DB.prepare(
       "UPDATE payment_intents SET credited_at = ? WHERE id = ? AND status = 'credited' AND credited_at IS NULL",
     ).bind(creditedAt, intentId),
+    // Payment link flips to paid in the same atomic batch, exactly once.
+    env.DB.prepare(
+      `UPDATE payment_links SET status = 'paid', paid_intent_id = ?, paid_tx_hash = ?, paid_at = ?
+        WHERE id = ? AND status = 'active'`,
+    ).bind(intentId, normalizedTxHash, creditedAt, String(intent.payment_link_id ?? "")),
   ]);
   const receipt = await createReceipt(env, accountId, "topup", intentId, {
     credits: Number(intent.credits),

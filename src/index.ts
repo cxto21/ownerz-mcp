@@ -23,9 +23,10 @@ import { OWNERZ_WALLET_JS_GZIP_BASE64 } from "./wallet-bundle";
 import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
+import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, paymentLinksPage, verifyPaymentLink } from "./payment-links";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.15.2";
+const VERSION = "0.16.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -116,6 +117,45 @@ app.get("/preview-butterfly", (c) => c.html(previewButterflyPage({ origin: new U
 app.get("/preview-orbital", (c) => c.html(previewOrbitalPage({ origin: new URL(c.req.url).origin })));
 app.get("/preview-scroll", (c) => c.html(previewScrollPage({ origin: new URL(c.req.url).origin })));
 app.get("/app", (c) => c.html(appPage(new URL(c.req.url).origin)));
+app.get("/links", (c) => c.html(paymentLinksPage()));
+app.get("/pay/:id", async (c) => {
+  try {
+    const origin = new URL(c.req.url).origin;
+    return c.html(payPage(await getPublicPaymentLink(c.env, c.req.param("id"), origin), origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/payment-links", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "topup", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await createPaymentLink(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/payment-links", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listPaymentLinks(c.env, auth, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/pay/:id", async (c) => {
+  try { return c.json(await getPublicPaymentLink(c.env, c.req.param("id"), new URL(c.req.url).origin)); }
+  catch (error) { return jsonError(error); }
+});
+app.post("/api/pay/:id/intent", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await createPaymentLinkIntent(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/pay/:id/verify", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await verifyPaymentLink(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
 app.get("/api/responsive/frame-check", async (c) => {
   // Header-only framing check for the local responsive preview. The
   // preview itself is plain browser iframes; Ownerz never proxies the
@@ -512,6 +552,8 @@ function openApi(origin: string) {
       "/api/topup": { post: { summary: "Create Starknet Sepolia USDC top-up intent bound by intent hash to the Ownerz Checkout escrow contract (disabled until deployed/configured; never pay a personal wallet)", security: bearer, responses: { "200": { description: "Checkout payment intent with intent_hash and checkout contract destination" }, "401": problem, "503": problem } } },
       "/api/topup/private": { post: { summary: "Create private STRK20 Sepolia top-up intent (poseidon commitment, helper as expected payer, Ready/Xverse Wallet API actions; secret never returned)", security: bearer, responses: { "200": { description: "Private intent with intent_commitment and wallet_api_actions" }, "401": problem, "503": problem } } },
       "/api/topup/verify": { post: { summary: "Verify public checkout PaymentReceived or private helper PrivatePaymentReceived + checkout PaymentReceived events and credit exactly once", security: bearer, responses: { "200": { description: "Credited top-up receipt" }, "401": problem, "402": problem, "409": problem, "410": problem } } },
+      "/api/payment-links": { post: { summary: "Create a Sepolia payment link (amount, USDC/STRK, mode public/private/both, note, expiry); returns URL and QR", security: bearer, responses: { "200": { description: "Payment link" }, "401": problem, "429": problem } }, get: { summary: "List own payment links with status and escrow release owed", security: bearer, responses: { "200": { description: "Payment links" }, "401": problem } } },
+      "/pay/{id}": { get: { summary: "Public pay page; shows only the modes the creator allowed", responses: { "200": { description: "Pay page" }, "404": problem } } },
       "/api/proton/mail/import": { post: { summary: "Import an authenticated OWNERZ/1 Proton mail order for explicit approval", security: bearer, responses: { "200": { description: "Mail order awaiting approval" }, "401": problem, "403": problem, "409": problem } } },
       "/api/proton/mail/orders/{id}/approve": { post: { summary: "Approve and execute a mail order exactly once", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Delivered job and result draft state" }, "401": problem, "402": problem, "409": problem } } },
       "/api/keys": { get: { summary: "List API-key lifecycle metadata", security: bearer, responses: { "200": { description: "API keys" }, "401": problem } } },
@@ -767,6 +809,27 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
       const verifiedAuth = requireAuth(auth);
       return textResult(await verifyTopup(env, verifiedAuth.accountId, verifiedAuth.walletAddress, intent_id, tx_hash));
     },
+  );
+
+  server.registerTool(
+    "create_payment_link",
+    {
+      description: "Create a Starknet Sepolia payment link: amount in credits or USD, currency USDC/STRK, mode public/private/both (both = payer chooses; pay page shows only allowed buttons and the server enforces it), note, expiry. Returns URL and QR SVG. Payer pays the Ownerz Checkout escrow, never a personal wallet directly; on verified payment your account is credited exactly once and escrow release is owed to your address. Mainnet disabled.",
+      inputSchema: {
+        credits: z.number().int().min(100).max(10_000).optional(),
+        amount_usd: z.number().min(1).max(100).optional(),
+        currency: z.enum(["USDC", "STRK"]).default("USDC"),
+        mode: z.enum(["public", "private", "both"]).default("both"),
+        note: z.string().max(140).optional(),
+        expires_in_seconds: z.number().int().min(3600).max(2_592_000).default(604_800),
+      },
+    },
+    async (input) => textResult(await createPaymentLink(env, requireAuth(auth), input, "https://ownerz-mcp.naiam-founders.workers.dev")),
+  );
+  server.registerTool(
+    "list_payment_links",
+    { description: "List your payment links with status (active/paid/expired) and escrow release owed to your address." },
+    async () => textResult(await listPaymentLinks(env, requireAuth(auth), "https://ownerz-mcp.naiam-founders.workers.dev")),
   );
 
   return server;

@@ -44,6 +44,7 @@ export const RATE_LIMIT_POLICIES = {
   wallet_challenge_per_wallet: { scope: "wallet_challenge:wallet", limit: 10, windowSeconds: 600 },
   trial_key_per_ip: { scope: "trial_key:ip", limit: 5, windowSeconds: 3600 },
   topup_per_account: { scope: "topup:account", limit: 20, windowSeconds: 3600 },
+  payment_link_per_ip: { scope: "payment_link:ip", limit: 30, windowSeconds: 3600 },
   mail_simulation_per_account: { scope: "mail_simulation:account", limit: 30, windowSeconds: 3600 },
   export_per_account: { scope: "export:account", limit: 10, windowSeconds: 3600 },
   deletion_per_account: { scope: "deletion:account", limit: 5, windowSeconds: 86400 },

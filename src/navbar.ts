@@ -3,6 +3,7 @@
 export const NAVBAR_LINKS = [
   ["/", "Home"],
   ["/app", "App"],
+  ["/links", "Pay links"],
   ["/pricing", "Pricing"],
   ["/developers", "Developers"],
   ["/status", "Status"],
@@ -26,7 +27,7 @@ code,.mono,.hash,.address{overflow-wrap:anywhere;word-break:break-word}
 .copy-btn:hover{background:rgba(143,216,255,.22)}
 `;
 
-export function navbarHtml(activePath: string, logoUrl = "/assets/ownerz_logotype.webp?v=0.15.2"): string {
+export function navbarHtml(activePath: string, logoUrl = "/assets/ownerz_logotype.webp?v=0.16.0"): string {
   const links = NAVBAR_LINKS.map(([href, label]) =>
     `<a href="${href}"${href === activePath ? ' aria-current="page"' : ""}>${label}</a>`,
   ).join("");
