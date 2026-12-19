@@ -66,6 +66,10 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
   detect_pii: [{ name: "text", type: "text", label: "Text", placeholder: "Paste text to check for personal data. Values are never returned." }],
   json_validate_repair: [{ name: "text", type: "text", label: "JSON", placeholder: "{ 'almost': 'json', }" }],
   verify_receipt: [{ name: "text", type: "text", label: "Receipt JSON", placeholder: "Paste a signed Ownerz receipt" }],
+  cert_search: [
+    { name: "domain", type: "input", label: "Domain", placeholder: "example.com", hint: "Public Certificate Transparency records via crt.sh, queried from Ownerz. Free, cached 1 hour." },
+    { name: "limit", type: "number", label: "Certificates (1-200)", optional: true, defaultValue: "50" },
+  ],
   get_balance: [],
 };
 
@@ -106,6 +110,49 @@ const WEB_ONLY_TOOLS = [
   },
 ];
 
+// Account tools: same card/workspace layer as every other tool. They call
+// the existing authenticated APIs inline in the modal; /links and /badges
+// remain as direct routes but are not product navigation.
+const ACCOUNT_TOOLS = [
+  {
+    id: "payment_links", family: "payments", title: "Payment links",
+    description: "Request a payment: set an amount, choose public, private STRK20, or both, and share the link or QR. The payout goes to your wallet address via escrow; no credits are issued. Sepolia testnet.",
+    taskKeywords: ["payment", "link", "pay", "collect", "charge", "invoice", "qr", "strk20", "private"],
+    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
+    execution: "hosted", availability: "live", privacyLevel: "account",
+    provider: "ownerz", retention: "account_record", runMode: "panel", runLabel: "Create payment link",
+    params: [
+      { name: "amount_usd", type: "number", label: "Amount (USD, 1 to 100)", defaultValue: "5" },
+      { name: "currency", type: "select", label: "Currency", defaultValue: "USDC", options: [
+        { value: "USDC", label: "USDC" }, { value: "STRK", label: "STRK" }] },
+      { name: "mode", type: "select", label: "Payment mode", defaultValue: "both", options: [
+        { value: "both", label: "Both — payer chooses" }, { value: "public", label: "Public only" },
+        { value: "private", label: "Private STRK20 only" }] },
+      { name: "note", type: "input", label: "Note", optional: true, placeholder: "What is this payment for?" },
+      { name: "ttl", type: "select", label: "Expires in", defaultValue: "604800", options: [
+        { value: "86400", label: "1 day" }, { value: "604800", label: "7 days" }, { value: "2592000", label: "30 days" }] },
+    ] as WebParam[],
+  },
+  {
+    id: "soulbound_badges", family: "credentials", title: "Soulbound badges",
+    description: "Create a claimable soulbound badge for event attendance or credentials. Share the claim link or QR; each wallet mints one non-transferable token. Public on-chain. Sepolia testnet.",
+    taskKeywords: ["soulbound", "badge", "event", "attendance", "credential", "claim", "nft", "proof"],
+    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
+    execution: "hosted", availability: "live", privacyLevel: "account",
+    provider: "ownerz", retention: "account_record", runMode: "panel", runLabel: "Create badge claim link",
+    params: [
+      { name: "name", type: "input", label: "Badge name", placeholder: "Attended the launch" },
+      { name: "event_name", type: "input", label: "Event", optional: true, placeholder: "Ownerz launch" },
+      { name: "description", type: "input", label: "Description", optional: true },
+      { name: "image_url", type: "url", label: "Image URL (https)", optional: true, placeholder: "https://..." },
+      { name: "max_claims", type: "number", label: "Max claims", defaultValue: "100" },
+      { name: "ttl", type: "select", label: "Claim window", defaultValue: "2592000", options: [
+        { value: "86400", label: "1 day" }, { value: "604800", label: "7 days" },
+        { value: "2592000", label: "30 days" }, { value: "31536000", label: "365 days" }] },
+    ] as WebParam[],
+  },
+];
+
 export function webCatalog() {
   const catalog = TOOLS.map((tool) => {
     const isPalette = tool.id === "extract_palette";
@@ -130,6 +177,6 @@ export function webCatalog() {
     };
   });
   // Web-only local tools sit in the same grid, in family order with the rest.
-  return [...catalog, ...WEB_ONLY_TOOLS];
+  return [...catalog, ...WEB_ONLY_TOOLS, ...ACCOUNT_TOOLS];
 }
 
