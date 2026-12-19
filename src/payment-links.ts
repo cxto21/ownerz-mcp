@@ -393,7 +393,7 @@ async function loadLinks(){
   if(r.status===401){statusEl.innerHTML='Connect and verify your wallet on the <a href="/" style="color:#8fd8ff">home page</a> first, then come back. Your session is shared.';return}
   if(!r.ok){statusEl.textContent=d.detail||"Could not load links";return}
   statusEl.textContent="Session active. Create a link or share an existing one.";
-  document.querySelector("#linksList").innerHTML=(d.payment_links||[]).map(l=>
+  document.querySelector("#linksList").innerHTML=(d.payment_links||[]).slice(0,20).map(l=>
     '<div class="linkrow"><strong>'+esc(l.amount_display)+'</strong> · '+esc(l.allowed_modes)+' · '+esc(l.status)+
     (l.note?' · '+esc(l.note):'')+'<br><code>'+esc(l.url)+'</code> <button type="button" class="copy-btn" data-copy="'+esc(l.url)+'" style="width:auto;margin:0">Copy</button>'+
     (l.release?'<br><span class="small">Release: '+esc(l.release.status)+' to '+esc(l.release.owed_to)+'</span>':'')+'</div>').join("")||'<p class="small">No payment links yet.</p>';

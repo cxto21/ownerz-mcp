@@ -384,7 +384,7 @@ async function loadBadges(){
   if(r.status===401){statusEl.innerHTML='Connect and verify your wallet on the <a href="/" style="color:#8fd8ff">home page</a> first, then come back. Your session is shared.';return}
   if(!r.ok){statusEl.textContent=d.detail||"Could not load badges";return}
   statusEl.textContent="Session active. Create a badge or share an existing claim link.";
-  document.querySelector("#badgesList").innerHTML=(d.soulbound_badges||[]).map(b=>
+  document.querySelector("#badgesList").innerHTML=(d.soulbound_badges||[]).slice(0,20).map(b=>
     '<div class="linkrow"><strong>'+esc(b.name)+'</strong>'+(b.event_name?' · '+esc(b.event_name):'')+
     ' · '+esc(b.status)+' · '+(b.claims_recorded??0)+'/'+b.max_claims+' claimed<br><code>'+esc(b.claim_url)+'</code> '+
     '<button type="button" class="copy-btn" data-copy="'+esc(b.claim_url)+'" style="width:auto;margin:0">Copy</button></div>').join("")||'<p class="small">No badges yet.</p>';
