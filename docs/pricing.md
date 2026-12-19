@@ -59,6 +59,7 @@ for that job size.
 | json_validate_repair | Free | 50,000 chars | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | extract_palette (hosted) | Free | 2 MB PNG, 4096px/side, 16 MP, 200k samples | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | qr_generate | Free | 2,000 chars, 1024px | <USD 0.0001 | quota-bounded | 100 / 2,000 |
+| cert_search | Free | domain, limit 1-200, 8 MB upstream cap, KV cache 1h | ~USD 0 (crt.sh public) | courtesy/abuse caps | 30 / 500 |
 | Private Brain (7 tools) | Free, local | User-owned vault on user device | USD 0 to Ownerz | n/a | local |
 | responsive_preview | Free, local | 5 fixed widths, direct iframes, no proxy | USD 0 to Ownerz | n/a | local |
 | mp4_to_mp3 | Free, local | 200 MB, 30 minutes, ffmpeg.wasm in tab only | USD 0 to Ownerz | n/a | local |

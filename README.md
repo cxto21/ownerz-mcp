@@ -56,6 +56,7 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `qr_generate` | QR code PNG from text/URL; also local in `/app` | 0 | sandbox / local |
 | `ocr_image` | Image/screenshot text via Workers AI vision model | 10 | processor |
 | `website_screenshot` | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
+| `cert_search` | Certificate Transparency records for a domain/subdomains, proxied from crt.sh | 0 | processor |
 | `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
 | `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance | 0 local | local |
 
@@ -67,7 +68,7 @@ Privacy levels:
   (AES-GCM) and expire after one hour.
 - **account** — no content is processed at all; only account metadata.
 - **processor** — a named external provider processes plaintext (declared
-  per tool before charging); used by `remove_background`, `image_resize` (hosted), `ocr_image`, and `website_screenshot`, each with a daily cap protecting account quotas.
+  per tool before charging); used by `remove_background`, `image_resize` (hosted), `ocr_image`, `website_screenshot`, and `cert_search` (public CT data from crt.sh; the query leaves from Ownerz, not the caller IP), each with a daily cap protecting account quotas.
 - **local** — runs on your device and never uploads; the `/app` web runner
   also runs palette extraction and MP4-to-MP3 locally for free.
 
