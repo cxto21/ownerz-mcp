@@ -16,7 +16,8 @@ describe("pricing equivalence", () => {
     });
     expect(findTool("pdf_to_text")?.priceLabel).toContain("$0.10");
     expect(findTool("secret_scan")?.baseUsdReference).toBe(0);
-    expect(pricingPage()).toContain("500 credits = 5 USDC");
+    expect(pricingPage()).toContain("500 credits = $5");
+    expect(pricingPage()).toContain("100 credits = 1 USDC");
   });
 
   it("never publishes a treasury/beneficiary and disables payments until checkout is configured", () => {

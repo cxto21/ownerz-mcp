@@ -455,15 +455,21 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     credits,
     expires_at: expiresAt,
     helper_escrow_window_seconds: PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS,
+    // Classic three-action STRK20 shape (starknet.js WalletAccount guide):
+    // fund the helper, open the note the invoke fills, run the invoke.
+    // Ready rejects an invoke with no paired open note as
+    // INVALID_REQUEST_PAYLOAD; the helper fills the note with a zero
+    // deposit because the funds stay in escrow.
     wallet_api_actions: [
       { type: "withdraw", token: tokenAddress, amount: amountFelt, recipient: helperAddress },
-      { type: "invoke", contract: helperAddress, calldata: [intentCommitment, tokenAddress, amountFelt] },
+      { type: "transfer", token: tokenAddress, amount: "OPEN", recipient: accountWallet },
+      { type: "invoke", contract: helperAddress, calldata: [intentCommitment, tokenAddress, amountFelt, "${openNoteIds[0]}"] },
     ],
     wallet_instructions: [
       "Use Ready or Xverse on Starknet Sepolia with STRK20 Wallet API support. Never share a viewing key.",
       "Register in the STRK20 pool if the wallet prompts (register must be its own request).",
       `Shield at least ${formatAtomicAmount(amountAtomic, currency)} Sepolia ${currency}, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
-      "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw the exact amount to the Ownerz helper, then invoke the helper with [intent_commitment, token, amount].",
+      "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw the exact amount to the Ownerz helper, open a zero-value note, then invoke the helper with [intent_commitment, token, amount, openNoteId].",
       "Share only the transaction hash, then verify this intent through POST /api/topup/verify or MCP verify_topup. Do not pay again if status is unknown; verification recovers from the receipt.",
     ],
     privacy_boundary:

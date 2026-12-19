@@ -199,15 +199,15 @@ fn pool_invoke(token: ContractAddress, helper: ContractAddress, commitment: felt
     IMockERC20Dispatcher { contract_address: token }.mint(helper, AMOUNT);
     cheat_caller_address(helper, pool(), CheatSpan::TargetCalls(1));
     let deposits = IOwnerzStrk20HelperDispatcher { contract_address: helper }
-        .privacy_invoke(commitment, token, AMOUNT.try_into().unwrap());
+        .privacy_invoke(commitment, token, AMOUNT.try_into().unwrap(), 'note_1');
     deposits.len()
 }
 
 #[test]
-fn test_privacy_invoke_escrows_and_returns_empty_span() {
+fn test_privacy_invoke_escrows_and_fills_open_note_with_zero() {
     let (token, checkout, helper) = setup();
     let returned = pool_invoke(token, helper, 'commitment_1');
-    assert(returned == 0, 'span must be empty');
+    assert(returned == 1, 'one zero deposit expected');
     assert(balance(token, checkout) == AMOUNT, 'escrow not funded');
     assert(balance(token, helper) == 0, 'helper must not hold funds');
     let payment = IOwnerzCheckoutDispatcher { contract_address: checkout }
@@ -229,7 +229,7 @@ fn test_privacy_invoke_rejects_non_pool_caller() {
     IMockERC20Dispatcher { contract_address: token }.mint(helper, AMOUNT);
     cheat_caller_address(helper, payer(), CheatSpan::TargetCalls(1));
     IOwnerzStrk20HelperDispatcher { contract_address: helper }
-        .privacy_invoke('commitment_1', token, AMOUNT.try_into().unwrap());
+        .privacy_invoke('commitment_1', token, AMOUNT.try_into().unwrap(), 'note_1');
 }
 
 #[test]

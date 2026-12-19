@@ -107,8 +107,10 @@ pub trait IOwnerzCheckout<TContractState> {
 /// The pool withdraws the input tokens to this contract and then calls
 /// `privacy_invoke` in the same transaction (the withdraw -> invoke ->
 /// return-span sandwich). The helper forwards the held tokens into the
-/// checkout escrow under `intent_commitment` and returns an empty
-/// `Span<OpenNoteDeposit>`: nothing returns to the pool, the escrow holds
+/// checkout escrow under `intent_commitment` and returns one zero-amount
+/// `OpenNoteDeposit` filling the open note the wallet paired with the
+/// invoke (Ready rejects an invoke with no paired open note): nothing of
+/// value returns to the pool, the escrow holds
 /// the funds until the operator releases them or expiry refunds them.
 ///
 /// `intent_commitment` is derived off-chain as
@@ -118,7 +120,11 @@ pub trait IOwnerzCheckout<TContractState> {
 #[starknet::interface]
 pub trait IOwnerzStrk20Helper<TContractState> {
     fn privacy_invoke(
-        ref self: TContractState, intent_commitment: felt252, token: ContractAddress, amount: u128,
+        ref self: TContractState,
+        intent_commitment: felt252,
+        token: ContractAddress,
+        amount: u128,
+        note_id: felt252,
     ) -> Span<OpenNoteDeposit>;
     fn owner(self: @TContractState) -> ContractAddress;
     fn pool(self: @TContractState) -> ContractAddress;

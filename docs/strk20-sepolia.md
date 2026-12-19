@@ -224,3 +224,23 @@ of Sepolia USDC (for example 1 USDC = 100 credits), wait for note maturity
 (withdraw to helper + `invoke` with calldata
 `[intent_commitment, usdc_token, amount]`) and share the transaction hash.
 Never share a viewing key.
+
+
+## Private payment attempt, 2026-12-19 (INVALID_REQUEST_PAYLOAD) and helper v2
+
+Ethan's first private attempt was rejected by Ready before submission with
+`INVALID_REQUEST_PAYLOAD`: no helper/checkout event on-chain, intent left
+pending, no credits moved. Root cause: the actions were withdraw + invoke
+with no paired open note. The documented classic shape is withdraw +
+transfer `OPEN` + invoke with `${openNoteIds[0]}` in calldata; Ready
+validates that open notes filled match open notes created.
+
+Fix in v0.9.9: three-action `wallet_api_actions`, helper v2
+`0x019d3e501e394426fc2de7d0420ddd1fad9b39f116f56cce8af1d984482dbc23`
+(class `0x06f9024a76ea94263148fd32fb1180b4ddb041cc70808d43c009dff54278917f`,
+deploy tx `0x00da01fd71fac19428b8f47e6c3af9b0230487a4429a50a9d3fc274abb418090`,
+`set_helper` tx `0x05dfd057e1a03a23e8bbef19899649fd6a8fda5f0bc3d25a221d051ce08492f9`)
+whose `privacy_invoke(commitment, token, amount, note_id)` escrows the
+funds and fills the open note with a zero deposit. The home now checks
+shielded balance before invoking and maps wallet errors to human steps.
+Real wallet proof is still pending Ethan's retest with shielded USDC.

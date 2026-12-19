@@ -545,8 +545,22 @@ describe("top-up intent flow (mock D1 + mock receipt)", () => {
             expiresAt: intent.expires_at,
           }),
         nowSeconds: intent.expires_at,
+        fetchEscrowStatus: async () => 3, // refunded: escrow no longer holds it
       }),
     ).rejects.toMatchObject({ code: "intent_expired" });
+
+    // Paid before expiry, verified after: still creditable while HELD.
+    const held = await verifyTopup(env, auth.accountId, auth.walletAddress, intent.intent_id, TX_HASH, {
+      fetchReceipt: async () =>
+        paymentReceivedReceipt({
+          intentHash: intent.intent_hash,
+          amountMicroUsdc: intent.amount_micro_usdc,
+          expiresAt: intent.expires_at,
+        }),
+      nowSeconds: intent.expires_at + 3600,
+      fetchEscrowStatus: async () => 1,
+    });
+    expect(held.status).toBe("credited");
 
     const timestamp = Math.floor(Date.now() / 1000);
     db.prepare(
@@ -595,7 +609,8 @@ describe("private STRK20 top-up intent flow (mock D1 + mock receipt)", () => {
     expect(intent.expires_at).toBeGreaterThan(Math.floor(Date.now() / 1000) + 6 * 24 * 3600);
     expect(intent.wallet_api_actions).toEqual([
       { type: "withdraw", token: F.tokenAddress, amount: "0xf4240", recipient: F.helperAddress },
-      { type: "invoke", contract: F.helperAddress, calldata: [intent.intent_commitment, F.tokenAddress, "0xf4240"] },
+      { type: "transfer", token: F.tokenAddress, amount: "OPEN", recipient: auth.walletAddress },
+      { type: "invoke", contract: F.helperAddress, calldata: [intent.intent_commitment, F.tokenAddress, "0xf4240", "${openNoteIds[0]}"] },
     ]);
     const serialized = JSON.stringify(intent);
     expect(serialized).not.toContain(F.beneficiaryAddress);

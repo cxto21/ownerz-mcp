@@ -543,8 +543,20 @@ async function refreshUsdcPreflight() {
 }
 function humanPayError(error) {
   const text = errorText(error); const currency = payCurrency();
+  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "Ready rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Check that Ready is updated, that you are registered in the STRK20 pool, and that your shielded " + currency + " balance covers this pack (shield first in Ready if it is empty), then click Pay private again. If it persists, try Xverse.";
+  if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded " + currency + " in the STRK20 pool for this pack. Shield " + currency + " Sepolia in Ready first, wait about 10 blocks for the note to mature, then click Pay private again. No funds moved.";
+  if (/NOT_REGISTERED|not registered/i.test(text)) return "This wallet is not registered in the STRK20 pool yet. Click Pay private again and approve the registration request in Ready first. No funds moved.";
+  if (/USER_REFUSED|user refused|rejected/i.test(text)) return "You rejected the request in the wallet. Nothing was submitted and no credits were charged.";
   if (/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text)) return "Not enough " + currency + " Sepolia in this wallet for the selected pack. Get test " + currency + " at " + TOKEN_CONFIG[currency].faucet + ", refresh the balance, and click Pay again. No credits were charged.";
   return text;
+}
+async function shieldedBalanceAtomic(currency) {
+  if (typeof connectedAccount?.strk20Balances !== "function") return null;
+  try {
+    const entries = await withTimeout(connectedAccount.strk20Balances([TOKEN_CONFIG[currency].address]), 120000, "Shielded balance check timed out.");
+    const entry = (entries || []).find((e) => String(e.token).toLowerCase().endsWith(TOKEN_CONFIG[currency].address.slice(2).replace(/^0+/, "").toLowerCase())) || (entries || [])[0];
+    return entry ? BigInt(entry.balance) : 0n;
+  } catch (error) { diag("shielded_balance_error", errorText(error)); return null; }
 }
 function refreshPayLabels() {
   const amount = currentQuote?.amount_display || (packUsdc() + " " + payCurrency());
@@ -558,7 +570,7 @@ document.querySelector("#refreshUsdc")?.addEventListener("click", () => refreshU
 function payStepsRender(steps, activeIndex) {
   const list = document.querySelector("#paySteps"); if (!list) return;
   list.hidden = false; list.innerHTML = "";
-  steps.forEach((label, i) => { const li = document.createElement("li"); li.textContent = label; li.className = i < activeIndex ? "done" : i === activeIndex ? "active" : ""; list.append(li); });
+  steps.forEach((label, i) => { const li = document.createElement("li"); li.textContent = (i < activeIndex ? "✓ " : i === activeIndex ? "… " : "○ ") + label; li.className = i < activeIndex ? "done" : i === activeIndex ? "active" : "pending"; list.append(li); });
 }
 function buildPublicPayCalls(intent) {
   const amount = BigInt(intent.amount_atomic ?? intent.amount_micro_usdc);
@@ -587,7 +599,7 @@ async function verifyWithPolling(intentId, txHash, steps) {
     if (response.ok) {
       savePendingPayment(null);
       const bal = await refreshBalance();
-      payStepsRender(steps, 4);
+      payStepsRender(steps, steps.length);
       topupStatus.textContent = "Done. +" + (data.credits ?? "") + " credits" + (bal != null ? ", balance " + bal + " credits" : "") + ". Receipt tx " + txHash + ".";
       diag("pay_credited", intentId);
       return data;
@@ -638,6 +650,11 @@ async function payOneClick(mode) {
       txHash = submitted.transaction_hash || submitted.transactionHash || "";
     } else {
       if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse, reconnect, then click Pay private. No funds were sent.");
+      const shielded = await shieldedBalanceAtomic(currency);
+      if (shielded !== null) {
+        diag("shielded_balance", formatAtomic(shielded, currency) + " " + currency);
+        if (shielded < BigInt(intent.amount_atomic)) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: shielded balance is " + formatAtomic(shielded, currency) + " " + currency + ", need " + intent.amount_display + ". Shield " + currency + " Sepolia in Ready (Privacy / shield), wait about 10 blocks, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
+      }
       topupStatus.textContent = "Approve the private STRK20 payment in your wallet. Proving can take a while; shielded " + currency + " balance is required.";
       let submitted;
       try { submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(intent.wallet_api_actions), 600000, "STRK20 approval/proving timed out. Check wallet activity; do not pay again if submitted."); }

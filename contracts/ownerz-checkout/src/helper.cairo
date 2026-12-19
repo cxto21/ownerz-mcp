@@ -3,13 +3,15 @@
 //!
 //! Pattern (atomic, one transaction, orchestrated by the privacy pool):
 //!   pool withdraws input tokens to this helper
-//!   -> pool calls `privacy_invoke(intent_commitment, token, amount)`
+//!   -> pool calls `privacy_invoke(intent_commitment, token, amount, note_id)`
 //!   -> helper approves the escrow and calls `pay_from_helper`
-//!   -> helper returns an empty `Span<OpenNoteDeposit>`
+//!   -> helper returns one zero-amount `OpenNoteDeposit` for `note_id`
 //!
-//! Returning an empty span is valid in the STRK20 helper pattern: it means
-//! "nothing returns to the pool as an open note", which is exactly right
-//! for an escrow deposit. The amount and token are public on this leg (the
+//! The wallet pairs every invoke with an open note (the classic
+//! withdraw + OPEN transfer + invoke shape); Ready rejects an invoke
+//! without one as INVALID_REQUEST_PAYLOAD. Filling that note with a zero
+//! deposit is exactly right for an escrow deposit: nothing of value
+//! returns to the pool. The amount and token are public on this leg (the
 //! pool -> helper -> escrow transfers are visible); only the payer's
 //! identity inside the pool stays hidden. Do not market this as hiding the
 //! amount, the timing, or the fact that a payment happened.
@@ -132,6 +134,7 @@ pub mod OwnerzStrk20Helper {
             intent_commitment: felt252,
             token: ContractAddress,
             amount: u128,
+            note_id: felt252,
         ) -> Span<OpenNoteDeposit> {
             // Pinned pool caller check: nobody else may drive this entry
             // point, not even the owner. A direct call from a user account
@@ -164,9 +167,11 @@ pub mod OwnerzStrk20Helper {
 
             self.emit(PrivatePaymentReceived { intent_commitment, token, amount });
 
-            // Empty span: valid STRK20 helper return meaning no open-note
-            // deposit back into the pool; the escrow now holds the funds.
-            array![].span()
+            // Fill the wallet-paired open note with a zero deposit and
+            // approve the pool to pull zero: the escrow holds the funds,
+            // nothing of value returns to the pool.
+            assert(erc20.approve(self.pool.read(), 0), 'approve pool failed');
+            array![OpenNoteDeposit { note_id, token, amount: 0 }].span()
         }
 
         fn owner(self: @ContractState) -> ContractAddress {

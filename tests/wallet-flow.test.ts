@@ -148,5 +148,10 @@ describe("one-click payments", () => {
     expect(html).toContain("ownerz_pending_payment");
     expect(html).toContain("Check payment status");
     expect(html).toContain("Do not pay again");
+    expect(html).toContain("INVALID_REQUEST_PAYLOAD");
+    expect(html).toContain("No funds moved");
+    expect(html).toContain("shieldedBalanceAtomic");
+    expect(html).toContain("INSUFFICIENT_PRIVATE_BALANCE");
+    expect(html).toContain("payStepsRender(steps, steps.length)");
   });
 });

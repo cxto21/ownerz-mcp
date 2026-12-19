@@ -159,6 +159,8 @@ export async function verifyTopup(
   txHash: string,
   deps: {
     fetchReceipt?: (txHash: string) => Promise<StarknetTransactionReceipt>;
+    /** Escrow status on-chain: 0 none, 1 held, 2 released, 3 refunded. */
+    fetchEscrowStatus?: (checkout: string, intentHash: string) => Promise<number>;
     nowSeconds?: number;
   } = {},
 ) {
@@ -172,7 +174,11 @@ export async function verifyTopup(
   }
   const nowSeconds = deps.nowSeconds ?? now();
   const isPrivate = String(intent.payment_mode ?? "public") === "private_strk20";
-  if (!isPrivate && Number(intent.expires_at) <= nowSeconds) throw new OwnerzError("intent_expired", "Payment intent expired; refund from the checkout contract under its expiry rules", 410);
+  // A payment made before expiry stays creditable after expiry while the
+  // escrow still holds it (status HELD). Only a refunded/released escrow
+  // closes the intent; the receipt check below still binds amount, payer,
+  // token, and the exact expiry the payer committed to on-chain.
+  const intentExpired = !isPrivate && Number(intent.expires_at) <= nowSeconds;
 
   // Legacy wallet-transfer intents (no checkout/intent hash) are never
   // credited under the escrow model, and no personal wallet is a fallback.
@@ -193,6 +199,24 @@ export async function verifyTopup(
   }
   if (!isPrivate && payerAddress !== normalizeAddress(walletAddress)) {
     throw new OwnerzError("payer_mismatch", "Payment intent belongs to a different payer wallet", 403);
+  }
+  if (intentExpired) {
+    const fetchEscrowStatus = deps.fetchEscrowStatus ?? (async (checkout: string, hash_: string) => {
+      const result = await rpc(env, "starknet_call", {
+        request: {
+          contract_address: checkout,
+          entry_point_selector: hash.getSelectorFromName("get_payment"),
+          calldata: [hash_],
+        },
+        block_id: "latest",
+      }) as string[];
+      // PaymentView: payer, token, amount_low, amount_high, expiry, status, is_private
+      return Number(BigInt(result[5] ?? "0x0"));
+    });
+    const escrowStatus = await fetchEscrowStatus(checkoutContractAddress, intentHash);
+    if (escrowStatus !== 1) {
+      throw new OwnerzError("intent_expired", "Payment intent expired and the escrow no longer holds the funds; refund from the checkout contract under its expiry rules", 410);
+    }
   }
   if (String(intent.chain_id) !== "SN_SEPOLIA") {
     throw new OwnerzError("mainnet_disabled", "Only Starknet Sepolia checkout intents can be verified; mainnet payments are disabled", 409);
@@ -280,7 +304,8 @@ export async function verifyTopup(
     amountMicroUsdc: BigInt(String(intent.amount_atomic ?? intent.amount_micro_usdc)),
     expiresAt: Number(intent.expires_at),
     txHash,
-    nowSeconds,
+    // Wall-clock expiry already handled via escrow HELD check above.
+    nowSeconds: intentExpired ? undefined : nowSeconds,
   });
   if (!result.ok) {
     const status = result.code === "payment_not_final" ? 409 : result.code === "intent_expired" ? 410 : 402;
