@@ -516,7 +516,7 @@ async function refreshQuote() {
     if (!response.ok) throw new Error(problem(data, "Quote unavailable"));
     currentQuote = data;
     if (label) label.textContent = currency === "STRK" && data.rate
-      ? "Quote: " + data.amount_display + " for " + credits + " credits · STRK/USD $" + Number(data.rate.rate_usd).toFixed(4) + " via " + data.rate.source + (data.rate.stale ? " (cached, marked stale)" : "") + ", includes 1% buffer, quoted " + new Date(data.rate.fetched_at * 1000).toLocaleTimeString() + "."
+      ? "Quote: " + data.amount_display + " for " + credits + " credits · STRK/USD $" + Number(data.rate.rate_usd).toFixed(4) + " via " + data.rate.source + (data.rate.stale ? " (cached rate, " + Math.max(1, Math.round((Date.now()/1000 - data.rate.fetched_at)/60)) + " min old, marked stale)" : "") + ", includes 1% buffer, quoted " + new Date(data.rate.fetched_at * 1000).toLocaleTimeString() + "."
       : "Quote: " + data.amount_display + " for " + credits + " credits (100 credits = 1 USDC = USD 1).";
     diag("quote", data.amount_display);
   } catch (error) {

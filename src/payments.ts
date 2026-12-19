@@ -206,11 +206,16 @@ export function normalizeTopupCurrency(value: unknown): TopupCurrency {
   if (currency !== "USDC" && currency !== "STRK") throw new Error("currency must be USDC or STRK");
   return currency;
 }
-export interface StrkRateQuote { rateUsd: number; source: string; fetchedAt: number; expiresAt: number; stale: boolean; bufferBps: number; }
+export interface StrkRateQuote { rateUsd: number; source: string; sources?: string[]; fetchedAt: number; expiresAt: number; stale: boolean; bufferBps: number; }
 export const STRK_RATE_BUFFER_BPS = 100; // 1% slippage buffer, disclosed in every STRK quote.
-const RATE_CACHE_KEY = "ownerz:strk-usd-rate:v1";
+const RATE_CACHE_KEY = "ownerz:strk-usd-rate:v2";
 const RATE_TTL_SECONDS = 60;
-const RATE_MAX_STALE_SECONDS = 300;
+const RATE_MAX_STALE_SECONDS = 1800; // 30 min, testnet only, always flagged stale.
+const RATE_MIN_USD = 0.001;
+const RATE_MAX_USD = 10;
+// Coinbase Exchange returns 400 and CoinGecko 403 to requests without a
+// User-Agent (Cloudflare fetch sends none by default); always identify.
+const RATE_HEADERS = { accept: "application/json", "user-agent": "ownerz-mcp/0.10.1 (+https://ownerz-mcp.naiam-founders.workers.dev)" };
 
 /** Exact atomic amount. STRK: USD value / rate, +1% buffer, rounded up to wei. */
 export function amountAtomicForCredits(credits: number, currency: TopupCurrency, rateUsd?: number): bigint {
@@ -228,28 +233,101 @@ export function formatAtomicAmount(amount: bigint, currency: TopupCurrency): str
   return frac ? `${whole}.${frac}` : String(whole);
 }
 
-async function fetchCoinbaseRate(fetchFn: typeof fetch): Promise<number> {
-  const res = await fetchFn("https://api.exchange.coinbase.com/products/STRK-USD/ticker", { headers: { accept: "application/json" } });
-  if (!res.ok) throw new Error(`coinbase ${res.status}`);
-  const data = await res.json() as { price?: string };
-  const rate = Number(data.price);
-  if (!Number.isFinite(rate) || rate <= 0) throw new Error("coinbase rate invalid");
+function saneRate(source: string, value: unknown): number {
+  const rate = Number(value);
+  if (!Number.isFinite(rate) || rate < RATE_MIN_USD || rate > RATE_MAX_USD) {
+    throw new Error(`${source} rate out of sanity bounds`);
+  }
   return rate;
 }
+async function fetchJsonRate(fetchFn: typeof fetch, url: string): Promise<unknown> {
+  const res = await fetchFn(url, { headers: RATE_HEADERS, signal: AbortSignal.timeout(4000) });
+  if (!res.ok) throw new Error(`${res.status}`);
+  return res.json();
+}
+async function fetchCoinbaseRate(fetchFn: typeof fetch): Promise<number> {
+  const data = await fetchJsonRate(fetchFn, "https://api.exchange.coinbase.com/products/STRK-USD/ticker") as { price?: string };
+  return saneRate("coinbase_exchange", data.price);
+}
+async function fetchCoinbaseSpotRate(fetchFn: typeof fetch): Promise<number> {
+  const data = await fetchJsonRate(fetchFn, "https://api.coinbase.com/v2/prices/STRK-USD/spot") as { data?: { amount?: string } };
+  return saneRate("coinbase_spot", data.data?.amount);
+}
+async function fetchKrakenRate(fetchFn: typeof fetch): Promise<number> {
+  const data = await fetchJsonRate(fetchFn, "https://api.kraken.com/0/public/Ticker?pair=STRKUSD") as { error?: string[]; result?: Record<string, { c?: string[] }> };
+  if (data.error?.length) throw new Error(data.error.join(","));
+  const first = Object.values(data.result ?? {})[0];
+  return saneRate("kraken", first?.c?.[0]);
+}
+async function fetchBinanceRate(fetchFn: typeof fetch): Promise<number> {
+  const data = await fetchJsonRate(fetchFn, "https://api.binance.com/api/v3/ticker/price?symbol=STRKUSDT") as { price?: string };
+  return saneRate("binance", data.price);
+}
+async function fetchOkxRate(fetchFn: typeof fetch): Promise<number> {
+  const data = await fetchJsonRate(fetchFn, "https://www.okx.com/api/v5/market/ticker?instId=STRK-USDT") as { code?: string; data?: { last?: string }[] };
+  if (data.code !== "0") throw new Error(`okx code ${data.code}`);
+  return saneRate("okx", data.data?.[0]?.last);
+}
 async function fetchCoinGeckoRate(fetchFn: typeof fetch): Promise<number> {
-  const res = await fetchFn("https://api.coingecko.com/api/v3/simple/price?ids=starknet&vs_currencies=usd", { headers: { accept: "application/json" } });
-  if (!res.ok) throw new Error(`coingecko ${res.status}`);
-  const data = await res.json() as { starknet?: { usd?: number } };
-  const rate = Number(data.starknet?.usd);
-  if (!Number.isFinite(rate) || rate <= 0) throw new Error("coingecko rate invalid");
-  return rate;
+  const data = await fetchJsonRate(fetchFn, "https://api.coingecko.com/api/v3/simple/price?ids=starknet&vs_currencies=usd") as { starknet?: { usd?: number } };
+  return saneRate("coingecko", data.starknet?.usd);
+}
+/**
+ * Pragma oracle on Starknet mainnet (read-only starknet_call, no funds):
+ * get_data_median(DataType::SpotEntry('STRK/USD')). Validates price,
+ * source count and publisher timestamp age; the oracle itself never
+ * rejects a stale feed.
+ */
+async function fetchPragmaRate(fetchFn: typeof fetch, nowSeconds: number): Promise<number> {
+  const res = await fetchFn("https://starknet-rpc.publicnode.com", {
+    method: "POST",
+    headers: { ...RATE_HEADERS, "content-type": "application/json" },
+    signal: AbortSignal.timeout(4000),
+    body: JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "starknet_call",
+      params: [{
+        contract_address: "0x2a85bd616f912537c50a49a4076db02c00b29b2cdc8a197ce92ed1837fa875b",
+        entry_point_selector: hash.getSelectorFromName("get_data_median"),
+        calldata: ["0x0", "0x5354524b2f555344"], // SpotEntry('STRK/USD')
+      }, "latest"],
+    }),
+  });
+  if (!res.ok) throw new Error(`pragma rpc ${res.status}`);
+  const data = await res.json() as { result?: string[]; error?: { message?: string } };
+  if (!Array.isArray(data.result) || data.result.length < 4) throw new Error(`pragma ${data.error?.message ?? "empty result"}`);
+  const price = Number(BigInt(data.result[0]));
+  const decimals = Number(BigInt(data.result[1]));
+  const lastUpdated = Number(BigInt(data.result[2]));
+  const numSources = Number(BigInt(data.result[3]));
+  if (numSources < 1) throw new Error("pragma no sources aggregated");
+  if (nowSeconds - lastUpdated > 3600) throw new Error("pragma feed stale");
+  return saneRate("pragma_mainnet", price / 10 ** decimals);
+}
+
+const RATE_SOURCES: [string, (fetchFn: typeof fetch, nowSeconds: number) => Promise<number>][] = [
+  ["coinbase_exchange", fetchCoinbaseRate],
+  ["kraken", fetchKrakenRate],
+  ["okx", fetchOkxRate],
+  ["binance", fetchBinanceRate],
+  ["pragma_mainnet", fetchPragmaRate],
+  ["coinbase_spot", fetchCoinbaseSpotRate],
+  ["coingecko", fetchCoinGeckoRate],
+];
+
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 /**
- * STRK/USD spot: Coinbase Exchange public ticker primary, CoinGecko free
- * fallback, KV cache 60s. A cached rate older than 60s is returned only
- * with stale=true and never beyond 5 minutes; otherwise this throws so no
- * intent is priced on a silently stale rate.
+ * STRK/USD spot from independent sources in parallel (Coinbase Exchange,
+ * Kraken, OKX, Binance, Pragma oracle on Starknet mainnet, Coinbase Spot,
+ * CoinGecko). Successful rates are sanity-bounded, outliers beyond 20%
+ * of the median are dropped, and the median is quoted with its source
+ * list. KV cache 60s fresh; on total source failure the last good rate
+ * is served only with stale=true and never beyond 30 minutes (testnet),
+ * otherwise this throws so no intent is priced on a silently stale rate.
  */
 export async function getStrkRateQuote(
   env: { KV?: KVNamespace },
@@ -263,14 +341,27 @@ export async function getStrkRateQuote(
     if (raw) cached = JSON.parse(raw) as StrkRateQuote;
   } catch { cached = null; }
   if (cached && nowSeconds - cached.fetchedAt < RATE_TTL_SECONDS) return { ...cached, stale: false };
+  const settled = await Promise.allSettled(RATE_SOURCES.map(([, fn]) => fn(fetchFn, nowSeconds)));
+  const ok: { source: string; rate: number }[] = [];
   const errors: string[] = [];
-  for (const [source, fn] of [["coinbase_exchange", fetchCoinbaseRate], ["coingecko", fetchCoinGeckoRate]] as const) {
-    try {
-      const rateUsd = await fn(fetchFn);
-      const quote: StrkRateQuote = { rateUsd, source, fetchedAt: nowSeconds, expiresAt: nowSeconds + RATE_TTL_SECONDS, stale: false, bufferBps: STRK_RATE_BUFFER_BPS };
-      try { await env.KV?.put(RATE_CACHE_KEY, JSON.stringify(quote), { expirationTtl: RATE_MAX_STALE_SECONDS }); } catch { /* cache is best-effort */ }
-      return quote;
-    } catch (error) { errors.push(`${source}: ${error instanceof Error ? error.message : "failed"}`); }
+  settled.forEach((result, i) => {
+    const source = RATE_SOURCES[i][0];
+    if (result.status === "fulfilled") ok.push({ source, rate: result.value });
+    else errors.push(`${source}: ${result.reason instanceof Error ? result.reason.message : "failed"}`);
+  });
+  if (ok.length) {
+    const med = median(ok.map((entry) => entry.rate));
+    const kept = ok.filter((entry) => Math.abs(entry.rate - med) / med <= 0.2);
+    const sources = kept.map((entry) => entry.source);
+    const quote: StrkRateQuote = {
+      rateUsd: median(kept.map((entry) => entry.rate)),
+      source: sources.length === 1 ? sources[0] : `median(${sources.join(",")})`,
+      sources,
+      fetchedAt: nowSeconds, expiresAt: nowSeconds + RATE_TTL_SECONDS,
+      stale: false, bufferBps: STRK_RATE_BUFFER_BPS,
+    };
+    try { await env.KV?.put(RATE_CACHE_KEY, JSON.stringify(quote), { expirationTtl: RATE_MAX_STALE_SECONDS }); } catch { /* cache is best-effort */ }
+    return quote;
   }
   if (cached && nowSeconds - cached.fetchedAt <= RATE_MAX_STALE_SECONDS) {
     return { ...cached, stale: true, expiresAt: cached.fetchedAt + RATE_MAX_STALE_SECONDS };

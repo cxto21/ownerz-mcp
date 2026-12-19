@@ -255,7 +255,7 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
     <section class="grid">
       <article class="card"><span class="badge">Wallet-gated trial</span><p class="price">25 credits · $0.25</p><p>Claimed once per wallet-verified account after connecting a Starknet wallet. Seven-day trial key, 25-credit spending cap, no duplicate grant on repeat claims.</p></article>
       <article class="card"><span class="badge">Wallet account</span><p class="price">100 credits · $1.00</p><p>Welcome grant after Starknet wallet ownership verification. With the later trial claim, initial grants total at most 125 credits ($1.25 reference value). The agent key remains scoped, capped, expiring, and revocable.</p></article>
-      <article class="card"><span class="badge">Top-up packs</span><p class="price">500 / 1,000 / 5,000</p><p>500 credits = $5, 1,000 = $10, 5,000 = $50, or custom from 100 credits. Pay in Sepolia USDC (100 credits = 1 USDC) or STRK at a live STRK/USD quote (Coinbase Exchange primary, CoinGecko fallback, 60-second cache, disclosed 1% buffer, exact amount bound to the intent). ${paymentDestination(resolved)}</p></article>
+      <article class="card"><span class="badge">Top-up packs</span><p class="price">500 / 1,000 / 5,000</p><p>500 credits = $5, 1,000 = $10, 5,000 = $50, or custom from 100 credits. Pay in Sepolia USDC (100 credits = 1 USDC) or STRK at a live STRK/USD quote (median of Coinbase, Kraken, OKX, Binance, Pragma oracle and CoinGecko, 60-second cache, disclosed 1% buffer, exact amount bound to the intent). ${paymentDestination(resolved)}</p></article>
     </section>
     ${trialCta(resolved, "Connect wallet, then claim 25 trial credits")}
     <section class="section">

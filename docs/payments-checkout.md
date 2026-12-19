@@ -209,10 +209,17 @@ private checkout is proven.
 
 Credits stay pegged to USD (100 credits = USD 1). USDC intents are exact
 (1 credit = 10,000 micro-USDC). STRK intents are priced at creation from a
-live STRK/USD spot quote: Coinbase Exchange public ticker primary,
-CoinGecko free API fallback, KV cache 60 seconds. A cached rate is served
-stale only when explicitly flagged and never beyond 5 minutes; otherwise
-intent creation fails with `rate_unavailable` instead of pricing silently.
+live STRK/USD spot quote: independent sources fetched in parallel
+(Coinbase Exchange, Kraken, OKX, Binance, the Pragma oracle read on
+Starknet mainnet, Coinbase Spot, CoinGecko), sanity-bounded with
+outliers beyond 20% of the median dropped and the median quoted with
+its source list. Requests carry a User-Agent: Coinbase Exchange
+answers 400 and CoinGecko 403 without one, which is how the quote
+broke live on 2026-12-19 while Ethan held shielded STRK. KV cache is
+60 seconds fresh; on total source failure the last good rate is served
+only with `stale=true` (age shown in the UI) and never beyond
+30 minutes on testnet; otherwise intent creation fails with
+`rate_unavailable` instead of pricing silently.
 The exact STRK amount includes a disclosed 1% slippage buffer, is bound
 into the intent hash/commitment, and the intent expiry bounds the quote.
 The checkout and STRK20 helper contracts are token-agnostic

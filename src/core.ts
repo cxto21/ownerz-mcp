@@ -271,7 +271,7 @@ function topupQuoteFields(currency: TopupCurrency, amountAtomic: bigint, rate: S
     amount_display: `${formatAtomicAmount(amountAtomic, currency)} ${currency}`,
     rate: rate ? {
       pair: "STRK/USD", rate_usd: rate.rateUsd, source: rate.source,
-      fetched_at: rate.fetchedAt, expires_at: rate.expiresAt, stale: rate.stale,
+      fetched_at: rate.fetchedAt, expires_at: rate.expiresAt, stale: rate.stale, sources: rate.sources ?? [rate.source],
       buffer_bps: rate.bufferBps,
       note: "Exact STRK amount includes a disclosed 1% slippage buffer over spot at quote time; intent expiry bounds the quote.",
     } : null,

@@ -715,7 +715,35 @@ describe("STRK top-up currency", () => {
     const kv = { get: async () => JSON.stringify({ rateUsd: 0.04, source: "coinbase_exchange", fetchedAt: 1000, expiresAt: 1060, stale: false, bufferBps: 100 }), put: async () => undefined };
     const stale = await getStrkRateQuote({ KV: kv as never }, { fetchFn: (async () => new Response("no", { status: 500 })) as typeof fetch, nowSeconds: 1200 });
     expect(stale.stale).toBe(true);
-    await expect(getStrkRateQuote({ KV: kv as never }, { fetchFn: (async () => new Response("no", { status: 500 })) as typeof fetch, nowSeconds: 2000 })).rejects.toThrow(/rate unavailable/);
+    await expect(getStrkRateQuote({ KV: kv as never }, { fetchFn: (async () => new Response("no", { status: 500 })) as typeof fetch, nowSeconds: 1000 + 1801 })).rejects.toThrow(/rate unavailable/);
+  });
+
+  it("survives coinbase 400 + coingecko 403 via kraken/okx/pragma median, with User-Agent", async () => {
+    const seenHeaders: Record<string, string>[] = [];
+    const fetchFn = async (url: string, init?: RequestInit) => {
+      seenHeaders.push((init?.headers ?? {}) as Record<string, string>);
+      if (url.includes("exchange.coinbase")) return new Response("bad request", { status: 400 });
+      if (url.includes("coingecko")) return new Response("forbidden", { status: 403 });
+      if (url.includes("kraken")) return Response.json({ error: [], result: { STRKUSD: { c: ["0.0466", "1"] } } });
+      if (url.includes("okx")) return Response.json({ code: "0", data: [{ last: "0.0468" }] });
+      if (url.includes("binance")) return Response.json({ symbol: "STRKUSDT", price: "9.99" }); // outlier, dropped
+      if (url.includes("publicnode")) return Response.json({ result: ["0x" + (4660000).toString(16), "0x8", "0x" + (1000).toString(16), "0x3", "0x0"] });
+      return new Response("no", { status: 500 });
+    };
+    const quote = await getStrkRateQuote({}, { fetchFn: fetchFn as typeof fetch, nowSeconds: 1000 });
+    expect(quote.stale).toBe(false);
+    expect(quote.sources).toEqual(expect.arrayContaining(["kraken", "okx", "pragma_mainnet"]));
+    expect(quote.sources).not.toContain("binance");
+    expect(quote.rateUsd).toBeCloseTo(0.0466, 4);
+    expect(seenHeaders.every((h) => String(h["user-agent"] ?? "").includes("ownerz-mcp"))).toBe(true);
+  });
+
+  it("serves last good rate stale up to 30 minutes, flagged, then refuses", async () => {
+    const kv = { get: async () => JSON.stringify({ rateUsd: 0.0466, source: "median(kraken,okx)", sources: ["kraken", "okx"], fetchedAt: 1000, expiresAt: 1060, stale: false, bufferBps: 100 }), put: async () => undefined };
+    const down = (async () => new Response("no", { status: 503 })) as typeof fetch;
+    const stale = await getStrkRateQuote({ KV: kv as never }, { fetchFn: down, nowSeconds: 1000 + 20 * 60 });
+    expect(stale).toMatchObject({ stale: true, rateUsd: 0.0466 });
+    await expect(getStrkRateQuote({ KV: kv as never }, { fetchFn: down, nowSeconds: 1000 + 31 * 60 })).rejects.toThrow(/rate unavailable/);
   });
 
   it("creates and verifies a public STRK intent exactly once", async () => {
@@ -727,7 +755,7 @@ describe("STRK top-up currency", () => {
       expect(intent.currency).toBe("STRK");
       expect(intent.amount_atomic).toBe("20200000000000000000");
       expect(intent.amount_display).toBe("20.2 STRK");
-      expect(intent.rate?.source).toBe("coinbase_exchange");
+      expect(intent.rate?.source).toContain("coinbase_exchange");
       const receipt = paymentReceivedReceipt({
         intentHash: intent.intent_hash,
         amountMicroUsdc: BigInt(intent.amount_atomic),
