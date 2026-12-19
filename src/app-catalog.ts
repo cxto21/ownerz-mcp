@@ -182,7 +182,7 @@ const ACCOUNT_TOOLS = [
   },
   {
     id: "private_channels", family: "communications", title: "Private channels",
-    description: "Generate a private group-chat link only invited holders can enter. Messages and files (up to 5 MB, encrypted chunks, filename included) are end-to-end encrypted in the browser (AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. Members can also request payment in-chat (public, private STRK20, or both) with a Pay card. Falcon signs, it does not encrypt; hybrid ML-KEM is the PQC-ready path. Meet voice/video is gated on Cloudflare Realtime SFU.",
+    description: "Generate a private group-chat link only invited holders can enter. Messages and files (up to 5 MB, encrypted chunks, filename included) are end-to-end encrypted in the browser (AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. The creator enables encrypted files and in-chat payments (public, private STRK20, or both) at creation, default off and immutable afterwards. Falcon signs, it does not encrypt; hybrid ML-KEM is the PQC-ready path. Meet voice/video is gated on Cloudflare Realtime SFU.",
     taskKeywords: ["private", "channel", "chat", "group", "e2e", "encrypted", "meet", "message", "invite"],
     baseCredits: 2, variableCredits: 0, variableUnit: "channel", priceLabel: "from 2 credits",
     execution: "hosted", availability: "live", privacyLevel: "account",
@@ -194,6 +194,12 @@ const ACCOUNT_TOOLS = [
         { value: "3600", label: "1 hour · 2 credits" }, { value: "86400", label: "24 hours · 5 credits" },
         { value: "604800", label: "7 days · 15 credits" }],
         hint: "The secret key is generated in this tab and appended as #k=... locally. Anyone with the full link can read and post." },
+      { name: "allow_files", type: "select", label: "Encrypted files in chat", defaultValue: "false", options: [
+        { value: "false", label: "Off (default)" }, { value: "true", label: "On" }],
+        hint: "Chosen at creation and immutable afterwards; bound into the channel config hash." },
+      { name: "allow_payments", type: "select", label: "Payments in chat", defaultValue: "false", options: [
+        { value: "false", label: "Off (default)" }, { value: "true", label: "On" }],
+        hint: "Chosen at creation and immutable afterwards; bound into the channel config hash." },
     ] as WebParam[],
   },
 ];

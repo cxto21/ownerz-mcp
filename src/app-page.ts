@@ -962,12 +962,15 @@ async function runPanel(tool) {
     data = await fetchJson("/api/private-channels", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ access_verifier: accessVerifier, max_members: Number(paramValue("max_members") || 10),
         expires_in_seconds: Number(paramValue("ttl") || 86400),
+        allow_files: paramValue("allow_files") === "true",
+        allow_payments: paramValue("allow_payments") === "true",
         idempotency_key: "web-chan-" + crypto.randomUUID() }) });
     url = data.channel_url + "#k=" + secret;
     headline = "Private channel ready" + (channelName ? ": " + channelName : "") + " · up to " + data.max_members +
       " members · expires " + new Date(data.expires_at * 1000).toISOString() + "\\n" + url +
       "\\n\\nShare the full link only with invited people: the #k= fragment is the key and never reaches Ownerz. " +
-      "Charged " + data.credits_charged + " credits. Balance: " + data.balance_credits + " credits.";
+      "Files: " + (data.allow_files ? "on" : "off") + " · Payments: " + (data.allow_payments ? "on" : "off") +
+      " (immutable, chosen at creation). Charged " + data.credits_charged + " credits. Balance: " + data.balance_credits + " credits.";
     refreshBalance();
   } else {
     if (!paramValue("name").trim()) throw new Error("Give the badge a name first.");
