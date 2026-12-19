@@ -109,7 +109,7 @@ function deriveMlDsa(env: Env) {
         if (!publicKey) return null;
         const spki = toBase64(new Uint8Array(await crypto.subtle.exportKey("spki", publicKey)));
         return { publicKey, privateKey, spki };
-      } catch { return null; }
+      } catch (e) { pqcDiag = `mldsa_error:${e instanceof Error ? e.name + ":" + e.message.slice(0, 140) : "unknown"}`; return null; }
     })();
   }
   return mlDsaKeys;
