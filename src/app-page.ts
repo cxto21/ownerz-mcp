@@ -10,6 +10,7 @@ import { webCatalog } from "./app-catalog";
 import { NAVBAR_CSS, navbarHtml } from "./navbar";
 import { APP_WALLET_CLIENT_JS } from "./app-wallet-client";
 import { siteHeadHtml } from "./site-meta";
+import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 
 export function appPage(origin: string): string {
   const catalogJson = JSON.stringify(webCatalog()).replaceAll("<", "\\u003c");
@@ -122,6 +123,7 @@ button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button
 body.modal-open{overflow:hidden}
 @media(max-width:640px){#workspace{top:0;left:0;transform:none;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:18px 16px 40px}}
 ${NAVBAR_CSS}
+${AGENT_PROMPT_CSS}
 </style>
 </head>
 <body>
@@ -132,6 +134,7 @@ ${NAVBAR_CSS}
     <h1>Run the tools yourself.</h1>
     <p>One catalog for every Ownerz tool. Pick one, see its parameters and exact quote, run it, and download the result with a signed receipt. Same tools, same pricing as the MCP registry for agents.</p>
     <p class="small"><strong>Honest privacy:</strong> hosted tools upload your file or text to the Ownerz Worker, which sees plaintext ephemerally in memory; the input is not stored and the result stays encrypted for one hour. That is not end-to-end encryption. Tools marked <strong>local</strong> run entirely in this browser tab and never upload the file. Payment can be private via STRK20 on the home page.</p>
+    ${agentPromptHtml("app")}
   </section>
 
   <section class="card" aria-label="Account">
@@ -230,7 +233,7 @@ ${NAVBAR_CSS}
     <p class="small">Catalog tools are callable over MCP at <code>${origin}/mcp</code> and HTTP at <code>/api/run</code>, with the same credits and receipts. Catalog: <a href="/api/catalog">/api/catalog</a> · Agent entry point: <a href="/llms.txt">/llms.txt</a></p>
   </section>
 </main>
-<script>
+<script>${agentPromptJs("app")}
 const TOOLS = ${catalogJson};
 const $ = (id) => document.querySelector(id);
 const PRIVACY_LABELS = { sandbox: "Hosted · ephemeral plaintext", local: "Local · no upload", processor: "Processor · declared", account: "Account only" };

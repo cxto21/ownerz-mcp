@@ -1,5 +1,6 @@
 import { NAVBAR_CSS, navbarHtml } from "./navbar";
 import { SITE_TITLE, siteHeadHtml } from "./site-meta";
+import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 export const LLMS_TXT = `# ${SITE_TITLE}
 
 > Private tools for agents. PQC-ready by layer, agent-native.
@@ -223,6 +224,7 @@ button{transition:transform .15s,box-shadow .15s,background .15s}button:hover:no
 button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button.secondary:hover{background:rgba(143,216,255,.16)}
 @media(max-width:640px){header.brand{top:8px;flex-direction:row;align-items:center;flex-wrap:nowrap;padding:8px 12px;border-radius:16px}header.brand img{width:118px}.nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-left:auto}.nav::-webkit-scrollbar{display:none}.nav a{white-space:nowrap;padding:8px 9px;font-size:10px}}
 ${NAVBAR_CSS}
+${AGENT_PROMPT_CSS}
 </style>
 </head>
 <body>
@@ -238,6 +240,7 @@ ${NAVBAR_CSS}
     <h1>Private tools for agents.</h1>
     <p>Connect a Starknet wallet, receive a capped MCP key, and run sensitive file tools with prepaid credits, encrypted results, and signed receipts.</p>
     <p class="small">Network: Starknet Sepolia. Sign once: the challenge proves wallet ownership, does not move funds, and starts a 7-day session on this browser so reconnecting does not ask you to sign again. The issued MCP key is spend-capped, expires in 30 days, and can be revoked or rotated.</p>
+    ${agentPromptHtml("home")}
     <div class="wallet-panel">
       <div class="steps"><span><b>01</b> Verify wallet</span><span>→</span><span><b>02</b> Claim trial</span><span>→</span><span><b>03</b> Run tools</span></div>
       ${turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${turnstileSiteKey}" data-theme="dark" data-callback="ownerzTurnstile" data-expired-callback="ownerzTurnstileExpired" data-error-callback="ownerzTurnstileError"></div>` : ""}
@@ -321,6 +324,7 @@ ${NAVBAR_CSS}
     <p class="small">Proton Mail orders require explicit approval before execution; Free manual sending is supported without Bridge. Agent entry point: <a href="/llms.txt" style="color:var(--accent)">/llms.txt</a> · Catalog: <a href="/api/catalog" style="color:var(--accent)">/api/catalog</a></p>
   </section>
 </main>
+<script>${agentPromptJs("home")}</script>
 ${turnstileSiteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ""}
 <script>
 let turnstileToken = "";
