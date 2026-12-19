@@ -118,6 +118,9 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     return jobResponse(env, existing);
   }
 
+  if (tool.availability === "gated" && !(tool.id === "remove_background" && env.IMAGES && env.REMOVE_BACKGROUND_ENABLED === "true")) {
+    throw new OwnerzError("provider_not_enabled", `${toolId} is gated and not enabled yet. No credits were charged.`, 503);
+  }
   const credits = quoteCredits(tool, input);
   const jobId = id("job");
   const timestamp = now();
@@ -157,7 +160,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     .bind(now(), jobId).run();
 
   try {
-    const result = await runDeterministicTool(toolId, input);
+    const result = await runDeterministicTool(toolId, input, env);
     const outputHash = await sha256Hex(JSON.stringify(result));
     const encrypted = await encryptResult(env, result);
     const expiresAt = now() + 3600;

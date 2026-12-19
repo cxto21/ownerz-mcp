@@ -1,6 +1,6 @@
 export interface ToolManifest {
   id: string;
-  family: "documents" | "account" | "private-brain";
+  family: "documents" | "media" | "account" | "private-brain";
   title: string;
   description: string;
   taskKeywords: string[];
@@ -11,16 +11,17 @@ export interface ToolManifest {
   variableUsdReference?: number;
   priceLabel?: string;
   execution?: "hosted" | "local";
-  privacyLevel: "sandbox" | "account" | "local";
+  availability?: "live" | "gated";
+  privacyLevel: "sandbox" | "account" | "local" | "processor";
   contentAccess: "ephemeral_plaintext" | "none" | "local_plaintext";
   retention: "encrypted_until_expiry" | "none" | "user_owned";
   transport: "hybrid_tls_where_negotiated" | "local_only";
-  provider: "ownerz" | "ownerz-local-agent";
+  provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images";
   input: Record<string, string>;
   output: Record<string, string>;
 }
 
 export interface ToolModule {
   manifest: ToolManifest;
-  run?: (input: Record<string, unknown>) => Promise<unknown>;
+  run?: (input: Record<string, unknown>, env?: import("../types").Env) => Promise<unknown>;
 }

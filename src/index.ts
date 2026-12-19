@@ -10,6 +10,7 @@ import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailRe
 import { assertExportSafe, assertOperationEnabled, cleanupExpiredSecurityData, clientIp, confirmAccountDeletion, enforceRateLimitPolicy, getAccountExportManifest, listApiKeys, recordAuditEvent, requestAccountDeletion, revokeApiKey, rotateApiKey, validateSecurityConfig, type Operation } from "./security";
 import { buildErc8257Manifest } from "./distribution";
 import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
+import { appPage } from "./app-page";
 import { paymentDestination, pricingEquivalence } from "./pricing";
 import { previewButterflyPage, previewOrbitalPage, previewScrollPage } from "./previews";
 import { previewFlap3dPage } from "./flap3d";
@@ -24,7 +25,7 @@ import { fromBase64 } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 
-const VERSION = "0.10.2";
+const VERSION = "0.11.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -109,6 +110,7 @@ app.get("/assets/wallet.js", () => new Response(new Blob([fromBase64(OWNERZ_WALL
 app.get("/preview-butterfly", (c) => c.html(previewButterflyPage({ origin: new URL(c.req.url).origin })));
 app.get("/preview-orbital", (c) => c.html(previewOrbitalPage({ origin: new URL(c.req.url).origin })));
 app.get("/preview-scroll", (c) => c.html(previewScrollPage({ origin: new URL(c.req.url).origin })));
+app.get("/app", (c) => c.html(appPage(new URL(c.req.url).origin)));
 app.get("/status", async (c) => {
   let database: "ready" | "unavailable" = "ready";
   try { await c.env.DB.prepare("SELECT 1 AS ok").first(); } catch { database = "unavailable"; }
@@ -123,7 +125,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_intent_live_proof_pending", private_brain: "local_agent", free_tools: 5, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_intent_live_proof_pending", private_brain: "local_agent", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }

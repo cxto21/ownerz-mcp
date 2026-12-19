@@ -1,11 +1,13 @@
 import { OwnerzError } from "../types";
 import { cleanMetadataTool } from "./clean-metadata";
 import { detectPiiTool } from "./detect-pii";
+import { extractPaletteTool } from "./extract-palette";
 import { getBalanceTool } from "./get-balance";
 import { jsonValidateRepairTool } from "./json-validate-repair";
 import { pdfToTextTool } from "./pdf-to-text";
 import { privateBrainTools } from "./private-brain";
 import { redactPiiTool } from "./redact-pii";
+import { removeBackgroundTool } from "./remove-background";
 import { secretScanTool } from "./secret-scan";
 import { summarizeTool } from "./summarize";
 import { verifyReceiptTool } from "./verify-receipt";
@@ -19,7 +21,7 @@ export type { ToolManifest, ToolModule } from "./types";
 // hosted tools, its execution in its own module under src/tools/.
 export const TOOL_MODULES: ToolModule[] = [
   pdfToTextTool, textToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
-  verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool,
+  verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, extractPaletteTool, removeBackgroundTool,
   ...privateBrainTools,
 ];
 
@@ -49,8 +51,8 @@ export function quoteCredits(tool: ToolManifest, input: Record<string, unknown>)
   return tool.baseCredits + Math.ceil(chars / 5_000) * tool.variableCredits;
 }
 
-export async function runDeterministicTool(toolId: string, input: Record<string, unknown>): Promise<unknown> {
+export async function runDeterministicTool(toolId: string, input: Record<string, unknown>, env?: import("../types").Env): Promise<unknown> {
   const tool = TOOL_MODULES.find((item) => item.manifest.id === toolId);
   if (!tool?.run) throw new OwnerzError("tool_not_executable", `Tool ${toolId} cannot be executed through run_tool`, 400);
-  return tool.run(input);
+  return tool.run(input, env);
 }

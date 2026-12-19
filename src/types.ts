@@ -1,6 +1,15 @@
 export interface Env {
   DB: D1Database;
   KV: KVNamespace;
+  /** Cloudflare Images binding; absent until remove_background is approved. */
+  IMAGES?: {
+    input(stream: ReadableStream): {
+      transform(options: { segment: "foreground" }): {
+        output(options: { format: "image/png" }): Promise<{ response(): Response }>;
+      };
+    };
+  };
+  REMOVE_BACKGROUND_ENABLED?: string;
   STARKNET_RPC_URL: string;
   STARKNET_CHAIN_ID: string;
   USDC_ADDRESS: string;

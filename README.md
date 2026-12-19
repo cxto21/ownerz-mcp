@@ -48,6 +48,8 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `secret_scan` | Find secret-looking values without returning them | 0 | sandbox |
 | `detect_pii` | Report PII types/locations without echoing values | 0 | sandbox |
 | `json_validate_repair` | Validate and deterministically repair common JSON issues | 0 | sandbox |
+| `extract_palette` | Dominant PNG colors with hex/RGB/share; any format locally in `/app` | 0 | sandbox / local |
+| `remove_background` | Foreground cutout via Cloudflare Images; gated until the provider binding is enabled | 5 | processor (gated) |
 | `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
 | `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance | 0 local | local |
 
@@ -58,6 +60,14 @@ Privacy levels:
   retention, **not** end-to-end encryption. Results are stored encrypted
   (AES-GCM) and expire after one hour.
 - **account** — no content is processed at all; only account metadata.
+- **processor** — a named external provider processes plaintext (declared
+  per tool before charging); used only by gated `remove_background`.
+- **local** — runs on your device and never uploads; the `/app` web runner
+  also runs palette extraction and MP4-to-MP3 locally for free.
+
+Manual web runner: `/app` runs the same tools in the browser — upload a
+file or paste text, see the quote, run with credits, download the result
+and signed receipt. See `docs/media-tools.md`.
 - **local** — the local Ownerz Private Brain agent processes plaintext on the
   user's device over a user-owned folder, including a Proton Drive folder
   downloaded or synced by the user under their own account. The hosted
