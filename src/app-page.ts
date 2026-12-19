@@ -236,7 +236,7 @@ const TOOLS = ${catalogJson};
 const $ = (id) => document.querySelector(id);
 const PRIVACY_LABELS = { sandbox: "Hosted · ephemeral plaintext", local: "Local · no upload", processor: "Processor · declared", account: "Account only" };
 const PROVIDER_LABELS = { ownerz: "Ownerz Worker", "cloudflare-images": "Cloudflare Images", "ownerz-local-agent": "Your local agent", "your-browser": "Your browser" };
-const RETENTION_LABELS = { encrypted_until_expiry: "Result encrypted · 1 hour", none: "None", user_owned: "User-owned vault", account_record: "Link record on your account" };
+const RETENTION_LABELS = { encrypted_until_expiry: "Result encrypted · 1 hour", none: "None", user_owned: "User-owned vault", account_record: "Link record on your account", ciphertext_until_expiry: "Ciphertext only · until expiry" };
 let activeFilter = "all";
 let searchQuery = "";
 let selectedId = null;
@@ -368,7 +368,7 @@ function renderWorkspace() {
   $("#panelList").hidden = tool.runMode !== "panel";
   $("#zorExtend").hidden = !(tool.id === "zor_proxy" && zorSession.token);
   $("#zorBrowser").hidden = tool.id !== "zor_proxy";
-  $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : "List my badges";
+  $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : tool.id === "private_channels" ? "List my channels" : "List my badges";
   $("#memoryExtend").hidden = tool.id !== "hosted_memory";
   $("#quoteButton").textContent = tool.runMode === "hosted" ? "See quote" : "Quote: free";
   $("#runButton").textContent = tool.runLabel || "Run tool";
@@ -611,7 +611,7 @@ $("#quoteButton").addEventListener("click", async () => {
     setStatus(tool.runMode === "local-agent"
       ? "Free: Private Brain runs on your device with the local agent. Nothing uploads."
       : tool.runMode === "panel"
-        ? (tool.id === "hosted_memory" ? "Priced by size and retention: 3 credits base + 1 per started 10 KB per started 30 days. Local remember stays free." : "Free to create. Payment links pay out to your wallet address via escrow; badges are claimed on-chain by each wallet. Sepolia testnet.")
+        ? (tool.id === "hosted_memory" ? "Priced by size and retention: 3 credits base + 1 per started 10 KB per started 30 days. Local remember stays free." : tool.id === "private_channels" ? "Priced by lifetime: 1h 2 credits, 24h 5, 7d 15. Key generated in this tab, ciphertext only on the server." : "Free to create. Payment links pay out to your wallet address via escrow; badges are claimed on-chain by each wallet. Sepolia testnet.")
         : "Free: this tool runs on your device and uses no credits.");
     return;
   }
@@ -927,7 +927,7 @@ $("#zorReload").addEventListener("click", () => {
 
 async function runPanel(tool) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. This tool is tied to your account.");
-  setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : "Creating badge claim link...");
+  setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : tool.id === "private_channels" ? "Creating private channel..." : "Creating badge claim link...");
   let data, url, headline;
   if (tool.id === "payment_links") {
     data = await fetchJson("/api/payment-links", { method: "POST", headers: { "content-type": "application/json" },
@@ -949,6 +949,26 @@ async function runPanel(tool) {
       "\\n\\nWarnings appear on your account before expiry; extend +30 days for " + data.extend.credits +
       " credits or it is deleted after the 7-day grace period. Local remember stays free.";
     refreshBalance();
+  } else if (tool.id === "private_channels") {
+    // Secret generated in this tab only; server gets verifier + ciphertext.
+    const secretBytes = crypto.getRandomValues(new Uint8Array(32));
+    const secret = [...secretBytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const enc = new TextEncoder();
+    const shaHex = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)))]
+      .map((b) => b.toString(16).padStart(2, "0")).join("");
+    const accessToken = await shaHex("ownerz-channel-access-v1:" + secret);
+    const accessVerifier = await shaHex(accessToken);
+    const channelName = paramValue("name").trim();
+    data = await fetchJson("/api/private-channels", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ access_verifier: accessVerifier, max_members: Number(paramValue("max_members") || 10),
+        expires_in_seconds: Number(paramValue("ttl") || 86400),
+        idempotency_key: "web-chan-" + crypto.randomUUID() }) });
+    url = data.channel_url + "#k=" + secret;
+    headline = "Private channel ready" + (channelName ? ": " + channelName : "") + " · up to " + data.max_members +
+      " members · expires " + new Date(data.expires_at * 1000).toISOString() + "\\n" + url +
+      "\\n\\nShare the full link only with invited people: the #k= fragment is the key and never reaches Ownerz. " +
+      "Charged " + data.credits_charged + " credits. Balance: " + data.balance_credits + " credits.";
+    refreshBalance();
   } else {
     if (!paramValue("name").trim()) throw new Error("Give the badge a name first.");
     data = await fetchJson("/api/soulbound-badges", { method: "POST", headers: { "content-type": "application/json" },
@@ -968,12 +988,16 @@ async function runPanel(tool) {
 async function listPanel(tool) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
   setStatus("Loading...");
-  const data = await fetchJson(tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : "/api/soulbound-badges", {});
-  const items = tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : (data.soulbound_badges || []);
+  const data = await fetchJson(tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : tool.id === "private_channels" ? "/api/private-channels" : "/api/soulbound-badges", {});
+  const items = tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : tool.id === "private_channels" ? (data.private_channels || []) : (data.soulbound_badges || []);
   const lines = items.map((item) => tool.id === "hosted_memory"
     ? item.memory_id + " · " + item.status + " · " + item.byte_size + " bytes · expires " +
       new Date(item.expires_at * 1000).toISOString() + " (" + item.days_remaining + " days left)" +
       (item.warning_message ? "\\nWarning: " + item.warning_message + " Extend +30 days for " + item.extend.credits + " credits." : "")
+    : tool.id === "private_channels"
+    ? item.channel_id + " · " + item.status + " · " + item.members_joined + "/" + item.max_members + " members · " +
+      item.messages + " messages · expires " + new Date(item.expires_at * 1000).toISOString() + "\\n" + item.channel_url +
+      " (fragment key not stored; share your original full link)"
     : tool.id === "payment_links"
     ? item.amount_display + " · " + item.allowed_modes + " · " + item.status + (item.note ? " · " + item.note : "") + "\\n" + item.url +
       (item.release ? "\\nRelease: " + item.release.status : "")
