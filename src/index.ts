@@ -25,7 +25,7 @@ import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, paymentLinksPage, verifyPaymentLink } from "./payment-links";
 import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
-import { buyZorSession, extendZorSession, zorFetch, zorSessionStatus, ZOR_PACKS } from "./zor-sessions";
+import { buyZorSession, extendZorSession, zorAsset, zorBrowse, zorFetch, zorSessionStatus, ZOR_PACKS } from "./zor-sessions";
 import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
@@ -276,6 +276,27 @@ app.post("/api/hosted-memory/forget", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     const body = await c.req.json() as Record<string, any>;
     return c.json(await forgetHosted(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+
+app.post("/api/zor/browse", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await zorBrowse(c.env, auth, { ...body, session_token: body.session_token || c.req.header("x-zor-session") }));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/zor/asset", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await c.req.json() as Record<string, any>;
+    const asset = await zorAsset(c.env, auth, { ...body, session_token: body.session_token || c.req.header("x-zor-session") });
+    return new Response(asset.data.buffer as ArrayBuffer, { headers: {
+      "content-type": asset.content_type, "cache-control": "private, no-store",
+      "x-zor-bytes": String(asset.bytes_read),
+      "x-zor-time-remaining": String(asset.session?.time_remaining_seconds ?? ""),
+    } });
   } catch (error) { return jsonError(error); }
 });
 app.get("/api/responsive/frame-check", async (c) => {
@@ -998,6 +1019,15 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
       inputSchema: { session_token: z.string(), url: z.string(), max_chars: z.number().int().min(1000).max(20000).default(20000) },
     },
     async (input) => textResult(await zorFetch(env, requireAuth(auth), input)),
+  );
+
+  server.registerTool(
+    "zor_browse",
+    {
+      description: "ZOR browser view inside a time session: returns proxied HTML for a sandboxed iframe (scripts stripped, forms disabled, links rewritten as data-zor-url to route back through the session, CSS inlined, images listed for proxied blob loading). Same caps/warning fields as zor_fetch. JS-rendered sites show static HTML.",
+      inputSchema: { session_token: z.string(), url: z.string() },
+    },
+    async (input) => textResult(await zorBrowse(env, requireAuth(auth), input)),
   );
   server.registerTool(
     "zor_session_status",
