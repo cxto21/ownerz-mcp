@@ -7,20 +7,19 @@ import { authenticate, createPrivateTopup, createTopup, topupQuote, driveBackupM
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { createChallenge, verifyChallenge, verifyTopup } from "./wallet";
 import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailResultDraft, rejectMailOrder, type MailImportInput } from "./mail";
-import { assertExportSafe, assertOperationEnabled, cleanupExpiredSecurityData, clientIp, confirmAccountDeletion, enforceRateLimitPolicy, getAccountExportManifest, listApiKeys, recordAuditEvent, requestAccountDeletion, revokeApiKey, rotateApiKey, validateSecurityConfig, type Operation } from "./security";
+import { applySecurityHeaders, assertExportSafe, assertOperationEnabled, cleanupExpiredSecurityData, clientIp, confirmAccountDeletion, enforceRateLimitPolicy, getAccountExportManifest, listApiKeys, recordAuditEvent, requestAccountDeletion, revokeApiKey, rotateApiKey, validateSecurityConfig, type Operation } from "./security";
 import { buildErc8257Manifest } from "./distribution";
 import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
 import { appPage } from "./app-page";
 import { checkFraming, RESPONSIVE_DEVICES, screenshotMode } from "./responsive";
 import { paymentDestination, pricingEquivalence } from "./pricing";
-import { previewButterflyPage, previewOrbitalPage, previewScrollPage } from "./previews";
 import { OWNERZ_BACKGROUND_JPEG_BASE64 } from "./background";
 import { OWNERZ_ERC_FEATURED_JPEG_BASE64, OWNERZ_ERC_ICON_JPEG_BASE64 } from "./erc-images";
 import { OWNERZ_LOGO_WEBP_BASE64 } from "./logo";
 import { OWNERZ_FAVICON_BASE64 } from "./favicon";
 import { OWNERZ_BUTTERFLY_BASE64 } from "./butterfly";
 import { OWNERZ_WALLET_JS_GZIP_BASE64 } from "./wallet-bundle";
-import { fromBase64 } from "./crypto";
+import { fromBase64, pqcStatus } from "./crypto";
 import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, paymentLinksPage, verifyPaymentLink } from "./payment-links";
@@ -32,7 +31,7 @@ import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockInten
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.26.0";
+const VERSION = "0.27.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -112,10 +111,8 @@ app.use("*", async (c, next) => {
   }
   const requestId = c.req.header("x-request-id") || crypto.randomUUID();
   c.header("x-request-id", requestId);
-  c.header("x-content-type-options", "nosniff");
-  c.header("referrer-policy", "no-referrer");
-  c.header("permissions-policy", "camera=(), microphone=(), geolocation=()");
   await next();
+  applySecurityHeaders(c.res.headers);
 });
 
 app.get("/", (c) => {
@@ -136,9 +133,9 @@ app.get("/public/ownerz-erc-featured.png", () => new Response(fromBase64(OWNERZ_
 app.get("/preview-flap", (c) => c.redirect("/", 302));
 app.get("/assets/ownerz-butterfly-animated.glb", (c) => c.redirect("/", 302));
 app.get("/assets/wallet.js", () => new Response(new Blob([fromBase64(OWNERZ_WALLET_JS_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }));
-app.get("/preview-butterfly", (c) => c.html(previewButterflyPage({ origin: new URL(c.req.url).origin })));
-app.get("/preview-orbital", (c) => c.html(previewOrbitalPage({ origin: new URL(c.req.url).origin })));
-app.get("/preview-scroll", (c) => c.html(previewScrollPage({ origin: new URL(c.req.url).origin })));
+app.get("/preview-butterfly", (c) => c.redirect("/", 302));
+app.get("/preview-orbital", (c) => c.redirect("/", 302));
+app.get("/preview-scroll", (c) => c.redirect("/", 302));
 app.get("/app", (c) => c.html(appPage(new URL(c.req.url).origin)));
 app.get("/links", (c) => c.html(paymentLinksPage()));
 app.get("/pay/:id", async (c) => {
@@ -510,7 +507,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_threads_files_payments_ephemeral", paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_threads_files_payments_ephemeral", paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }

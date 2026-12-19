@@ -14,7 +14,7 @@ export const verifyReceiptManifest: ToolManifest = freeManifest({
   family: "account",
   title: "Verify receipt",
   description:
-    "Free check of an Ownerz receipt: validates the ownerz.receipt.v1 payload shape and verifies its Ed25519 signature against the supplied public key JWK (or its sha256 hash for hash-only receipts).",
+    "Free check of an Ownerz receipt: validates the ownerz.receipt.v1 payload shape, verifies its Ed25519 signature, and verifies the optional ML-DSA-44 post-quantum co-signature when present.",
   taskKeywords: ["verify", "receipt", "signature", "ed25519", "proof", "audit"],
   input: {
     receipt: "Receipt object {payload, signature, algorithm, public_key_jwk}, or the same fields at top level; payload_json string accepted instead of payload. Maximum 32,768 characters total",
@@ -139,8 +139,24 @@ export async function executeVerifyReceipt(input: Record<string, unknown>): Prom
   }
 
   const shapeValid = Object.values(checks).every(Boolean);
+  let pqcValid: boolean | null = null;
+  const pqc = asRecord(receipt.pqc);
+  if (pqc && signedBytes) {
+    try {
+      if (pqc.algorithm !== "ML-DSA-44" || typeof pqc.signature !== "string" || pqc.signature.length > 6000 || typeof pqc.public_key_spki !== "string") {
+        errors.push("pqc co-signature is malformed"); pqcValid = false;
+      } else {
+        const key = await (crypto.subtle.importKey as (...a: unknown[]) => Promise<CryptoKey>)("spki", fromBase64(pqc.public_key_spki), { name: "ML-DSA-44" }, false, ["verify"]);
+        pqcValid = await crypto.subtle.verify({ name: "ML-DSA-44" } as unknown as AlgorithmIdentifier, key, fromBase64(pqc.signature) as BufferSource, signedBytes as BufferSource);
+        if (!pqcValid) errors.push("ML-DSA-44 co-signature does not match the payload");
+      }
+    } catch { errors.push("ML-DSA-44 verification unavailable or malformed in this runtime"); pqcValid = false; }
+  }
+  checks.pqc_signature_valid = pqcValid !== false;
+
   return {
-    valid: shapeValid && signatureValid === true,
+    valid: shapeValid && signatureValid === true && pqcValid !== false,
+    pqc_signature_valid: pqcValid,
     signature_valid: signatureValid,
     algorithm: algorithm || null,
     schema_version: typeof payload?.schema_version === "string" ? payload.schema_version : null,
