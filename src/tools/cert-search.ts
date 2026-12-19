@@ -32,9 +32,41 @@ interface CrtShEntry {
   not_before?: string; not_after?: string; serial_number?: string; entry_timestamp?: string;
 }
 
-function issuerField(issuer: string, field: string): string | null {
-  const match = issuer.match(new RegExp(`(?:^|,\\s*)${field}=([^,]+)`));
-  return match ? match[1].trim() : null;
+// Parse one RDN field from an issuer DN. Values may be quoted and contain
+// commas (O="CLOUDFLARE, INC.") or carry escaped commas (O=Foo\, Inc.), so
+// splitting naively on commas truncates them to '"CLOUDFLARE'.
+export function issuerField(issuer: string, field: string): string | null {
+  const segments: string[] = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < issuer.length; i += 1) {
+    const char = issuer[i];
+    if (char === "\\" && i + 1 < issuer.length) {
+      current += char + issuer[i + 1];
+      i += 1;
+    } else if (char === '"') {
+      inQuotes = !inQuotes;
+      current += char;
+    } else if (char === "," && !inQuotes) {
+      segments.push(current);
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  segments.push(current);
+  for (const segment of segments) {
+    const eq = segment.indexOf("=");
+    if (eq < 0) continue;
+    if (segment.slice(0, eq).trim().toUpperCase() !== field.toUpperCase()) continue;
+    let value = segment.slice(eq + 1).trim();
+    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+      value = value.slice(1, -1);
+    }
+    value = value.replace(/\\(.)/g, "$1").trim();
+    return value || null;
+  }
+  return null;
 }
 
 export function shapeCertResults(domain: string, entries: CrtShEntry[], limit: number, now = Date.now()) {
@@ -104,17 +136,45 @@ export const certSearchTool: ToolModule = {
     const cached = env?.KV ? await env.KV.get(cacheKey, "json").catch(() => null) : null;
     if (cached) return { ...(cached as Record<string, unknown>), cached: true };
 
-    let response: Response;
-    try {
-      response = await fetch(`https://crt.sh/?q=${encodeURIComponent(`%.${domain}`)}&output=json`, {
-        headers: { accept: "application/json", "user-agent": "Ownerz cert_search (https://ownerz-mcp.naiam-founders.workers.dev)" },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      });
-    } catch {
-      throw new OwnerzError("provider_failed", "crt.sh did not answer in time; try again shortly. No credits were charged.", 502);
+    // crt.sh intermittently answers 502 or stalls. One bounded retry of
+    // this idempotent GET inside the same overall budget absorbs that;
+    // failure after the retry still charges nothing (free tool, and the
+    // run wrapper refunds any reservation on error).
+    const deadline = Date.now() + FETCH_TIMEOUT_MS;
+    let response: Response | null = null;
+    let lastStatus: number | null = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
+      try {
+        response = await fetch(`https://crt.sh/?q=${encodeURIComponent(`%.${domain}`)}&output=json`, {
+          headers: { accept: "application/json", "user-agent": "Ownerz cert_search (https://ownerz-mcp.naiam-founders.workers.dev)" },
+          signal: AbortSignal.timeout(Math.min(9_000, remaining)),
+        });
+      } catch {
+        response = null;
+        lastStatus = null;
+      }
+      if (response?.ok) break;
+      if (response) {
+        lastStatus = response.status;
+        await response.body?.cancel().catch(() => undefined);
+        response = null;
+        // Only upstream 5xx is retried; a 4xx would fail identically.
+        if (lastStatus < 500) break;
+      }
+      if (attempt === 0 && deadline - Date.now() > 1_000) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
     }
-    if (!response.ok) {
-      throw new OwnerzError("provider_failed", `crt.sh returned HTTP ${response.status}; try again shortly. No credits were charged.`, 502);
+    if (!response) {
+      throw new OwnerzError(
+        "provider_failed",
+        lastStatus
+          ? `crt.sh returned HTTP ${lastStatus}; try again shortly. No credits were charged.`
+          : "crt.sh did not answer in time; try again shortly. No credits were charged.",
+        502,
+      );
     }
     const text = await response.text();
     if (text.length > MAX_RESPONSE_BYTES) {

@@ -29,6 +29,7 @@ export function freeManifest(partial: ManifestPartial): ToolManifest {
     variableUnit: "call",
     variableCredits: 0,
     execution: "hosted",
+    availability: "live",
     privacyLevel: "sandbox",
     contentAccess: "ephemeral_plaintext",
     retention: "encrypted_until_expiry",

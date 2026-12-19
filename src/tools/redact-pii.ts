@@ -17,7 +17,12 @@ export const redactPiiTool: ToolModule = {
     let text = requireText(input);
     const redactions: Record<string, number> = {};
     const apply = (name: string, pattern: RegExp, replacement: string) => {
-      text = text.replace(pattern, () => { redactions[name] = (redactions[name] ?? 0) + 1; return replacement; });
+      // A replacer callback never expands $1-style backreferences in its
+      // return value, so expand capture groups explicitly.
+      text = text.replace(pattern, (...args: unknown[]) => {
+        redactions[name] = (redactions[name] ?? 0) + 1;
+        return replacement.replace(/\$(\d+)/g, (_ref, group: string) => String(args[Number(group)] ?? ""));
+      });
     };
     apply("email", /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
     apply("phone", /\+\d[\d -]{7,}\d/g, "[PHONE]");

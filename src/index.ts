@@ -11,7 +11,7 @@ import { assertExportSafe, assertOperationEnabled, cleanupExpiredSecurityData, c
 import { buildErc8257Manifest } from "./distribution";
 import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
 import { appPage } from "./app-page";
-import { checkFraming, RESPONSIVE_DEVICES } from "./responsive";
+import { checkFraming, RESPONSIVE_DEVICES, screenshotMode } from "./responsive";
 import { paymentDestination, pricingEquivalence } from "./pricing";
 import { previewButterflyPage, previewOrbitalPage, previewScrollPage } from "./previews";
 import { OWNERZ_BACKGROUND_JPEG_BASE64 } from "./background";
@@ -29,7 +29,7 @@ import { buyZorSession, extendZorSession, zorAsset, zorBrowse, zorFetch, zorSess
 import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.21.1";
+const VERSION = "0.21.2";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -60,6 +60,21 @@ function pageOptions(env: Env, origin: string) {
   };
 }
 
+// Errors raised before any reservation (validation, oversize input, quote
+// failures, balance/cap checks) never charge, and must say so instead of
+// "unknown". Errors after reservation are refunded by the run wrapper and
+// keep "unknown" here because this layer cannot prove the refund landed.
+const NOT_CHARGED_CODES = new Set([
+  "insufficient_balance", "spending_cap_exceeded", "input_too_large",
+  "invalid_input", "invalid_idempotency_key", "tool_not_found",
+  "tool_not_executable", "daily_cap_reached", "provider_not_enabled",
+]);
+export function billingStatusForError(error: unknown): "not_charged" | "unknown" {
+  return error instanceof OwnerzError && NOT_CHARGED_CODES.has(error.code)
+    ? "not_charged"
+    : "unknown";
+}
+
 function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
   if (error instanceof OwnerzError) {
     return Response.json(
@@ -71,7 +86,7 @@ function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
         code: error.code,
         request_id: requestId,
         retryable: error.status >= 500 || error.code === "payment_not_final",
-        billing_status: error.code === "insufficient_balance" || error.code === "spending_cap_exceeded" ? "not_charged" : "unknown",
+        billing_status: billingStatusForError(error),
         ...error.details,
       },
       { status: error.status, headers: { "content-type": "application/problem+json", "x-request-id": requestId } },
@@ -305,8 +320,8 @@ app.get("/api/responsive/frame-check", async (c) => {
   // target or strips its framing policy.
   const url = c.req.query("url") ?? "";
   const result = await checkFraming(url, new URL(c.req.url).origin);
-  if ("error" in result) return c.json({ error: result.error, devices: RESPONSIVE_DEVICES }, 400);
-  return c.json({ ...result, devices: RESPONSIVE_DEVICES, screenshot_mode: "gated_browser_rendering_binding_not_enabled" });
+  if ("error" in result) return c.json({ error: result.error, devices: RESPONSIVE_DEVICES, screenshot_mode: screenshotMode(c.env) }, 400);
+  return c.json({ ...result, devices: RESPONSIVE_DEVICES, screenshot_mode: screenshotMode(c.env) });
 });
 app.get("/status", async (c) => {
   let database: "ready" | "unavailable" = "ready";

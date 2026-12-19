@@ -37,6 +37,14 @@ function isPrivateIpv6(host: string): boolean {
     h.startsWith("::ffff:127.") || h.startsWith("::ffff:10.") || h.startsWith("::ffff:192.168.");
 }
 
+// Screenshot mode mirrors the website_screenshot tool gate exactly: live
+// only when the Browser Rendering binding exists and the flag is on.
+export function screenshotMode(env: { BROWSER?: unknown; SCREENSHOT_ENABLED?: string }): string {
+  return env.BROWSER && env.SCREENSHOT_ENABLED === "true"
+    ? "live_browser_rendering"
+    : "gated_browser_rendering_binding_not_enabled";
+}
+
 export type PreviewUrlResult =
   | { ok: true; url: URL }
   | { ok: false; error: string };

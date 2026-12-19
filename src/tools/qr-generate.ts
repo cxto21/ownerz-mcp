@@ -25,7 +25,10 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
   view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
   return out;
 }
-async function encodePng(modules: { size: number; data: Uint8Array }, size: number): Promise<Uint8Array> {
+async function encodePng(
+  modules: { size: number; data: Uint8Array },
+  size: number,
+): Promise<{ png: Uint8Array; dim: number }> {
   const margin = 2;
   const count = modules.size;
   const scale = Math.max(1, Math.floor(size / (count + margin * 2)));
@@ -59,7 +62,9 @@ async function encodePng(modules: { size: number; data: Uint8Array }, size: numb
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let offset = 0;
   for (const part of parts) { out.set(part, offset); offset += part.length; }
-  return out;
+  // Integer module scaling means the actual PNG dimension can be smaller
+  // than the requested size; report the real dimension, never the request.
+  return { png: out, dim };
 }
 
 export const qrGenerateTool: ToolModule = {
@@ -73,7 +78,7 @@ export const qrGenerateTool: ToolModule = {
     retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated",
     provider: "ownerz",
     input: { text: "Text or URL, maximum 2,000 characters", size: "PNG size in pixels, 128-1024 (default 512)" },
-    output: { image_base64: "Base64 PNG QR code", format: "png" },
+    output: { image_base64: "Base64 PNG QR code", format: "png", size: "Actual PNG width/height in pixels (integer module scaling, at most the requested size)" },
   },
   async run(input) {
     const text = String(input.text ?? "").trim();
@@ -81,7 +86,7 @@ export const qrGenerateTool: ToolModule = {
     if (text.length > 2000) throw new OwnerzError("input_too_large", "text exceeds 2,000 characters", 413);
     const size = Math.min(1024, Math.max(128, Math.round(Number(input.size ?? 512) || 512)));
     const qr = QRCodeCore.create(text, { errorCorrectionLevel: "M" });
-    const png = await encodePng(qr.modules, size);
-    return { image_base64: toBase64(png), format: "png", size };
+    const { png, dim } = await encodePng(qr.modules, size);
+    return { image_base64: toBase64(png), format: "png", size: dim, width: dim, height: dim, requested_size: size };
   },
 };

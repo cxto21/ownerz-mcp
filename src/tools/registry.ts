@@ -35,7 +35,9 @@ export const TOOL_MODULES: ToolModule[] = [
   ...privateBrainTools,
 ];
 
-export const TOOLS: ToolManifest[] = TOOL_MODULES.map(({manifest:m}) => ({...m,baseUsdReference:creditsToUsd(m.baseCredits),variableUsdReference:creditsToUsd(m.variableCredits),priceLabel:m.baseCredits===0?"Free ($0)":`from ${formatUsd(m.baseCredits)} (${m.baseCredits} credits)`}));
+// Normalize availability for every catalog entry: tools that do not declare
+// it are live, so /api/catalog never mixes present and missing fields.
+export const TOOLS: ToolManifest[] = TOOL_MODULES.map(({manifest:m}) => ({...m,availability:m.availability??"live",baseUsdReference:creditsToUsd(m.baseCredits),variableUsdReference:creditsToUsd(m.variableCredits),priceLabel:m.baseCredits===0?"Free ($0)":`from ${formatUsd(m.baseCredits)} (${m.baseCredits} credits)`}));
 
 export function findTool(id: string): ToolManifest | undefined {
   return TOOLS.find((tool) => tool.id === id);
