@@ -28,7 +28,7 @@ browser. A lighter future path is Mediabunny + an MP3 encoder chunk
 Assets binding to avoid embedding in the Worker bundle; Safari audio
 decode support is the limiting factor there.
 
-## remove_background — implemented, gated
+## remove_background — live
 
 Background removal needs a segmentation model and is never faked.
 Evaluation (December 2026):
@@ -51,3 +51,22 @@ The free transformation quota is account-wide, so enabling also turns on
 the built-in daily cap (100/day, KV counter) before any image is sent.
 Verify transformation caching/retention behavior in the Cloudflare
 dashboard before promising zero retention in public copy.
+
+## Batch v0.14.0
+
+- `pdf_to_markdown` (10 + 2/100 KB) and `markdown_to_pdf` (8 + 1/5k chars):
+  deterministic, sandbox. Markdown structure is heuristic; tables are not
+  reconstructed.
+- `image_resize`: free local canvas in `/app`; hosted 2 credits via
+  Cloudflare Images transforms for agents.
+- `qr_generate`: free hosted and local.
+- `ocr_image` (10 credits): Workers AI `@cf/meta/llama-3.2-11b-vision-instruct (Moondream returned empty results on this account, verified live)`
+  (OCR-positioned, zero data retention), AI binding + `OCR_ENABLED=true`,
+  daily cap 100 protecting the 10k Neurons/day free allocation.
+- `website_screenshot` (5 credits): Browser Rendering Quick Actions
+  (`env.BROWSER.quickAction("screenshot", ...)`), BROWSER binding +
+  `SCREENSHOT_ENABLED=true`, daily cap 50, SSRF-validated public URLs only.
+  This is the screenshot mode for responsive preview sites that block
+  embedding.
+- `remove_background` enabled: IMAGES binding +
+  `REMOVE_BACKGROUND_ENABLED=true`, daily cap 100.
