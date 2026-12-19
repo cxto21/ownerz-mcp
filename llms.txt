@@ -1,12 +1,92 @@
 # Ownerz MCP
 
-Ownerz is a private tool registry for sensitive file work.
-Connect an MCP client to /mcp. Agents without a key can call get_trial_key or POST /api/trial-key for a capped 7-day trial key, then reconnect with Authorization: Bearer. Full keys are issued after Starknet wallet ownership verification.
-Use catalog_search, catalog_get, quote_tool, run_tool, get_job, list_jobs, export_evidence, get_balance, import_mail_order, approve_mail_order, mail_result_draft, list_api_keys, revoke_api_key, rotate_api_key, and create_topup, create_private_topup, verify_topup. HTTP clients can use /api/openapi.json and per-tool endpoints at /api/tools/<tool_id>.
-Discovery: /.well-known/ownerz.json, /auth.md, /.well-known/agent-skills/index.json, /developers, /pricing, /status, and ERC-8257-style per-tool manifests at /.well-known/ai-tool/<slug>.json (pre-registration).
-Ownerz Private Brain tools (context_status, context_search, context_pack, remember, recall, forget, export_context) run locally over a user-owned vault, including a Proton Drive folder synced by the user; the hosted service has no Drive access.
-Proton Mail orders execute only after explicit approval. ERC-8257 registration and x402 settlement are not live. STRK20 private Sepolia intent/verification support is live; first Ready/Xverse wallet payment proof is pending.
-Privacy claim: PQC-ready layers only. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted.
+> Private tools for agents. PQC-ready by layer, agent-native.
+> Canonical: https://ownerz.naiamstudio.com — MCP: https://ownerz.naiamstudio.com/mcp
+> Fallback origin (same Worker): https://ownerz-mcp.naiam-founders.workers.dev/mcp
 
+Ownerz is a private tool registry: hosted sensitive-file tools, private
+channels, payment links, paid file unlock, soulbound badges, private
+usernames, ZOR private browsing, hosted encrypted memory and a local
+Private Brain, callable over MCP (Streamable HTTP) or HTTP, paid with
+prepaid credits, with quote-before-charge, idempotency, encrypted
+short-lived results and signed receipts (Ed25519 + ML-DSA-44).
 
-Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Welcome + trial = 125 credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review. See docs/payments-checkout.md.
+## Install (agent harness)
+Paste https://ownerz.naiamstudio.com/agent-install.md to your agent, or:
+1. The human connects a Starknet wallet at https://ownerz.naiamstudio.com
+   (Sepolia testnet), signs the SNIP-12 challenge (no funds move), claims
+   the one-time 25-credit trial (100 welcome + 25 trial = 125 credits),
+   and copies the issued API key into a secret store / env var
+   OWNERZ_API_KEY. Never paste the key in chat or logs.
+2. Configure MCP: url https://ownerz.naiamstudio.com/mcp,
+   header Authorization: Bearer ${OWNERZ_API_KEY}.
+3. Verify: tools/list, then catalog_search, get_balance, quote_tool
+   before any run_tool. Always send a unique idempotency_key.
+
+## MCP tools
+Discovery/billing: catalog_search, catalog_get, quote_tool, run_tool,
+get_job, list_jobs, export_evidence, get_balance, get_trial_key,
+list_api_keys, revoke_api_key, rotate_api_key.
+Top-up (Sepolia, escrow contract, never a personal wallet):
+create_topup, create_private_topup (STRK20), verify_topup.
+Collect money (payout to creator address, never credits):
+create_payment_link, list_payment_links (mode public/private/both),
+create_paid_file_unlock, list_paid_file_unlocks.
+Identity/events: create_soulbound_badge, list_soulbound_badges,
+verify_soulbound_badge, check_username, register_username,
+resolve_username, list_usernames (private bearer credential, not
+soulbound, not delivered via STRK20).
+Private channels (E2E, key in URL fragment): create_private_channel,
+list_private_channels. Files/payments/ephemeral TTL are creator-enabled
+at creation and immutable; who paid is visible only to the link creator.
+ZOR: buy_zor_session, zor_fetch, zor_browse, zor_session_status,
+extend_zor_session.
+Hosted memory (paid by size x retention, ML-KEM-768 hybrid envelope):
+quote_hosted_memory, remember_hosted, recall_hosted,
+list_hosted_memories, extend_hosted_memory, forget_hosted.
+Proton Mail: link_proton_email, proton_status, free_mail_order_draft,
+import_mail_order, get_mail_order, list_mail_orders, approve_mail_order,
+reject_mail_order, mail_result_draft. Orders execute only after explicit
+approval.
+Local Private Brain (free, user-owned vault incl. user-synced Proton
+Drive folder; hosted service has no Drive access): context_status,
+context_search, context_pack, remember, recall, forget, export_context.
+
+## Hosted catalog tools (run_tool)
+Paid: pdf_to_text, pdf_to_markdown, text_to_pdf, markdown_to_pdf,
+redact_pii, summarize, remove_background, image_resize, ocr_image,
+website_screenshot, zor_proxy.
+Free (size/rate limited): verify_receipt, clean_metadata, secret_scan,
+detect_pii, json_validate_repair, extract_palette, qr_generate,
+cert_search (crt.sh via Ownerz proxy), get_balance.
+Manual web runner: /app (unified catalog, tool popup). Local-only there:
+responsive preview, palette, MP4-to-MP3, Ownerz Node.
+
+## Pricing
+100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01.
+pdf_to_text from $0.10, ocr_image $0.10, text_to_pdf $0.08,
+summarize $0.12, redact_pii $0.05, remove_background $0.05,
+website_screenshot $0.05, image_resize $0.02, zor_proxy $0.02/fetch,
+free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom from 100.
+Sepolia only; mainnet disabled. Top-ups and payment-link payouts go
+through the Ownerz Checkout escrow contract
+0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d;
+never pay a personal wallet; beneficiary is server-side only.
+Escrow release is operator-executed, not automatic yet.
+
+## Discovery
+/agent-install.md (paste-to-agent install prompt), /auth.md,
+/.well-known/ownerz.json, /.well-known/agent-skills/index.json,
+/skills/ownerz/SKILL.md, /api/openapi.json, /api/catalog, /developers,
+/pricing, /status, /health, ERC-8257-style manifests at
+/.well-known/ai-tool/<slug>.json (pre-registration; x402 not live).
+
+## Privacy, honestly
+PQC-ready by layer, not full PQC: TLS 1.3 hybrid X25519MLKEM768 when
+the client offers it, ML-KEM-768 hybrid hosted-memory envelope,
+ML-DSA-44 + Ed25519 receipts. Hosted tools see plaintext ephemerally
+in Worker memory and are NOT end-to-end encrypted. Private channels
+are E2E ciphertext-only. Paid file unlock escrows the wrapped key
+(declared, not E2E against Ownerz). Starknet/STRK20 and Proton Drive
+remain classical. Never ask for a STRK20 viewing key, Proton password,
+seed or private key.
