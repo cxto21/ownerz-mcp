@@ -7,6 +7,7 @@
 // local tools run in this tab and never upload the file.
 
 import { webCatalog } from "./app-catalog";
+import { NAVBAR_CSS, navbarHtml } from "./navbar";
 import { APP_WALLET_CLIENT_JS } from "./app-wallet-client";
 
 export function appPage(origin: string): string {
@@ -24,8 +25,8 @@ export function appPage(origin: string): string {
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#eef2ff;--muted:#cbd6f5;--line:#43508a;--panel:rgba(8,12,34,.82);--accent:#8fd8ff}
-*{box-sizing:border-box}html,body{overflow-x:hidden}
-body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94),rgba(5,10,42,.78) 46%,rgba(5,7,22,.35)),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.9) 78%,#050716),url("/assets/ownerz_cosmic_background.png") center top/cover fixed no-repeat #050716;min-height:100vh}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{overflow-x:clip}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94),rgba(5,10,42,.78) 46%,rgba(5,7,22,.35)),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.9) 78%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716;min-height:100vh}
 main{max-width:1120px;margin:auto;padding:28px 20px 64px}
 .brand{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
 .brand img{width:min(260px,62vw);height:auto}
@@ -74,6 +75,7 @@ a{color:var(--accent)}
 .meta span{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .meta strong{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .param-hint{margin:6px 0 0}
+.result-preview{max-width:100%;max-height:420px;border:1px solid var(--line);border-radius:14px;margin:10px 0;background:repeating-conic-gradient(rgba(255,255,255,.14) 0 25%,transparent 0 50%) 0 0/24px 24px}
 .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px;margin:14px 0}
 .swatch{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#050716}
 .swatch i{display:block;height:64px}.swatch span{display:block;padding:9px 11px;font-family:"IBM Plex Mono",monospace;font-size:12px}
@@ -89,7 +91,7 @@ a{color:var(--accent)}
 .rp-blocked{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:22px;background:#0a1030;color:var(--ink);font-size:14px;line-height:1.55}
 
 /* Glass navbar + components (Ownerz original site language) */
-body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#050716),url("/assets/ownerz_cosmic_background.png") center top/cover fixed no-repeat #050716}
+body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716}
 header.brand{position:sticky;top:10px;z-index:60;padding:10px 16px;border:1px solid rgba(143,216,255,.38);border-radius:18px;background:linear-gradient(145deg,rgba(16,24,68,.52),rgba(6,10,34,.42));backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(238,242,255,.16)}
 header.brand img{width:min(180px,42vw)}
 .nav a{border-radius:999px;padding:9px 12px;transition:background .2s,color .2s,border-color .2s;border:1px solid transparent}
@@ -106,14 +108,18 @@ button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button
 .tool-card[aria-pressed="true"]{background:linear-gradient(145deg,rgba(28,44,110,.62),rgba(10,16,52,.52))}
 .filters button,.badge,.rp-devices label{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}
 .rp-blocked{background:rgba(8,14,44,.78);backdrop-filter:blur(12px)}
+.modal-backdrop{position:fixed;inset:0;z-index:90;background:rgba(2,4,16,.66);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#workspace{position:fixed;z-index:91;top:50%;left:50%;transform:translate(-50%,-50%);width:min(920px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;margin:0;box-shadow:0 34px 90px rgba(0,0,0,.55)}
+#workspace .rp-stage{overflow-x:auto;max-width:100%}
+.modal-close{position:sticky;top:0;float:right;z-index:2;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:18px;line-height:1}
+body.modal-open{overflow:hidden}
+@media(max-width:640px){#workspace{top:0;left:0;transform:none;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:18px 16px 40px}}
+${NAVBAR_CSS}
 </style>
 </head>
 <body>
 <main>
-  <header class="brand">
-    <a href="/"><img src="/assets/ownerz_logotype.webp" width="900" height="324" alt="Ownerz"></a>
-    <nav class="nav" aria-label="Ownerz"><a href="/">Home</a><a href="/app">App</a><a href="/pricing">Pricing</a><a href="/developers">Developers</a><a href="/status">Status</a></nav>
-  </header>
+  ${navbarHtml("/app")}
   <section class="hero">
     <p class="tag">// Web app · no agent required</p>
     <h1>Run the tools yourself.</h1>
@@ -157,7 +163,9 @@ button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button
     <p class="small" id="catalogEmpty" hidden>No tools match that search and filter.</p>
   </section>
 
-  <section class="card" aria-label="Tool workspace" id="workspace">
+  <div class="modal-backdrop" id="modalBackdrop" hidden></div>
+  <section class="card" aria-label="Tool workspace" id="workspace" role="dialog" aria-modal="true" aria-labelledby="workspaceTitle" hidden>
+    <button class="modal-close secondary" id="modalClose" type="button" aria-label="Close tool">×</button>
     <p class="tag" id="workspaceFamily">// Tool</p>
     <h2 id="workspaceTitle" style="font-size:22px;margin-top:6px">Choose a tool</h2>
     <p class="small" id="workspaceDescription"></p>
@@ -182,6 +190,7 @@ button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button
     <p class="small" id="resultEmpty">Your result, balance after the run, and the signed receipt appear here. Hosted results are downloadable and stay available for one hour; local runs never upload and charge nothing.</p>
     <div id="resultBox" hidden>
       <div class="swatches" id="swatches" hidden></div>
+      <img class="result-preview" id="resultPreview" alt="Result preview" hidden>
       <div class="rp-stage" id="rpStage" hidden></div>
       <pre id="resultText"></pre>
       <div class="actions">
@@ -341,23 +350,78 @@ function resetResult() {
   $("#resultEmpty").hidden = false;
   $("#resultBox").hidden = true;
   $("#swatches").hidden = true;
+  $("#swatches").innerHTML = "";
+  $("#resultPreview").hidden = true;
+  $("#resultPreview").removeAttribute("src");
+  $("#resultText").textContent = "";
+  $("#receiptInfo").textContent = "";
+  $("#receiptJson").textContent = "";
   $("#rpStage").hidden = true;
   $("#rpStage").innerHTML = "";
   rpCurrentUrl = "";
 }
-function selectTool(id, scroll) {
+let modalOpen = false;
+let lastFocused = null;
+function openModal() {
+  if (modalOpen) return;
+  modalOpen = true;
+  lastFocused = document.activeElement;
+  $("#modalBackdrop").hidden = false;
+  $("#workspace").hidden = false;
+  document.body.classList.add("modal-open");
+  $("#workspace").scrollTop = 0;
+  $("#modalClose").focus();
+}
+function closeModal(fromHistory) {
+  if (!modalOpen) return;
+  modalOpen = false;
+  saveParamValues();
+  $("#modalBackdrop").hidden = true;
+  $("#workspace").hidden = true;
+  document.body.classList.remove("modal-open");
+  if (!fromHistory) {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("tool");
+      window.history.pushState(null, "", url);
+    } catch {}
+  }
+  if (lastFocused && lastFocused.focus) lastFocused.focus();
+}
+function selectTool(id, open, push) {
   if (!toolById(id)) return;
   saveParamValues();
   selectedId = id;
   renderCatalog();
   renderWorkspace();
-  try {
-    const url = new URL(window.location.href);
-    url.searchParams.set("tool", id);
-    window.history.replaceState(null, "", url);
-  } catch {}
-  if (scroll) $("#workspace").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (open) {
+    if (push !== false) try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tool", id);
+      window.history.pushState(null, "", url);
+    } catch {}
+    openModal();
+  }
 }
+$("#modalClose").addEventListener("click", () => closeModal(false));
+$("#modalBackdrop").addEventListener("click", () => closeModal(false));
+document.addEventListener("keydown", (event) => {
+  if (!modalOpen) return;
+  if (event.key === "Escape") { closeModal(false); return; }
+  if (event.key === "Tab") {
+    const focusable = [...$("#workspace").querySelectorAll("button,input,select,textarea,a[href],[tabindex]")]
+      .filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+});
+window.addEventListener("popstate", () => {
+  const id = new URLSearchParams(window.location.search).get("tool");
+  if (id && toolById(id)) selectTool(id, true, false);
+  else closeModal(true);
+});
 function paramValue(name) {
   const field = document.querySelector("#param-" + name);
   return field ? field.value : "";
@@ -413,8 +477,14 @@ async function buildInput() {
   const tool = currentTool();
   const file = paramFile("file");
   const text = paramValue("text");
-  if (tool.id === "pdf_to_text") { if (!file) throw new Error("Choose a PDF file first."); return { pdf_base64: await fileToBase64(file) }; }
-  if (tool.id === "remove_background") { if (!file) throw new Error("Choose an image first."); return { image_base64: await fileToBase64(file) }; }
+  if (tool.id === "pdf_to_text" || tool.id === "pdf_to_markdown") { if (!file) throw new Error("Choose a PDF file first."); return { pdf_base64: await fileToBase64(file) }; }
+  if (tool.id === "remove_background" || tool.id === "ocr_image") { if (!file) throw new Error("Choose an image first."); return { image_base64: await fileToBase64(file) }; }
+  if (tool.id === "website_screenshot") {
+    let url = paramValue("url").trim();
+    if (!url) throw new Error("Enter a URL first.");
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
+    return { url, width: paramValue("width") || "390" };
+  }
   if (tool.id === "clean_metadata") {
     if (file && /\\.(jpe?g|png)$/i.test(file.name)) return { image_base64: await fileToBase64(file) };
     if (file) return { text: await file.text() };
@@ -426,7 +496,7 @@ async function buildInput() {
   }
   if (!text.trim()) throw new Error("Paste text first.");
   const input = { text };
-  if (tool.id === "text_to_pdf" && paramValue("title").trim()) input.title = paramValue("title").trim();
+  if ((tool.id === "text_to_pdf" || tool.id === "markdown_to_pdf") && paramValue("title").trim()) input.title = paramValue("title").trim();
   if (tool.id === "summarize") {
     const sentences = Number(paramValue("sentences"));
     if (Number.isFinite(sentences) && sentences > 0) input.sentences = Math.min(12, Math.max(1, Math.round(sentences)));
@@ -436,6 +506,16 @@ async function buildInput() {
 function showResult(text, downloadSpec, receipt, balanceNote) {
   $("#resultEmpty").hidden = true;
   $("#resultBox").hidden = false;
+  $("#swatches").hidden = true;
+  $("#swatches").innerHTML = "";
+  const preview = $("#resultPreview");
+  if (downloadSpec && downloadSpec.base64 && String(downloadSpec.type || "").startsWith("image/")) {
+    preview.src = "data:" + downloadSpec.type + ";base64," + downloadSpec.base64;
+    preview.hidden = false;
+  } else if (downloadSpec && downloadSpec.blob && String(downloadSpec.blob.type || "").startsWith("image/")) {
+    preview.src = URL.createObjectURL(downloadSpec.blob);
+    preview.hidden = false;
+  } else { preview.hidden = true; preview.removeAttribute("src"); }
   $("#resultText").hidden = !text;
   $("#resultText").textContent = text || "";
   download = downloadSpec;
@@ -492,9 +572,9 @@ async function runLocalPalette(file) {
     const rgb = [bucket.r, bucket.g, bucket.b].map((sum) => Math.round(sum / bucket.count));
     return { hex: "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join(""), rgb, share_percent: Math.round(bucket.count / sampled * 1000) / 10 };
   });
-  renderSwatches(palette);
   const text = JSON.stringify({ format: "local-canvas", width: bitmap.width, height: bitmap.height, sampled_pixels: sampled, palette }, null, 2);
   showResult(text, { name: "ownerz-palette.json", text, type: "application/json" }, null, "Local run in this tab. No upload, no credits charged.");
+  renderSwatches(palette);
 }
 function renderSwatches(palette) {
   const swatches = $("#swatches"); swatches.hidden = false; swatches.innerHTML = "";
@@ -544,6 +624,36 @@ async function runLocalNode() {
   showResult(text, { name: "ownerz-node-output.txt", text, type: "text/plain" }, null,
     "Local run in this tab. Nothing uploaded, no credits charged. Only run code you trust.");
 }
+async function runLocalResize(file) {
+  const width = Math.min(4096, Math.max(16, Math.round(Number(paramValue("width")) || 1024)));
+  const format = paramValue("format") || "webp";
+  const quality = Math.min(100, Math.max(1, Math.round(Number(paramValue("quality")) || 82))) / 100;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, width / bitmap.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/" + format, quality));
+  if (!blob) throw new Error("This browser could not encode " + format + ". Try PNG or JPEG.");
+  const ext = format === "jpeg" ? "jpg" : format;
+  showResult("Resized to " + canvas.width + "x" + canvas.height + " " + format.toUpperCase() + ": " + Math.round(file.size / 1024) + " KB -> " + Math.round(blob.size / 1024) + " KB, locally.",
+    { name: file.name.replace(/\.[^.]+$/, "") + "-" + canvas.width + "w." + ext, blob }, null,
+    "Local run in this tab. No upload, no credits charged.");
+}
+async function runLocalQr() {
+  const text = paramValue("text").trim();
+  if (!text) throw new Error("Enter text or a URL first.");
+  const size = Math.min(1024, Math.max(128, Math.round(Number(paramValue("size")) || 512)));
+  setStatus("Loading the local QR generator. Your text stays on this device...");
+  const mod = await import("https://esm.sh/qrcode@1.5.4");
+  const QRCode = mod.default || mod;
+  const dataUrl = await QRCode.toDataURL(text, { width: size, margin: 2, errorCorrectionLevel: "M" });
+  const base64 = dataUrl.split(",")[1] || "";
+  showResult("QR code ready (" + size + "px PNG) for: " + text,
+    { name: "ownerz-qr.png", base64, type: "image/png" }, null,
+    "Local run in this tab. No upload, no credits charged.");
+}
 async function runHosted(tool) {
   const key = apiKey();
   if (!key && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. Local free tools need no account.");
@@ -556,17 +666,25 @@ async function runHosted(tool) {
     body: JSON.stringify({ tool_id: tool.id, input, idempotency_key: "web-" + crypto.randomUUID() }),
   });
   const result = data.result || {};
-  let text = typeof result.text === "string" ? result.text
-    : typeof result.summary === "string" ? result.summary
-    : JSON.stringify(result, (k, v) => k.endsWith("_base64") ? "[binary, use Download]" : v, 2);
   let spec = null;
-  if (result.pdf_base64) spec = { name: "ownerz-document.pdf", base64: result.pdf_base64, type: "application/pdf" };
-  else if (result.image_base64) spec = { name: "ownerz-image." + (result.format === "jpeg" ? "jpg" : "png"), base64: result.image_base64, type: result.format === "jpeg" ? "image/jpeg" : "image/png" };
-  else if (text) spec = { name: "ownerz-result.txt", text, type: "text/plain" };
-  if (Array.isArray(result.palette)) renderSwatches(result.palette);
+  let text = typeof result.markdown === "string" ? result.markdown
+    : typeof result.text === "string" ? result.text
+    : typeof result.summary === "string" ? result.summary
+    : null;
+  if (result.pdf_base64) {
+    spec = { name: "ownerz-document.pdf", base64: result.pdf_base64, type: "application/pdf" };
+    text = "PDF ready: " + Math.max(1, Math.round(result.pdf_base64.length * 0.75 / 1024)) + " KB. Use Download result below; the signed receipt is under the result.";
+  } else if (result.image_base64) {
+    spec = { name: "ownerz-image." + (result.format === "jpeg" ? "jpg" : result.format === "webp" ? "webp" : "png"), base64: result.image_base64, type: "image/" + (result.format || "png") };
+    text = "Image ready: " + String(result.format || "png").toUpperCase() + ", " + Math.max(1, Math.round(result.image_base64.length * 0.75 / 1024)) + " KB. Preview above; use Download result for the full file.";
+  } else if (text === null) {
+    text = JSON.stringify(result, (k, v) => k.endsWith("_base64") ? "[binary, use Download]" : v, 2);
+  }
+  if (!spec && text) spec = { name: "ownerz-result.txt", text, type: "text/plain" };
   const balance = await fetchJson("/api/balance", {}).catch(() => null);
   showResult(text, spec, data.receipt,
     "Charged " + (data.credits ?? data.quote_credits ?? "?") + " credits." + (balance ? " Balance now: " + balance.available_credits + " credits." : ""));
+  if (Array.isArray(result.palette)) renderSwatches(result.palette);
   setStatus("Done. Receipt signed; result available for one hour.");
   refreshBalance();
 }
@@ -575,12 +693,16 @@ $("#runButton").addEventListener("click", async () => {
   const button = $("#runButton"); button.disabled = true;
   try {
     saveParamValues();
+    resetResult();
     if (tool.id === "responsive_preview") { await rpLoad(); return; }
     if (tool.id === "local_node") { await runLocalNode(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }
-    if (tool.id === "extract_palette" || tool.id === "mp4_to_mp3") {
+    if (tool.id === "qr_generate") { await runLocalQr(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }
+    if (tool.id === "extract_palette" || tool.id === "mp4_to_mp3" || tool.id === "image_resize") {
       const file = paramFile("file");
       if (!file) throw new Error("Choose a file first.");
-      if (tool.id === "extract_palette") await runLocalPalette(file); else await runLocalMp4(file);
+      if (tool.id === "extract_palette") await runLocalPalette(file);
+      else if (tool.id === "image_resize") await runLocalResize(file);
+      else await runLocalMp4(file);
       setStatus("Done.");
       return;
     }
@@ -723,7 +845,7 @@ $("#rpOpen").addEventListener("click", () => { if (rpCurrentUrl) window.open(rpC
 window.addEventListener("resize", () => { if (rpCurrentUrl && (paramValue("zoom") || "fit") === "fit") rpRender(); });
 // Initial selection: deep link (?tool=) or the first catalog tool.
 const initialTool = new URLSearchParams(window.location.search).get("tool");
-selectTool(toolById(initialTool) ? initialTool : TOOLS[0].id, false);
+selectTool(toolById(initialTool) ? initialTool : TOOLS[0].id, Boolean(toolById(initialTool)), false);
 </script>
 </body>
 </html>`;
