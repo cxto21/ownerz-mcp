@@ -243,6 +243,7 @@ let selectedId = null;
 const paramValues = {};
 const paramFiles = {};
 let download = null;
+let copyOverride = null;
 function toolById(id) { return TOOLS.find((tool) => tool.id === id); }
 function currentTool() { return toolById(selectedId); }
 function priceBadge(tool) {
@@ -572,7 +573,7 @@ async function buildInput() {
   }
   return input;
 }
-function showResult(text, downloadSpec, receipt, balanceNote) {
+function showResult(text, downloadSpec, receipt, balanceNote, copyText) {
   $("#resultEmpty").hidden = true;
   $("#resultBox").hidden = false;
   $("#swatches").hidden = true;
@@ -589,7 +590,9 @@ function showResult(text, downloadSpec, receipt, balanceNote) {
   $("#resultText").textContent = text || "";
   download = downloadSpec;
   $("#downloadButton").hidden = !downloadSpec;
+  copyOverride = copyText || null;
   $("#copyButton").hidden = !text;
+  $("#copyButton").textContent = copyOverride ? "Copy link" : "Copy result";
   $("#receiptInfo").textContent = balanceNote || "";
   $("#receiptJson").textContent = receipt ? JSON.stringify(receipt, null, 2) : "Local run: no charge and no receipt.";
 }
@@ -600,7 +603,7 @@ $("#downloadButton").addEventListener("click", () => {
   const link = document.createElement("a"); link.href = url; link.download = download.name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 });
-$("#copyButton").addEventListener("click", async () => { await navigator.clipboard.writeText($("#resultText").textContent); setStatus("Result copied."); });
+$("#copyButton").addEventListener("click", async () => { await navigator.clipboard.writeText(copyOverride || $("#resultText").textContent); setStatus(copyOverride ? "Link copied." : "Result copied."); });
 $("#quoteButton").addEventListener("click", async () => {
   const tool = currentTool();
   if (tool.runMode !== "hosted") {
@@ -956,8 +959,9 @@ async function runPanel(tool) {
     headline = "Badge claim link ready: " + data.name + " · up to " + data.max_claims + " claims\\n" + url +
       "\\n\\nShare the link or QR; each wallet claims one non-transferable badge.";
   }
-  showResult(headline, { name: tool.id + ".txt", text: headline, type: "text/plain" }, null,
-    "Created on your account. Also available over MCP for your agent.");
+  // Link/badge results are shareable URLs: Copy only, no file download.
+  showResult(headline, url ? null : { name: tool.id + ".txt", text: headline, type: "text/plain" }, null,
+    "Created on your account. Also available over MCP for your agent.", url || null);
   if (data.qr_svg) { const qr = $("#panelQr"); qr.innerHTML = data.qr_svg; qr.hidden = false; }
   setStatus("Done. Copy the link from the result or share the QR.");
 }
@@ -976,7 +980,7 @@ async function listPanel(tool) {
     : item.name + (item.event_name ? " · " + item.event_name : "") + " · " + item.status + " · " +
       (item.claims_recorded ?? 0) + "/" + item.max_claims + " claimed\\n" + item.claim_url);
   const text = lines.length ? lines.join("\\n\\n") : "Nothing here yet. Create the first one above.";
-  showResult(text, { name: tool.id + "-list.txt", text, type: "text/plain" }, null, items.length + " on your account.");
+  showResult(text, tool.id === "hosted_memory" ? { name: tool.id + "-list.txt", text, type: "text/plain" } : null, null, items.length + " on your account.");
   setStatus("Done.");
 }
 $("#panelList").addEventListener("click", async () => {

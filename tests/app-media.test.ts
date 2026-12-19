@@ -140,4 +140,9 @@ describe("/app unified catalog", () => {
     expect(html).toContain("paramFields");
     expect(html).toContain("?tool=");
   });
+  it("link and badge results offer Copy link only, no download", () => {
+    expect(html).toContain('"Copy link"');
+    expect(html).toContain("url ? null :");
+    expect(html).toContain("copyOverride ||");
+  });
 });
