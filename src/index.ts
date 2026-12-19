@@ -14,8 +14,6 @@ import { appPage } from "./app-page";
 import { checkFraming, RESPONSIVE_DEVICES } from "./responsive";
 import { paymentDestination, pricingEquivalence } from "./pricing";
 import { previewButterflyPage, previewOrbitalPage, previewScrollPage } from "./previews";
-import { previewFlap3dPage } from "./flap3d";
-import { OWNERZ_BUTTERFLY_GLB_GZIP_BASE64 } from "./butterfly-glb";
 import { OWNERZ_BACKGROUND_JPEG_BASE64 } from "./background";
 import { OWNERZ_ERC_FEATURED_JPEG_BASE64, OWNERZ_ERC_ICON_JPEG_BASE64 } from "./erc-images";
 import { OWNERZ_LOGO_WEBP_BASE64 } from "./logo";
@@ -27,7 +25,7 @@ import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.13.1";
+const VERSION = "0.14.2";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -112,7 +110,7 @@ app.get("/assets/ownerz-butterfly.webp", () => new Response(fromBase64(OWNERZ_BU
 app.get("/public/ownerz-erc-icon.png", () => new Response(fromBase64(OWNERZ_ERC_ICON_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
 app.get("/public/ownerz-erc-featured.png", () => new Response(fromBase64(OWNERZ_ERC_FEATURED_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
 app.get("/preview-flap", (c) => c.redirect("/", 302));
-app.get("/assets/ownerz-butterfly-animated.glb", () => new Response(new Blob([fromBase64(OWNERZ_BUTTERFLY_GLB_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "model/gltf-binary", "cache-control": "public, max-age=86400" } }));
+app.get("/assets/ownerz-butterfly-animated.glb", (c) => c.redirect("/", 302));
 app.get("/assets/wallet.js", () => new Response(new Blob([fromBase64(OWNERZ_WALLET_JS_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }));
 app.get("/preview-butterfly", (c) => c.html(previewButterflyPage({ origin: new URL(c.req.url).origin })));
 app.get("/preview-orbital", (c) => c.html(previewOrbitalPage({ origin: new URL(c.req.url).origin })));
