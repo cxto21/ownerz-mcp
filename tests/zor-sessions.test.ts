@@ -1,0 +1,132 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buyZorSession, extendZorSession, zorFetch, zorSessionStatus, ZOR_PACKS, zorPackWorstCostUsd } from "../src/zor-sessions";
+import { appPage } from "../src/app-page";
+import type { AuthContext, Env } from "../src/types";
+
+interface DatabaseSyncInstance {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    run(...params: unknown[]): { changes: number | bigint };
+    get(...params: unknown[]): Record<string, unknown> | undefined;
+    all(...params: unknown[]): Record<string, unknown>[];
+  };
+}
+type DatabaseSyncConstructor = new (path: string) => DatabaseSyncInstance;
+declare const process: { cwd(): string };
+const { DatabaseSync } = await import("node:sqlite" as string) as { DatabaseSync: DatabaseSyncConstructor };
+const { readFileSync } = await import("node:fs" as string) as { readFileSync(path: string, encoding: string): string };
+const { join } = await import("node:path" as string) as { join(...parts: string[]): string };
+
+class FakeStatement {
+  private params: unknown[] = [];
+  constructor(private db: DatabaseSyncInstance, private sql: string) {}
+  bind(...params: unknown[]) { this.params = params; return this; }
+  async first<T>() { return (this.db.prepare(this.sql).get(...this.params) ?? null) as T | null; }
+  async all<T>() { return { results: this.db.prepare(this.sql).all(...this.params) as T[] }; }
+  async run() { return { meta: { changes: Number(this.db.prepare(this.sql).run(...this.params).changes) } }; }
+}
+class FakeD1 {
+  constructor(private db: DatabaseSyncInstance) {}
+  prepare(sql: string) { return new FakeStatement(this.db, sql); }
+  async batch(statements: FakeStatement[]) {
+    const results = [];
+    for (const statement of statements) results.push(await statement.run());
+    return results;
+  }
+}
+
+const auth: AuthContext = {
+  accountId: "acct_1", apiKeyId: "key_1", walletAddress: `0x${"a".repeat(64)}`,
+  scopes: ["tools:run", "balance:read"], spendingCapCredits: 10000, authMethod: "api_key",
+};
+
+function makeEnv(balance = 200) {
+  const db = new DatabaseSync(":memory:");
+  const root = process.cwd();
+  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0014_zor_sessions.sql"]) {
+    db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
+  }
+  const ts = Math.floor(Date.now() / 1000);
+  db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, ?, 0, 0, ?)")
+    .run("acct_1", auth.walletAddress, balance, ts);
+  db.prepare(`INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`)
+    .run("key_1", "acct_1", "hash", "ownerz_abcd", JSON.stringify(auth.scopes), 10000, ts + 30 * 86400, ts);
+  return { env: { DB: new FakeD1(db) } as unknown as Env, db, ts };
+}
+
+describe("zor time sessions", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("packs are priced far above worst-case Cloudflare cost", () => {
+    expect(ZOR_PACKS.map((p) => [p.minutes, p.credits])).toEqual([[10, 15], [30, 36], [60, 60]]);
+    for (const pack of ZOR_PACKS) {
+      const margin = 1 - zorPackWorstCostUsd(pack) / (pack.credits / 100);
+      expect(margin).toBeGreaterThan(0.99);
+    }
+  });
+  it("buys once, stores only the token hash, replay does not recharge", async () => {
+    const { env, db } = makeEnv();
+    const bought = await buyZorSession(env, auth, { minutes: 10, idempotency_key: "k1" });
+    expect(bought.session_token).toMatch(/^zor_sess_/);
+    expect(bought.balance_credits).toBe(185);
+    expect(bought.warning).toBeNull();
+    const row = db.prepare("SELECT token_hash FROM zor_sessions").get() as Record<string, unknown>;
+    expect(String(row.token_hash)).not.toContain(bought.session_token);
+    expect(String(row.token_hash)).toHaveLength(64);
+    const replay = await buyZorSession(env, auth, { minutes: 10, idempotency_key: "k1" }) as any;
+    expect(replay.session_token).toBeNull();
+    expect(replay.already_purchased).toBe(true);
+    const balance = db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_1'").get() as Record<string, unknown>;
+    expect(Number(balance.balance_credits)).toBe(185);
+  });
+  it("fetch deducts request/bandwidth caps and reports time remaining + warning", async () => {
+    const { env, db, ts } = makeEnv();
+    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    // Move expiry to 90 seconds out: warning must fire (<=2 min).
+    db.prepare("UPDATE zor_sessions SET expires_at = ?").run(ts + 90);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html><head><title>T</title></head><body>Hello zor</body></html>",
+      { status: 200, headers: { "content-type": "text/html" } })));
+    const out = await zorFetch(env, auth, { session_token: bought.session_token, url: "example.com" }) as any;
+    expect(out.credits_charged).toBe(0);
+    expect(out.text).toContain("Hello zor");
+    expect(out.session.requests_remaining).toBe(59);
+    expect(out.session.bytes_used).toBeGreaterThan(0);
+    expect(out.session.time_remaining_seconds).toBeLessThanOrEqual(90);
+    expect(out.session.warning).toBe("session_expiring_soon");
+    expect(out.session.warning_message).toContain("running out");
+  });
+  it("extend adds 10 minutes on the same token, even just after expiry", async () => {
+    const { env, db, ts } = makeEnv();
+    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    db.prepare("UPDATE zor_sessions SET expires_at = ?").run(ts - 60); // expired 1 min ago, inside grace
+    const status = await zorSessionStatus(env, auth, bought.session_token!) as any;
+    expect(status.session.warning).toBe("session_expired");
+    const extended = await extendZorSession(env, auth, { session_token: bought.session_token });
+    expect(extended.credits_charged).toBe(12);
+    expect(extended.balance_credits).toBe(200 - 15 - 12);
+    expect(extended.session!.time_remaining_seconds).toBeGreaterThan(590);
+    expect(extended.session!.requests_cap).toBe(100);
+    expect(extended.session!.extensions_used).toBe(1);
+    expect(extended.session!.warning).toBeNull();
+  });
+  it("expired beyond grace and exhausted caps are rejected without fetch", async () => {
+    const { env, db, ts } = makeEnv();
+    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    db.prepare("UPDATE zor_sessions SET expires_at = ?").run(ts - 3600);
+    await expect(zorFetch(env, auth, { session_token: bought.session_token, url: "example.com" }))
+      .rejects.toMatchObject({ code: "zor_session_expired" });
+    await expect(extendZorSession(env, auth, { session_token: bought.session_token }))
+      .rejects.toMatchObject({ code: "zor_session_expired" });
+    db.prepare("UPDATE zor_sessions SET expires_at = ?, requests_used = requests_cap").run(ts + 600);
+    await expect(zorFetch(env, auth, { session_token: bought.session_token, url: "example.com" }))
+      .rejects.toMatchObject({ code: "zor_requests_exhausted" });
+  });
+  it("web modal shows packs, countdown warning and extend button", () => {
+    const html = appPage("https://ownerz.example");
+    expect(html).toContain("10 min · 15 credits");
+    expect(html).toContain("Extend +10 min · 12 credits");
+    expect(html).toContain("session time running out");
+    expect(html).toContain("/api/zor/sessions");
+    expect(html).toContain("/api/zor/extend");
+  });
+});
