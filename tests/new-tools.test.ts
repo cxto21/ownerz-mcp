@@ -71,7 +71,7 @@ describe("/app result state regression (palette -> text_to_pdf)", () => {
     expect(html).toContain("resultPreview");
     // Palette swatches render after showResult clears them.
     const paletteRun = html.slice(html.indexOf("runLocalPalette"));
-    expect(paletteRun.indexOf("showResult(")).toBeLessThan(paletteRun.indexOf("renderSwatches(palette)"));
+    expect(paletteRun.indexOf("showResult(")).toBeLessThan(paletteRun.indexOf("renderSwatches(palette, scope)"));
   });
   it("sticky navbar is not broken by overflow-x hidden", async () => {
     const { appPage } = await import("../src/app-page");

@@ -58,7 +58,7 @@ describe("/app cert_search input mapping (regression: 'Paste text first.')", () 
   const html = appPage("https://ownerz.example");
   it("builds { domain, limit } from the domain field, never the text fallback", () => {
     expect(html).toContain('tool.id === "cert_search"');
-    expect(html).toContain('paramValue("domain")');
+    expect(html).toContain('paramValue("domain", tool.id)');
     expect(html).toContain("Enter a domain first");
     // The cert_search branch must run before the generic text check.
     expect(html.indexOf('tool.id === "cert_search"')).toBeLessThan(html.indexOf("Paste text first."));

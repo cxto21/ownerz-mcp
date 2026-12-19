@@ -244,6 +244,17 @@ const paramValues = {};
 const paramFiles = {};
 let download = null;
 let copyOverride = null;
+let previewObjectUrl = null;
+// Cross-tool isolation: every async operation captures a scope
+// (tool id + workspace epoch). Selecting another tool or closing the
+// modal bumps the epoch, so a late completion, timer tick, or error
+// from the previous tool can never write status/result into the tool
+// now on screen (the ZOR-expired-message-in-payment-links bug).
+let workspaceEpoch = 0;
+function captureScope(toolId) { return { toolId: toolId || selectedId, epoch: workspaceEpoch }; }
+function isCurrentScope(scope) {
+  return !scope || (modalOpen && scope.epoch === workspaceEpoch && scope.toolId === selectedId);
+}
 function toolById(id) { return TOOLS.find((tool) => tool.id === id); }
 function currentTool() { return toolById(selectedId); }
 function priceBadge(tool) {
@@ -377,6 +388,12 @@ function renderWorkspace() {
 }
 function resetResult() {
   download = null;
+  copyOverride = null;
+  if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
+  $("#downloadButton").hidden = true;
+  $("#copyButton").hidden = true;
+  $("#copyButton").textContent = "Copy result";
+  $("#resultText").hidden = false;
   $("#resultEmpty").hidden = false;
   $("#resultBox").hidden = true;
   $("#swatches").hidden = true;
@@ -407,7 +424,10 @@ function openModal() {
 function closeModal(fromHistory) {
   if (!modalOpen) return;
   modalOpen = false;
+  workspaceEpoch += 1;
   saveParamValues();
+  $("#runStatus").textContent = "";
+  resetResult();
   $("#modalBackdrop").hidden = true;
   $("#workspace").hidden = true;
   document.body.classList.remove("modal-open");
@@ -423,7 +443,11 @@ function closeModal(fromHistory) {
 function selectTool(id, open, push) {
   if (!toolById(id)) return;
   saveParamValues();
+  if (id !== selectedId) workspaceEpoch += 1;
   selectedId = id;
+  for (const buttonId of ["#runButton", "#quoteButton", "#panelList", "#zorExtend", "#memoryExtend"]) {
+    const button = $(buttonId); if (button) button.disabled = false;
+  }
   renderCatalog();
   renderWorkspace();
   if (open) {
@@ -454,17 +478,32 @@ window.addEventListener("popstate", () => {
   if (id && toolById(id)) selectTool(id, true, false);
   else closeModal(true);
 });
-function paramValue(name) {
+function paramValue(name, ownerId) {
+  // Async work for a tool the user has since left must read that tool's
+  // saved parameters, never the fields of the tool now on screen
+  // (several tools share field names like url, amount_usd, title).
+  if (ownerId && ownerId !== selectedId) {
+    const saved = (paramValues[ownerId] || {})[name];
+    if (saved !== undefined) return saved;
+    const owner = toolById(ownerId);
+    const param = owner && owner.params.find((item) => item.name === name);
+    return (param && param.defaultValue) || "";
+  }
   const field = document.querySelector("#param-" + name);
   return field ? field.value : "";
 }
-function paramFile(name) {
-  const tool = currentTool();
-  const field = document.querySelector("#param-" + name);
-  if (field && field.files && field.files[0]) return field.files[0];
-  return paramFiles[tool.id + ":" + name] || null;
+function paramFile(name, ownerId) {
+  const toolId = ownerId || selectedId;
+  if (!ownerId || ownerId === selectedId) {
+    const field = document.querySelector("#param-" + name);
+    if (field && field.files && field.files[0]) return field.files[0];
+  }
+  return paramFiles[toolId + ":" + name] || null;
 }
-function setStatus(text) { $("#runStatus").textContent = text; }
+function setStatus(text, scope) {
+  if (!isCurrentScope(scope)) return;
+  $("#runStatus").textContent = text;
+}
 function apiKey() { try { return sessionStorage.getItem("ownerz_session_key") || ""; } catch { return ""; } }
 let sessionActive = false;
 let sessionWallet = "";
@@ -539,21 +578,21 @@ function fileToBase64(file) {
     reader.readAsDataURL(file);
   });
 }
-async function buildInput() {
-  const tool = currentTool();
-  const file = paramFile("file");
-  const text = paramValue("text");
+async function buildInput(tool) {
+  tool = tool || currentTool();
+  const file = paramFile("file", tool.id);
+  const text = paramValue("text", tool.id);
   if (tool.id === "pdf_to_text" || tool.id === "pdf_to_markdown") { if (!file) throw new Error("Choose a PDF file first."); return { pdf_base64: await fileToBase64(file) }; }
   if (tool.id === "remove_background" || tool.id === "ocr_image") { if (!file) throw new Error("Choose an image first."); return { image_base64: await fileToBase64(file) }; }
   if (tool.id === "zor_proxy") {
-    if (!paramValue("url").trim()) throw new Error("Enter a URL first.");
-    return { url: paramValue("url").trim(), max_chars: Number(paramValue("max_chars") || 20000) };
+    if (!paramValue("url", tool.id).trim()) throw new Error("Enter a URL first.");
+    return { url: paramValue("url", tool.id).trim(), max_chars: Number(paramValue("max_chars", tool.id) || 20000) };
   }
   if (tool.id === "website_screenshot") {
-    let url = paramValue("url").trim();
+    let url = paramValue("url", tool.id).trim();
     if (!url) throw new Error("Enter a URL first.");
     if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
-    return { url, width: paramValue("width") || "390" };
+    return { url, width: paramValue("width", tool.id) || "390" };
   }
   if (tool.id === "clean_metadata") {
     if (file && /\\.(jpe?g|png)$/i.test(file.name)) return { image_base64: await fileToBase64(file) };
@@ -565,9 +604,9 @@ async function buildInput() {
     try { return JSON.parse(text); } catch { throw new Error("Paste the receipt as JSON first."); }
   }
   if (tool.id === "cert_search") {
-    const domain = paramValue("domain").trim();
+    const domain = paramValue("domain", tool.id).trim();
     if (!domain) throw new Error("Enter a domain first, for example example.com.");
-    const limit = Number(paramValue("limit") || 50);
+    const limit = Number(paramValue("limit", tool.id) || 50);
     return { domain, limit: Number.isFinite(limit) ? Math.min(200, Math.max(1, Math.round(limit))) : 50 };
   }
   // Generic mapping for tools whose parameters are not pasted text
@@ -578,7 +617,7 @@ async function buildInput() {
     const generic = {};
     for (const param of params) {
       if (param.type === "file" || param.type === "devices") continue;
-      const value = paramValue(param.name).trim();
+      const value = paramValue(param.name, tool.id).trim();
       if (!value) {
         if (!param.optional) throw new Error("Enter " + param.label.toLowerCase() + " first.");
         continue;
@@ -589,14 +628,15 @@ async function buildInput() {
   }
   if (!text.trim()) throw new Error("Paste text first.");
   const input = { text };
-  if ((tool.id === "text_to_pdf" || tool.id === "markdown_to_pdf") && paramValue("title").trim()) input.title = paramValue("title").trim();
+  if ((tool.id === "text_to_pdf" || tool.id === "markdown_to_pdf") && paramValue("title", tool.id).trim()) input.title = paramValue("title", tool.id).trim();
   if (tool.id === "summarize") {
-    const sentences = Number(paramValue("sentences"));
+    const sentences = Number(paramValue("sentences", tool.id));
     if (Number.isFinite(sentences) && sentences > 0) input.sentences = Math.min(12, Math.max(1, Math.round(sentences)));
   }
   return input;
 }
-function showResult(text, downloadSpec, receipt, balanceNote, copyText) {
+function showResult(text, downloadSpec, receipt, balanceNote, copyText, scope) {
+  if (!isCurrentScope(scope)) return;
   $("#resultEmpty").hidden = true;
   $("#resultBox").hidden = false;
   $("#swatches").hidden = true;
@@ -606,7 +646,9 @@ function showResult(text, downloadSpec, receipt, balanceNote, copyText) {
     preview.src = "data:" + downloadSpec.type + ";base64," + downloadSpec.base64;
     preview.hidden = false;
   } else if (downloadSpec && downloadSpec.blob && String(downloadSpec.blob.type || "").startsWith("image/")) {
-    preview.src = URL.createObjectURL(downloadSpec.blob);
+    if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = URL.createObjectURL(downloadSpec.blob);
+    preview.src = previewObjectUrl;
     preview.hidden = false;
   } else { preview.hidden = true; preview.removeAttribute("src"); }
   $("#resultText").hidden = !text;
@@ -626,9 +668,16 @@ $("#downloadButton").addEventListener("click", () => {
   const link = document.createElement("a"); link.href = url; link.download = download.name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 });
-$("#copyButton").addEventListener("click", async () => { await navigator.clipboard.writeText(copyOverride || $("#resultText").textContent); setStatus(copyOverride ? "Link copied." : "Result copied."); });
+$("#copyButton").addEventListener("click", async () => {
+  const scope = captureScope();
+  const text = copyOverride || $("#resultText").textContent;
+  const wasLink = Boolean(copyOverride);
+  await navigator.clipboard.writeText(text);
+  setStatus(wasLink ? "Link copied." : "Result copied.", scope);
+});
 $("#quoteButton").addEventListener("click", async () => {
   const tool = currentTool();
+  const scope = captureScope(tool.id);
   if (tool.runMode !== "hosted") {
     $("#metaQuote").textContent = "Free ($0)";
     setStatus(tool.runMode === "local-agent"
@@ -639,19 +688,20 @@ $("#quoteButton").addEventListener("click", async () => {
     return;
   }
   try {
-    setStatus("Quoting...");
-    const input = await buildInput();
+    setStatus("Quoting...", scope);
+    const input = await buildInput(tool);
     const quote = await fetchJson("/api/quote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tool_id: tool.id, input }) });
+    if (!isCurrentScope(scope)) return;
     $("#metaQuote").textContent = quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference)";
-    setStatus("Quote: " + quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference). Privacy: " + quote.privacy_level + ", provider: " + quote.provider + ".");
-  } catch (error) { setStatus(error.message); }
+    setStatus("Quote: " + quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference). Privacy: " + quote.privacy_level + ", provider: " + quote.provider + ".", scope);
+  } catch (error) { setStatus(error.message, scope); }
 });
 function assertLocalImage(file, bitmap) {
   if (file.size > 25000000) throw new Error("Image exceeds 25 MB local limit.");
   if (bitmap.width > 8192 || bitmap.height > 8192 || bitmap.width * bitmap.height > 16000000) throw new Error("Image exceeds 8192px per side / 16 megapixels local limit.");
 }
-async function runLocalPalette(file) {
-  const colorsWanted = Math.min(12, Math.max(2, Math.round(Number(paramValue("colors")) || 6)));
+async function runLocalPalette(file, scope) {
+  const colorsWanted = Math.min(12, Math.max(2, Math.round(Number(paramValue("colors", scope.toolId)) || 6)));
   const bitmap = await createImageBitmap(file); assertLocalImage(file, bitmap);
   const scale = Math.min(1, 160 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
@@ -674,10 +724,11 @@ async function runLocalPalette(file) {
     return { hex: "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join(""), rgb, share_percent: Math.round(bucket.count / sampled * 1000) / 10 };
   });
   const text = JSON.stringify({ format: "local-canvas", width: bitmap.width, height: bitmap.height, sampled_pixels: sampled, palette }, null, 2);
-  showResult(text, { name: "ownerz-palette.json", text, type: "application/json" }, null, "Local run in this tab. No upload, no credits charged.");
-  renderSwatches(palette);
+  showResult(text, { name: "ownerz-palette.json", text, type: "application/json" }, null, "Local run in this tab. No upload, no credits charged.", null, scope);
+  renderSwatches(palette, scope);
 }
-function renderSwatches(palette) {
+function renderSwatches(palette, scope) {
+  if (!isCurrentScope(scope)) return;
   const swatches = $("#swatches"); swatches.hidden = false; swatches.innerHTML = "";
   for (const color of palette) {
     const node = document.createElement("div"); node.className = "swatch";
@@ -685,11 +736,11 @@ function renderSwatches(palette) {
     swatches.append(node);
   }
 }
-async function runLocalMp4(file) {
+async function runLocalMp4(file, scope) {
   if (file.size > 200000000) throw new Error("Video exceeds 200 MB local limit.");
   const duration = await new Promise((resolve, reject) => { const v=document.createElement("video"); v.preload="metadata"; v.onloadedmetadata=()=>{const d=v.duration; URL.revokeObjectURL(v.src); resolve(d);}; v.onerror=()=>reject(new Error("Could not read video duration.")); v.src=URL.createObjectURL(file); });
   if (!Number.isFinite(duration) || duration > 1800) throw new Error("Video exceeds 30 minutes local limit.");
-  setStatus("Loading the local converter (about 31 MB, first time only). Your video stays on this device...");
+  setStatus("Loading the local converter (about 31 MB, first time only). Your video stays on this device...", scope);
   const [{ FFmpeg }, { fetchFile, toBlobURL }] = await Promise.all([
     import("https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js"),
     import("https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js"),
@@ -700,20 +751,20 @@ async function runLocalMp4(file) {
     coreURL: await toBlobURL(base + "/ffmpeg-core.js", "text/javascript"),
     wasmURL: await toBlobURL(base + "/ffmpeg-core.wasm", "application/wasm"),
   });
-  setStatus("Extracting audio locally...");
+  setStatus("Extracting audio locally...", scope);
   await ffmpeg.writeFile("input.mp4", await fetchFile(file));
   await ffmpeg.exec(["-i", "input.mp4", "-t", "1800", "-vn", "-codec:a", "libmp3lame", "-q:a", "2", "output.mp3"]);
   const data = await ffmpeg.readFile("output.mp3");
   const blob = new Blob([data.buffer], { type: "audio/mpeg" });
-  $("#swatches").hidden = true;
+  if (isCurrentScope(scope)) $("#swatches").hidden = true;
   showResult("MP3 ready: " + Math.round(blob.size / 1024) + " KB, converted locally. Download it below.",
     { name: file.name.replace(/\\.[^.]+$/, "") + ".mp3", blob }, null,
-    "Local run in this tab. No upload, no credits charged.");
+    "Local run in this tab. No upload, no credits charged.", null, scope);
 }
 let nodeContainer = null;
-async function runLocalNode() {
-  if (paramValue("code").length > 100000) throw new Error("Code exceeds 100,000 characters local limit.");
-  setStatus("Loading Ownerz Node (first time only). Your code stays on this device...");
+async function runLocalNode(scope) {
+  if (paramValue("code", scope.toolId).length > 100000) throw new Error("Code exceeds 100,000 characters local limit.");
+  setStatus("Loading Ownerz Node (first time only). Your code stays on this device...", scope);
   if (!nodeContainer) {
     const mod = await new Function("return import('https://esm.sh/almostnode@0.2.14')")();
     nodeContainer = mod.createContainer();
@@ -722,17 +773,17 @@ async function runLocalNode() {
   const originalLog = console.log;
   console.log = (...args) => { lines.push(args.map(String).join(" ")); };
   let result;
-  try { result = nodeContainer.execute(paramValue("code")); } finally { console.log = originalLog; }
+  try { result = nodeContainer.execute(paramValue("code", scope.toolId)); } finally { console.log = originalLog; }
   if (result && result.exports !== undefined) lines.push("exports: " + JSON.stringify(result.exports));
   const text = lines.join("\\n") || "(no output)";
-  $("#swatches").hidden = true;
+  if (isCurrentScope(scope)) $("#swatches").hidden = true;
   showResult(text, { name: "ownerz-node-output.txt", text, type: "text/plain" }, null,
-    "Local run in this tab. Nothing uploaded, no credits charged. Only run code you trust.");
+    "Local run in this tab. Nothing uploaded, no credits charged. Only run code you trust.", null, scope);
 }
-async function runLocalResize(file) {
-  const width = Math.min(2048, Math.max(16, Math.round(Number(paramValue("width")) || 1024)));
-  const format = paramValue("format") || "webp";
-  const quality = Math.min(100, Math.max(1, Math.round(Number(paramValue("quality")) || 82))) / 100;
+async function runLocalResize(file, scope) {
+  const width = Math.min(2048, Math.max(16, Math.round(Number(paramValue("width", scope.toolId)) || 1024)));
+  const format = paramValue("format", scope.toolId) || "webp";
+  const quality = Math.min(100, Math.max(1, Math.round(Number(paramValue("quality", scope.toolId)) || 82))) / 100;
   const bitmap = await createImageBitmap(file); assertLocalImage(file, bitmap);
   const scale = Math.min(1, width / bitmap.width);
   const canvas = document.createElement("canvas");
@@ -744,27 +795,27 @@ async function runLocalResize(file) {
   const ext = format === "jpeg" ? "jpg" : format;
   showResult("Resized to " + canvas.width + "x" + canvas.height + " " + format.toUpperCase() + ": " + Math.round(file.size / 1024) + " KB -> " + Math.round(blob.size / 1024) + " KB, locally.",
     { name: file.name.replace(/\.[^.]+$/, "") + "-" + canvas.width + "w." + ext, blob }, null,
-    "Local run in this tab. No upload, no credits charged.");
+    "Local run in this tab. No upload, no credits charged.", null, scope);
 }
-async function runLocalQr() {
-  const text = paramValue("text").trim();
+async function runLocalQr(scope) {
+  const text = paramValue("text", scope.toolId).trim();
   if (!text) throw new Error("Enter text or a URL first.");
-  const size = Math.min(1024, Math.max(128, Math.round(Number(paramValue("size")) || 512)));
-  setStatus("Loading the local QR generator. Your text stays on this device...");
+  const size = Math.min(1024, Math.max(128, Math.round(Number(paramValue("size", scope.toolId)) || 512)));
+  setStatus("Loading the local QR generator. Your text stays on this device...", scope);
   const mod = await import("https://esm.sh/qrcode@1.5.4");
   const QRCode = mod.default || mod;
   const dataUrl = await QRCode.toDataURL(text, { width: size, margin: 2, errorCorrectionLevel: "M" });
   const base64 = dataUrl.split(",")[1] || "";
   showResult("QR code ready (" + size + "px PNG) for: " + text,
     { name: "ownerz-qr.png", base64, type: "image/png" }, null,
-    "Local run in this tab. No upload, no credits charged.");
+    "Local run in this tab. No upload, no credits charged.", null, scope);
 }
-async function runHosted(tool) {
+async function runHosted(tool, scope) {
   const key = apiKey();
   if (!key && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. Local free tools need no account.");
-  setStatus("Running...");
-  $("#swatches").hidden = true;
-  const input = await buildInput();
+  setStatus("Running...", scope);
+  if (isCurrentScope(scope)) $("#swatches").hidden = true;
+  const input = await buildInput(tool);
   const data = await fetchJson("/api/run", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -788,9 +839,9 @@ async function runHosted(tool) {
   if (!spec && text) spec = { name: "ownerz-result.txt", text, type: "text/plain" };
   const balance = await fetchJson("/api/balance", {}).catch(() => null);
   showResult(text, spec, data.receipt,
-    "Charged " + (data.credits ?? data.quote_credits ?? "?") + " credits." + (balance ? " Balance now: " + balance.available_credits + " credits." : ""));
-  if (Array.isArray(result.palette)) renderSwatches(result.palette);
-  setStatus("Done. Receipt signed; result available for one hour.");
+    "Charged " + (data.credits ?? data.quote_credits ?? "?") + " credits." + (balance ? " Balance now: " + balance.available_credits + " credits." : ""), null, scope);
+  if (Array.isArray(result.palette)) renderSwatches(result.palette, scope);
+  setStatus("Done. Receipt signed; result available for one hour.", scope);
   refreshBalance();
 }
 
@@ -807,8 +858,12 @@ function zorTick() {
   const warn = left > 0 && (left <= 120 || left <= zorSession.packMinutes * 60 * 0.2);
   button.hidden = !(currentTool() && currentTool().id === "zor_proxy");
   button.textContent = "Extend +10 min · 12 credits (" + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left)";
-  if (warn) setStatus("Warning: ZOR session time running out, " + left + " seconds left. Extend +10 min for 12 credits without losing the session.");
-  if (left <= 0) setStatus("ZOR session expired. Extend within 5 minutes to keep it, or buy a new pack.");
+  // The countdown keeps running in the background, but its warnings
+  // belong to ZOR only: never write them into another tool's status.
+  if (modalOpen && selectedId === "zor_proxy") {
+    if (warn) setStatus("Warning: ZOR session time running out, " + left + " seconds left. Extend +10 min for 12 credits without losing the session.");
+    if (left <= 0) setStatus("ZOR session expired. Extend within 5 minutes to keep it, or buy a new pack.");
+  }
   zorMeter(null);
 }
 function zorStartTimer(session) {
@@ -818,36 +873,15 @@ function zorStartTimer(session) {
   zorSession.timer = setInterval(zorTick, 1000);
   zorTick();
 }
-async function runZorSession() {
-  if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
-  if (!paramValue("url").trim()) throw new Error("Enter a site URL first.");
-  if (!zorSession.token || zorRemaining() <= 0) {
-    setStatus("Buying ZOR time pack...");
-    const bought = await fetchJson("/api/zor/sessions", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ minutes: Number(paramValue("pack") || 10), idempotency_key: "web-zor-" + crypto.randomUUID() }) });
-    zorSession.token = bought.session_token;
-    zorStartTimer(bought);
-    setStatus("ZOR session active: " + bought.pack_minutes + " minutes, " + bought.requests_cap + " fetches. Fetching...");
-    refreshBalance();
-  }
-  const data = await fetchJson("/api/zor/fetch", { method: "POST", headers: { "content-type": "application/json", "x-zor-session": zorSession.token },
-    body: JSON.stringify({ url: paramValue("url").trim(), max_chars: Number(paramValue("max_chars") || 20000) }) });
-  if (data.session) zorStartTimer(data.session);
-  const text = (data.title ? data.title + "\\n\\n" : "") + (data.text || JSON.stringify(data, null, 2));
-  const warnNote = data.session && data.session.warning_message ? " " + data.session.warning_message : "";
-  showResult(text, { name: "ownerz-zor-result.txt", text, type: "text/plain" }, null,
-    "ZOR session fetch, no extra credits. " + (data.session ? data.session.time_remaining_seconds + " seconds, " +
-      data.session.requests_remaining + " fetches and " + Math.round(data.session.bytes_remaining / 1000000) + " MB left." : "") + warnNote);
-  setStatus(data.session && data.session.warning ? data.session.warning_message : "Done inside your ZOR session.");
-}
 $("#zorExtend").addEventListener("click", async () => {
+  const scope = captureScope("zor_proxy");
   const button = $("#zorExtend"); button.disabled = true;
   try {
     const data = await fetchJson("/api/zor/extend", { method: "POST", headers: { "content-type": "application/json", "x-zor-session": zorSession.token }, body: "{}" });
     if (data.session) zorStartTimer(data.session);
-    setStatus("Extended +10 minutes on the same session. " + data.session.time_remaining_seconds + " seconds left.");
+    setStatus("Extended +10 minutes on the same session. " + data.session.time_remaining_seconds + " seconds left.", scope);
     refreshBalance();
-  } catch (error) { setStatus(error.message); }
+  } catch (error) { setStatus(error.message, scope); }
   finally { button.disabled = false; zorTick(); }
 });
 
@@ -872,23 +906,24 @@ function zorMeter(session) {
     + (session ? " · " + session.requests_remaining + " fetches · " + Math.round(session.bytes_remaining / 1000000) + " MB left" : "")
     + " · Extend +10 min · 12 credits";
 }
-async function zorEnsureSession() {
+async function zorEnsureSession(scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
   if (zorSession.token && zorRemaining() > 0) return;
-  setStatus("Buying ZOR time pack...");
+  setStatus("Buying ZOR time pack...", scope);
   const bought = await fetchJson("/api/zor/sessions", { method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ minutes: Number(paramValue("pack") || 10), idempotency_key: "web-zor-" + crypto.randomUUID() }) });
+    body: JSON.stringify({ minutes: Number(paramValue("pack", "zor_proxy") || 10), idempotency_key: "web-zor-" + crypto.randomUUID() }) });
   zorSession.token = bought.session_token;
   zorStartTimer(bought);
   zorMeter(bought);
   refreshBalance();
 }
-async function zorNavigate(rawUrl, push) {
+async function zorNavigate(rawUrl, push, scope) {
+  scope = scope || captureScope("zor_proxy");
   let url = String(rawUrl || "").trim();
   if (!url) throw new Error("Enter a site URL first.");
   if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
-  await zorEnsureSession();
-  setStatus("Loading through ZOR...");
+  await zorEnsureSession(scope);
+  setStatus("Loading through ZOR...", scope);
   const data = await fetchJson("/api/zor/browse", { method: "POST",
     headers: { "content-type": "application/json", "x-zor-session": zorSession.token },
     body: JSON.stringify({ url }) });
@@ -910,8 +945,12 @@ async function zorNavigate(rawUrl, push) {
   const frame = $("#zorFrame");
   frame.srcdoc = html;
   $("#zorAddress").value = data.final_url;
-  const urlField = document.querySelector("#param-url");
-  if (urlField) urlField.value = data.final_url;
+  // #param-url also exists in other tools (website_screenshot): only
+  // mirror the address while ZOR is the tool on screen.
+  if (isCurrentScope(scope)) {
+    const urlField = document.querySelector("#param-url");
+    if (urlField) urlField.value = data.final_url;
+  }
   if (push !== false) {
     zorHistory = zorHistory.slice(0, zorHistoryIndex + 1);
     zorHistory.push(data.final_url);
@@ -921,50 +960,51 @@ async function zorNavigate(rawUrl, push) {
   $("#zorForward").disabled = zorHistoryIndex >= zorHistory.length - 1;
   if (data.session) { zorStartTimer(data.session); zorMeter(data.session); }
   setStatus(data.session && data.session.warning ? data.session.warning_message
-    : "Loaded through ZOR" + (data.title ? ": " + data.title : "") + ". Scripts and forms disabled.");
+    : "Loaded through ZOR" + (data.title ? ": " + data.title : "") + ". Scripts and forms disabled.", scope);
 }
 window.addEventListener("message", (event) => {
+  if (!modalOpen || selectedId !== "zor_proxy") return;
   if (!event.data || event.data.type !== "zor-navigate") return;
   const frame = $("#zorFrame");
   if (event.source !== frame.contentWindow) return;
-  zorNavigate(event.data.url, true).catch((error) => setStatus(error.message));
+  zorNavigate(event.data.url, true).catch((error) => setStatus(error.message, captureScope("zor_proxy")));
 });
-$("#zorGo").addEventListener("click", () => zorNavigate($("#zorAddress").value, true).catch((error) => setStatus(error.message)));
+$("#zorGo").addEventListener("click", () => zorNavigate($("#zorAddress").value, true).catch((error) => setStatus(error.message, captureScope("zor_proxy"))));
 $("#zorAddress").addEventListener("keydown", (event) => {
-  if (event.key === "Enter") { event.preventDefault(); zorNavigate($("#zorAddress").value, true).catch((error) => setStatus(error.message)); }
+  if (event.key === "Enter") { event.preventDefault(); zorNavigate($("#zorAddress").value, true).catch((error) => setStatus(error.message, captureScope("zor_proxy"))); }
 });
 $("#zorBack").addEventListener("click", () => {
   if (zorHistoryIndex <= 0) return;
   zorHistoryIndex -= 1;
-  zorNavigate(zorHistory[zorHistoryIndex], false).catch((error) => setStatus(error.message));
+  zorNavigate(zorHistory[zorHistoryIndex], false).catch((error) => setStatus(error.message, captureScope("zor_proxy")));
 });
 $("#zorForward").addEventListener("click", () => {
   if (zorHistoryIndex >= zorHistory.length - 1) return;
   zorHistoryIndex += 1;
-  zorNavigate(zorHistory[zorHistoryIndex], false).catch((error) => setStatus(error.message));
+  zorNavigate(zorHistory[zorHistoryIndex], false).catch((error) => setStatus(error.message, captureScope("zor_proxy")));
 });
 $("#zorReload").addEventListener("click", () => {
   const current = zorHistory[zorHistoryIndex] || $("#zorAddress").value;
-  zorNavigate(current, false).catch((error) => setStatus(error.message));
+  zorNavigate(current, false).catch((error) => setStatus(error.message, captureScope("zor_proxy")));
 });
 
-async function runPanel(tool) {
+async function runPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. This tool is tied to your account.");
-  setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : tool.id === "private_channels" ? "Creating private channel..." : tool.id === "paid_file_unlock" ? "Encrypting file and creating unlock..." : tool.id === "usernames" ? "Generating your key in this tab and registering..." : "Creating badge claim link...");
+  setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : tool.id === "private_channels" ? "Creating private channel..." : tool.id === "paid_file_unlock" ? "Encrypting file and creating unlock..." : tool.id === "usernames" ? "Generating your key in this tab and registering..." : "Creating badge claim link...", scope);
   let data, url, headline;
   if (tool.id === "payment_links") {
     data = await fetchJson("/api/payment-links", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ amount_usd: Number(paramValue("amount_usd")), currency: paramValue("currency"),
-        mode: paramValue("mode"), note: paramValue("note") || undefined,
-        expires_in_seconds: Number(paramValue("ttl")) }) });
+      body: JSON.stringify({ amount_usd: Number(paramValue("amount_usd", tool.id)), currency: paramValue("currency", tool.id),
+        mode: paramValue("mode", tool.id), note: paramValue("note", tool.id) || undefined,
+        expires_in_seconds: Number(paramValue("ttl", tool.id)) }) });
     url = data.url;
     headline = "Payment link ready: " + data.amount_display + " · " + data.allowed_modes + "\\n" + url +
       "\\n\\nShare the link or QR. The payout goes to your wallet address via escrow; no credits are issued.";
   } else if (tool.id === "hosted_memory") {
-    if (!paramValue("text").trim()) throw new Error("Write the memory text first.");
+    if (!paramValue("text", tool.id).trim()) throw new Error("Write the memory text first.");
     data = await fetchJson("/api/hosted-memory", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: paramValue("text"), source: paramValue("source") || undefined,
-        tags: paramValue("tags") || undefined, retention_days: Number(paramValue("retention_days") || 30),
+      body: JSON.stringify({ text: paramValue("text", tool.id), source: paramValue("source", tool.id) || undefined,
+        tags: paramValue("tags", tool.id) || undefined, retention_days: Number(paramValue("retention_days", tool.id) || 30),
         idempotency_key: "web-mem-" + crypto.randomUUID() }) });
     headline = "Hosted memory stored encrypted: " + data.memory_id + "\\nExpires " +
       new Date(data.expires_at * 1000).toISOString() + " (" + data.retention_days + " days, " + data.byte_size + " bytes)" +
@@ -981,13 +1021,13 @@ async function runPanel(tool) {
       .map((b) => b.toString(16).padStart(2, "0")).join("");
     const accessToken = await shaHex("ownerz-channel-access-v1:" + secret);
     const accessVerifier = await shaHex(accessToken);
-    const channelName = paramValue("name").trim();
+    const channelName = paramValue("name", tool.id).trim();
     data = await fetchJson("/api/private-channels", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ access_verifier: accessVerifier, max_members: Number(paramValue("max_members") || 10),
-        expires_in_seconds: Number(paramValue("ttl") || 86400),
-        allow_files: paramValue("allow_files") === "true",
-        allow_payments: paramValue("allow_payments") === "true",
-        message_ttl_seconds: Number(paramValue("message_ttl_seconds") || 0),
+      body: JSON.stringify({ access_verifier: accessVerifier, max_members: Number(paramValue("max_members", tool.id) || 10),
+        expires_in_seconds: Number(paramValue("ttl", tool.id) || 86400),
+        allow_files: paramValue("allow_files", tool.id) === "true",
+        allow_payments: paramValue("allow_payments", tool.id) === "true",
+        message_ttl_seconds: Number(paramValue("message_ttl_seconds", tool.id) || 0),
         idempotency_key: "web-chan-" + crypto.randomUUID() }) });
     url = data.channel_url + "#k=" + secret;
     headline = "Private channel ready" + (channelName ? ": " + channelName : "") + " · up to " + data.max_members +
@@ -998,10 +1038,10 @@ async function runPanel(tool) {
       " (immutable, chosen at creation). Charged " + data.credits_charged + " credits. Balance: " + data.balance_credits + " credits.";
     refreshBalance();
   } else if (tool.id === "paid_file_unlock") {
-    const file = paramFile("file");
+    const file = paramFile("file", tool.id);
     if (!file) throw new Error("Choose the file to sell first.");
     if (file.size < 1 || file.size > 5 * 1024 * 1024) throw new Error("File must be 1 byte to 5 MB.");
-    if (!paramValue("title").trim()) throw new Error("Give the listing a public title first.");
+    if (!paramValue("title", tool.id).trim()) throw new Error("Give the listing a public title first.");
     // Encrypt in this tab with a random file key; Ownerz escrows the
     // wrapped key and releases it only after verified payment.
     const b64 = (bytes) => { let out = ""; const view = new Uint8Array(bytes);
@@ -1020,10 +1060,10 @@ async function runPanel(tool) {
     const meta = await seal(new TextEncoder().encode(JSON.stringify(
       { name: file.name, type: file.type || "application/octet-stream", size: file.size })));
     data = await fetchJson("/api/paid-file-unlocks", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: paramValue("title").trim(),
-        description: paramValue("description") || undefined,
-        amount_usd: Number(paramValue("amount_usd")), currency: paramValue("currency"),
-        mode: paramValue("mode"), expires_in_seconds: Number(paramValue("ttl") || 604800),
+      body: JSON.stringify({ title: paramValue("title", tool.id).trim(),
+        description: paramValue("description", tool.id) || undefined,
+        amount_usd: Number(paramValue("amount_usd", tool.id)), currency: paramValue("currency", tool.id),
+        mode: paramValue("mode", tool.id), expires_in_seconds: Number(paramValue("ttl", tool.id) || 604800),
         plaintext_size: file.size, metadata_ciphertext: meta.ciphertext, metadata_iv: meta.iv,
         file_key_base64: b64(rawKey), chunks,
         idempotency_key: "web-unlock-" + crypto.randomUUID() }) });
@@ -1034,7 +1074,7 @@ async function runPanel(tool) {
       "\\n" + data.crypto;
     refreshBalance();
   } else if (tool.id === "usernames") {
-    const username = paramValue("username").trim().replace(/^@/, "").toLowerCase();
+    const username = paramValue("username", tool.id).trim().replace(/^@/, "").toLowerCase();
     if (!username) throw new Error("Type the username first.");
     const check = await fetchJson("/api/usernames/check/" + encodeURIComponent(username), {});
     if (!check.available) throw new Error(check.username + " is already registered.");
@@ -1053,24 +1093,24 @@ async function runPanel(tool) {
       JSON.stringify(privateJwk) + "\\n\\n" + data.note;
     refreshBalance();
   } else {
-    if (!paramValue("name").trim()) throw new Error("Give the badge a name first.");
+    if (!paramValue("name", tool.id).trim()) throw new Error("Give the badge a name first.");
     data = await fetchJson("/api/soulbound-badges", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: paramValue("name").trim(), event_name: paramValue("event_name") || undefined,
-        description: paramValue("description") || undefined, image_url: paramValue("image_url") || undefined,
-        max_claims: Number(paramValue("max_claims")), expires_in_seconds: Number(paramValue("ttl")) }) });
+      body: JSON.stringify({ name: paramValue("name", tool.id).trim(), event_name: paramValue("event_name", tool.id) || undefined,
+        description: paramValue("description", tool.id) || undefined, image_url: paramValue("image_url", tool.id) || undefined,
+        max_claims: Number(paramValue("max_claims", tool.id)), expires_in_seconds: Number(paramValue("ttl", tool.id)) }) });
     url = data.claim_url;
     headline = "Badge claim link ready: " + data.name + " · up to " + data.max_claims + " claims\\n" + url +
       "\\n\\nShare the link or QR; each wallet claims one non-transferable badge.";
   }
   // Link/badge results are shareable URLs: Copy only, no file download.
   showResult(headline, url ? null : { name: tool.id + ".txt", text: headline, type: "text/plain" }, null,
-    "Created on your account. Also available over MCP for your agent.", url || null);
-  if (data.qr_svg) { const qr = $("#panelQr"); qr.innerHTML = data.qr_svg; qr.hidden = false; }
-  setStatus("Done. Copy the link from the result or share the QR.");
+    "Created on your account. Also available over MCP for your agent.", url || null, scope);
+  if (data.qr_svg && isCurrentScope(scope)) { const qr = $("#panelQr"); qr.innerHTML = data.qr_svg; qr.hidden = false; }
+  setStatus("Done. Copy the link from the result or share the QR.", scope);
 }
-async function listPanel(tool) {
+async function listPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
-  setStatus("Loading...");
+  setStatus("Loading...", scope);
   const data = await fetchJson(tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : tool.id === "private_channels" ? "/api/private-channels" : tool.id === "paid_file_unlock" ? "/api/paid-file-unlocks" : tool.id === "usernames" ? "/api/usernames" : "/api/soulbound-badges", {});
   const items = tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : tool.id === "private_channels" ? (data.private_channels || []) : tool.id === "paid_file_unlock" ? (data.paid_file_unlocks || []) : tool.id === "usernames" ? (data.usernames || []) : (data.soulbound_badges || []);
   const lines = items.map((item) => tool.id === "hosted_memory"
@@ -1096,21 +1136,23 @@ async function listPanel(tool) {
     : item.name + (item.event_name ? " · " + item.event_name : "") + " · " + item.status + " · " +
       (item.claims_recorded ?? 0) + "/" + item.max_claims + " claimed\\n" + item.claim_url);
   const text = lines.length ? lines.join("\\n\\n") : "Nothing here yet. Create the first one above.";
-  showResult(text, tool.id === "hosted_memory" ? { name: tool.id + "-list.txt", text, type: "text/plain" } : null, null, items.length + " on your account.");
-  setStatus("Done.");
+  showResult(text, tool.id === "hosted_memory" ? { name: tool.id + "-list.txt", text, type: "text/plain" } : null, null, items.length + " on your account.", null, scope);
+  setStatus("Done.", scope);
 }
 $("#panelList").addEventListener("click", async () => {
-  const tool = currentTool(); const button = $("#panelList"); button.disabled = true;
-  try { resetResult(); await listPanel(tool); } catch (error) { setStatus(error.message); }
+  const tool = currentTool(); const scope = captureScope(tool.id);
+  const button = $("#panelList"); button.disabled = true;
+  try { resetResult(); await listPanel(tool, scope); } catch (error) { setStatus(error.message, scope); }
   finally { button.disabled = false; }
 });
 
 $("#memoryExtend").addEventListener("click", async () => {
+  const scope = captureScope("hosted_memory");
   const button = $("#memoryExtend"); button.disabled = true;
   try {
     if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
     const data = await fetchJson("/api/hosted-memory/notifications", {});
-    if (!data.notifications.length) { setStatus("No hosted memories expiring soon. Nothing to extend."); return; }
+    if (!data.notifications.length) { setStatus("No hosted memories expiring soon. Nothing to extend.", scope); return; }
     let total = 0;
     for (const note of data.notifications) {
       const out = await fetchJson("/api/hosted-memory/extend", { method: "POST", headers: { "content-type": "application/json" },
@@ -1118,48 +1160,49 @@ $("#memoryExtend").addEventListener("click", async () => {
       total += out.credits_charged;
     }
     setStatus("Extended " + data.notifications.length + " expiring memor" + (data.notifications.length === 1 ? "y" : "ies") +
-      " by 30 days for " + total + " credits.");
+      " by 30 days for " + total + " credits.", scope);
     loadMemoryWarnings(); refreshBalance();
-    resetResult(); await listPanel(currentTool());
-  } catch (error) { setStatus(error.message); }
+    if (isCurrentScope(scope)) { resetResult(); await listPanel(toolById("hosted_memory"), scope); }
+  } catch (error) { setStatus(error.message, scope); }
   finally { button.disabled = false; }
 });
 $("#runButton").addEventListener("click", async () => {
   const tool = currentTool();
+  const scope = captureScope(tool.id);
   const button = $("#runButton"); button.disabled = true;
   try {
     saveParamValues();
     resetResult();
-    if (tool.runMode === "panel") { await runPanel(tool); return; }
-    if (tool.id === "zor_proxy" && paramValue("billing") === "session") { await zorNavigate(paramValue("url"), true); return; }
-    if (tool.id === "responsive_preview") { await rpLoad(); return; }
-    if (tool.id === "local_node") { await runLocalNode(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }
-    if (tool.id === "qr_generate") { await runLocalQr(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }
+    if (tool.runMode === "panel") { await runPanel(tool, scope); return; }
+    if (tool.id === "zor_proxy" && paramValue("billing", tool.id) === "session") { await zorNavigate(paramValue("url", tool.id), true, scope); return; }
+    if (tool.id === "responsive_preview") { await rpLoad(scope); return; }
+    if (tool.id === "local_node") { await runLocalNode(scope); setStatus("Done locally. Nothing uploaded, no credits charged.", scope); return; }
+    if (tool.id === "qr_generate") { await runLocalQr(scope); setStatus("Done locally. Nothing uploaded, no credits charged.", scope); return; }
     if (tool.id === "extract_palette" || tool.id === "mp4_to_mp3" || tool.id === "image_resize") {
-      const file = paramFile("file");
+      const file = paramFile("file", tool.id);
       if (!file) throw new Error("Choose a file first.");
-      if (tool.id === "extract_palette") await runLocalPalette(file);
-      else if (tool.id === "image_resize") await runLocalResize(file);
-      else await runLocalMp4(file);
-      setStatus("Done.");
+      if (tool.id === "extract_palette") await runLocalPalette(file, scope);
+      else if (tool.id === "image_resize") await runLocalResize(file, scope);
+      else await runLocalMp4(file, scope);
+      setStatus("Done.", scope);
       return;
     }
     if (tool.runMode === "account") {
       const balance = await refreshBalance();
       if (balance === null) throw new Error("Connect your wallet above first, or paste an API key.");
       const text = JSON.stringify({ available_credits: balance, usd_reference: balance / 100 }, null, 2);
-      showResult(text, { name: "ownerz-balance.json", text, type: "application/json" }, null, "Account read. No credits charged.");
-      setStatus("Done.");
+      showResult(text, { name: "ownerz-balance.json", text, type: "application/json" }, null, "Account read. No credits charged.", null, scope);
+      setStatus("Done.", scope);
       return;
     }
     if (tool.runMode === "local-agent") {
       const text = "Private Brain runs on your device over your own vault (local folder or your Proton Drive download). Ownerz never receives your Proton password, session, or files.\\n\\nRun it with the local agent from the repository (context-agent/), or call this tool from your agent over MCP with the local endpoint local://ownerz-private-brain.\\n\\nParameters above mirror the tool manifest; nothing was uploaded and no credits were charged.";
-      showResult(text, null, null, "Local agent tool. No upload, no credits charged.");
-      setStatus("This tool runs locally with the Private Brain agent, not in the hosted Worker.");
+      showResult(text, null, null, "Local agent tool. No upload, no credits charged.", null, scope);
+      setStatus("This tool runs locally with the Private Brain agent, not in the hosted Worker.", scope);
       return;
     }
-    await runHosted(tool);
-  } catch (error) { setStatus(error.message); }
+    await runHosted(tool, scope);
+  } catch (error) { setStatus(error.message, scope); }
   finally { button.disabled = false; }
 });
 
@@ -1197,6 +1240,7 @@ function rpScale(device) {
   return Math.min(1, stageWidth / width, device.width <= 390 ? 1 : 0.62);
 }
 function rpRender() {
+  if (!modalOpen || selectedId !== "responsive_preview") return;
   const stage = $("#rpStage");
   stage.innerHTML = "";
   if (!rpCurrentUrl) { stage.hidden = true; return; }
@@ -1243,15 +1287,16 @@ function rpShowBlocked(reason) {
     viewport.append(overlay);
   }
 }
-async function rpLoad() {
-  let raw = paramValue("url").trim();
-  if (!raw) { setStatus("Enter a URL first, for example example.com."); return; }
+async function rpLoad(scope) {
+  scope = scope || captureScope("responsive_preview");
+  let raw = paramValue("url", "responsive_preview").trim();
+  if (!raw) { setStatus("Enter a URL first, for example example.com.", scope); return; }
   if (!/^[a-z][a-z0-9+.-]*:/i.test(raw)) raw = "https://" + raw;
   let parsed;
-  try { parsed = new URL(raw); } catch { setStatus("That does not look like a valid URL."); return; }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") { setStatus("Only http and https URLs can be previewed."); return; }
+  try { parsed = new URL(raw); } catch { setStatus("That does not look like a valid URL.", scope); return; }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") { setStatus("Only http and https URLs can be previewed.", scope); return; }
   rpCurrentUrl = parsed.toString();
-  setStatus("Checking whether " + parsed.hostname + " allows embedding, then loading frames. Ownerz does not proxy the site...");
+  setStatus("Checking whether " + parsed.hostname + " allows embedding, then loading frames. Ownerz does not proxy the site...", scope);
   $("#resultText").hidden = true;
   $("#downloadButton").hidden = true;
   $("#copyButton").hidden = true;
@@ -1260,17 +1305,18 @@ async function rpLoad() {
   rpRender();
   try {
     const check = await fetchJson("/api/responsive/frame-check?url=" + encodeURIComponent(rpCurrentUrl), {});
+    if (!isCurrentScope(scope)) return;
     if (check.finalUrl && check.finalUrl !== rpCurrentUrl) { rpCurrentUrl = check.finalUrl; rpRender(); }
     if (check.frameable === false) {
-      setStatus("Blocked by the site: " + check.reason);
-      rpShowBlocked(check.reason);
+      setStatus("Blocked by the site: " + check.reason, scope);
+      if (isCurrentScope(scope)) rpShowBlocked(check.reason);
     } else if (check.frameable === true) {
-      setStatus("Embedding allowed. " + check.reason + " Frames load directly from " + parsed.hostname + " in your browser.");
+      setStatus("Embedding allowed. " + check.reason + " Frames load directly from " + parsed.hostname + " in your browser.", scope);
     } else {
-      setStatus(check.reason);
+      setStatus(check.reason, scope);
     }
   } catch (error) {
-    setStatus("Framing check failed (" + error.message + "). Frames were still loaded below; if they stay blank, the site likely blocks embedding.");
+    setStatus("Framing check failed (" + error.message + "). Frames were still loaded below; if they stay blank, the site likely blocks embedding.", scope);
   }
 }
 $("#paramForm").addEventListener("submit", (event) => { event.preventDefault(); $("#runButton").click(); });
@@ -1287,12 +1333,12 @@ $("#paramFields").addEventListener("keydown", (event) => {
   $("#runButton").click();
 });
 $("#paramFields").addEventListener("change", (event) => {
-  if (event.target.id === "param-zoom") rpRender();
+  if (event.target.id === "param-zoom" && selectedId === "responsive_preview") rpRender();
 });
 $("#rpRotate").addEventListener("click", () => { rpRotated = !rpRotated; rpRender(); });
 $("#rpReload").addEventListener("click", () => { if (rpCurrentUrl) rpRender(); });
 $("#rpOpen").addEventListener("click", () => { if (rpCurrentUrl) window.open(rpCurrentUrl, "_blank", "noopener"); });
-window.addEventListener("resize", () => { if (rpCurrentUrl && (paramValue("zoom") || "fit") === "fit") rpRender(); });
+window.addEventListener("resize", () => { if (modalOpen && selectedId === "responsive_preview" && rpCurrentUrl && (paramValue("zoom", "responsive_preview") || "fit") === "fit") rpRender(); });
 // Initial selection: deep link (?tool=) or the first catalog tool.
 const initialTool = new URLSearchParams(window.location.search).get("tool");
 selectTool(toolById(initialTool) ? initialTool : TOOLS[0].id, Boolean(toolById(initialTool)), false);
