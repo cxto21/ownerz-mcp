@@ -25,10 +25,11 @@ approvals and proofs, listed under [Roadmap and gates](#roadmap-and-gates).
 
 No absolute claims: Ownerz does **not** promise total anonymity and is
 **not** fully post-quantum. It is PQC-ready by layer — hybrid
-post-quantum TLS where negotiated, Proton Mail's post-quantum protection on
-eligible encrypted mail, hash-based STARKs on Starknet — while standard
-account signatures remain classical. Each layer is named exactly; see
-[Security model](#security-model).
+X25519MLKEM768 TLS 1.3 where the client negotiates it, ML-KEM-768 hybrid
+envelope wrapping for hosted memory, ML-DSA-44 receipt co-signatures,
+Proton Mail's post-quantum protection on eligible encrypted mail, and
+hash-based STARKs on Starknet — while standard account signatures remain
+classical. Each layer is named exactly in [docs/pqc.md](docs/pqc.md).
 
 ## Tools and pricing
 
@@ -209,10 +210,12 @@ jurisdiction first — this codebase does not provide that.
   daily.
 - **Honest privacy levels.** Every tool declares how it touches content.
   Sandbox plaintext processing is never marketed as end-to-end encryption.
-- **PQC-ready, by layer.** Hybrid post-quantum TLS where negotiated;
-  Proton Mail post-quantum protection for eligible new encrypted mail;
-  Starknet STARKs are hash-based. Account signatures and STRK20 channels
-  still use classical cryptography today, and the docs say so.
+- **PQC-ready, by layer.** Hybrid X25519MLKEM768 TLS 1.3 where
+  negotiated; ML-KEM-768 + AES-256-GCM hybrid envelope wrap; ML-DSA-44
+  receipt co-signatures beside Ed25519; Proton Mail post-quantum
+  protection for eligible new encrypted mail; Starknet STARKs are
+  hash-based. Account signatures and STRK20 channels still use classical
+  cryptography today. Full layer table: [docs/pqc.md](docs/pqc.md).
 - **No custody of user secrets.** Ownerz never asks for a STRK20 viewing
   key, a wallet private key, or a Proton password. Self-hosters hold their
   own operator secrets; users hold theirs.
