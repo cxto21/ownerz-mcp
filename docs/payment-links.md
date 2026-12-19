@@ -2,9 +2,10 @@
 
 Starknet Sepolia only. Mainnet payments are disabled.
 
-A creator sets an amount (USD 1–100, i.e. 100–10,000 credits), a currency
-(USDC or STRK), a note, an expiry (1 hour to 30 days), and the payment
-mode they allow:
+A payment link is a **payout request, not a credit top-up**. A creator
+sets an amount (USD 1–100 reference value, or an exact token amount such
+as 6 STRK), a currency (USDC or STRK), a note, an expiry (1 hour to
+30 days), and the payment mode they allow:
 
 - `public` — payer pays the checkout escrow in one wallet transaction.
 - `private` — payer pays from shielded STRK20 balance through the helper.
@@ -12,28 +13,35 @@ mode they allow:
 
 The pay page (`/pay/<id>`) only shows the allowed buttons, and intent
 creation enforces the mode server-side (`mode_not_allowed` otherwise).
+Validation is automatic: after submitting, the page polls verification
+until the payment is confirmed; the manual transaction-hash check is
+only a recovery path and disappears once paid.
 
 ## Money flow
 
-The payer never pays the creator's wallet directly. Payment goes to the
-Ownerz Checkout escrow contract, bound to an intent created when the
-payer connects (public intent hash binds payer, amount, token, expiry;
-private intent binds a poseidon commitment). A link claims a single
-active intent slot so two payers cannot both pay it; the slot frees when
-the intent expires unpaid.
+The payer pays the Ownerz Checkout escrow contract, bound to an intent
+created when the payer connects (public intent hash binds payer,
+amount, token, expiry; private intent binds a poseidon commitment).
+A link claims a single active intent slot so two payers cannot both
+pay it; the slot frees when the intent expires unpaid.
 
 On verified payment (checkout `PaymentReceived`, plus helper
-`PrivatePaymentReceived` for private), the creator's Ownerz account is
-credited exactly once, the link flips to `paid` in the same atomic
-batch, and the escrow release is owed to the creator beneficiary address
-snapshotted on the intent. Release is operator-executed and exactly-once
-on-chain (`scripts/release-escrow.sh` with `BENEFICIARY` set to the
-creator address for that intent hash); `list_payment_links` shows
-`release_owed_to_creator` until `released_at` is recorded.
+`PrivatePaymentReceived` for private), the link flips to `paid`
+exactly once and the **payout is owed to the creator address**
+snapshotted on the intent. No Ownerz credits are issued and the
+creator's credit balance does not change.
+
+Release automation gap, honestly: the escrow release to the creator
+address is currently **operator-executed** (`scripts/release-escrow.sh`
+with `BENEFICIARY` set to the creator address for that intent hash),
+exactly-once on-chain because releasing a non-HELD intent reverts.
+`list_payment_links` shows `release_owed_to_creator` until
+`released_at` is recorded. Automatic release needs a dedicated
+operator key in the Worker, which is a separate security decision.
 
 ## Surfaces
 
-- Web: `/links` (create, QR, list; wallet session), `/pay/<id>` (public).
+- Web: the **Payment links** tool card in the `/app` catalog (create, QR, list inline in the tool workspace); `/links` stays as a direct route, `/pay/<id>` is public. Payment links are a tool, not navbar navigation.
 - HTTP: `POST/GET /api/payment-links` (auth), `GET /api/pay/<id>`,
   `POST /api/pay/<id>/intent`, `POST /api/pay/<id>/verify` (public,
   rate-limited per IP; payer binding comes from the stored intent).
@@ -41,6 +49,7 @@ creator address for that intent hash); `list_payment_links` shows
 
 ## Anti-abuse caps
 
-Amount capped at USD 100 per link, at most 20 active links per account,
-note capped at 140 characters, expiry capped at 30 days, creation
-rate-limited per account, public intent/verify rate-limited per IP.
+Amount capped at USD 100 reference value per link, at most 20 active
+links per account, note capped at 140 characters, expiry capped at
+30 days, creation rate-limited per account, public intent/verify
+rate-limited per IP.
