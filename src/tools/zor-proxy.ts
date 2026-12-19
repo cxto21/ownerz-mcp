@@ -83,6 +83,76 @@ async function readCapped(response: Response, maxBodyBytes: number = MAX_BODY_BY
   return { text: new TextDecoder("utf-8", { fatal: false }).decode(merged), bytes: Math.min(bytes, maxBodyBytes), truncated };
 }
 
+async function readCappedBytes(response: Response, maxBodyBytes: number): Promise<{ data: Uint8Array; bytes: number; truncated: boolean }> {
+  const reader = response.body?.getReader();
+  if (!reader) return { data: new Uint8Array(), bytes: 0, truncated: false };
+  const chunks: Uint8Array[] = [];
+  let bytes = 0, truncated = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.length;
+    if (bytes > maxBodyBytes) {
+      chunks.push(value.subarray(0, value.length - (bytes - maxBodyBytes)));
+      truncated = true;
+      await reader.cancel().catch(() => {});
+      break;
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(chunks.reduce((sum, c) => sum + c.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.length; }
+  return { data: merged, bytes: Math.min(bytes, maxBodyBytes), truncated };
+}
+
+/** Raw proxied GET with the same SSRF guard, redirect revalidation, clean
+ * headers (no cookies/credentials) and hard body cap as zor_proxy.
+ * Used by the ZOR browser view for HTML, CSS and images. */
+export async function fetchZorRaw(rawUrl: string, opts: { maxBodyBytes?: number; accept?: string; allow?: RegExp } = {}) {
+  const validated = validatePreviewUrl(rawUrl);
+  if (!validated.ok) throw new OwnerzError("invalid_input", validated.error);
+  const maxBodyBytes = Math.min(MAX_BODY_BYTES, Math.max(1, Math.floor(opts.maxBodyBytes ?? MAX_BODY_BYTES)));
+  let current = validated.url;
+  let response: Response | null = null;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    try {
+      response = await fetch(current.toString(), {
+        method: "GET", redirect: "manual",
+        headers: {
+          accept: opts.accept ?? "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5",
+          "user-agent": "OwnerzZorProxy/1.0 (+https://ownerz-mcp.naiam-founders.workers.dev)",
+        },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+    } catch {
+      throw new OwnerzError("provider_failed", "The target did not answer in time.", 502);
+    }
+    const location = response.headers.get("location");
+    if (response.status >= 300 && response.status < 400 && location) {
+      await response.body?.cancel().catch(() => {});
+      if (hop === MAX_REDIRECTS) throw new OwnerzError("provider_failed", "Too many redirects.", 502);
+      const next = validatePreviewUrl(new URL(location, current).toString());
+      if (!next.ok) throw new OwnerzError("invalid_input", `Redirect blocked: ${next.error}`);
+      current = next.url;
+      continue;
+    }
+    break;
+  }
+  if (!response) throw new OwnerzError("provider_failed", "No response from target.", 502);
+  const contentType = response.headers.get("content-type") ?? "";
+  if (opts.allow && !opts.allow.test(contentType)) {
+    await response.body?.cancel().catch(() => {});
+    throw new OwnerzError("unsupported_content", `Target sent ${contentType || "unknown content type"}.`, 415);
+  }
+  const { data, bytes, truncated } = await readCappedBytes(response, maxBodyBytes);
+  return {
+    url: validated.url.toString(), final_url: current.toString(), status: response.status,
+    content_type: contentType, data, text: new TextDecoder("utf-8", { fatal: false }).decode(data),
+    bytes_read: bytes, truncated,
+  };
+}
+
 export const zorProxyTool: ToolModule = {
   manifest: {
     id: "zor_proxy", family: "security", title: "ZOR proxy fetch",
