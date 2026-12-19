@@ -72,3 +72,15 @@ client shares it as an encrypted message card with a Pay button opening
 `/pay/<id>`. Card status (active / paid / expired) refreshes from
 `POST /api/channels/<id>/payments`. Sepolia testnet only; escrow release
 is operator-executed, not automatic.
+
+## Immutable feature config
+
+The creator enables encrypted files (`allow_files`) and in-chat payments
+(`allow_payments`) at channel creation. Both default **off**. There is no
+update path: the flags are bound into `config_hash` (SHA-256 over channel
+id, flags, member cap, expiry, and access verifier), re-verified on every
+channel access, and enforced server-side on file quote/upload/download
+and payment-link creation/status. The chat UI disables the file and
+payment controls when the creator left them off. To change the config,
+create a new channel. Channels created before this toggle keep both
+features enabled.

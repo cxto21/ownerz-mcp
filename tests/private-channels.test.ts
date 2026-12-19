@@ -46,7 +46,7 @@ const auth: AuthContext = {
 function makeEnv(balance = 200) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql"]) {
+  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0018_private_channel_feature_config.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   const ts = Math.floor(Date.now() / 1000);
@@ -188,7 +188,12 @@ describe("private E2E channels", () => {
     const verifier = await shaHex(accessToken);
     const created = await createPrivateChannel(env, auth, {
       access_verifier: verifier, expires_in_seconds: 86400, max_members: 3,
+      allow_files: true, allow_payments: true,
     }, "https://ownerz.example") as any;
+    expect(created.allow_files).toBe(true);
+    expect(created.allow_payments).toBe(true);
+    expect(created.config_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(created.config_immutable).toBe(true);
     const channelId = created.channel_id;
     const alice = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
     const bob = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
@@ -261,6 +266,45 @@ describe("private E2E channels", () => {
       ...member, amount_usd: 2, currency: "STRK", mode: "private",
     }, "https://ownerz.example") as any;
     expect(privateLink.allowed_modes).toBe("private");
+  });
+
+  it("files/payments default off, immutable, config hash enforced", async () => {
+    const { env, db } = makeEnv();
+    const secret = "34".repeat(32);
+    const accessToken = await shaHex("ownerz-channel-access-v1:" + secret);
+    const verifier = await shaHex(accessToken);
+    const created = await createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 3600, max_members: 2,
+      idempotency_key: "cfg-1",
+    }, "https://ownerz.example") as any;
+    // Default off, chosen at creation.
+    expect(created.allow_files).toBe(false);
+    expect(created.allow_payments).toBe(false);
+    expect(created.feature_config).toMatchObject({ allow_files: false, allow_payments: false, immutable: true });
+    // Replay with different config under same idempotency key conflicts.
+    await expect(createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 3600, max_members: 2,
+      allow_files: true, idempotency_key: "cfg-1",
+    }, "https://ownerz.example")).rejects.toMatchObject({ code: "idempotency_conflict" });
+    const memberJoin = await joinPrivateChannel(env, created.channel_id, { access_token: accessToken }, "https://ownerz.example") as any;
+    expect(memberJoin.allow_files).toBe(false);
+    const member = { access_token: accessToken, member_id: memberJoin.member_id, member_token: memberJoin.member_token };
+    await expect(quoteChannelFile(env, created.channel_id, { ...member, plaintext_size: 1024 }))
+      .rejects.toMatchObject({ code: "channel_feature_disabled" });
+    await expect(createChannelPaymentLink(env, auth, created.channel_id, {
+      ...member, amount_usd: 5, currency: "USDC", mode: "both",
+    }, "https://ownerz.example")).rejects.toMatchObject({ code: "channel_feature_disabled" });
+    await expect(listChannelPayments(env, created.channel_id, member, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "channel_feature_disabled" });
+    // Tampering with the stored flags breaks the config hash: no entry.
+    db.prepare("UPDATE private_channels SET allow_files = 1 WHERE id = ?").run(created.channel_id);
+    await expect(joinPrivateChannel(env, created.channel_id, { access_token: accessToken }, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "channel_config_tampered" });
+    // Chat still works on a fresh default-off channel; UI shows disabled.
+    const page = channelPage(created.channel_id);
+    expect(page).toContain('id="sendFile" type="button" disabled');
+    expect(page).toContain('id="requestPay" type="button" disabled');
+    expect(page).toContain("cannot be changed");
   });
 
   it("catalog card, panel wiring and channel page are honest about crypto and meet", () => {
