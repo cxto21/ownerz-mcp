@@ -325,6 +325,11 @@ describe("private E2E channels", () => {
     expect(page).toContain("Request payment");
     expect(page).toContain("/files/quote");
     expect(page).toContain("data-payment-status");
+    // Regression: polling must not overwrite action errors, and a created
+    // payment link whose card post fails is kept for retry, not recreated.
+    expect(page).toContain('id="notice"');
+    expect(page).toContain("pendingPaymentCard");
+    expect(page).toContain("Retry in about");
     expect(page).not.toContain("Falcon encrypt");
   });
 });

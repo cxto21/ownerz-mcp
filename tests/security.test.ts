@@ -3,6 +3,7 @@ import {
   assertOperationEnabled,
   confirmAccountDeletion,
   consumeRateLimit,
+  RATE_LIMIT_POLICIES,
   listApiKeys,
   recordAuditEvent,
   requestAccountDeletion,
@@ -117,6 +118,20 @@ function makeEnv(): { env: SecurityEnv; db: DatabaseSyncInstance; auth: AuthCont
 }
 
 describe("security rate limits and audit", () => {
+  it("channel polling cannot starve payment creation (separate buckets)", () => {
+    // Chat polls every 2.5s = 24/min; its bucket must absorb that alone.
+    expect(RATE_LIMIT_POLICIES.channel_poll_per_ip.limit).toBeGreaterThanOrEqual(120);
+    expect(RATE_LIMIT_POLICIES.channel_poll_per_ip.windowSeconds).toBe(60);
+    const scopes = new Set([
+      RATE_LIMIT_POLICIES.channel_poll_per_ip.scope,
+      RATE_LIMIT_POLICIES.channel_post_per_ip.scope,
+      RATE_LIMIT_POLICIES.channel_file_per_ip.scope,
+      RATE_LIMIT_POLICIES.channel_payment_per_account.scope,
+      RATE_LIMIT_POLICIES.payment_link_per_ip.scope,
+      RATE_LIMIT_POLICIES.topup_per_account.scope,
+    ]);
+    expect(scopes.size).toBe(6);
+  });
   it("atomically limits a hashed subject and resets by window", async () => {
     const { env, db } = makeEnv();
     const input = { scope: "run:account", subject: "acct_1", limit: 2, windowSeconds: 60, now: 120 };
