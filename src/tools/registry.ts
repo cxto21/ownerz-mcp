@@ -20,6 +20,7 @@ import { verifyReceiptTool } from "./verify-receipt";
 import { textToPdfTool } from "./text-to-pdf";
 import type { ToolManifest, ToolModule } from "./types";
 import { creditsToUsd, formatUsd } from "../pricing";
+import { validateToolInput, validatedImage } from "../tokenomics";
 
 export type { ToolManifest, ToolModule } from "./types";
 
@@ -48,7 +49,13 @@ export function searchTools(query: string): ToolManifest[] {
 }
 
 export function quoteCredits(tool: ToolManifest, input: Record<string, unknown>): number {
+  validateToolInput(tool, input);
   if (tool.baseCredits === 0 && tool.variableCredits === 0) return 0;
+  if (tool.id === "remove_background" || tool.id === "ocr_image" || tool.id === "image_resize") {
+    const megapixels = Math.ceil(validatedImage(input).info.pixels / 1_000_000);
+    const included = tool.id === "image_resize" ? 2 : 4;
+    return tool.baseCredits + Math.max(0, megapixels - included) * tool.variableCredits;
+  }
   if (tool.id === "get_balance" || tool.execution === "local") return 0;
   if (tool.id === "pdf_to_text" || tool.id === "pdf_to_markdown") {
     const bytes = Math.ceil(String(input.pdf_base64 ?? "").length * 0.75);

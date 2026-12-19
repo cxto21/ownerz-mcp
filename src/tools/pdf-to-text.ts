@@ -2,6 +2,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { fromBase64 } from "../crypto";
 import { OwnerzError } from "../types";
 import type { ToolModule } from "./types";
+import { LIMITS } from "../tokenomics";
 
 const MAX_PDF_BYTES = 5_000_000;
 
@@ -24,6 +25,7 @@ export const pdfToTextTool: ToolModule = {
     const pdf = await getDocumentProxy(bytes);
     if (pdf.numPages > 100) throw new OwnerzError("input_too_large", "PDF exceeds 100 pages", 413);
     const extracted = await extractText(pdf, { mergePages: true });
+    if (extracted.text.length > LIMITS.pdfOutputChars) throw new OwnerzError("output_too_large", "Extracted text exceeds 1,000,000 characters; credits refunded", 413);
     return { text: extracted.text, pages: extracted.totalPages };
   },
 };

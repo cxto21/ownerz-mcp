@@ -48,7 +48,7 @@ nothing, until both are true:
 2. `REMOVE_BACKGROUND_ENABLED=true` is set.
 
 The free transformation quota is account-wide, so enabling also turns on
-the built-in daily cap (100/day, KV counter) before any image is sent.
+the built-in atomic D1 daily caps (20/account, 80 global) before any image is sent.
 Verify transformation caching/retention behavior in the Cloudflare
 dashboard before promising zero retention in public copy.
 
@@ -62,11 +62,11 @@ dashboard before promising zero retention in public copy.
 - `qr_generate`: free hosted and local.
 - `ocr_image` (10 credits): Workers AI `@cf/meta/llama-3.2-11b-vision-instruct (Moondream returned empty results on this account, verified live)`
   (OCR-positioned, zero data retention), AI binding + `OCR_ENABLED=true`,
-  daily cap 100 protecting the 10k Neurons/day free allocation.
+  daily caps 20/account and 100 global protecting the 10k Neurons/day free allocation.
 - `website_screenshot` (5 credits): Browser Rendering Quick Actions
   (`env.BROWSER.quickAction("screenshot", ...)`), BROWSER binding +
-  `SCREENSHOT_ENABLED=true`, daily cap 50, SSRF-validated public URLs only.
+  `SCREENSHOT_ENABLED=true`, daily caps 10/account and 40 global, 15s timeout, SSRF-validated public URLs only.
   This is the screenshot mode for responsive preview sites that block
   embedding.
 - `remove_background` enabled: IMAGES binding +
-  `REMOVE_BACKGROUND_ENABLED=true`, daily cap 100.
+  `REMOVE_BACKGROUND_ENABLED=true`, daily caps 20/account and 80 global. See docs/pricing.md for the full tokenomics table.

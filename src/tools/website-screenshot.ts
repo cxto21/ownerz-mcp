@@ -2,8 +2,8 @@ import { toBase64 } from "../crypto";
 import { validatePreviewUrl } from "../responsive";
 import { OwnerzError } from "../types";
 import type { ToolModule } from "./types";
+import { LIMITS, assertProviderOutput } from "../tokenomics";
 
-const DAILY_CAP = 50;
 const VIEWPORTS: Record<string, { width: number; height: number }> = {
   "360": { width: 360, height: 740 },
   "390": { width: 390, height: 844 },
@@ -39,27 +39,20 @@ export const websiteScreenshotTool: ToolModule = {
     const validated = validatePreviewUrl(String(input.url ?? ""));
     if (!validated.ok) throw new OwnerzError("invalid_input", validated.error);
     const viewport = VIEWPORTS[String(input.width ?? "390")] ?? VIEWPORTS["390"];
-    const day = new Date().toISOString().slice(0, 10);
-    const capKey = `website_screenshot:${day}`;
-    const used = Number((await env.KV.get(capKey)) ?? "0") || 0;
-    if (used >= DAILY_CAP) {
-      throw new OwnerzError("daily_cap_reached", "website_screenshot daily cap reached; try again tomorrow. No credits were charged.", 429);
-    }
-    await env.KV.put(capKey, String(used + 1), { expirationTtl: 172_800 });
     const browser = env.BROWSER as {
       quickAction(action: string, options: Record<string, unknown>): Promise<Response>;
     };
     const response = await browser.quickAction("screenshot", {
       url: validated.url.toString(),
       viewport,
-      gotoOptions: { waitUntil: "networkidle0", timeout: 30000 },
+      gotoOptions: { waitUntil: "networkidle0", timeout: LIMITS.screenshotTimeoutMs },
       screenshotOptions: { fullPage: false },
     });
     if (!response.ok) {
       throw new OwnerzError("provider_failed", `Browser Rendering failed (${response.status}); credits refunded`, 502);
     }
     const out = new Uint8Array(await response.arrayBuffer());
-    if (!out.length) throw new OwnerzError("provider_failed", "Browser Rendering returned an empty screenshot; credits refunded", 502);
+    assertProviderOutput(out.length, LIMITS.screenshotOutputBytes);
     return { image_base64: toBase64(out), format: "png", url: validated.url.toString(), viewport };
   },
 };

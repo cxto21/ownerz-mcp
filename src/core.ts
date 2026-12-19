@@ -23,6 +23,8 @@ import {
 import { runDeterministicTool } from "./tools";
 import { authenticateSession } from "./session";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { dailyCapFor, validateToolInput } from "./tokenomics";
+import { consumeRateLimit } from "./security";
 
 const now = () => Math.floor(Date.now() / 1000);
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -130,7 +132,22 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   if (tool.availability === "gated" && !gatedEnabled) {
     throw new OwnerzError("provider_not_enabled", `${toolId} is gated and not enabled yet. No credits were charged.`, 503);
   }
+  validateToolInput(tool, input);
   const credits = quoteCredits(tool, input);
+  const preBalance = await getBalance(env, auth);
+  if (preBalance.available_credits < credits) {
+    throw new OwnerzError("insufficient_balance", "Insufficient Ownerz credits", 402, {
+      balance_credits: preBalance.available_credits, estimated_cost_credits: credits, topup_tool: "create_topup",
+    });
+  }
+  // Atomic D1 daily caps (per account + global) consumed before reservation
+  // and before any provider call. Failed provider jobs still count: that is
+  // what protects account-wide provider quotas from abuse.
+  const cap = dailyCapFor(tool);
+  for (const [subject, limit] of [[auth.accountId, cap.account], ["global", cap.global]] as const) {
+    const result = await consumeRateLimit(env, { scope: `daily:${tool.id}`, subject, limit, windowSeconds: 86_400 });
+    if (!result.allowed) throw new OwnerzError("daily_cap_reached", `${tool.id} daily cap reached; try again tomorrow. No credits were charged.`, 429);
+  }
   const jobId = id("job");
   const timestamp = now();
   await env.DB.prepare(

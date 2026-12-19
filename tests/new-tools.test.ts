@@ -13,7 +13,7 @@ describe("pdf_to_markdown / markdown_to_pdf round trip", () => {
   });
   it("quotes like pdf_to_text", () => {
     const tool = findTool("pdf_to_markdown")!;
-    expect(quoteCredits(tool, { pdf_base64: "A".repeat(200_000) })).toBe(10 + 2 * 2);
+    expect(quoteCredits(tool, { pdf_base64: Buffer.from("%PDF" + "x".repeat(150_000)).toString("base64") })).toBe(10 + 2 * 2);
   });
 });
 

@@ -2,6 +2,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { fromBase64 } from "../crypto";
 import { OwnerzError } from "../types";
 import type { ToolModule } from "./types";
+import { LIMITS } from "../tokenomics";
 
 const MAX_PDF_BYTES = 5_000_000;
 
@@ -47,6 +48,8 @@ export const pdfToMarkdownTool: ToolModule = {
     if (pdf.numPages > 100) throw new OwnerzError("input_too_large", "PDF exceeds 100 pages", 413);
     const extracted = await extractText(pdf, { mergePages: false });
     const pages = Array.isArray(extracted.text) ? extracted.text : [extracted.text];
-    return { markdown: toMarkdown(pages), pages: extracted.totalPages };
+    const markdown = toMarkdown(pages);
+    if (markdown.length > LIMITS.pdfOutputChars) throw new OwnerzError("output_too_large", "Extracted Markdown exceeds 1,000,000 characters; credits refunded", 413);
+    return { markdown, pages: extracted.totalPages };
   },
 };
