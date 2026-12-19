@@ -105,7 +105,7 @@ function deriveMlDsa(env: Env) {
         if (!env.RECEIPT_PRIVATE_KEY_JWK) return null;
         const seed = await hkdfBits(encoder.encode(env.RECEIPT_PRIVATE_KEY_JWK), "ownerz:ml-dsa-44:receipts:v1", 256);
         const privateKey = await (crypto.subtle.importKey as (...a: unknown[]) => Promise<CryptoKey>)("raw-seed", seed, { name: "ML-DSA-44" }, true, ["sign"]);
-        const publicKey = subtle().getPublicKey ? await subtle().getPublicKey!(privateKey, ["encapsulateBits"]) : null;
+        const publicKey = subtle().getPublicKey ? await subtle().getPublicKey!(privateKey, ["verify"]) : null;
         if (!publicKey) return null;
         const spki = toBase64(new Uint8Array(await crypto.subtle.exportKey("spki", publicKey)));
         return { publicKey, privateKey, spki };
