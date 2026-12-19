@@ -182,7 +182,7 @@ const ACCOUNT_TOOLS = [
   },
   {
     id: "private_channels", family: "communications", title: "Private channels",
-    description: "Generate a private group-chat link only invited holders can enter. Messages and files (up to 5 MB, encrypted chunks, filename included) are end-to-end encrypted in the browser (AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. The creator enables encrypted files and in-chat payments (public, private STRK20, or both) at creation, default off and immutable afterwards. Falcon signs, it does not encrypt; hybrid ML-KEM is the PQC-ready path. Meet voice/video is gated on Cloudflare Realtime SFU.",
+    description: "Generate a private group-chat link only invited holders can enter. Messages and files (up to 5 MB, encrypted chunks, filename included) are end-to-end encrypted in the browser (AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. The creator enables encrypted files and in-chat payments (public, private STRK20, or both) at creation, default off and immutable afterwards. Falcon signs, it does not encrypt; hybrid ML-KEM is the PQC-ready path. Reply threads keep side conversations tidy, payment cards show who paid (private STRK20 payers stay hidden), and the creator can set ephemeral messages that auto-delete after 5 minutes or 1 hour, immutable after creation. Meet voice/video is gated on Cloudflare Realtime SFU.",
     taskKeywords: ["private", "channel", "chat", "group", "e2e", "encrypted", "meet", "message", "invite"],
     baseCredits: 2, variableCredits: 0, variableUnit: "channel", priceLabel: "from 2 credits",
     execution: "hosted", availability: "live", privacyLevel: "account",
@@ -200,6 +200,11 @@ const ACCOUNT_TOOLS = [
       { name: "allow_payments", type: "select", label: "Payments in chat", defaultValue: "false", options: [
         { value: "false", label: "Off (default)" }, { value: "true", label: "On" }],
         hint: "Chosen at creation and immutable afterwards; bound into the channel config hash." },
+      { name: "message_ttl_seconds", type: "select", label: "Ephemeral messages", defaultValue: "0", options: [
+        { value: "0", label: "Off (keep until channel expiry)" },
+        { value: "300", label: "Auto-delete after 5 minutes" },
+        { value: "3600", label: "Auto-delete after 1 hour" }],
+        hint: "Chosen at creation and immutable afterwards. Reply threads are always available in the channel." },
     ] as WebParam[],
   },
 ];

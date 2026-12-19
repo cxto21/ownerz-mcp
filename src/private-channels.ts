@@ -34,6 +34,8 @@ export const PRIVATE_CHANNEL = {
   maxCiphertextChars: 12_000, // ~8 KB plaintext after base64 + tag
   memberIdleSeconds: 900,
   dailyCap: { account: 20, global: 500 },
+  // Ephemeral messages: creator-chosen at creation, immutable.
+  messageTtlOptions: [0, 300, 3600] as const,
   // Files: client-encrypted in 256 KiB plaintext chunks. Filename/type
   // metadata is ciphertext too; the server sees sizes and timing only.
   maxFileBytes: 5 * 1024 * 1024,
@@ -76,13 +78,34 @@ export function channelFileCredits(sizeBytes: number, remainingSeconds: number):
 export async function channelConfigHash(input: {
   channelId: string; allowFiles: boolean; allowPayments: boolean;
   maxMembers: number; expiresAt: number; accessVerifier: string;
+  messageTtlSeconds?: number;
 }): Promise<string> {
+  // v2 binds the ephemeral message TTL too. Legacy channels (created
+  // before the TTL existed, ttl 0) keep their v1 hash; verification
+  // accepts v1 only when the stored TTL is 0.
+  const ttl = input.messageTtlSeconds ?? 0;
+  if (ttl === 0) {
+    return sha256Hex(JSON.stringify({
+      v: 1, channel_id: input.channelId,
+      allow_files: input.allowFiles, allow_payments: input.allowPayments,
+      max_members: input.maxMembers, expires_at: input.expiresAt,
+      access_verifier: input.accessVerifier,
+    }));
+  }
   return sha256Hex(JSON.stringify({
-    v: 1, channel_id: input.channelId,
+    v: 2, channel_id: input.channelId,
     allow_files: input.allowFiles, allow_payments: input.allowPayments,
     max_members: input.maxMembers, expires_at: input.expiresAt,
-    access_verifier: input.accessVerifier,
+    access_verifier: input.accessVerifier, message_ttl_seconds: ttl,
   }));
+}
+export function parseMessageTtl(value: unknown): number {
+  const ttl = value === undefined || value === null ? 0 : Number(value);
+  if (!(PRIVATE_CHANNEL.messageTtlOptions as readonly number[]).includes(ttl)) {
+    throw new OwnerzError("invalid_input",
+      "message_ttl_seconds must be 0 (off), 300 (5 minutes), or 3600 (1 hour), chosen at channel creation");
+  }
+  return ttl;
 }
 function parseFeatureFlag(value: unknown, name: string): boolean {
   if (value === undefined || value === null) return false; // default off
@@ -155,6 +178,7 @@ function channelView(row: Record<string, unknown>, origin: string, at = now()) {
     time_remaining_seconds: Math.max(0, expiresAt - at),
     allow_files: row.allow_files === undefined ? true : Number(row.allow_files) === 1,
     allow_payments: row.allow_payments === undefined ? true : Number(row.allow_payments) === 1,
+    message_ttl_seconds: row.message_ttl_seconds === undefined ? 0 : Number(row.message_ttl_seconds),
     config_hash: row.config_hash ? String(row.config_hash) : null,
     config_immutable: true,
     name_ciphertext: row.name_ciphertext ? String(row.name_ciphertext) : null,
@@ -164,6 +188,10 @@ function channelView(row: Record<string, unknown>, origin: string, at = now()) {
 
 export async function cleanupPrivateChannels(env: Env): Promise<number> {
   const ts = now();
+  // Ephemeral messages: delete expired ciphertext even in live channels.
+  await env.DB.prepare(
+    "DELETE FROM private_channel_messages WHERE expires_at IS NOT NULL AND expires_at <= ?",
+  ).bind(ts).run();
   const expired = await env.DB.prepare(
     "SELECT id FROM private_channels WHERE expires_at <= ? LIMIT 200",
   ).bind(ts).all<Record<string, unknown>>();
@@ -204,8 +232,9 @@ export async function createPrivateChannel(
   }
   const allowFiles = parseFeatureFlag(input.allow_files, "allow_files");
   const allowPayments = parseFeatureFlag(input.allow_payments, "allow_payments");
+  const messageTtlSeconds = parseMessageTtl(input.message_ttl_seconds);
   const idempotencyKey = String(input.idempotency_key ?? "").slice(0, 128) || null;
-  const inputHash = await sha256Hex(JSON.stringify({ ttl, maxMembers, verifier, nameCiphertext, nameIv, allowFiles, allowPayments }));
+  const inputHash = await sha256Hex(JSON.stringify({ ttl, maxMembers, verifier, nameCiphertext, nameIv, allowFiles, allowPayments, messageTtlSeconds }));
   if (idempotencyKey) {
     const existing = await env.DB.prepare(
       "SELECT * FROM private_channels WHERE account_id = ? AND idempotency_key = ?",
@@ -227,7 +256,7 @@ export async function createPrivateChannel(
   const channelId = id("chan");
   const configHash = await channelConfigHash({
     channelId, allowFiles, allowPayments, maxMembers,
-    expiresAt: ts + ttl, accessVerifier: verifier,
+    expiresAt: ts + ttl, accessVerifier: verifier, messageTtlSeconds,
   });
   await charge(env, auth, credits, channelId, ts);
   try {
@@ -235,11 +264,11 @@ export async function createPrivateChannel(
       `INSERT INTO private_channels
          (id, account_id, api_key_id, idempotency_key, input_hash, access_verifier,
           name_ciphertext, name_iv, max_members, credits_paid, status, created_at, expires_at,
-          allow_files, allow_payments, config_hash)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
+          allow_files, allow_payments, config_hash, message_ttl_seconds)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)`,
     ).bind(channelId, auth.accountId, auth.apiKeyId, idempotencyKey, inputHash, verifier,
       nameCiphertext, nameIv, maxMembers, credits, ts, ts + ttl,
-      allowFiles ? 1 : 0, allowPayments ? 1 : 0, configHash).run();
+      allowFiles ? 1 : 0, allowPayments ? 1 : 0, configHash, messageTtlSeconds).run();
   } catch (error) {
     await refund(env, auth, credits, channelId, ts);
     throw error;
@@ -251,7 +280,8 @@ export async function createPrivateChannel(
     credits_charged: credits, usd_reference: credits / 100,
     balance_credits: await balanceOf(env, auth.accountId),
     link_instruction: "Append #k=<your locally generated secret> to channel_url before sharing. The fragment never reaches the server; anyone with the full link can read and post.",
-    feature_config: { allow_files: allowFiles, allow_payments: allowPayments, immutable: true,
+    feature_config: { allow_files: allowFiles, allow_payments: allowPayments,
+      message_ttl_seconds: messageTtlSeconds, immutable: true,
       note: "Chosen at creation and bound into config_hash; to change it, create a new channel." },
     crypto: "End-to-end AES-256-GCM in the browser (HKDF from the fragment secret); Ownerz stores ciphertext only. Falcon is a signature scheme and cannot encrypt; hybrid ML-KEM key establishment is the PQC-ready migration path, not live yet.",
     meet: "Voice/video meet is gated: cloudflare/meet needs a Cloudflare Realtime SFU application (app id + secret) and bills SFU egress after the shared free allowance. Not enabled on the free/testnet account.",
@@ -266,10 +296,16 @@ export async function listPrivateChannels(env: Env, auth: AuthContext, origin: s
   const channels = [];
   for (const row of rows.results) {
     const counts = await env.DB.prepare(
-      "SELECT (SELECT COUNT(*) FROM private_channel_members WHERE channel_id = ?) AS members, (SELECT COUNT(*) FROM private_channel_messages WHERE channel_id = ?) AS messages",
-    ).bind(String(row.id), String(row.id)).first<Record<string, number>>();
+      `SELECT (SELECT COUNT(*) FROM private_channel_members WHERE channel_id = ?) AS members,
+              (SELECT COUNT(*) FROM private_channel_messages WHERE channel_id = ?) AS messages,
+              (SELECT COUNT(*) FROM private_channel_payments WHERE channel_id = ?) AS payments_total,
+              (SELECT COUNT(*) FROM private_channel_payments p JOIN payment_links l ON l.id = p.payment_link_id
+                WHERE p.channel_id = ? AND l.status = 'paid') AS payments_paid`,
+    ).bind(String(row.id), String(row.id), String(row.id), String(row.id)).first<Record<string, number>>();
     channels.push({ ...channelView(row, origin),
-      members_joined: Number(counts?.members ?? 0), messages: Number(counts?.messages ?? 0) });
+      members_joined: Number(counts?.members ?? 0), messages: Number(counts?.messages ?? 0),
+      payments_total: Number(counts?.payments_total ?? 0),
+      payments_paid: Number(counts?.payments_paid ?? 0) });
   }
   return { private_channels: channels, count: channels.length,
     note: "Links listed without fragment keys; the secret was never stored. Share the original full link." };
@@ -293,6 +329,7 @@ async function requireChannel(env: Env, channelId: string, accessToken: string) 
       allowPayments: Number(row.allow_payments) === 1,
       maxMembers: Number(row.max_members), expiresAt: Number(row.expires_at),
       accessVerifier: String(row.access_verifier),
+      messageTtlSeconds: row.message_ttl_seconds === undefined ? 0 : Number(row.message_ttl_seconds),
     });
     if (expected !== String(row.config_hash)) {
       throw new OwnerzError("channel_config_tampered", "Channel feature config does not match its creation hash; access denied", 403);
@@ -352,12 +389,25 @@ export async function postChannelMessage(env: Env, channelId: string, input: Rec
   if (Number(count?.n ?? 0) >= PRIVATE_CHANNEL.maxMessages) {
     throw new OwnerzError("channel_message_cap", `Channel message cap reached (${PRIVATE_CHANNEL.maxMessages}); create a new channel`, 429);
   }
+  const parentMessageId = input.parent_message_id ? String(input.parent_message_id) : null;
+  if (parentMessageId) {
+    // Thread parent must be a live message in this same channel. Only
+    // the parent id is routing metadata; content stays ciphertext.
+    const parent = await env.DB.prepare(
+      "SELECT id FROM private_channel_messages WHERE id = ? AND channel_id = ? AND (expires_at IS NULL OR expires_at > ?)",
+    ).bind(parentMessageId, channelId, now()).first<Record<string, unknown>>();
+    if (!parent) throw new OwnerzError("thread_parent_not_found",
+      "Reply parent not found in this channel (it may have auto-deleted)", 404);
+  }
   const ts = now();
   const messageId = id("msg");
+  const messageTtl = row.message_ttl_seconds === undefined ? 0 : Number(row.message_ttl_seconds);
+  const messageExpiresAt = messageTtl > 0 ? Math.min(ts + messageTtl, Number(row.expires_at)) : null;
   await env.DB.prepare(
-    "INSERT INTO private_channel_messages (id, channel_id, member_id, ciphertext, iv, byte_size, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-  ).bind(messageId, channelId, memberId, ciphertext, iv, ciphertext.length, ts).run();
-  return { message_id: messageId, created_at: ts,
+    "INSERT INTO private_channel_messages (id, channel_id, member_id, ciphertext, iv, byte_size, created_at, parent_message_id, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).bind(messageId, channelId, memberId, ciphertext, iv, ciphertext.length, ts, parentMessageId, messageExpiresAt).run();
+  return { message_id: messageId, created_at: ts, parent_message_id: parentMessageId,
+    expires_at: messageExpiresAt,
     time_remaining_seconds: Math.max(0, Number(row.expires_at) - ts) };
 }
 
@@ -366,18 +416,39 @@ export async function listChannelMessages(env: Env, channelId: string, input: Re
   const memberId = String(input.member_id ?? "");
   if (memberId) await requireMember(env, channelId, memberId, String(input.member_token ?? ""));
   const after = Math.max(0, Math.floor(Number(input.after ?? 0)));
-  const rows = await env.DB.prepare(
-    "SELECT id, member_id, ciphertext, iv, created_at FROM private_channel_messages WHERE channel_id = ? AND created_at >= ? ORDER BY created_at ASC LIMIT 200",
-  ).bind(channelId, after).all<Record<string, unknown>>();
+  // Auto-delete ephemeral ciphertext on access too, not only by cron.
+  await env.DB.prepare(
+    "DELETE FROM private_channel_messages WHERE channel_id = ? AND expires_at IS NOT NULL AND expires_at <= ?",
+  ).bind(channelId, now()).run();
+  const threadParentId = input.thread_parent_id ? String(input.thread_parent_id) : null;
+  const rows = threadParentId
+    ? await env.DB.prepare(
+        `SELECT m.id, m.member_id, m.ciphertext, m.iv, m.created_at, m.parent_message_id, m.expires_at,
+                (SELECT COUNT(*) FROM private_channel_messages r WHERE r.parent_message_id = m.id) AS reply_count
+           FROM private_channel_messages m
+          WHERE m.channel_id = ? AND (m.id = ? OR m.parent_message_id = ?)
+          ORDER BY m.created_at ASC LIMIT 200`,
+      ).bind(channelId, threadParentId, threadParentId).all<Record<string, unknown>>()
+    : await env.DB.prepare(
+        `SELECT m.id, m.member_id, m.ciphertext, m.iv, m.created_at, m.parent_message_id, m.expires_at,
+                (SELECT COUNT(*) FROM private_channel_messages r WHERE r.parent_message_id = m.id) AS reply_count
+           FROM private_channel_messages m
+          WHERE m.channel_id = ? AND m.created_at >= ?
+          ORDER BY m.created_at ASC LIMIT 200`,
+      ).bind(channelId, after).all<Record<string, unknown>>();
   const members = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM private_channel_members WHERE channel_id = ? AND last_seen_at >= ?",
   ).bind(channelId, now() - PRIVATE_CHANNEL.memberIdleSeconds).first<Record<string, number>>();
   return {
     ...channelView(row, origin),
     members_online: Number(members?.n ?? 0),
+    thread_parent_id: threadParentId,
     messages: rows.results.map((m) => ({
       message_id: String(m.id), member_id: String(m.member_id),
       ciphertext: String(m.ciphertext), iv: String(m.iv), created_at: Number(m.created_at),
+      parent_message_id: m.parent_message_id ? String(m.parent_message_id) : null,
+      reply_count: Number(m.reply_count ?? 0),
+      expires_at: m.expires_at ? Number(m.expires_at) : null,
     })),
   };
 }
@@ -564,7 +635,24 @@ export async function listChannelPayments(
   for (const row of rows.results) {
     try {
       const link = await getPublicPaymentLink(env, String(row.payment_link_id), origin);
-      payments.push({ ...link, shared_at: Number(row.created_at) });
+      // Paid-by for the creator to manage who paid: public payments show
+      // the truncated payer address; private STRK20 stays hidden by
+      // design and is reported as such, never deanonymized.
+      let paidBy: string | null = null;
+      let paidMode: string | null = null;
+      if (link.status === "paid") {
+        const intent = await env.DB.prepare(
+          `SELECT i.payer_address, i.payment_mode FROM payment_links l
+             JOIN payment_intents i ON i.id = l.paid_intent_id WHERE l.id = ?`,
+        ).bind(String(row.payment_link_id)).first<Record<string, unknown>>().catch(() => null);
+        paidMode = intent?.payment_mode ? String(intent.payment_mode) : null;
+        const payer = intent?.payer_address ? String(intent.payer_address) : "";
+        paidBy = paidMode === "private"
+          ? "private STRK20 payer (hidden)"
+          : payer ? `${payer.slice(0, 10)}...${payer.slice(-4)}` : "paid (payer not recorded)";
+      }
+      payments.push({ ...link, shared_at: Number(row.created_at),
+        paid_by: paidBy, paid_mode: paidMode });
     } catch { /* link deleted elsewhere; skip */ }
   }
   return { channel_id: channelId, payments, count: payments.length };
@@ -581,7 +669,9 @@ main{max-width:760px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;lett
 .card{background:rgba(10,16,48,.72);border:1px solid rgba(143,216,255,.3);border-radius:18px;padding:18px;backdrop-filter:blur(14px)}
 .small{color:#cbd6f5;font-size:13px;line-height:1.5}#messages{display:flex;flex-direction:column;gap:10px;min-height:300px;max-height:55vh;overflow:auto;padding:6px 2px}
 .msg{background:rgba(20,30,80,.65);border:1px solid rgba(143,216,255,.18);border-radius:14px;padding:10px 12px;max-width:88%}
-.msg.mine{align-self:flex-end;background:rgba(16,80,90,.55)}.alias{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fd8ff}
+.msg.mine{align-self:flex-end;background:rgba(16,80,90,.55)}.msg.reply{margin-left:28px;border-left:3px solid rgba(143,216,255,.5)}
+.msg .actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}.msg .actions button{padding:6px 10px;font-size:12px;background:rgba(143,216,255,.16);color:#cfe9ff}
+#threadBar{display:none;margin-top:10px}.alias{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fd8ff}
 .row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}input,button,select{font:inherit;border-radius:12px;padding:12px 14px}
 input,select{flex:1;background:#0a1030;border:1px solid #43508a;color:#eef2ff;min-width:0}
 .paycard{border:1px solid rgba(143,216,255,.45);border-radius:12px;padding:12px;margin-top:8px}.paycard a{display:inline-block;margin-top:8px;background:#8fd8ff;color:#04102a;font-weight:700;border-radius:10px;padding:10px 16px;text-decoration:none}
@@ -592,6 +682,8 @@ button{background:#8fd8ff;border:0;color:#04102a;font-weight:700;cursor:pointer}
 <p class="small">End-to-end encrypted group chat. The key lives only in this link's fragment and never reaches Ownerz; the server relays ciphertext until the channel expires. Anyone with the full link can read and post, so share it like a key.</p>
 <div class="card">
 <div id="messages" aria-live="polite"></div>
+<p class="small" id="ephemeralNote"></p>
+<p class="small" id="threadBar"></p>
 <div class="row"><input id="alias" placeholder="Your name in this channel" maxlength="40" autocomplete="off"></div>
 <div class="row"><input id="text" placeholder="Write an encrypted message" maxlength="4000" autocomplete="off">
 <button id="send" type="button">Send</button></div>
@@ -618,6 +710,7 @@ function unb64(text){const s=atob(text);const out=new Uint8Array(s.length);for(l
 async function sha256Hex(text){const d=await crypto.subtle.digest("SHA-256",enc.encode(text));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 const secret = new URLSearchParams(location.hash.slice(1)).get("k") || "";
 let accessToken = "", memberId = "", memberToken = "", messageKey = null, lastSeen = 0;
+let replyTo = null, threadFilter = null;
 const rendered = new Set();
 async function derive(){
   accessToken = await sha256Hex("ownerz-channel-access-v1:" + secret);
@@ -656,7 +749,31 @@ function clearNotice(){ const el = $("#notice"); el.textContent = ""; el.style.d
 function memberBody(extra){ return { access_token: accessToken, member_id: memberId, member_token: memberToken, ...(extra || {}) }; }
 async function postPlain(plain){
   const sealed = await encryptJson({ alias: $("#alias").value.trim() || "guest", ts: Date.now(), ...plain });
-  await api("/api/channels/" + CHANNEL_ID + "/messages", memberBody(sealed));
+  await api("/api/channels/" + CHANNEL_ID + "/messages",
+    memberBody({ ...sealed, ...(plain.parent_message_id ? { parent_message_id: plain.parent_message_id } : {}) }));
+}
+function setReply(messageId){
+  replyTo = messageId;
+  $("#text").placeholder = messageId ? "Reply in thread (encrypted)" : "Write an encrypted message";
+  renderThreadBar(); if (messageId) $("#text").focus();
+}
+function setThreadFilter(messageId){ threadFilter = messageId; applyThreadFilter(); renderThreadBar(); }
+function applyThreadFilter(){
+  document.querySelectorAll("#messages .msg").forEach((el) => {
+    el.style.display = !threadFilter || el.dataset.messageId === threadFilter || el.dataset.parentId === threadFilter ? "" : "none";
+  });
+}
+function renderThreadBar(){
+  const bar = $("#threadBar"); const parts = [];
+  if (threadFilter) parts.push("Viewing one thread.");
+  if (replyTo) parts.push("Replying in a thread.");
+  bar.textContent = parts.join(" ");
+  if (parts.length) {
+    const clear = document.createElement("button"); clear.type = "button";
+    clear.textContent = "Show all / cancel reply";
+    clear.addEventListener("click", () => { setReply(null); setThreadFilter(null); });
+    bar.append(" ", clear); bar.style.display = "block";
+  } else bar.style.display = "none";
 }
 async function downloadFile(plain, button){
   button.disabled = true; button.textContent = "Decrypting...";
@@ -676,8 +793,12 @@ async function downloadFile(plain, button){
   } catch (error) { $("#status").textContent = error.message; button.textContent = "Retry download"; }
   finally { button.disabled = false; }
 }
-function renderPlain(plain, mine){
-  const div = document.createElement("div"); div.className = "msg" + (mine ? " mine" : "");
+function renderPlain(plain, mine, meta){
+  meta = meta || {};
+  const div = document.createElement("div");
+  div.className = "msg" + (mine ? " mine" : "") + (meta.parent_message_id ? " reply" : "");
+  if (meta.message_id) div.dataset.messageId = meta.message_id;
+  if (meta.parent_message_id) div.dataset.parentId = meta.parent_message_id;
   const head = document.createElement("div"); head.className = "alias"; head.textContent = plain.alias || "guest";
   div.append(head);
   if (plain.type === "file" && plain.file_id) {
@@ -701,7 +822,26 @@ function renderPlain(plain, mine){
     const body = document.createElement("div"); body.textContent = plain.text || "";
     div.append(body);
   }
-  $("#messages").append(div);
+  if (meta.message_id) {
+    const actions = document.createElement("div"); actions.className = "actions";
+    const reply = document.createElement("button"); reply.type = "button"; reply.textContent = "Reply";
+    reply.addEventListener("click", () => setReply(meta.parent_message_id || meta.message_id));
+    actions.append(reply);
+    if (!meta.parent_message_id) {
+      const thread = document.createElement("button"); thread.type = "button";
+      thread.dataset.threadCount = meta.message_id;
+      thread.textContent = "Thread" + (meta.reply_count ? " (" + meta.reply_count + ")" : "");
+      thread.addEventListener("click", () => setThreadFilter(threadFilter === meta.message_id ? null : meta.message_id));
+      actions.append(thread);
+    }
+    if (meta.expires_at) {
+      const ttl = document.createElement("span"); ttl.className = "small";
+      ttl.textContent = "auto-deletes " + new Date(meta.expires_at * 1000).toLocaleTimeString();
+      actions.append(ttl);
+    }
+    div.append(actions);
+  }
+  $("#messages").append(div); applyThreadFilter();
   $("#messages").scrollTop = $("#messages").scrollHeight;
 }
 function render(alias, text, mine){ renderPlain({ alias, text }, mine); }
@@ -724,7 +864,8 @@ async function refreshPaymentStatuses(){
   for (const payment of data.payments || []) {
     document.querySelectorAll("[data-payment-status]").forEach((el) => {
       if (el.dataset.paymentStatus === payment.payment_link_id) {
-        el.textContent = "Status: " + payment.status + (payment.status === "paid" ? " · payout owed to creator address" : "");
+        el.textContent = "Status: " + payment.status + (payment.status === "paid"
+          ? " · paid by " + (payment.paid_by || "recorded payer") + " · payout owed to creator address" : "");
       }
     });
     document.querySelectorAll("[data-payment-pay]").forEach((el) => {
@@ -747,10 +888,18 @@ async function poll(){
     if (rendered.has(message.message_id)) continue;
     rendered.add(message.message_id);
     try { const plain = await decryptJson(message.ciphertext, message.iv);
-      renderPlain(plain, message.member_id === memberId);
+      renderPlain(plain, message.member_id === memberId, message);
     } catch { render("unknown", "[cannot decrypt with this link key]", false); }
+    if (message.parent_message_id) {
+      const btn = document.querySelector('[data-thread-count="' + message.parent_message_id + '"]');
+      if (btn) { const n = document.querySelectorAll('[data-parent-id="' + message.parent_message_id + '"]').length;
+        btn.textContent = "Thread (" + n + ")"; }
+    }
   }
   applyFeatureConfig(data);
+  $("#ephemeralNote").textContent = data.message_ttl_seconds > 0
+    ? "Ephemeral channel: messages auto-delete after " + (data.message_ttl_seconds >= 3600 ? "1 hour" : "5 minutes") + " (creator chose this at creation, immutable)."
+    : "";
   pollCount += 1;
   if (pollCount % 4 === 1) refreshPaymentStatuses().catch(() => {});
   const mins = Math.max(0, Math.round(data.time_remaining_seconds / 60));
@@ -760,10 +909,13 @@ async function send(){
   const text = $("#text").value.trim(); if (!text) return;
   $("#send").disabled = true;
   try {
-    const sealed = await encryptJson({ alias: $("#alias").value.trim() || "guest", text, ts: Date.now() });
+    const parent = replyTo;
+    const sealed = await encryptJson({ alias: $("#alias").value.trim() || "guest", text, ts: Date.now(),
+      ...(parent ? { parent_message_id: parent } : {}) });
     await api("/api/channels/" + CHANNEL_ID + "/messages",
-      { access_token: accessToken, member_id: memberId, member_token: memberToken, ...sealed });
-    $("#text").value = ""; clearNotice(); await poll();
+      { access_token: accessToken, member_id: memberId, member_token: memberToken, ...sealed,
+        ...(parent ? { parent_message_id: parent } : {}) });
+    $("#text").value = ""; setReply(null); clearNotice(); await poll();
   } catch (error) { showNotice("Message not sent: " + error.message); }
   finally { $("#send").disabled = false; }
 }
