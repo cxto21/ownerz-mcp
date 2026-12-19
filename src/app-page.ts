@@ -46,6 +46,14 @@ textarea.code{font-family:"IBM Plex Mono",monospace;font-size:13px;min-height:17
 button{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.14em;font-size:12px;background:#eef2ff;color:#07102e;border:0;border-radius:999px;padding:14px 22px;font-weight:700;cursor:pointer;min-height:48px;touch-action:manipulation}
 button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button:disabled{opacity:.5;cursor:not-allowed}
+.zor-browser{margin-top:18px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#050716}
+.zor-toolbar{display:flex;gap:8px;align-items:center;padding:10px;background:rgba(16,24,68,.55);flex-wrap:wrap}
+.zor-toolbar button{padding:10px 14px;min-height:44px}
+.zor-toolbar input{flex:1;min-width:160px;width:auto}
+.zor-meter{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);padding:8px 12px;border-top:1px solid var(--line)}
+.zor-meter.warn{color:#ffc48f}
+.zor-frame{width:100%;height:520px;border:0;background:#fff;display:block}
+@media(max-width:640px){.zor-frame{height:460px}}
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 0}
 @media(max-width:640px){.actions{display:grid;grid-template-columns:1fr}.actions button{width:100%}}
 .small{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
@@ -178,6 +186,17 @@ ${NAVBAR_CSS}
       <div class="meta"><span>Retention</span><strong id="metaRetention">—</strong></div>
     </div>
     <form id="paramForm" novalidate><div id="paramFields"></div></form>
+    <div class="zor-browser" id="zorBrowser" hidden>
+      <div class="zor-toolbar">
+        <button id="zorBack" class="secondary" type="button" aria-label="Back">←</button>
+        <button id="zorForward" class="secondary" type="button" aria-label="Forward">→</button>
+        <button id="zorReload" class="secondary" type="button">Reload</button>
+        <input id="zorAddress" type="url" inputmode="url" autocomplete="off" placeholder="example.com" aria-label="Address">
+        <button id="zorGo" type="button">Go</button>
+      </div>
+      <div class="zor-meter" id="zorMeter">ZOR session: buy a time pack to browse. Scripts and forms disabled in the proxied view.</div>
+      <iframe class="zor-frame" id="zorFrame" title="ZOR proxied browser" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+    </div>
     <div class="actions" id="workspaceActions">
       <button id="quoteButton" class="secondary" type="button">See quote</button>
       <button id="runButton" type="button">Run tool</button>
@@ -347,6 +366,7 @@ function renderWorkspace() {
   $("#rpOpen").hidden = !isResponsive;
   $("#panelList").hidden = tool.runMode !== "panel";
   $("#zorExtend").hidden = !(tool.id === "zor_proxy" && zorSession.token);
+  $("#zorBrowser").hidden = tool.id !== "zor_proxy";
   $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : "List my badges";
   $("#memoryExtend").hidden = tool.id !== "hosted_memory";
   $("#quoteButton").textContent = tool.runMode === "hosted" ? "See quote" : "Quote: free";
@@ -763,6 +783,7 @@ function zorTick() {
   button.textContent = "Extend +10 min · 12 credits (" + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left)";
   if (warn) setStatus("Warning: ZOR session time running out, " + left + " seconds left. Extend +10 min for 12 credits without losing the session.");
   if (left <= 0) setStatus("ZOR session expired. Extend within 5 minutes to keep it, or buy a new pack.");
+  zorMeter(null);
 }
 function zorStartTimer(session) {
   zorSession.expiresAt = session.expires_at;
@@ -802,6 +823,103 @@ $("#zorExtend").addEventListener("click", async () => {
     refreshBalance();
   } catch (error) { setStatus(error.message); }
   finally { button.disabled = false; zorTick(); }
+});
+
+
+// ZOR live browser inside the modal: address bar, back/forward/reload,
+// sandboxed iframe rendering proxied HTML (srcdoc). Links inside the
+// frame postMessage back here and are fetched through the authenticated
+// session endpoint, so navigation stays in the proxy and the token
+// never appears in a URL. Page scripts/forms are stripped server-side;
+// the only script in the frame is Ownerz's click interceptor.
+let zorHistory = [];
+let zorHistoryIndex = -1;
+let zorBlobUrls = [];
+function zorMeter(session) {
+  const meter = $("#zorMeter");
+  if (!zorSession.token) { meter.textContent = "ZOR session: buy a time pack to browse. Scripts and forms disabled in the proxied view."; meter.classList.remove("warn"); return; }
+  const left = zorRemaining();
+  const warn = left <= 120 || left <= zorSession.packMinutes * 60 * 0.2;
+  meter.classList.toggle("warn", warn);
+  meter.textContent = (warn ? "Warning: session time running out · " : "ZOR session · ")
+    + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left"
+    + (session ? " · " + session.requests_remaining + " fetches · " + Math.round(session.bytes_remaining / 1000000) + " MB left" : "")
+    + " · Extend +10 min · 12 credits";
+}
+async function zorEnsureSession() {
+  if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
+  if (zorSession.token && zorRemaining() > 0) return;
+  setStatus("Buying ZOR time pack...");
+  const bought = await fetchJson("/api/zor/sessions", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ minutes: Number(paramValue("pack") || 10), idempotency_key: "web-zor-" + crypto.randomUUID() }) });
+  zorSession.token = bought.session_token;
+  zorStartTimer(bought);
+  zorMeter(bought);
+  refreshBalance();
+}
+async function zorNavigate(rawUrl, push) {
+  let url = String(rawUrl || "").trim();
+  if (!url) throw new Error("Enter a site URL first.");
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
+  await zorEnsureSession();
+  setStatus("Loading through ZOR...");
+  const data = await fetchJson("/api/zor/browse", { method: "POST",
+    headers: { "content-type": "application/json", "x-zor-session": zorSession.token },
+    body: JSON.stringify({ url }) });
+  let html = data.html;
+  for (const blobUrl of zorBlobUrls) URL.revokeObjectURL(blobUrl);
+  zorBlobUrls = [];
+  for (const imageUrl of (data.images || []).slice(0, 12)) {
+    try {
+      const response = await fetch("/api/zor/asset", { method: "POST",
+        headers: { ...authHeaders(), "content-type": "application/json", "x-zor-session": zorSession.token },
+        body: JSON.stringify({ url: imageUrl }) });
+      if (!response.ok) continue;
+      const blobUrl = URL.createObjectURL(await response.blob());
+      zorBlobUrls.push(blobUrl);
+      html = html.split('data-zor-img="' + imageUrl + '"').join('src="' + blobUrl + '"');
+    } catch {}
+  }
+  html = html.replace(/data-zor-img="[^"]*"/g, "");
+  const frame = $("#zorFrame");
+  frame.srcdoc = html;
+  $("#zorAddress").value = data.final_url;
+  const urlField = document.querySelector("#param-url");
+  if (urlField) urlField.value = data.final_url;
+  if (push !== false) {
+    zorHistory = zorHistory.slice(0, zorHistoryIndex + 1);
+    zorHistory.push(data.final_url);
+    zorHistoryIndex = zorHistory.length - 1;
+  }
+  $("#zorBack").disabled = zorHistoryIndex <= 0;
+  $("#zorForward").disabled = zorHistoryIndex >= zorHistory.length - 1;
+  if (data.session) { zorStartTimer(data.session); zorMeter(data.session); }
+  setStatus(data.session && data.session.warning ? data.session.warning_message
+    : "Loaded through ZOR" + (data.title ? ": " + data.title : "") + ". Scripts and forms disabled.");
+}
+window.addEventListener("message", (event) => {
+  if (!event.data || event.data.type !== "zor-navigate") return;
+  const frame = $("#zorFrame");
+  if (event.source !== frame.contentWindow) return;
+  zorNavigate(event.data.url, true).catch((error) => setStatus(error.message));
+});
+$("#zorGo").addEventListener("click", () => zorNavigate($("#zorAddress").value, true).catch((error) => setStatus(error.message)));
+$("#zorAddress").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") { event.preventDefault(); zorNavigate($("#zorAddress").value, true).catch((error) => setStatus(error.message)); }
+});
+$("#zorBack").addEventListener("click", () => {
+  if (zorHistoryIndex <= 0) return;
+  zorHistoryIndex -= 1;
+  zorNavigate(zorHistory[zorHistoryIndex], false).catch((error) => setStatus(error.message));
+});
+$("#zorForward").addEventListener("click", () => {
+  if (zorHistoryIndex >= zorHistory.length - 1) return;
+  zorHistoryIndex += 1;
+  zorNavigate(zorHistory[zorHistoryIndex], false).catch((error) => setStatus(error.message));
+});
+$("#zorReload").addEventListener("click", () => {
+  const current = zorHistory[zorHistoryIndex] || $("#zorAddress").value;
+  zorNavigate(current, false).catch((error) => setStatus(error.message));
 });
 
 async function runPanel(tool) {
@@ -893,7 +1011,7 @@ $("#runButton").addEventListener("click", async () => {
     saveParamValues();
     resetResult();
     if (tool.runMode === "panel") { await runPanel(tool); return; }
-    if (tool.id === "zor_proxy" && paramValue("billing") === "session") { await runZorSession(); return; }
+    if (tool.id === "zor_proxy" && paramValue("billing") === "session") { await zorNavigate(paramValue("url"), true); return; }
     if (tool.id === "responsive_preview") { await rpLoad(); return; }
     if (tool.id === "local_node") { await runLocalNode(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }
     if (tool.id === "qr_generate") { await runLocalQr(); setStatus("Done locally. Nothing uploaded, no credits charged."); return; }
