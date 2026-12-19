@@ -2,6 +2,7 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import { certSearchTool, normalizeDomain, shapeCertResults } from "../src/tools/cert-search";
 import { findTool, quoteCredits } from "../src/tools/registry";
 import { dailyCapFor } from "../src/tokenomics";
+import { appPage } from "../src/app-page";
 
 const entries = [
   { id: 2, issuer_name: "C=US, O=Let's Encrypt, CN=R3", common_name: "example.com", name_value: "example.com\nwww.example.com", not_before: "2026-01-01T00:00:00", not_after: "2027-01-01T00:00:00", serial_number: "aa" },
@@ -50,5 +51,23 @@ describe("cert_search", () => {
     const second = await certSearchTool.run!({ domain: "example.com" }, env) as { cached: boolean };
     expect(second.cached).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("/app cert_search input mapping (regression: 'Paste text first.')", () => {
+  const html = appPage("https://ownerz.example");
+  it("builds { domain, limit } from the domain field, never the text fallback", () => {
+    expect(html).toContain('tool.id === "cert_search"');
+    expect(html).toContain('paramValue("domain")');
+    expect(html).toContain("Enter a domain first");
+    // The cert_search branch must run before the generic text check.
+    expect(html.indexOf('tool.id === "cert_search"')).toBeLessThan(html.indexOf("Paste text first."));
+  });
+  it("maps non-text tools generically from their declared parameters", () => {
+    expect(html).toContain('!params.some((param) => param.name === "text")');
+  });
+  it("Enter in a single-line parameter runs the tool", () => {
+    expect(html).toContain('$("#paramFields").addEventListener("keydown"');
+    expect(html).toContain('event.key !== "Enter"');
   });
 });

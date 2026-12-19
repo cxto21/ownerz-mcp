@@ -564,6 +564,29 @@ async function buildInput() {
   if (tool.id === "verify_receipt") {
     try { return JSON.parse(text); } catch { throw new Error("Paste the receipt as JSON first."); }
   }
+  if (tool.id === "cert_search") {
+    const domain = paramValue("domain").trim();
+    if (!domain) throw new Error("Enter a domain first, for example example.com.");
+    const limit = Number(paramValue("limit") || 50);
+    return { domain, limit: Number.isFinite(limit) ? Math.min(200, Math.max(1, Math.round(limit))) : 50 };
+  }
+  // Generic mapping for tools whose parameters are not pasted text
+  // (domain, URL, or other single-line fields): build the input from the
+  // declared parameters instead of falling through to the text check.
+  const params = tool.params || [];
+  if (!params.some((param) => param.name === "text")) {
+    const generic = {};
+    for (const param of params) {
+      if (param.type === "file" || param.type === "devices") continue;
+      const value = paramValue(param.name).trim();
+      if (!value) {
+        if (!param.optional) throw new Error("Enter " + param.label.toLowerCase() + " first.");
+        continue;
+      }
+      generic[param.name] = param.type === "number" ? Number(value) : value;
+    }
+    return generic;
+  }
   if (!text.trim()) throw new Error("Paste text first.");
   const input = { text };
   if ((tool.id === "text_to_pdf" || tool.id === "markdown_to_pdf") && paramValue("title").trim()) input.title = paramValue("title").trim();
@@ -1190,6 +1213,18 @@ async function rpLoad() {
   }
 }
 $("#paramForm").addEventListener("submit", (event) => { event.preventDefault(); $("#runButton").click(); });
+// Enter in a single-line parameter runs the tool. Implicit form submission
+// is blocked when a form has several fields and no submit button (the run
+// button lives outside the form), so handle it explicitly. Textareas keep
+// Enter for new lines.
+$("#paramFields").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  const tag = event.target && event.target.tagName;
+  if (tag !== "INPUT" && tag !== "SELECT") return;
+  if (event.target.type === "file") return;
+  event.preventDefault();
+  $("#runButton").click();
+});
 $("#paramFields").addEventListener("change", (event) => {
   if (event.target.id === "param-zoom") rpRender();
 });
