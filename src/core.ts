@@ -105,6 +105,7 @@ async function createReceipt(env: Env, accountId: string, kind: string, referenc
     signature: row.signature,
     algorithm: row.algorithm,
     public_key_jwk: env.RECEIPT_PUBLIC_KEY_JWK ? JSON.parse(env.RECEIPT_PUBLIC_KEY_JWK) : null,
+    ...(signed.pqc && row.id === receiptId ? { pqc: signed.pqc } : {}),
   } : null;
 }
 
@@ -596,6 +597,11 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     : txHash
   ).toLowerCase();
   const creditedAt = now();
+  // Payment links are payout requests, not credit top-ups: verified
+  // payment marks the link paid and the escrow release is owed to the
+  // creator wallet. No ledger entry, no balance change.
+  const isPaymentLink = Boolean(intent.payment_link_id);
+  const creditsAdded = isPaymentLink ? 0 : Number(intent.credits);
   // Exactly once, atomically: the intent flips pending -> credited, the
   // balance moves only while credited_at is still unset, and the ledger
   // entry is unique per intent. A duplicate/concurrent verify (or a retry
@@ -611,15 +617,15 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
         WHERE EXISTS (
           SELECT 1 FROM payment_intents
            WHERE id = ? AND status = 'credited' AND credited_at IS NULL
-        )`,
-    ).bind(id("led"), accountId, intent.payment_link_id ? "payment_link" : "topup", Number(intent.credits), intentId, creditedAt, intentId),
+        ) AND ? = 0`,
+    ).bind(id("led"), accountId, "topup", creditsAdded, intentId, creditedAt, intentId, isPaymentLink ? 1 : 0),
     env.DB.prepare(
       `UPDATE accounts SET balance_credits = balance_credits + ?
         WHERE id = ? AND EXISTS (
           SELECT 1 FROM payment_intents
            WHERE id = ? AND status = 'credited' AND credited_at IS NULL
         )`,
-    ).bind(Number(intent.credits), accountId, intentId),
+    ).bind(creditsAdded, accountId, intentId),
     env.DB.prepare(
       "UPDATE payment_intents SET credited_at = ? WHERE id = ? AND status = 'credited' AND credited_at IS NULL",
     ).bind(creditedAt, intentId),
@@ -629,8 +635,9 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
         WHERE id = ? AND status = 'active'`,
     ).bind(intentId, normalizedTxHash, creditedAt, String(intent.payment_link_id ?? "")),
   ]);
-  const receipt = await createReceipt(env, accountId, "topup", intentId, {
-    credits: Number(intent.credits),
+  const receipt = await createReceipt(env, accountId, isPaymentLink ? "payment_link" : "topup", intentId, {
+    credits_added: creditsAdded,
+    payout_owed_to: isPaymentLink ? intent.beneficiary_address ?? null : null,
     amount_micro_usdc: Number(intent.amount_micro_usdc),
     currency: intent.currency ?? "USDC",
     amount_atomic: intent.amount_atomic ?? String(intent.amount_micro_usdc),
@@ -647,9 +654,10 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     .bind(accountId).first<Record<string, number>>();
   return {
     intent_id: intentId,
-    status: "credited",
-    credits: Number(intent.credits),
-    credits_added: Number(intent.credits),
+    status: isPaymentLink ? "paid" : "credited",
+    credits: creditsAdded,
+    credits_added: creditsAdded,
+    payout_owed_to: isPaymentLink ? intent.beneficiary_address ?? null : null,
     balance_credits: account ? Number(account.balance_credits) : null,
     available_credits: account ? Number(account.balance_credits) : null,
     tx_hash: normalizedTxHash,

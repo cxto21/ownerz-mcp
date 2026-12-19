@@ -856,3 +856,21 @@ export async function cleanupExpiredSecurityData(
     web_sessions_deleted: Number(results[4]?.meta.changes ?? 0),
   };
 }
+
+export const SECURITY_HEADERS: Record<string, string> = {
+  "strict-transport-security": "max-age=31536000",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(self), usb=(), serial=(), bluetooth=()",
+  "cross-origin-opener-policy": "same-origin-allow-popups",
+  "cross-origin-resource-policy": "same-site",
+  "origin-agent-cluster": "?1",
+  // Inline scripts/styles are load-bearing in the single-Worker UI and
+  // responsive/ZOR previews embed third-party frames by design; the CSP
+  // still kills object/base/form hijacking and framing of Ownerz itself.
+  "content-security-policy": "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https: blob:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https: wss:; frame-src https: data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+};
+export function applySecurityHeaders(headers: Headers): void {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
+}
