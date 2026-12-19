@@ -4,7 +4,7 @@ Event attendance / credential badges claimable from a link, Starknet
 Sepolia only. Contract design and deployment record:
 `contracts/ownerz-soulbound/README.md`.
 
-- Web: `/badges` (create, QR, list), `/claim/<id>` (public claim page
+- Web: the **Soulbound badges** tool card in the `/app` catalog (create, QR, list inline in the tool workspace); `/badges` stays as a direct route, `/claim/<id>` (public claim page
   with wallet connect, one-per-wallet check, ownership verifier).
 - HTTP: `POST/GET /api/soulbound-badges`, `GET /api/claim/<id>`,
   `POST /api/claim/<id>/verify`, `POST /api/claim/<id>/record`.
