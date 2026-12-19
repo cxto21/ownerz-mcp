@@ -66,3 +66,50 @@ export async function signReceipt(env: Env, payload: unknown): Promise<{ signatu
   const signature = await crypto.subtle.sign("Ed25519", key, bytes);
   return { signature: base64Url(new Uint8Array(signature)), algorithm: "Ed25519" };
 }
+
+// Envelope encryption for hosted memories: a fresh random data key per
+// memory encrypts the payload (AES-256-GCM); the data key is wrapped by
+// the server master key. The envelope is versioned so the wrapping layer
+// can migrate to a hybrid PQC KEM later -- that is the exact PQC-ready
+// layer. Today the wrap is classical AES-GCM; never claim full PQC here.
+export interface MemoryEnvelope {
+  v: 1;
+  alg: "AES-256-GCM";
+  wrap_alg: "AES-256-GCM";
+  pqc_ready: "versioned_envelope_wrap_layer";
+  wrapped_dek: string;
+  wrap_iv: string;
+  iv: string;
+  ciphertext: string;
+}
+
+export async function encryptEnvelope(env: Env, value: unknown): Promise<MemoryEnvelope> {
+  const dekRaw = crypto.getRandomValues(new Uint8Array(32));
+  const dek = await crypto.subtle.importKey("raw", dekRaw as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv }, dek, encoder.encode(JSON.stringify(value)),
+  );
+  const wrapIv = crypto.getRandomValues(new Uint8Array(12));
+  const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv: wrapIv }, await resultKey(env), dekRaw as BufferSource);
+  return {
+    v: 1, alg: "AES-256-GCM", wrap_alg: "AES-256-GCM",
+    pqc_ready: "versioned_envelope_wrap_layer",
+    wrapped_dek: toBase64(new Uint8Array(wrapped)), wrap_iv: toBase64(wrapIv),
+    iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(encrypted)),
+  };
+}
+
+export async function decryptEnvelope(env: Env, envelope: MemoryEnvelope): Promise<unknown> {
+  if (envelope.v !== 1 || envelope.alg !== "AES-256-GCM") throw new Error("unsupported memory envelope");
+  const dekRaw = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromBase64(envelope.wrap_iv) as BufferSource },
+    await resultKey(env), fromBase64(envelope.wrapped_dek) as BufferSource,
+  );
+  const dek = await crypto.subtle.importKey("raw", dekRaw, "AES-GCM", false, ["decrypt"]);
+  const decrypted = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromBase64(envelope.iv) as BufferSource },
+    dek, fromBase64(envelope.ciphertext) as BufferSource,
+  );
+  return JSON.parse(decoder.decode(decrypted));
+}
