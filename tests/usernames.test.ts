@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
-  checkUsername, normalizeUsername, registerUsername, resolveUsername,
-  usernameChallenge, usernameCredits, verifyUsername,
+  checkUsername, listUsernames, normalizeUsername, registerUsername, resolveUsername,
+  usernameChallenge, usernameCredits, usernameProfilePage, verifyUsername,
 } from "../src/usernames";
 import { webCatalog } from "../src/app-catalog";
 import type { AuthContext, Env } from "../src/types";
@@ -40,10 +40,13 @@ class FakeD1 {
   }
 }
 
-function makeEnv(balance = 1000) {
+function makeEnv(balance = 1000, withPqcMigration = true) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0021_usernames.sql"]) {
+  const migrations = withPqcMigration
+    ? ["0001_init.sql", "0021_usernames.sql", "0022_username_pqc.sql"]
+    : ["0001_init.sql", "0021_usernames.sql"];
+  for (const migration of migrations) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   const ts = Math.floor(Date.now() / 1000);
@@ -64,6 +67,28 @@ async function keypair() {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
   const pub = await crypto.subtle.exportKey("jwk", pair.publicKey);
   return { pair, publicJwk: { kty: "EC", crv: "P-256", x: pub.x, y: pub.y } };
+}
+
+/** Real ML-DSA-44 via Node Web Crypto when available, else null (skip). */
+async function mlDsaKeypair() {
+  try {
+    const pair = await (crypto.subtle.generateKey as (...a: unknown[]) => Promise<CryptoKeyPair>)(
+      { name: "ML-DSA-44" }, true, ["sign", "verify"]);
+    const spki = new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey));
+    return { pair, spki, spkiBase64: Buffer.from(spki).toString("base64") };
+  } catch { return null; }
+}
+
+async function signEcdsa(pair: CryptoKeyPair, message: string) {
+  const signature = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(message));
+  return Buffer.from(signature).toString("base64");
+}
+async function signMlDsa(pair: CryptoKeyPair, message: string) {
+  const signature = await crypto.subtle.sign(
+    { name: "ML-DSA-44" } as unknown as AlgorithmIdentifier, pair.privateKey,
+    new TextEncoder().encode(message) as BufferSource);
+  return Buffer.from(signature).toString("base64");
 }
 
 describe("private username credential", () => {
@@ -143,6 +168,171 @@ describe("private username credential", () => {
     const ledger = db.prepare("SELECT amount_credits FROM ledger_entries WHERE kind = 'username_registration'").all();
     expect(ledger).toHaveLength(1);
     expect(Number(ledger[0].amount_credits)).toBe(-200);
+  });
+
+  it("legacy ECDSA-only credential reports no PQC requirement", async () => {
+    const { env, auth } = makeEnv();
+    const { pair, publicJwk } = await keypair();
+    const created: any = await registerUsername(env, auth,
+      { username: "legacyfox", public_key_jwk: publicJwk }, ORIGIN);
+    expect(created.credential).toBe("private_bearer_ecdsa_p256");
+    expect(created.pqc_required).toBe(false);
+    expect(created.pqc_algorithm).toBeNull();
+    expect(created.pqc_public_key_fingerprint).toBeNull();
+    const challenge = await usernameChallenge(env, "legacyfox");
+    expect(challenge.pqc_required).toBe(false);
+    expect(challenge.required_signatures).toEqual(["ecdsa_p256"]);
+    const verified: any = await verifyUsername(env, "legacyfox", {
+      challenge_id: challenge.challenge_id,
+      signature_base64: await signEcdsa(pair, challenge.sign_this),
+    }, ORIGIN);
+    expect(verified.ownership_verified).toBe(true);
+  });
+
+  it("legacy registration and proof work before migration 0022 is applied", async () => {
+    const { env, auth } = makeEnv(1000, false);
+    const { pair, publicJwk } = await keypair();
+    const created: any = await registerUsername(env, auth,
+      { username: "premigration", public_key_jwk: publicJwk }, ORIGIN);
+    expect(created.pqc_required).toBe(false);
+    const challenge = await usernameChallenge(env, "premigration");
+    expect(challenge.pqc_required).toBe(false);
+    const verified: any = await verifyUsername(env, "premigration", {
+      challenge_id: challenge.challenge_id,
+      signature_base64: await signEcdsa(pair, challenge.sign_this),
+    }, ORIGIN);
+    expect(verified.ownership_verified).toBe(true);
+  });
+
+  it("rejects malformed PQC public keys without charging or registering", async () => {
+    const { env, db, auth } = makeEnv();
+    const { publicJwk } = await keypair();
+    const garbageSpkiLength = Buffer.from(new Uint8Array(1334).fill(7)).toString("base64");
+    const badValues: unknown[] = [
+      "", "not base64!!", "AAAA", 123, {},
+      "A".repeat(3000), // over the pre-decode length bound
+      garbageSpkiLength, // right length, not an ML-DSA-44 SPKI
+      Buffer.from(new Uint8Array(1974).fill(7)).toString("base64"), // ML-DSA-65 size
+    ];
+    for (const pqc_public_key_spki of badValues) {
+      await expect(registerUsername(env, auth,
+        { username: "badpqcname", public_key_jwk: publicJwk, pqc_public_key_spki }, ORIGIN))
+        .rejects.toThrowError(/pqc_public_key_spki must be base64 ML-DSA-44/);
+    }
+    const balance = db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_1'").get();
+    expect(Number(balance.balance_credits)).toBe(1000);
+    expect((await checkUsername(env, "badpqcname", ORIGIN)).available).toBe(true);
+  });
+
+  it("dual credential requires BOTH ECDSA and ML-DSA-44 signatures", async () => {
+    const pqc = await mlDsaKeypair();
+    if (!pqc) return; // Runtime without ML-DSA-44: rejection paths above still cover validation.
+    expect(pqc.spki.length).toBe(1334);
+    const { env, db, auth } = makeEnv();
+    const { pair, publicJwk } = await keypair();
+    const created: any = await registerUsername(env, auth, {
+      username: "dualfoxname", public_key_jwk: publicJwk,
+      pqc_public_key_spki: pqc.spkiBase64, idempotency_key: "dual1",
+    }, ORIGIN);
+    expect(created.credential).toBe("private_bearer_ecdsa_p256_ml_dsa_44_dual");
+    expect(created.pqc_required).toBe(true);
+    expect(created.pqc_algorithm).toBe("ML-DSA-44");
+    const expectedFingerprint = Buffer.from(
+      await crypto.subtle.digest("SHA-512", pqc.spki as BufferSource)).toString("hex").slice(0, 32);
+    expect(created.pqc_public_key_fingerprint).toBe(expectedFingerprint);
+    expect(created.private_key_warning).toContain("BOTH");
+    const stored = db.prepare("SELECT pqc_public_key_spki FROM usernames WHERE username = 'dualfoxname'").get();
+    expect(stored.pqc_public_key_spki).toBe(pqc.spkiBase64);
+    // Public profile: dual + fingerprint, never the full key or wallet.
+    const profile: any = await resolveUsername(env, "dualfoxname", ORIGIN);
+    expect(profile.credential).toContain("ml_dsa_44_dual");
+    expect(JSON.stringify(profile)).not.toContain(pqc.spkiBase64);
+    expect(usernameProfilePage(profile)).toContain("ML-DSA-44");
+    const listed: any = await listUsernames(env, auth, ORIGIN);
+    expect(listed.usernames[0].pqc_required).toBe(true);
+    // Idempotent replay with the same PQC key: no double charge.
+    const replay: any = await registerUsername(env, auth, {
+      username: "dualfoxname", public_key_jwk: publicJwk,
+      pqc_public_key_spki: pqc.spkiBase64, idempotency_key: "dual1",
+    }, ORIGIN);
+    expect(replay.credits_charged).toBe(0);
+    expect(replay.pqc_required).toBe(true);
+    // Same idempotency key with a different (or dropped) PQC key conflicts.
+    const otherPqc = await mlDsaKeypair();
+    await expect(registerUsername(env, auth, {
+      username: "dualfoxname", public_key_jwk: publicJwk,
+      pqc_public_key_spki: otherPqc!.spkiBase64, idempotency_key: "dual1",
+    }, ORIGIN)).rejects.toThrowError(/different input/);
+    await expect(registerUsername(env, auth, {
+      username: "dualfoxname", public_key_jwk: publicJwk, idempotency_key: "dual1",
+    }, ORIGIN)).rejects.toThrowError(/different input/);
+
+    const challenge = await usernameChallenge(env, "dualfoxname");
+    expect(challenge.pqc_required).toBe(true);
+    expect(challenge.pqc_algorithm).toBe("ML-DSA-44");
+    expect(challenge.required_signatures).toEqual(["ecdsa_p256", "ml_dsa_44"]);
+    const ecdsaSig = await signEcdsa(pair, challenge.sign_this);
+    const pqcSig = await signMlDsa(pqc.pair, challenge.sign_this);
+    expect(Buffer.from(pqcSig, "base64").length).toBe(2420);
+    // ECDSA alone is not enough, and does not burn the challenge.
+    await expect(verifyUsername(env, "dualfoxname", {
+      challenge_id: challenge.challenge_id, signature_base64: ecdsaSig,
+    }, ORIGIN)).rejects.toThrowError(/pqc_signature_base64 is required/);
+    // Truncated and wrong-key ML-DSA signatures are rejected too.
+    await expect(verifyUsername(env, "dualfoxname", {
+      challenge_id: challenge.challenge_id, signature_base64: ecdsaSig,
+      pqc_signature_base64: Buffer.from(new Uint8Array(100)).toString("base64"),
+    }, ORIGIN)).rejects.toThrowError(/ML-DSA-44 signature does not match/);
+    await expect(verifyUsername(env, "dualfoxname", {
+      challenge_id: challenge.challenge_id, signature_base64: ecdsaSig,
+      pqc_signature_base64: await signMlDsa(otherPqc!.pair, challenge.sign_this),
+    }, ORIGIN)).rejects.toThrowError(/ML-DSA-44 signature does not match/);
+    // PQC alone is not enough either: wrong ECDSA still fails.
+    const otherEcdsa = await keypair();
+    await expect(verifyUsername(env, "dualfoxname", {
+      challenge_id: challenge.challenge_id,
+      signature_base64: await signEcdsa(otherEcdsa.pair, challenge.sign_this),
+      pqc_signature_base64: pqcSig,
+    }, ORIGIN)).rejects.toThrowError(/does not match the registered public key/);
+    // Both valid signatures over the same challenge: proof + update.
+    const verified: any = await verifyUsername(env, "dualfoxname", {
+      challenge_id: challenge.challenge_id, signature_base64: ecdsaSig,
+      pqc_signature_base64: pqcSig, display_name: "Dual Fox",
+    }, ORIGIN);
+    expect(verified.ownership_verified).toBe(true);
+    expect(verified.display_name).toBe("Dual Fox");
+    expect(verified.pqc_public_key_fingerprint).toBe(expectedFingerprint);
+  });
+
+  it("fails closed when ML-DSA-44 verification is unavailable at runtime", async () => {
+    const pqc = await mlDsaKeypair();
+    if (!pqc) return;
+    const { env, auth } = makeEnv();
+    const { pair, publicJwk } = await keypair();
+    await registerUsername(env, auth, {
+      username: "closedfox", public_key_jwk: publicJwk, pqc_public_key_spki: pqc.spkiBase64,
+    }, ORIGIN);
+    const challenge = await usernameChallenge(env, "closedfox");
+    const input = {
+      challenge_id: challenge.challenge_id,
+      signature_base64: await signEcdsa(pair, challenge.sign_this),
+      pqc_signature_base64: await signMlDsa(pqc.pair, challenge.sign_this),
+    };
+    const original = crypto.subtle.importKey.bind(crypto.subtle);
+    const spy = vi.spyOn(crypto.subtle, "importKey").mockImplementation(
+      (async (...args: unknown[]) => {
+        if ((args[2] as { name?: string })?.name === "ML-DSA-44") {
+          throw new DOMException("Unrecognized algorithm name", "NotSupportedError");
+        }
+        return (original as (...a: unknown[]) => Promise<CryptoKey>)(...args);
+      }) as typeof crypto.subtle.importKey);
+    try {
+      await expect(verifyUsername(env, "closedfox", input, ORIGIN))
+        .rejects.toThrowError(/ML-DSA-44 verification is unavailable/);
+    } finally { spy.mockRestore(); }
+    // Challenge was not consumed by the unavailable-runtime rejection.
+    const verified: any = await verifyUsername(env, "closedfox", input, ORIGIN);
+    expect(verified.ownership_verified).toBe(true);
   });
 
   it("catalog card is honest about bearer/not-soulbound", () => {

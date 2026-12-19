@@ -1,4 +1,4 @@
-import { fromBase64, randomToken, sha256Hex } from "./crypto";
+import { fromBase64, randomToken, sha256Hex, tokenHashCandidates, tokenHashHex } from "./crypto";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { resolvePaymentConfig } from "./payments";
 
@@ -559,7 +559,7 @@ export async function rotateApiKey(
     ).bind(
       replacementId,
       auth.accountId,
-      await sha256Hex(apiKey),
+      await tokenHashHex(apiKey),
       apiKey.slice(0, 14),
       JSON.stringify(scopes),
       spendingCapCredits,
@@ -739,7 +739,7 @@ export async function requestAccountDeletion(
       `INSERT INTO account_deletion_requests
          (id, account_id, token_hash, status, export_acknowledged, forfeit_credits, expires_at, created_at)
        VALUES (?, ?, ?, 'pending', 1, ?, ?, ?)`,
-    ).bind(requestId, auth.accountId, await sha256Hex(token), input.forfeitCredits ? 1 : 0, expiresAt, timestamp),
+    ).bind(requestId, auth.accountId, await tokenHashHex(token), input.forfeitCredits ? 1 : 0, expiresAt, timestamp),
     env.DB.prepare("UPDATE accounts SET deletion_requested_at = ? WHERE id = ? AND deleted_at IS NULL")
       .bind(timestamp, auth.accountId),
   ]);
@@ -767,11 +767,10 @@ export async function confirmAccountDeletion(
 ) {
   await assertOperationEnabled(env, "account_deletion", { requestId: input.requestId, accountId: auth.accountId });
   const timestamp = nowSeconds();
-  const tokenHash = await sha256Hex(input.confirmationToken);
   const request = await env.DB.prepare(
     `SELECT id, forfeit_credits FROM account_deletion_requests
-      WHERE account_id = ? AND token_hash = ? AND status = 'pending' AND expires_at > ?`,
-  ).bind(auth.accountId, tokenHash, timestamp).first<Record<string, unknown>>();
+      WHERE account_id = ? AND token_hash IN (?, ?) AND status = 'pending' AND expires_at > ?`,
+  ).bind(auth.accountId, ...await tokenHashCandidates(input.confirmationToken), timestamp).first<Record<string, unknown>>();
   if (!request) throw new OwnerzError("deletion_token_invalid", "Deletion confirmation token is invalid or expired.", 400);
 
   const blockers = await getAccountDeletionBlockers(env, auth, { forfeitCredits: Number(request.forfeit_credits) === 1 });

@@ -73,7 +73,7 @@ describe("zor time sessions", () => {
     expect(bought.warning).toBeNull();
     const row = db.prepare("SELECT token_hash FROM zor_sessions").get() as Record<string, unknown>;
     expect(String(row.token_hash)).not.toContain(bought.session_token);
-    expect(String(row.token_hash)).toHaveLength(64);
+    expect(String(row.token_hash)).toHaveLength(128);
     const replay = await buyZorSession(env, auth, { minutes: 10, idempotency_key: "k1" }) as any;
     expect(replay.session_token).toBeNull();
     expect(replay.already_purchased).toBe(true);

@@ -8,14 +8,32 @@ import { createPaymentLink, getPublicPaymentLink } from "./payment-links";
 // the creator's client and travels only in the URL fragment (#k=...),
 // which browsers never send to the server. The client derives two
 // independent values from the secret: an AES-256-GCM message key
-// (HKDF, stays in the browser) and an access token (SHA-256 labelled);
-// the server stores only SHA-256(access token) as verifier plus message
+// (HKDF, stays in the browser) and a labelled access token; the server
+// stores only a hash of the access token as verifier plus message
 // ciphertext. Ownerz relays and stores ciphertext only, until expiry.
 //
+// Derivation versions (no schema column needed: the stored verifier
+// length identifies the version, and the join response reports it):
+//   v2 (new channels): HKDF-SHA-512 message key, access token and
+//     verifier SHA-512, safety fingerprint SHA-512, member-token hash
+//     SHA-512, config hash SHA-512.
+//   v1 (legacy channels): HKDF-SHA-256 / SHA-256 exactly as before.
+//     The channel page tries v2 first and falls back to v1 only on
+//     channel_access_denied, so old links keep working until expiry.
+//     Legacy member-token hashes and legacy config hashes are still
+//     verified with SHA-256; every newly issued member token and every
+//     newly created channel config hash uses SHA-512.
+//
 // Honest crypto: Falcon is a signature scheme, it cannot encrypt. The
-// live layer is WebCrypto AES-256-GCM with HKDF key derivation. The
-// envelope is versioned so key establishment can migrate to a hybrid
-// ML-KEM + X25519 wrap (PQC-ready), which is future work, not live.
+// live layer is symmetric: AES-256-GCM with HKDF-SHA-512 (v2). That
+// symmetric layer is post-quantum resistant at AES-256 strength (Grover
+// only halves brute-force work, to about 2^128); this is not a claim of
+// full post-quantum security. ML-KEM is deliberately NOT used here: the
+// channel secret is a symmetric bearer secret in the link fragment, so
+// an ML-KEM private key carried in the same link would add nothing --
+// whoever has the link has both. ML-KEM key establishment is only
+// meaningful with separate recipient keys that never travel with the
+// invitation, which a bearer-link channel does not have.
 // Anyone with the full link can read and post: the link is the key.
 // Metadata the server still sees: channel existence, member count,
 // message sizes and timing. Not anonymity, not metadata-free.
@@ -49,6 +67,36 @@ export const PRIVATE_CHANNEL = {
 const now = () => Math.floor(Date.now() / 1000);
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
 
+// Exact client derivation contract. Creator clients must use v2 for new
+// channels; v1 exists only so links created before the migration keep
+// working until they expire (max 7 days).
+export const PRIVATE_CHANNEL_CRYPTO = {
+  currentVersion: 2,
+  v2: {
+    accessToken: "SHA-512 hex of 'ownerz-channel-access-v2:' + secret",
+    accessVerifier: "SHA-512 hex of the access token (128 hex chars)",
+    messageKey: "HKDF-SHA-512, salt = channel id, info = 'ownerz-channel-aes256gcm-v2', AES-256-GCM",
+    fingerprint: "SHA-512 hex of 'ownerz-channel-fingerprint-v2:' + secret",
+  },
+  v1Legacy: {
+    accessToken: "SHA-256 hex of 'ownerz-channel-access-v1:' + secret",
+    accessVerifier: "SHA-256 hex of the access token (64 hex chars)",
+    messageKey: "HKDF-SHA-256, salt = channel id, info = 'ownerz-channel-aes256gcm-v1', AES-256-GCM",
+    fingerprint: "SHA-256 hex of 'ownerz-channel-fingerprint-v1:' + secret",
+  },
+} as const;
+
+async function sha512Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-512", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+// Version is inferred from the stored verifier: 128 hex = v2 SHA-512,
+// 64 hex = v1 legacy SHA-256. Anything else is treated as legacy and
+// simply will not match a presented token.
+export function channelCryptoVersion(accessVerifier: string): 1 | 2 {
+  return /^[0-9a-f]{128}$/.test(accessVerifier) ? 2 : 1;
+}
+
 export function channelCredits(ttlSeconds: number): number {
   const option = PRIVATE_CHANNEL.ttlOptions.find((o) => o.seconds === ttlSeconds);
   if (!option) {
@@ -79,11 +127,24 @@ export async function channelConfigHash(input: {
   channelId: string; allowFiles: boolean; allowPayments: boolean;
   maxMembers: number; expiresAt: number; accessVerifier: string;
   messageTtlSeconds?: number;
+  // 2 = SHA-512 config hash (every newly created channel).
+  // 1 = legacy SHA-256 verification for channels created before the
+  // migration; only used when the stored hash is 64 hex chars.
+  configHashVersion?: 1 | 2;
 }): Promise<string> {
-  // v2 binds the ephemeral message TTL too. Legacy channels (created
-  // before the TTL existed, ttl 0) keep their v1 hash; verification
-  // accepts v1 only when the stored TTL is 0.
   const ttl = input.messageTtlSeconds ?? 0;
+  if ((input.configHashVersion ?? 2) === 2) {
+    return sha512Hex(JSON.stringify({
+      v: 3, crypto_version: channelCryptoVersion(input.accessVerifier),
+      channel_id: input.channelId,
+      allow_files: input.allowFiles, allow_payments: input.allowPayments,
+      max_members: input.maxMembers, expires_at: input.expiresAt,
+      access_verifier: input.accessVerifier, message_ttl_seconds: ttl,
+    }));
+  }
+  // Legacy SHA-256: the TTL-era hash binds the ephemeral message TTL.
+  // Channels created before the TTL existed (ttl 0) keep their older
+  // hash; legacy verification accepts it only when the stored TTL is 0.
   if (ttl === 0) {
     return sha256Hex(JSON.stringify({
       v: 1, channel_id: input.channelId,
@@ -116,6 +177,7 @@ function parseFeatureFlag(value: unknown, name: string): boolean {
 }
 
 function isHex64(value: string): boolean { return /^[0-9a-f]{64}$/.test(value); }
+function isHex128(value: string): boolean { return /^[0-9a-f]{128}$/.test(value); }
 function isBase64(value: string, max: number): boolean {
   return value.length > 0 && value.length <= max && /^[A-Za-z0-9+/=_-]+$/.test(value);
 }
@@ -179,6 +241,7 @@ function channelView(row: Record<string, unknown>, origin: string, at = now()) {
     allow_files: row.allow_files === undefined ? true : Number(row.allow_files) === 1,
     allow_payments: row.allow_payments === undefined ? true : Number(row.allow_payments) === 1,
     message_ttl_seconds: row.message_ttl_seconds === undefined ? 0 : Number(row.message_ttl_seconds),
+    crypto_version: channelCryptoVersion(String(row.access_verifier ?? "")),
     config_hash: row.config_hash ? String(row.config_hash) : null,
     config_immutable: true,
     name_ciphertext: row.name_ciphertext ? String(row.name_ciphertext) : null,
@@ -219,12 +282,16 @@ export async function createPrivateChannel(
     throw new OwnerzError("invalid_input", `max_members must be 2-${PRIVATE_CHANNEL.maxMembersCap}`);
   }
   // The creator's client generates the secret locally and sends only
-  // access_verifier = SHA-256 hex of the derived access token.
+  // access_verifier = hash of the derived access token: SHA-512 hex
+  // (128 chars) for new v2 channels. A 64-char SHA-256 verifier is
+  // still accepted so older creator clients keep working; that channel
+  // is then a legacy v1 channel and its page derivation falls back.
   const verifier = String(input.access_verifier ?? "").toLowerCase();
-  if (!isHex64(verifier)) {
+  if (!isHex128(verifier) && !isHex64(verifier)) {
     throw new OwnerzError("invalid_input",
-      "access_verifier must be the SHA-256 hex of the client-derived access token. Generate the channel secret locally, keep it in the link fragment (#k=...), and never send the secret itself.");
+      "access_verifier must be the SHA-512 hex (128 chars) of the v2 client-derived access token (legacy SHA-256, 64 chars, also accepted). Generate the channel secret locally, keep it in the link fragment (#k=...), and never send the secret itself.");
   }
+  const cryptoVersion = channelCryptoVersion(verifier);
   const nameCiphertext = input.name_ciphertext ? String(input.name_ciphertext) : null;
   const nameIv = input.name_iv ? String(input.name_iv) : null;
   if ((nameCiphertext && !isBase64(nameCiphertext, 2_000)) || (nameIv && !isBase64(nameIv, 64))) {
@@ -283,7 +350,9 @@ export async function createPrivateChannel(
     feature_config: { allow_files: allowFiles, allow_payments: allowPayments,
       message_ttl_seconds: messageTtlSeconds, immutable: true,
       note: "Chosen at creation and bound into config_hash; to change it, create a new channel." },
-    crypto: "End-to-end AES-256-GCM in the browser (HKDF from the fragment secret); Ownerz stores ciphertext only. Falcon is a signature scheme and cannot encrypt; hybrid ML-KEM key establishment is the PQC-ready migration path, not live yet.",
+    crypto: cryptoVersion === 2
+      ? "End-to-end AES-256-GCM in the browser (HKDF-SHA-512 from the fragment secret, derivation v2); Ownerz stores ciphertext only. AES-256 with HKDF-SHA-512 is symmetric and post-quantum resistant at AES-256 strength; that is not full post-quantum security. No ML-KEM wrap is used: the link secret is a symmetric bearer secret, so an ML-KEM private key in the same link would add nothing. ML-KEM establishment is only meaningful with separate recipient keys. Falcon is a signature scheme and cannot encrypt."
+      : "Legacy derivation v1 accepted for compatibility (HKDF-SHA-256 / SHA-256); new creator clients should send a v2 SHA-512 verifier. End-to-end AES-256-GCM in the browser; Ownerz stores ciphertext only. Falcon is a signature scheme and cannot encrypt.",
     meet: "Voice/video meet is gated: cloudflare/meet needs a Cloudflare Realtime SFU application (app id + secret) and bills SFU egress after the shared free allowance. Not enabled on the free/testnet account.",
   };
 }
@@ -319,7 +388,9 @@ async function requireChannel(env: Env, channelId: string, accessToken: string) 
     await cleanupPrivateChannels(env);
     throw new OwnerzError("channel_expired", "This private channel expired; its ciphertext was deleted", 410);
   }
-  const presented = await sha256Hex(accessToken);
+  const presented = channelCryptoVersion(String(row.access_verifier)) === 2
+    ? await sha512Hex(accessToken)
+    : await sha256Hex(accessToken); // legacy v1 verifier
   if (!accessToken || presented !== String(row.access_verifier)) {
     throw new OwnerzError("channel_access_denied", "Only holders of the full channel link can enter", 403);
   }
@@ -330,6 +401,9 @@ async function requireChannel(env: Env, channelId: string, accessToken: string) 
       maxMembers: Number(row.max_members), expiresAt: Number(row.expires_at),
       accessVerifier: String(row.access_verifier),
       messageTtlSeconds: row.message_ttl_seconds === undefined ? 0 : Number(row.message_ttl_seconds),
+      // Stored length selects the era: 128 hex = SHA-512 (new),
+      // 64 hex = legacy SHA-256 verification, preserved as created.
+      configHashVersion: isHex128(String(row.config_hash)) ? 2 : 1,
     });
     if (expected !== String(row.config_hash)) {
       throw new OwnerzError("channel_config_tampered", "Channel feature config does not match its creation hash; access denied", 403);
@@ -354,12 +428,14 @@ export async function joinPrivateChannel(env: Env, channelId: string, input: Rec
   const memberToken = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
   await env.DB.prepare(
     "INSERT INTO private_channel_members (id, channel_id, member_token_hash, joined_at, last_seen_at) VALUES (?, ?, ?, ?, ?)",
-  ).bind(memberId, channelId, await sha256Hex(memberToken), ts, ts).run();
+  ).bind(memberId, channelId, await sha512Hex(memberToken), ts, ts).run();
   return {
     ...channelView(row, origin, ts),
     member_id: memberId, member_token: memberToken,
     members_joined: Number(count?.n ?? 0) + 1,
-    crypto: "Messages are AES-256-GCM ciphertext end to end; Ownerz cannot read them. Anyone with the full link can join until the channel is full or expires.",
+    crypto: channelCryptoVersion(String(row.access_verifier)) === 2
+      ? "Derivation v2: AES-256-GCM with HKDF-SHA-512 from the fragment secret; Ownerz stores ciphertext only and cannot read messages. Symmetric AES-256 is post-quantum resistant at AES-256 strength, not full post-quantum security. Anyone with the full link can join until the channel is full or expires."
+      : "Legacy derivation v1 channel: AES-256-GCM with HKDF-SHA-256 from the fragment secret; Ownerz stores ciphertext only and cannot read messages. Anyone with the full link can join until the channel is full or expires.",
   };
 }
 
@@ -367,7 +443,12 @@ async function requireMember(env: Env, channelId: string, memberId: string, memb
   const row = await env.DB.prepare(
     "SELECT * FROM private_channel_members WHERE id = ? AND channel_id = ?",
   ).bind(memberId, channelId).first<Record<string, unknown>>();
-  if (!row || (await sha256Hex(memberToken)) !== String(row.member_token_hash)) {
+  // New member tokens are stored as SHA-512; tokens issued before the
+  // migration (64-hex stored hash) still verify with SHA-256.
+  const presentedMember = row && isHex128(String(row.member_token_hash))
+    ? await sha512Hex(memberToken)
+    : await sha256Hex(memberToken);
+  if (!row || presentedMember !== String(row.member_token_hash)) {
     throw new OwnerzError("channel_access_denied", "Join the channel with the full link first", 403);
   }
   await env.DB.prepare("UPDATE private_channel_members SET last_seen_at = ? WHERE id = ?")
@@ -685,6 +766,7 @@ button{background:#8fd8ff;border:0;color:#04102a;font-weight:700;cursor:pointer}
 </style></head><body><main>
 <h1 id="title">Private channel</h1>
 <p class="small">End-to-end encrypted group chat. The key lives only in this link's fragment and never reaches Ownerz; the server relays ciphertext until the channel expires. Anyone with the full link can read and post, so share it like a key.</p>
+<p class="small">Crypto, honestly: new channels use AES-256-GCM with HKDF-SHA-512 derived from the fragment secret. That symmetric layer is post-quantum resistant at AES-256 strength, not full post-quantum security. No ML-KEM wrap is used, because the link itself is a symmetric bearer secret: an ML-KEM private key carried in the same link would add nothing. ML-KEM only helps with separate recipient keys that never travel with the invitation.</p>
 <div class="card">
 <div id="messages" aria-live="polite"></div>
 <p class="small" id="ephemeralNote"></p>
@@ -713,17 +795,30 @@ const enc = new TextEncoder(); const dec = new TextDecoder();
 function b64(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s);}
 function unb64(text){const s=atob(text);const out=new Uint8Array(s.length);for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);return out;}
 async function sha256Hex(text){const d=await crypto.subtle.digest("SHA-256",enc.encode(text));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");}
+async function sha512Hex(text){const d=await crypto.subtle.digest("SHA-512",enc.encode(text));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 const secret = new URLSearchParams(location.hash.slice(1)).get("k") || "";
-let accessToken = "", memberId = "", memberToken = "", messageKey = null, lastSeen = 0;
+let accessToken = "", memberId = "", memberToken = "", messageKey = null, lastSeen = 0, cryptoVersion = 2;
 let replyTo = null, threadFilter = null;
 const rendered = new Set();
-async function derive(){
-  accessToken = await sha256Hex("ownerz-channel-access-v1:" + secret);
+// v2 (new channels): HKDF-SHA-512 message key, SHA-512 access token and
+// fingerprint. v1 is the exact legacy derivation, kept only so links
+// created before the migration keep working until they expire.
+async function derive(version){
+  cryptoVersion = version;
   const base = await crypto.subtle.importKey("raw", enc.encode(secret), "HKDF", false, ["deriveKey"]);
-  messageKey = await crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt: enc.encode(CHANNEL_ID), info: enc.encode("ownerz-channel-aes256gcm-v1") },
-    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-  $("#fingerprint").textContent = (await sha256Hex("ownerz-channel-fingerprint-v1:" + secret)).slice(0, 16);
+  if (version === 2) {
+    accessToken = await sha512Hex("ownerz-channel-access-v2:" + secret);
+    messageKey = await crypto.subtle.deriveKey(
+      { name: "HKDF", hash: "SHA-512", salt: enc.encode(CHANNEL_ID), info: enc.encode("ownerz-channel-aes256gcm-v2") },
+      base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    $("#fingerprint").textContent = "v2 " + (await sha512Hex("ownerz-channel-fingerprint-v2:" + secret)).slice(0, 32);
+  } else {
+    accessToken = await sha256Hex("ownerz-channel-access-v1:" + secret);
+    messageKey = await crypto.subtle.deriveKey(
+      { name: "HKDF", hash: "SHA-256", salt: enc.encode(CHANNEL_ID), info: enc.encode("ownerz-channel-aes256gcm-v1") },
+      base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    $("#fingerprint").textContent = "v1 " + (await sha256Hex("ownerz-channel-fingerprint-v1:" + secret)).slice(0, 16);
+  }
 }
 async function encryptJson(value){
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -989,8 +1084,23 @@ $("#text").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); }
 (async () => {
   if (!secret) { $("#status").textContent = "This link is missing its #k= key fragment. Ask the creator for the full link."; return; }
   try {
-    await derive();
-    const joined = await api("/api/channels/" + CHANNEL_ID + "/join", { access_token: accessToken });
+    // The version is not in the link (the fragment format is unchanged),
+    // so try the current v2 derivation first and fall back to legacy v1
+    // only when the server denies access. A denied attempt consumes no
+    // seat; other errors (full, expired, not found) are final. The join
+    // response also reports crypto_version, checked below.
+    let joined;
+    await derive(2);
+    try {
+      joined = await api("/api/channels/" + CHANNEL_ID + "/join", { access_token: accessToken });
+    } catch (error) {
+      if (error.code !== "channel_access_denied") throw error;
+      await derive(1);
+      joined = await api("/api/channels/" + CHANNEL_ID + "/join", { access_token: accessToken });
+    }
+    if (joined.crypto_version && joined.crypto_version !== cryptoVersion) {
+      await derive(joined.crypto_version);
+    }
     memberId = joined.member_id; memberToken = joined.member_token;
     await poll(); setInterval(() => poll().catch((e) => { $("#status").textContent = e.message; }), 2500);
   } catch (error) { $("#status").textContent = error.message; }

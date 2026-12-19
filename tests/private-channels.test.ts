@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  channelCredits, channelFileCredits, channelPage, cleanupPrivateChannels, createChannelPaymentLink,
+  channelConfigHash, channelCredits, channelCryptoVersion, channelFileCredits, channelPage,
+  cleanupPrivateChannels, createChannelPaymentLink,
   createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages,
   listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, uploadChannelFile,
 } from "../src/private-channels";
@@ -58,16 +59,27 @@ function makeEnv(balance = 200) {
     .run("key_1", "acct_1", "hash", "ownerz_abcd", JSON.stringify(auth.scopes), 10000, ts + 30 * 86400, ts);
   return { env: { DB: new FakeD1(db) } as unknown as Env, db, ts };
 }
-async function shaHex(text: string) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+async function shaHex(text: string, algorithm = "SHA-256") {
+  const digest = await crypto.subtle.digest(algorithm, new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+const sha512Hex = (text: string) => shaHex(text, "SHA-512");
+// Access token + verifier exactly as a creator client derives them.
+async function clientAccess(secret: string, version: 1 | 2) {
+  const accessToken = version === 2
+    ? await sha512Hex("ownerz-channel-access-v2:" + secret)
+    : await shaHex("ownerz-channel-access-v1:" + secret);
+  const verifier = version === 2 ? await sha512Hex(accessToken) : await shaHex(accessToken);
+  return { accessToken, verifier };
+}
 // Client-side E2E exactly as the channel page does it.
-async function clientCrypto(secret: string, channelId: string) {
+async function clientCrypto(secret: string, channelId: string, version: 1 | 2 = 1) {
   const enc = new TextEncoder();
   const base = await crypto.subtle.importKey("raw", enc.encode(secret), "HKDF", false, ["deriveKey"]);
   const key = await crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt: enc.encode(channelId), info: enc.encode("ownerz-channel-aes256gcm-v1") },
+    version === 2
+      ? { name: "HKDF", hash: "SHA-512", salt: enc.encode(channelId), info: enc.encode("ownerz-channel-aes256gcm-v2") }
+      : { name: "HKDF", hash: "SHA-256", salt: enc.encode(channelId), info: enc.encode("ownerz-channel-aes256gcm-v1") },
     base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   const b64 = (bytes: ArrayBuffer | Uint8Array) => Buffer.from(bytes as ArrayBuffer).toString("base64");
   return {
@@ -193,7 +205,7 @@ describe("private E2E channels", () => {
     }, "https://ownerz.example") as any;
     expect(created.allow_files).toBe(true);
     expect(created.allow_payments).toBe(true);
-    expect(created.config_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(created.config_hash).toMatch(/^[0-9a-f]{128}$/); // SHA-512 for new channels
     expect(created.config_immutable).toBe(true);
     const channelId = created.channel_id;
     const alice = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
@@ -394,6 +406,137 @@ describe("private E2E channels", () => {
     expect(page).toContain("paid by");
   });
 
+  it("v2 derivation: HKDF-SHA-512, SHA-512 token/verifier/member/config, honest ML-KEM copy", async () => {
+    const { env, db } = makeEnv();
+    const secret = "56".repeat(32);
+    const { accessToken, verifier } = await clientAccess(secret, 2);
+    expect(accessToken).toMatch(/^[0-9a-f]{128}$/);
+    expect(verifier).toMatch(/^[0-9a-f]{128}$/);
+    expect(channelCryptoVersion(verifier)).toBe(2);
+    expect(channelCryptoVersion("a".repeat(64))).toBe(1);
+    const created = await createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 86400, max_members: 3,
+      allow_files: true, message_ttl_seconds: 300,
+    }, "https://ownerz.example") as any;
+    expect(created.crypto_version).toBe(2);
+    expect(created.config_hash).toMatch(/^[0-9a-f]{128}$/);
+    expect(created.crypto).toContain("HKDF-SHA-512");
+    expect(created.crypto).toContain("post-quantum resistant at AES-256 strength");
+    expect(created.crypto).toContain("not full post-quantum security");
+    expect(created.crypto).toContain("ML-KEM private key in the same link would add nothing");
+    expect(created.crypto).toContain("separate recipient keys");
+    expect(created.crypto).not.toContain("ML-KEM key establishment is the PQC-ready migration path");
+    const channelId = created.channel_id;
+    // A legacy v1 token for the same secret does not open a v2 channel.
+    const legacy = await clientAccess(secret, 1);
+    await expect(joinPrivateChannel(env, channelId, { access_token: legacy.accessToken }, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "channel_access_denied" });
+    const alice = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
+    const bob = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
+    expect(alice.crypto_version).toBe(2);
+    expect(alice.crypto).toContain("HKDF-SHA-512");
+    // Member token stored as SHA-512 only.
+    const memberRow = db.prepare("SELECT member_token_hash FROM private_channel_members WHERE id = ?")
+      .get(alice.member_id) as any;
+    expect(memberRow.member_token_hash).toMatch(/^[0-9a-f]{128}$/);
+    expect(memberRow.member_token_hash).toBe(await sha512Hex(alice.member_token));
+    expect(JSON.stringify(memberRow)).not.toContain(alice.member_token);
+    // v2 message key round-trips; the v1 key for the same secret cannot read it.
+    const aliceCrypto = await clientCrypto(secret, channelId, 2);
+    const bobCrypto = await clientCrypto(secret, channelId, 2);
+    const sealed = await aliceCrypto.encrypt({ alias: "alice", text: "v2 vault note" });
+    await postChannelMessage(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token, ...sealed,
+    });
+    const listed = await listChannelMessages(env, channelId, {
+      access_token: accessToken, member_id: bob.member_id, member_token: bob.member_token,
+    }, "https://ownerz.example") as any;
+    expect(listed.crypto_version).toBe(2);
+    expect(await bobCrypto.decrypt(listed.messages[0].ciphertext, listed.messages[0].iv))
+      .toMatchObject({ text: "v2 vault note" });
+    const legacyCrypto = await clientCrypto(secret, channelId, 1);
+    await expect(legacyCrypto.decrypt(listed.messages[0].ciphertext, listed.messages[0].iv)).rejects.toBeTruthy();
+    // Tampering with the immutable config breaks the SHA-512 config hash.
+    db.prepare("UPDATE private_channels SET allow_files = 0 WHERE id = ?").run(channelId);
+    await expect(joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "channel_config_tampered" });
+    // Invalid verifier lengths are rejected with the v2 contract named.
+    await expect(createPrivateChannel(env, auth, { access_verifier: "ab".repeat(20) }, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "invalid_input" });
+  });
+
+  it("legacy v1 channels keep working: SHA-256 verifier, config hash and member hash", async () => {
+    const { env, db } = makeEnv();
+    const secret = "78".repeat(32);
+    const { accessToken, verifier } = await clientAccess(secret, 1);
+    const created = await createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 86400, max_members: 3, allow_files: true,
+    }, "https://ownerz.example") as any;
+    expect(created.crypto_version).toBe(1);
+    expect(created.crypto).toContain("Legacy derivation v1");
+    const channelId = created.channel_id;
+    // Rewrite the row to the exact pre-migration state: legacy SHA-256
+    // config hash, as channels created before this change carry.
+    const row = db.prepare("SELECT * FROM private_channels WHERE id = ?").get(channelId) as any;
+    const legacyHash = await channelConfigHash({
+      channelId, allowFiles: true, allowPayments: false, maxMembers: 3,
+      expiresAt: Number(row.expires_at), accessVerifier: verifier,
+      messageTtlSeconds: 0, configHashVersion: 1,
+    });
+    expect(legacyHash).toMatch(/^[0-9a-f]{64}$/);
+    const newHash = await channelConfigHash({
+      channelId, allowFiles: true, allowPayments: false, maxMembers: 3,
+      expiresAt: Number(row.expires_at), accessVerifier: verifier, messageTtlSeconds: 0,
+    });
+    expect(newHash).toMatch(/^[0-9a-f]{128}$/);
+    expect(newHash).not.toBe(legacyHash);
+    db.prepare("UPDATE private_channels SET config_hash = ? WHERE id = ?").run(legacyHash, channelId);
+    // v2 token denied, v1 token joins and reports version 1.
+    const v2 = await clientAccess(secret, 2);
+    await expect(joinPrivateChannel(env, channelId, { access_token: v2.accessToken }, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "channel_access_denied" });
+    const alice = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
+    expect(alice.crypto_version).toBe(1);
+    // Simulate a member token issued before the migration (SHA-256 hash).
+    db.prepare("UPDATE private_channel_members SET member_token_hash = ? WHERE id = ?")
+      .run(await shaHex(alice.member_token), alice.member_id);
+    const cryptoClient = await clientCrypto(secret, channelId, 1);
+    const sealed = await cryptoClient.encrypt({ alias: "alice", text: "legacy still reads" });
+    await postChannelMessage(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token, ...sealed,
+    });
+    const listed = await listChannelMessages(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token,
+    }, "https://ownerz.example") as any;
+    expect(listed.messages).toHaveLength(1);
+    expect(await cryptoClient.decrypt(listed.messages[0].ciphertext, listed.messages[0].iv))
+      .toMatchObject({ text: "legacy still reads" });
+    // Legacy config tampering is still caught by the legacy hash.
+    db.prepare("UPDATE private_channels SET allow_payments = 1 WHERE id = ?").run(channelId);
+    await expect(joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "channel_config_tampered" });
+  });
+
+  it("channel page tries v2 then v1 and states the bearer-link ML-KEM limit", () => {
+    const page = channelPage("chan_abc123");
+    expect(page).toContain('sha512Hex("ownerz-channel-access-v2:" + secret)');
+    expect(page).toContain('hash: "SHA-512"');
+    expect(page).toContain("ownerz-channel-aes256gcm-v2");
+    expect(page).toContain('sha512Hex("ownerz-channel-fingerprint-v2:" + secret)');
+    expect(page).toContain('sha256Hex("ownerz-channel-access-v1:" + secret)');
+    expect(page).toContain("ownerz-channel-aes256gcm-v1");
+    // Fallback order: v2 join first, v1 only on channel_access_denied,
+    // and the join response crypto_version is honoured.
+    expect(page.indexOf("await derive(2)")).toBeLessThan(page.indexOf("await derive(1)"));
+    expect(page).toContain('error.code !== "channel_access_denied"');
+    expect(page).toContain("joined.crypto_version");
+    expect(page).toContain("post-quantum resistant at AES-256 strength");
+    expect(page).toContain("not full post-quantum security");
+    expect(page).toContain("ML-KEM private key carried in the same link would add nothing");
+    expect(page).toContain("separate recipient keys");
+    expect(page).not.toContain("ML-KEM + X25519 wrap");
+  });
+
   it("catalog card, panel wiring and channel page are honest about crypto and meet", () => {
     const card = webCatalog().find((t) => t.id === "private_channels") as any;
     expect(card.baseCredits).toBe(2);
@@ -402,7 +545,7 @@ describe("private E2E channels", () => {
     expect(card.description).toContain("gated on Cloudflare Realtime SFU");
     const html = appPage("https://ownerz.example");
     expect(html).toContain("/api/private-channels");
-    expect(html).toContain("ownerz-channel-access-v1:");
+    expect(html).toMatch(/ownerz-channel-access-v[12]:/);
     expect(html).toContain("Copy link");
     const page = channelPage("chan_abc123");
     expect(page).toContain("AES-GCM");

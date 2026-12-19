@@ -31,7 +31,7 @@ import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockInten
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.28.0";
+const VERSION = "0.29.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -507,7 +507,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_threads_files_payments_ephemeral", paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral", paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -1298,7 +1298,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     {
       description: "Create a private end-to-end encrypted group channel link. Generate the channel secret locally (never send it): access_token = SHA-256 hex of 'ownerz-channel-access-v1:' + secret, access_verifier = SHA-256 hex of access_token; share channel_url + '#k=' + secret. Browsers derive an AES-256-GCM key from the fragment secret (HKDF) and Ownerz stores ciphertext only until expiry. Anyone with the full link can read/post. Priced by lifetime: 1h=2, 24h=5, 7d=15 credits. Falcon is a signature scheme, not encryption; hybrid ML-KEM establishment is the PQC-ready path, not live. Voice/video meet is gated (needs Cloudflare Realtime SFU app).",
       inputSchema: {
-        access_verifier: z.string().regex(/^[0-9a-f]{64}$/),
+        access_verifier: z.string().regex(/^([0-9a-f]{64}|[0-9a-f]{128})$/),
         expires_in_seconds: z.union([z.literal(3600), z.literal(86400), z.literal(604800)]).default(86400),
         max_members: z.number().int().min(2).max(50).default(10),
         allow_files: z.boolean().default(false).describe("Enable encrypted file sending in chat. Chosen at creation, immutable afterwards, default off."),
@@ -1356,7 +1356,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     "register_username",
     { description: "Register a unique @username. Generate an ECDSA P-256 keypair locally, send only public_key_jwk (no private component); the private key never reaches Ownerz and whoever holds it controls the name (bearer credential, lost key = lost name). No wallet is shown publicly; Ownerz knows which account paid the credits. Price by length: 3 chars 5000, 4: 2500, 5: 1000, 6-7: 500, 8+: 200 credits.",
       inputSchema: { username: z.string().min(3).max(25),
-        public_key_jwk: z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string().max(100), y: z.string().max(100) }),
+        public_key_jwk: z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string().max(100), y: z.string().max(100) }), pqc_public_key_spki: z.string().max(4000).optional().describe("Optional ML-DSA-44 public key SPKI base64 for dual classical+PQC ownership proof; both signatures required when present."),
         idempotency_key: z.string().max(128).optional() } },
     async (input) => textResult(await registerUsername(env, requireAuth(auth), input, "https://ownerz-mcp.naiam-founders.workers.dev")),
   );

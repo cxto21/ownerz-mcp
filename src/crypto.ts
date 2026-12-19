@@ -25,10 +25,39 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-export async function sha256Hex(value: string | Uint8Array): Promise<string> {
+async function digestHex(algorithm: "SHA-256" | "SHA-512", value: string | Uint8Array): Promise<string> {
   const bytes = typeof value === "string" ? encoder.encode(value) : value;
-  const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
+  const digest = await crypto.subtle.digest(algorithm, bytes as BufferSource);
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function sha256Hex(value: string | Uint8Array): Promise<string> {
+  return digestHex("SHA-256", value);
+}
+
+export async function sha512Hex(value: string | Uint8Array): Promise<string> {
+  return digestHex("SHA-512", value);
+}
+
+/**
+ * Hash stored for newly issued bearer tokens (web sessions, API keys, ZOR
+ * sessions, deletion confirmations). SHA-512 (128 hex chars) replaces the
+ * legacy SHA-256 (64 hex chars); the stored length alone identifies which
+ * generation a row belongs to, so no schema change is needed.
+ */
+export async function tokenHashHex(token: string): Promise<string> {
+  return sha512Hex(token);
+}
+
+/**
+ * Lookup candidates for a presented bearer token: the current SHA-512 hash
+ * first, then the legacy SHA-256 hash, so tokens issued before the migration
+ * keep working until they expire or are revoked. Queries match with
+ * `WHERE token_hash IN (?, ?)` bound to this tuple. Drop the legacy entry
+ * once every pre-migration token has expired.
+ */
+export async function tokenHashCandidates(token: string): Promise<[string, string]> {
+  return Promise.all([sha512Hex(token), sha256Hex(token)]);
 }
 
 export function randomToken(bytes = 32): string {
@@ -40,14 +69,34 @@ async function resultKey(env: Env): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", fromBase64(env.RESULT_ENCRYPTION_KEY) as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
+/**
+ * Marker stored in the `iv` column when the `ciphertext` column holds a
+ * base64-encoded MemoryEnvelope JSON (see encryptEnvelope below: hybrid
+ * ML-KEM-768 + AES-256-GCM wrap, envelope v2, with the envelope's own v1
+ * classical fallback only where the runtime lacks ML-KEM). The marker is
+ * not a valid base64 AES-GCM IV, so the two formats can never be confused.
+ * This one pair of functions covers job results, mail payloads, the
+ * paid-file key escrow, and the private top-up secret: every caller that
+ * stored a bare AES-GCM ciphertext now stores an envelope, with no schema
+ * change. Legacy rows (real base64 IV) still decrypt on the old path.
+ */
+export const RESULT_ENVELOPE_IV_MARKER = "ownerz-envelope-v2";
+
 export async function encryptResult(env: Env, value: unknown): Promise<{ ciphertext: string; iv: string }> {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const plaintext = encoder.encode(JSON.stringify(value));
-  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await resultKey(env), plaintext);
-  return { ciphertext: toBase64(new Uint8Array(encrypted)), iv: toBase64(iv) };
+  const envelope = await encryptEnvelope(env, value);
+  return {
+    ciphertext: toBase64(encoder.encode(JSON.stringify(envelope))),
+    iv: RESULT_ENVELOPE_IV_MARKER,
+  };
 }
 
 export async function decryptResult(env: Env, ciphertext: string, iv: string): Promise<unknown> {
+  if (iv === RESULT_ENVELOPE_IV_MARKER) {
+    const trimmed = ciphertext.trim();
+    const json = trimmed.startsWith("{") ? trimmed : decoder.decode(fromBase64(trimmed));
+    return decryptEnvelope(env, JSON.parse(json) as MemoryEnvelope);
+  }
+  // Legacy format: bare AES-256-GCM under the master key, base64 IV.
   const decrypted = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: fromBase64(iv) as BufferSource },
     await resultKey(env),
@@ -70,6 +119,12 @@ type SubtleExtra = SubtleCrypto & {
 };
 const subtle = () => crypto.subtle as SubtleExtra;
 
+// HKDF stays SHA-256 with the existing salt/labels on purpose: these
+// derivations produce the ML-KEM/ML-DSA seeds and the envelope wrap key, so
+// changing the hash (e.g. to SHA-512) or any label would orphan every stored
+// v2 envelope and change the receipt co-signing key. A future derivation
+// that needs a different hash must use a new versioned label and its own
+// envelope/receipt version, never mutate this one.
 async function hkdfBits(secretMaterial: Uint8Array, label: string, bits: number): Promise<Uint8Array> {
   const base = await crypto.subtle.importKey("raw", secretMaterial as BufferSource, "HKDF", false, ["deriveBits"]);
   const derived = await crypto.subtle.deriveBits(

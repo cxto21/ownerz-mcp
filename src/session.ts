@@ -1,4 +1,4 @@
-import { randomToken, sha256Hex } from "./crypto";
+import { randomToken, tokenHashCandidates, tokenHashHex } from "./crypto";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 /**
@@ -10,7 +10,8 @@ import { OwnerzError, type AuthContext, type Env } from "./types";
  * (disconnect, key revoke/rotate, account deletion), on a new device, or
  * for sensitive actions after the step-up window (see requireFreshSignature).
  *
- * The raw token exists only in the cookie. D1 stores its SHA-256 hash.
+ * The raw token exists only in the cookie. D1 stores its SHA-512 hash
+ * (legacy SHA-256 hashes are still accepted on lookup until they expire).
  * The session is bound to the API key issued at sign-in, so it inherits
  * that key's scopes and spending cap and dies with it. The web UI never
  * needs to persist the API key itself.
@@ -82,7 +83,7 @@ export async function createWebSession(
     `INSERT INTO web_sessions
        (id, account_id, api_key_id, wallet_address, token_hash, authenticated_at, expires_at, last_seen_at, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(sessionId, accountId, apiKeyId, walletAddress, await sha256Hex(token), timestamp, expiresAt, timestamp, timestamp).run();
+  ).bind(sessionId, accountId, apiKeyId, walletAddress, await tokenHashHex(token), timestamp, expiresAt, timestamp, timestamp).run();
   return { token, sessionId, expiresAt };
 }
 
@@ -97,8 +98,8 @@ export async function authenticateSession(env: Env, request: Request): Promise<A
        FROM web_sessions s
        JOIN api_keys k ON k.id = s.api_key_id
        JOIN accounts a ON a.id = s.account_id
-      WHERE s.token_hash = ?`,
-  ).bind(await sha256Hex(token)).first<Record<string, unknown>>();
+      WHERE s.token_hash IN (?, ?)`,
+  ).bind(...await tokenHashCandidates(token)).first<Record<string, unknown>>();
   if (
     !row || row.deleted_at || row.session_revoked_at || row.key_revoked_at ||
     Number(row.session_expires_at) <= now() || Number(row.key_expires_at) <= now()
@@ -125,8 +126,8 @@ export async function touchWebSession(env: Env, request: Request): Promise<strin
   const token = sessionTokenFromRequest(request);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT id, expires_at, last_seen_at, revoked_at FROM web_sessions WHERE token_hash = ?",
-  ).bind(await sha256Hex(token)).first<Record<string, unknown>>();
+    "SELECT id, expires_at, last_seen_at, revoked_at FROM web_sessions WHERE token_hash IN (?, ?)",
+  ).bind(...await tokenHashCandidates(token)).first<Record<string, unknown>>();
   if (!row || row.revoked_at || Number(row.expires_at) <= now()) return null;
   if (now() - Number(row.last_seen_at) < RENEW_AFTER_SECONDS) return null;
   const expiresAt = now() + SESSION_TTL_SECONDS;
@@ -139,8 +140,8 @@ export async function revokeWebSession(env: Env, request: Request): Promise<bool
   const token = sessionTokenFromRequest(request);
   if (!token) return false;
   const result = await env.DB.prepare(
-    "UPDATE web_sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL",
-  ).bind(now(), await sha256Hex(token)).run();
+    "UPDATE web_sessions SET revoked_at = ? WHERE token_hash IN (?, ?) AND revoked_at IS NULL",
+  ).bind(now(), ...await tokenHashCandidates(token)).run();
   return Boolean(result.meta.changes);
 }
 

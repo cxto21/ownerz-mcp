@@ -1,6 +1,6 @@
 import { findTool, quoteCredits } from "./catalog";
 import { creditsToUsd, TOPUP_PACKS } from "./pricing";
-import { decryptResult, encryptResult, randomToken, sha256Hex, signReceipt } from "./crypto";
+import { decryptResult, encryptResult, randomToken, sha256Hex, signReceipt, tokenHashCandidates, tokenHashHex } from "./crypto";
 import {
   amountAtomicForCredits,
   amountMicroUsdcForCredits,
@@ -35,13 +35,13 @@ export async function authenticate(env: Env, request: Request): Promise<AuthCont
   // No Bearer credential: fall back to the persistent web session cookie
   // (sign once, reconnect without signing). Bearer always wins when sent.
   if (!token) return authenticateSession(env, request);
-  const hash = await sha256Hex(token);
+  // Dual lookup: new keys store a SHA-512 hash, pre-migration keys SHA-256.
   const row = await env.DB.prepare(
     `SELECT k.id AS api_key_id, k.account_id, k.scopes, k.spending_cap_credits, k.expires_at, k.revoked_at,
             a.wallet_address, a.deleted_at
        FROM api_keys k JOIN accounts a ON a.id = k.account_id
-      WHERE k.key_hash = ?`,
-  ).bind(hash).first<Record<string, unknown>>();
+      WHERE k.key_hash IN (?, ?)`,
+  ).bind(...await tokenHashCandidates(token)).first<Record<string, unknown>>();
   if (!row || row.deleted_at || row.revoked_at || Number(row.expires_at) <= now()) return null;
   return {
     accountId: String(row.account_id),
@@ -456,8 +456,10 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   const createdAt = now();
   const expiresAt = opts.expiresAt ?? createdAt + PRIVATE_INTENT_TTL_SECONDS;
   // 31 random bytes: a felt252-safe secret. It never leaves the server in
-  // plaintext, never goes onchain, and is stored only AES-GCM encrypted
-  // (RESULT_ENCRYPTION_KEY) plus a SHA-256 integrity hash.
+  // plaintext, never goes onchain, and is stored only envelope-encrypted
+  // (encryptResult: hybrid ML-KEM wrap) plus a SHA-256 integrity hash
+  // (secret_hash is an integrity check verified in wallet.ts, not a token
+  // lookup, so it intentionally stays SHA-256).
   const secretBytes = crypto.getRandomValues(new Uint8Array(31));
   const secret = `0x${[...secretBytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
   const intentCommitment = computePrivateIntentCommitment(secret);
@@ -567,7 +569,7 @@ export async function issueApiKey(env: Env, walletAddress: string) {
   ).bind(
     keyId,
     account.id,
-    await sha256Hex(apiKey),
+    await tokenHashHex(apiKey),
     apiKey.slice(0, 14),
     JSON.stringify(["catalog:read", "tools:run", "balance:read", "topup:create"]),
     10_000,
@@ -866,7 +868,7 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null) {
       env.DB.prepare(
         `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at)
          VALUES (?, ?, ?, 'ownerz_trial', ?, 25, 0, ?, NULL, ?)`,
-      ).bind(id("key"), auth.accountId, await sha256Hex(token), JSON.stringify(["catalog:read", "tools:run", "balance:read"]), expiresAt, timestamp),
+      ).bind(id("key"), auth.accountId, await tokenHashHex(token), JSON.stringify(["catalog:read", "tools:run", "balance:read"]), expiresAt, timestamp),
     ]);
   }
   const balance = await getBalance(env, auth);

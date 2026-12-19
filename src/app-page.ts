@@ -1017,9 +1017,9 @@ async function runPanel(tool, scope) {
     const secretBytes = crypto.getRandomValues(new Uint8Array(32));
     const secret = [...secretBytes].map((b) => b.toString(16).padStart(2, "0")).join("");
     const enc = new TextEncoder();
-    const shaHex = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)))]
+    const shaHex = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-512", enc.encode(text)))]
       .map((b) => b.toString(16).padStart(2, "0")).join("");
-    const accessToken = await shaHex("ownerz-channel-access-v1:" + secret);
+    const accessToken = await shaHex("ownerz-channel-access-v2:" + secret);
     const accessVerifier = await shaHex(accessToken);
     const channelName = paramValue("name", tool.id).trim();
     data = await fetchJson("/api/private-channels", { method: "POST", headers: { "content-type": "application/json" },
@@ -1082,15 +1082,26 @@ async function runPanel(tool, scope) {
     const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
     const publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
     const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    // Dual PQC credential where the browser exposes ML-DSA-44 natively.
+    let pqcPublicSpki = null, pqcPrivatePkcs8 = null;
+    try {
+      const pqcPair = await crypto.subtle.generateKey({ name: "ML-DSA-44" }, true, ["sign", "verify"]);
+      const b64 = (buf) => { let out = ""; const v = new Uint8Array(buf);
+        for (let i = 0; i < v.length; i += 0x8000) out += String.fromCharCode(...v.subarray(i, i + 0x8000));
+        return btoa(out); };
+      pqcPublicSpki = b64(await crypto.subtle.exportKey("spki", pqcPair.publicKey));
+      pqcPrivatePkcs8 = b64(await crypto.subtle.exportKey("pkcs8", pqcPair.privateKey));
+    } catch { /* browser without ML-DSA: classical-only, declared in result */ }
     data = await fetchJson("/api/usernames", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ username,
         public_key_jwk: { kty: "EC", crv: "P-256", x: publicJwk.x, y: publicJwk.y },
+        pqc_public_key_spki: pqcPublicSpki || undefined,
         idempotency_key: "web-user-" + crypto.randomUUID() }) });
     url = data.profile_url;
     headline = "Username registered: " + data.username + "\\n" + url +
       "\\nCharged " + data.credits_charged + " credits. Balance: " + data.balance_credits + " credits." +
       "\\n\\nBACK UP YOUR PRIVATE KEY NOW (shown once, never sent to Ownerz). Losing it loses the name; anyone holding it controls the name:\\n" +
-      JSON.stringify(privateJwk) + "\\n\\n" + data.note;
+      JSON.stringify(privateJwk) + (pqcPrivatePkcs8 ? "\\nML-DSA-44 private key (PKCS8 base64, also back up; both signatures required):\\n" + pqcPrivatePkcs8 : "\\n(This browser has no native ML-DSA-44, so this name is classical ECDSA-only.)") + "\\n\\n" + data.note;
     refreshBalance();
   } else {
     if (!paramValue("name", tool.id).trim()) throw new Error("Give the badge a name first.");

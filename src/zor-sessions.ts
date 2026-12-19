@@ -1,4 +1,4 @@
-import { randomToken, sha256Hex } from "./crypto";
+import { randomToken, tokenHashCandidates, tokenHashHex } from "./crypto";
 import { consumeRateLimit } from "./security";
 import { fetchZorProxy, fetchZorRaw } from "./tools/zor-proxy";
 import { transformBrowseHtml } from "./zor-browse";
@@ -145,7 +145,7 @@ export async function buyZorSession(
            (id, account_id, api_key_id, token_hash, idempotency_key, pack_minutes, credits,
             requests_cap, bytes_cap, starts_at, expires_at, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(sessionId, auth.accountId, auth.apiKeyId, await sha256Hex(token), idempotencyKey,
+      ).bind(sessionId, auth.accountId, auth.apiKeyId, await tokenHashHex(token), idempotencyKey,
         pack.minutes, pack.credits, pack.requestsCap, pack.bytesCap, timestamp, expiresAt, timestamp),
       env.DB.prepare(
         `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
@@ -183,14 +183,14 @@ export async function buyZorSession(
     rate_per_minute: ZOR_RATE_PER_MINUTE,
     balance_credits: balance ? Number(balance.balance_credits) : null,
     packs: ZOR_PACKS.map((p) => ({ minutes: p.minutes, credits: p.credits, requests_cap: p.requestsCap, bytes_cap: p.bytesCap })),
-    note: "Token shown once; only its SHA-256 hash is stored. Send it as the x-zor-session header or session_token field, never in a URL. Fetches inside the window cost no extra credits; per-request zor_proxy stays 2 credits.",
+    note: "Token shown once; only its SHA-512 hash is stored. Send it as the x-zor-session header or session_token field, never in a URL. Fetches inside the window cost no extra credits; per-request zor_proxy stays 2 credits.",
   };
 }
 
 export async function zorSessionStatus(env: Env, auth: AuthContext, token?: string) {
   if (token) {
-    const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash = ? AND account_id = ?")
-      .bind(await sha256Hex(token), auth.accountId).first<Record<string, unknown>>();
+    const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash IN (?, ?) AND account_id = ?")
+      .bind(...await tokenHashCandidates(token), auth.accountId).first<Record<string, unknown>>();
     if (!row) throw new OwnerzError("zor_session_not_found", "ZOR session not found for this account", 404);
     return { session: sessionView(row), packs: ZOR_PACKS };
   }
@@ -203,8 +203,8 @@ export async function zorSessionStatus(env: Env, auth: AuthContext, token?: stri
 async function consumeSession(env: Env, auth: AuthContext, token: string, countRequest: boolean) {
   if (!token) throw new OwnerzError("zor_session_required", "session_token is required (buy_zor_session first)", 401);
   const timestamp = now();
-  const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash = ? AND account_id = ?")
-    .bind(await sha256Hex(token), auth.accountId).first<Record<string, unknown>>();
+  const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash IN (?, ?) AND account_id = ?")
+    .bind(...await tokenHashCandidates(token), auth.accountId).first<Record<string, unknown>>();
   if (!row) throw new OwnerzError("zor_session_not_found", "ZOR session not found for this account", 404);
   if (Number(row.expires_at) <= timestamp || String(row.status) !== "active") {
     throw new OwnerzError("zor_session_expired", "ZOR session expired; extend within 5 minutes or buy a new pack, or use per-request zor_proxy (2 credits)", 410,
@@ -280,8 +280,8 @@ export async function extendZorSession(env: Env, auth: AuthContext, input: { ses
   const token = String(input.session_token ?? "");
   if (!token) throw new OwnerzError("zor_session_required", "session_token is required", 401);
   const timestamp = now();
-  const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash = ? AND account_id = ?")
-    .bind(await sha256Hex(token), auth.accountId).first<Record<string, unknown>>();
+  const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash IN (?, ?) AND account_id = ?")
+    .bind(...await tokenHashCandidates(token), auth.accountId).first<Record<string, unknown>>();
   if (!row) throw new OwnerzError("zor_session_not_found", "ZOR session not found for this account", 404);
   if (Number(row.extensions_used ?? 0) >= ZOR_EXTEND.maxExtensions) {
     throw new OwnerzError("zor_extend_limit", "ZOR session extend limit reached; buy a new pack", 429, { session: sessionView(row, timestamp) });
