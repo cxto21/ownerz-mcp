@@ -586,7 +586,7 @@ main{max-width:760px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;lett
 input,select{flex:1;background:#0a1030;border:1px solid #43508a;color:#eef2ff;min-width:0}
 .paycard{border:1px solid rgba(143,216,255,.45);border-radius:12px;padding:12px;margin-top:8px}.paycard a{display:inline-block;margin-top:8px;background:#8fd8ff;color:#04102a;font-weight:700;border-radius:10px;padding:10px 16px;text-decoration:none}
 button{background:#8fd8ff;border:0;color:#04102a;font-weight:700;cursor:pointer}button[disabled]{opacity:.5}
-#status{margin-top:10px}.warn{color:#ffd98f}
+#status{margin-top:10px}.warn{color:#ffd98f}#notice{margin-top:10px;border:1px solid rgba(255,217,143,.5);border-radius:12px;padding:10px 12px;display:none;word-break:break-all}
 </style></head><body><main>
 <h1 id="title">Private channel</h1>
 <p class="small">End-to-end encrypted group chat. The key lives only in this link's fragment and never reaches Ownerz; the server relays ciphertext until the channel expires. Anyone with the full link can read and post, so share it like a key.</p>
@@ -604,6 +604,7 @@ button{background:#8fd8ff;border:0;color:#04102a;font-weight:700;cursor:pointer}
 <select id="payMode" disabled aria-label="Payment mode"><option value="both">Both</option><option value="public">Public</option><option value="private">Private STRK20</option></select>
 <button id="requestPay" type="button" disabled>Request payment</button></div>
 <p class="small" id="payNote">In-chat payments: checking channel config...</p>
+<p class="small" id="notice" role="alert"></p>
 <p class="small" id="status">Connecting...</p>
 <p class="small">Safety fingerprint: <code id="fingerprint">...</code> · compare it with the group out of band.</p>
 <p class="small warn">Voice/video meet is gated for now: it needs a Cloudflare Realtime SFU application and bills media egress, so it stays off while Ownerz runs free/testnet.</p>
@@ -638,9 +639,20 @@ async function decryptJson(ciphertext, iv){
 async function api(path, body){
   const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-ownerz-csrf": "1" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || data.code || ("HTTP " + res.status));
+  if (!res.ok) {
+    const retry = Number(data.retry_after_seconds || (data.extensions && data.extensions.retry_after_seconds) || 0);
+    const error = new Error(retry > 0
+      ? "Rate limited. Retry in about " + retry + " seconds."
+      : (data.detail || data.code || ("HTTP " + res.status)));
+    error.code = data.code || ""; error.status = res.status; error.retryAfter = retry;
+    throw error;
+  }
   return data;
 }
+// Persistent notice: polling updates #status every 2.5s and must never
+// overwrite an action result or error the user still needs to see.
+function showNotice(text){ const el = $("#notice"); el.textContent = text; el.style.display = "block"; }
+function clearNotice(){ const el = $("#notice"); el.textContent = ""; el.style.display = "none"; }
 function memberBody(extra){ return { access_token: accessToken, member_id: memberId, member_token: memberToken, ...(extra || {}) }; }
 async function postPlain(plain){
   const sealed = await encryptJson({ alias: $("#alias").value.trim() || "guest", ts: Date.now(), ...plain });
@@ -693,9 +705,9 @@ function renderPlain(plain, mine){
   $("#messages").scrollTop = $("#messages").scrollHeight;
 }
 function render(alias, text, mine){ renderPlain({ alias, text }, mine); }
-let pollCount = 0;
+let pollCount = 0; let paymentsEnabled = false;
 function applyFeatureConfig(data){
-  const files = data.allow_files === true, payments = data.allow_payments === true;
+  const files = data.allow_files === true, payments = data.allow_payments === true; paymentsEnabled = payments;
   $("#file").disabled = !files; $("#sendFile").disabled = !files;
   $("#fileNote").textContent = files
     ? "Encrypted files enabled by the creator at creation (immutable)."
@@ -751,8 +763,8 @@ async function send(){
     const sealed = await encryptJson({ alias: $("#alias").value.trim() || "guest", text, ts: Date.now() });
     await api("/api/channels/" + CHANNEL_ID + "/messages",
       { access_token: accessToken, member_id: memberId, member_token: memberToken, ...sealed });
-    $("#text").value = ""; await poll();
-  } catch (error) { $("#status").textContent = error.message; }
+    $("#text").value = ""; clearNotice(); await poll();
+  } catch (error) { showNotice("Message not sent: " + error.message); }
   finally { $("#send").disabled = false; }
 }
 async function sendFile(){
@@ -777,29 +789,41 @@ async function sendFile(){
     }));
     await postPlain({ type: "file", file_id: uploaded.file_id, name: file.name, size: file.size });
     $("#file").value = ""; await poll();
-    $("#status").textContent = "Encrypted file sent. Charged " + uploaded.credits_charged + " credits; server holds ciphertext only.";
+    showNotice("Encrypted file sent. Charged " + uploaded.credits_charged + " credits; server holds ciphertext only.");
   } catch (error) {
-    $("#status").textContent = /401|403|session|auth/i.test(error.message)
+    showNotice(/401|403|session|auth/i.test(error.message)
       ? "Sign in to Ownerz in this browser first (home page), then retry the upload. Nothing was charged."
-      : error.message;
+      : "File not sent: " + error.message);
   } finally { $("#sendFile").disabled = false; }
 }
+let pendingPaymentCard = null;
 async function requestPayment(){
+  const amount = Number($("#payAmount").value);
+  if (!pendingPaymentCard && (!Number.isFinite(amount) || amount < 1 || amount > 100)) {
+    showNotice("Payment amount must be between USD 1 and USD 100."); return;
+  }
   $("#requestPay").disabled = true;
   try {
-    const link = await api("/api/channels/" + CHANNEL_ID + "/payment-links", memberBody({
-      amount_usd: Number($("#payAmount").value), currency: $("#payCurrency").value,
-      mode: $("#payMode").value, expires_in_seconds: 604800,
-    }));
-    await postPlain({ type: "payment", payment_link_id: link.payment_link_id, url: link.url,
-      amount_display: link.amount_display, allowed_modes: link.allowed_modes });
+    if (!pendingPaymentCard) {
+      const link = await api("/api/channels/" + CHANNEL_ID + "/payment-links", memberBody({
+        amount_usd: amount, currency: $("#payCurrency").value,
+        mode: $("#payMode").value, expires_in_seconds: 604800,
+      }));
+      pendingPaymentCard = { type: "payment", payment_link_id: link.payment_link_id, url: link.url,
+        amount_display: link.amount_display, allowed_modes: link.allowed_modes };
+    }
+    // If posting the card fails (e.g. rate limit), keep the created link
+    // and retry only the card post; never create a second link.
+    await postPlain(pendingPaymentCard);
+    pendingPaymentCard = null;
     await poll(); await refreshPaymentStatuses();
-    $("#status").textContent = "Payment request shared in this channel. Payout goes to your wallet address via escrow; no credits are issued.";
+    showNotice("Payment request shared in this channel. Payout goes to your wallet address via escrow; no credits are issued.");
   } catch (error) {
-    $("#status").textContent = /401|403|session|auth|wallet/i.test(error.message)
+    const kept = pendingPaymentCard ? " The payment link was created (" + pendingPaymentCard.url + "); press Request payment again to share its card here." : "";
+    showNotice((/401|403|session|auth|wallet/i.test(error.message) && !pendingPaymentCard
       ? "Sign in with your verified wallet in this browser first (home page), then retry."
-      : error.message;
-  } finally { $("#requestPay").disabled = false; }
+      : "Payment request not shared: " + error.message) + kept);
+  } finally { $("#requestPay").disabled = !paymentsEnabled; }
 }
 $("#sendFile").addEventListener("click", sendFile);
 $("#requestPay").addEventListener("click", requestPayment);
