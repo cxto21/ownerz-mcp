@@ -25,9 +25,11 @@ import { AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, paymentLinksPage, verifyPaymentLink } from "./payment-links";
 import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
+import { buyZorSession, extendZorSession, zorFetch, zorSessionStatus, ZOR_PACKS } from "./zor-sessions";
+import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.19.0";
+const VERSION = "0.21.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -196,6 +198,86 @@ app.post("/api/claim/:id/record", async (c) => {
     return c.json(await recordSoulboundClaim(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
+
+app.post("/api/zor/sessions", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    return c.json(await buyZorSession(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/zor/sessions", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await zorSessionStatus(c.env, auth, c.req.header("x-zor-session") || undefined));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/zor/fetch", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await zorFetch(c.env, auth, { ...body, session_token: body.session_token || c.req.header("x-zor-session") }));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/zor/extend", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    return c.json(await extendZorSession(c.env, auth, { session_token: body.session_token || c.req.header("x-zor-session") }));
+  } catch (error) { return jsonError(error); }
+});
+
+app.post("/api/hosted-memory/quote", async (c) => {
+  try {
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(quoteHostedMemory(body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/hosted-memory", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await rememberHosted(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/hosted-memory", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listHostedMemories(c.env, auth, { query: c.req.query("query") }));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/hosted-memory/notifications", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await hostedMemoryNotifications(c.env, auth));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/hosted-memory/recall", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    return c.json(await recallHosted(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/hosted-memory/extend", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await extendHostedMemory(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/hosted-memory/forget", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await forgetHosted(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
 app.get("/api/responsive/frame-check", async (c) => {
   // Header-only framing check for the local responsive preview. The
   // preview itself is plain browser iframes; Ownerz never proxies the
@@ -219,7 +301,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", private_brain: "local_agent", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -901,6 +983,99 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     async ({ badge_link_id, address }) => textResult(await verifySoulboundBadge(env, badge_link_id, { address })),
   );
 
+  server.registerTool(
+    "buy_zor_session",
+    {
+      description: "Buy a ZOR navigation time pack: 10 minutes for 15 credits, 30 for 36, 60 for 60. Returns a session token shown once (only its SHA-256 hash is stored; never put it in a URL). Fetches with zor_fetch inside the window cost no extra credits, bounded by request/bandwidth caps (60/150/250 requests, 25/60/100 MB) and 20 requests/minute. Per-request zor_proxy remains 2 credits. Responses carry time_remaining_seconds and a session_expiring_soon warning at <=2 minutes or <=20% left.",
+      inputSchema: { minutes: z.union([z.literal(10), z.literal(30), z.literal(60)]).default(10), idempotency_key: z.string().max(128).optional() },
+    },
+    async ({ minutes, idempotency_key }) => textResult(await buyZorSession(env, requireAuth(auth), { minutes, idempotency_key })),
+  );
+  server.registerTool(
+    "zor_fetch",
+    {
+      description: "Fetch a public URL through Ownerz inside a ZOR time session (no per-request credit charge). Returns clean text/links plus session time_remaining_seconds, warning when <=2 minutes or <=20% remains, and remaining request/bandwidth caps.",
+      inputSchema: { session_token: z.string(), url: z.string(), max_chars: z.number().int().min(1000).max(20000).default(20000) },
+    },
+    async (input) => textResult(await zorFetch(env, requireAuth(auth), input)),
+  );
+  server.registerTool(
+    "zor_session_status",
+    {
+      description: "ZOR session status: remaining time (time_remaining_seconds), expiring-soon warning, remaining requests/bandwidth, and pack prices. Pass session_token for one session, omit to list yours.",
+      inputSchema: { session_token: z.string().optional() },
+    },
+    async ({ session_token }) => textResult(await zorSessionStatus(env, requireAuth(auth), session_token)),
+  );
+  server.registerTool(
+    "extend_zor_session",
+    {
+      description: "Extend a ZOR session by +10 minutes for 12 credits on the same token (also within 5 minutes after expiry), adding 40 requests and 15 MB. One click, session is not lost.",
+      inputSchema: { session_token: z.string() },
+    },
+    async ({ session_token }) => textResult(await extendZorSession(env, requireAuth(auth), { session_token })),
+  );
+
+  server.registerTool(
+    "remember_hosted",
+    {
+      description: "Store a Private Brain memory hosted by Ownerz, encrypted at rest (AES-256-GCM envelope, PQC-ready versioned wrap layer, not full PQC; Worker sees plaintext in memory on write, not end-to-end encrypted). Priced by size x retention time: 3 credits base + 1 per started 10 KB per started 30 days; retention_days 7/30/90/365. After expiry a 7-day grace period with account warnings, then deletion. Local remember in your own vault stays free. Quote first with quote_hosted_memory.",
+      inputSchema: {
+        text: z.string().min(1).max(100_000), source: z.string().max(200).optional(),
+        tags: z.string().max(500).optional(),
+        retention_days: z.union([z.literal(7), z.literal(30), z.literal(90), z.literal(365)]).default(30),
+        idempotency_key: z.string().max(128).optional(),
+      },
+    },
+    async (input) => textResult(await rememberHosted(env, requireAuth(auth), input)),
+  );
+  server.registerTool(
+    "quote_hosted_memory",
+    {
+      description: "Exact quote for a hosted encrypted memory by size and retention days, before any charge. Local Private Brain remember is free.",
+      inputSchema: {
+        text: z.string().min(1).max(100_000), source: z.string().max(200).optional(),
+        tags: z.string().max(500).optional(),
+        retention_days: z.union([z.literal(7), z.literal(30), z.literal(90), z.literal(365)]).default(30),
+      },
+    },
+    async (input) => textResult(quoteHostedMemory(input)),
+  );
+  server.registerTool(
+    "recall_hosted",
+    {
+      description: "Recall a hosted encrypted memory by memory_id, or search your hosted memories with query. Free (retention was paid at store/extend). Responses carry expiring_soon warnings when retention is running out.",
+      inputSchema: { memory_id: z.string().optional(), query: z.string().max(200).optional() },
+    },
+    async (input) => textResult(await recallHosted(env, requireAuth(auth), input)),
+  );
+  server.registerTool(
+    "list_hosted_memories",
+    {
+      description: "List your hosted encrypted memories with expiry, days_remaining, expiring_soon warnings and account notifications for memories that will be deleted after grace if not extended. Metadata only; use recall_hosted for text.",
+    },
+    async () => textResult(await listHostedMemories(env, requireAuth(auth))),
+  );
+  server.registerTool(
+    "extend_hosted_memory",
+    {
+      description: "Extend hosted memory retention by 30/90/365 days, priced by stored size x added time (3 credits base + 1 per started 10 KB per started 30 days). Works while active and during the 7-day grace period after expiry, one click, same memory_id.",
+      inputSchema: {
+        memory_id: z.string(),
+        days: z.union([z.literal(30), z.literal(90), z.literal(365)]).default(30),
+      },
+    },
+    async (input) => textResult(await extendHostedMemory(env, requireAuth(auth), input)),
+  );
+  server.registerTool(
+    "forget_hosted",
+    {
+      description: "Delete a hosted encrypted memory ciphertext immediately. Retention already paid is not refunded.",
+      inputSchema: { memory_id: z.string() },
+    },
+    async (input) => textResult(await forgetHosted(env, requireAuth(auth), input)),
+  );
+
   return server;
 }
 
@@ -918,6 +1093,6 @@ app.all("/mcp", async (c) => {
 export default {
   fetch: app.fetch,
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(cleanupExpiredSecurityData(env));
+    ctx.waitUntil(Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env)]));
   },
 };

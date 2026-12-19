@@ -60,7 +60,7 @@ export function extractReadable(html: string, baseUrl: string) {
   return { title, description, links, text };
 }
 
-async function readCapped(response: Response): Promise<{ text: string; bytes: number; truncated: boolean }> {
+async function readCapped(response: Response, maxBodyBytes: number = MAX_BODY_BYTES): Promise<{ text: string; bytes: number; truncated: boolean }> {
   const reader = response.body?.getReader();
   if (!reader) return { text: "", bytes: 0, truncated: false };
   const chunks: Uint8Array[] = [];
@@ -69,8 +69,8 @@ async function readCapped(response: Response): Promise<{ text: string; bytes: nu
     const { done, value } = await reader.read();
     if (done) break;
     bytes += value.length;
-    if (bytes > MAX_BODY_BYTES) {
-      chunks.push(value.subarray(0, value.length - (bytes - MAX_BODY_BYTES)));
+    if (bytes > maxBodyBytes) {
+      chunks.push(value.subarray(0, value.length - (bytes - maxBodyBytes)));
       truncated = true;
       await reader.cancel().catch(() => {});
       break;
@@ -80,13 +80,13 @@ async function readCapped(response: Response): Promise<{ text: string; bytes: nu
   const merged = new Uint8Array(chunks.reduce((sum, c) => sum + c.length, 0));
   let offset = 0;
   for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.length; }
-  return { text: new TextDecoder("utf-8", { fatal: false }).decode(merged), bytes: Math.min(bytes, MAX_BODY_BYTES), truncated };
+  return { text: new TextDecoder("utf-8", { fatal: false }).decode(merged), bytes: Math.min(bytes, maxBodyBytes), truncated };
 }
 
 export const zorProxyTool: ToolModule = {
   manifest: {
     id: "zor_proxy", family: "security", title: "ZOR proxy fetch",
-    description: "Fetch a public URL through Ownerz and get clean text, title, description and links. The target sees Ownerz egress, not your IP; no cookies or credentials are forwarded and JavaScript is not executed. Ownerz sees the requested URL. 2 credits per fetch.",
+    description: "Fetch a public URL through Ownerz and get clean text, title, description and links. The target sees Ownerz egress, not your IP; no cookies or credentials are forwarded and JavaScript is not executed. Ownerz sees the requested URL. 2 credits per fetch, or buy a 10/30/60 minute ZOR session pack (buy_zor_session) and fetch inside it with zor_fetch.",
     taskKeywords: ["zor", "proxy", "fetch", "url", "web", "browse", "anonymous", "ip", "scrape", "read", "page"],
     baseCredits: 2, variableUnit: "fetch", variableCredits: 0,
     execution: "hosted", availability: "live",
@@ -97,9 +97,16 @@ export const zorProxyTool: ToolModule = {
     output: { text: "Clean readable text (scripts/styles stripped)", title: "Page title", links: "Absolute links found, up to 100", status: "Upstream HTTP status", final_url: "URL after redirects" },
   },
   async run(input) {
-    const validated = validatePreviewUrl(String(input.url ?? ""));
+    return fetchZorProxy(String(input.url ?? ""), Number(input.max_chars ?? MAX_TEXT_CHARS));
+  },
+};
+
+/** One proxied fetch. Session mode passes a smaller body cap so the
+ * session bandwidth budget is a hard bound, never an estimate. */
+export async function fetchZorProxy(rawUrl: string, rawMaxChars: number, maxBodyBytes: number = MAX_BODY_BYTES) {
+    const validated = validatePreviewUrl(rawUrl);
     if (!validated.ok) throw new OwnerzError("invalid_input", validated.error);
-    const maxChars = Math.min(MAX_TEXT_CHARS, Math.max(1_000, Math.round(Number(input.max_chars ?? MAX_TEXT_CHARS) || MAX_TEXT_CHARS)));
+    const maxChars = Math.min(MAX_TEXT_CHARS, Math.max(1_000, Math.round(rawMaxChars || MAX_TEXT_CHARS)));
     let current = validated.url;
     let response: Response | null = null;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -133,7 +140,7 @@ export const zorProxyTool: ToolModule = {
       await response.body?.cancel().catch(() => {});
       throw new OwnerzError("unsupported_content", `ZOR proxy returns text pages; target sent ${contentType || "unknown content type"}. Credits refunded.`, 415);
     }
-    const { text: body, bytes, truncated } = await readCapped(response);
+    const { text: body, bytes, truncated } = await readCapped(response, Math.min(MAX_BODY_BYTES, Math.max(1, Math.floor(maxBodyBytes))));
     const isHtml = /html/i.test(contentType);
     const readable = isHtml
       ? extractReadable(body, current.toString())
@@ -152,5 +159,4 @@ export const zorProxyTool: ToolModule = {
       fetched_at: new Date().toISOString(),
       privacy_note: "Target saw Ownerz egress, not your IP. No cookies or credentials forwarded; JavaScript not executed. Ownerz saw the requested URL.",
     };
-  },
-};
+  }
