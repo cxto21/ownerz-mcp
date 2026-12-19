@@ -27,10 +27,10 @@ import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listP
 import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
 import { buyZorSession, extendZorSession, zorAsset, zorBrowse, zorFetch, zorSessionStatus, ZOR_PACKS } from "./zor-sessions";
 import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
-import { channelPage, cleanupPrivateChannels, createPrivateChannel, joinPrivateChannel, listChannelMessages, listPrivateChannels, postChannelMessage } from "./private-channels";
+import { channelPage, cleanupPrivateChannels, createChannelPaymentLink, createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, uploadChannelFile } from "./private-channels";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.22.0";
+const VERSION = "0.23.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -249,6 +249,44 @@ app.post("/api/channels/:id/messages", async (c) => {
   } catch (error) { return jsonError(error); }
 });
 
+app.post("/api/channels/:id/files/quote", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await quoteChannelFile(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/channels/:id/files", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await uploadChannelFile(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/channels/:id/files/:fileId/download", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await downloadChannelFile(c.env, c.req.param("id"), c.req.param("fileId"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/channels/:id/payment-links", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "topup", c.req.raw, auth);
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await createChannelPaymentLink(c.env, auth, c.req.param("id"), body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/channels/:id/payments", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await c.req.json() as Record<string, any>;
+    return c.json(await listChannelPayments(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+
 app.post("/api/zor/sessions", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
@@ -372,7 +410,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_ciphertext_only", meet: "gated_realtime_sfu_not_enabled", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_files_and_payments", meet: "gated_realtime_sfu_not_enabled", free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
