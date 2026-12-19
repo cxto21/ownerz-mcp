@@ -1,10 +1,11 @@
+// Layer rule: navbar is product navigation only. Capabilities such as
+// payment links and soulbound badges are tools in the /app catalog, never
+// navbar items.
 // Single shared navbar for every Ownerz route. Identical logo, links and
 // sticky glass treatment everywhere; only the active link differs.
 export const NAVBAR_LINKS = [
   ["/", "Home"],
   ["/app", "App"],
-  ["/links", "Pay links"],
-  ["/badges", "Badges"],
   ["/pricing", "Pricing"],
   ["/developers", "Developers"],
   ["/status", "Status"],
