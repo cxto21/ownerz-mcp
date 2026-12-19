@@ -64,7 +64,7 @@ describe("/app result state regression (palette -> text_to_pdf)", () => {
     expect(html).toContain("[hidden]{display:none!important}");
     expect(html).toContain('$("#swatches").innerHTML = ""');
     // Every run resets the previous tool result first.
-    expect(html).toContain("resetResult();\n    if (tool.id ===");
+    expect(html).toContain("resetResult();\n    if (tool.runMode ===");
     // Binary results show friendly metadata + download, never raw base64.
     expect(html).toContain("PDF ready:");
     expect(html).toContain("Image ready:");
@@ -106,6 +106,26 @@ describe("shared navbar and long-address overflow", () => {
       expect(html).toContain("ownerz_logotype");
       expect(html.match(/aria-current="page"/g)?.length ?? 0).toBe(NAVBAR_LINKS.some(([h]) => h === path) ? 1 : 0);
     }
+  });
+  it("keeps navbar to product navigation; payment links and badges are catalog tools", async () => {
+    const { NAVBAR_LINKS, navbarHtml } = await import("../src/navbar");
+    expect(NAVBAR_LINKS.map(([href]) => href)).toEqual(["/", "/app", "/pricing", "/developers", "/status", "/support"]);
+    expect(navbarHtml("/links")).not.toContain("Pay links");
+    expect(navbarHtml("/badges")).not.toContain(">Badges<");
+    const { webCatalog } = await import("../src/app-catalog");
+    const catalog = webCatalog();
+    for (const id of ["payment_links", "soulbound_badges"]) {
+      const tool = catalog.find((t) => t.id === id);
+      expect(tool?.runMode).toBe("panel");
+      expect(tool?.params.length).toBeGreaterThan(3);
+    }
+    const { appPage } = await import("../src/app-page");
+    const html = appPage("https://ownerz.example");
+    expect(html).toContain("payment_links");
+    expect(html).toContain("soulbound_badges");
+    expect(html).toContain("runPanel");
+    expect(html).toContain('id="panelList"');
+    expect(html).not.toContain("Pay links</a>");
   });
   it("wraps contract addresses anywhere with a copy button", async () => {
     const { NAVBAR_CSS } = await import("../src/navbar");
