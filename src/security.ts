@@ -25,6 +25,7 @@ export type Operation =
   | "wallet_challenge"
   | "trial_key"
   | "topup"
+  | "channel_payment"
   | "mail_simulation"
   | "account_export"
   | "account_deletion";
@@ -45,6 +46,14 @@ export const RATE_LIMIT_POLICIES = {
   trial_key_per_ip: { scope: "trial_key:ip", limit: 5, windowSeconds: 3600 },
   topup_per_account: { scope: "topup:account", limit: 20, windowSeconds: 3600 },
   payment_link_per_ip: { scope: "payment_link:ip", limit: 30, windowSeconds: 3600 },
+  // Private-channel traffic gets its own buckets: the chat page polls
+  // every 2.5s, so sharing the 30/hour payment-link bucket starved
+  // posting, file quote/download and the payment card within ~75s.
+  channel_poll_per_ip: { scope: "channel_poll:ip", limit: 240, windowSeconds: 60 },
+  channel_post_per_ip: { scope: "channel_post:ip", limit: 120, windowSeconds: 60 },
+  channel_join_per_ip: { scope: "channel_join:ip", limit: 60, windowSeconds: 3600 },
+  channel_file_per_ip: { scope: "channel_file:ip", limit: 60, windowSeconds: 3600 },
+  channel_payment_per_account: { scope: "channel_payment:account", limit: 30, windowSeconds: 3600 },
   mail_simulation_per_account: { scope: "mail_simulation:account", limit: 30, windowSeconds: 3600 },
   export_per_account: { scope: "export:account", limit: 10, windowSeconds: 3600 },
   deletion_per_account: { scope: "deletion:account", limit: 5, windowSeconds: 86400 },
@@ -152,7 +161,7 @@ export async function enforceRateLimit(
       subject: `${input.scope}:${input.subject}`,
       metadata: { scope: input.scope, limit: input.limit, window_seconds: input.windowSeconds },
     }).catch(() => undefined);
-    throw new OwnerzError("rate_limited", "Rate limit exceeded. Retry later.", 429, {
+    throw new OwnerzError("rate_limited", `Rate limit exceeded. Retry in about ${result.retry_after_seconds} seconds.`, 429, {
       scope: result.scope,
       limit: result.limit,
       remaining: result.remaining,

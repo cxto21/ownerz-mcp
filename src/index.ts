@@ -30,7 +30,7 @@ import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNo
 import { channelPage, cleanupPrivateChannels, createChannelPaymentLink, createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, uploadChannelFile } from "./private-channels";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 
-const VERSION = "0.23.1";
+const VERSION = "0.23.2";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -43,6 +43,7 @@ async function guard(env: Env, operation: Operation, request: Request, auth?: Au
     await enforceRateLimitPolicy(env, "run_per_api_key", auth.apiKeyId, { requestId, accountId: auth.accountId });
   }
   if (auth && operation === "topup") await enforceRateLimitPolicy(env, "topup_per_account", auth.accountId, { requestId, accountId: auth.accountId });
+  if (auth && operation === "channel_payment") await enforceRateLimitPolicy(env, "channel_payment_per_account", auth.accountId, { requestId, accountId: auth.accountId });
   if (auth && operation === "mail_simulation") await enforceRateLimitPolicy(env, "mail_simulation_per_account", auth.accountId, { requestId, accountId: auth.accountId });
   if (auth && operation === "account_export") await enforceRateLimitPolicy(env, "export_per_account", auth.accountId, { requestId, accountId: auth.accountId });
   if (auth && operation === "account_deletion") await enforceRateLimitPolicy(env, "deletion_per_account", auth.accountId, { requestId, accountId: auth.accountId });
@@ -90,7 +91,8 @@ function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
         billing_status: billingStatusForError(error),
         ...error.details,
       },
-      { status: error.status, headers: { "content-type": "application/problem+json", "x-request-id": requestId } },
+      { status: error.status, headers: { "content-type": "application/problem+json", "x-request-id": requestId,
+        ...(error.details.retry_after_seconds ? { "retry-after": String(error.details.retry_after_seconds) } : {}) } },
     );
   }
   console.error(error);
@@ -233,15 +235,17 @@ app.get("/api/private-channels", async (c) => {
 });
 app.post("/api/channels/:id/join", async (c) => {
   try {
-    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    await enforceRateLimitPolicy(c.env, "channel_join_per_ip", clientIp(c.req.raw), {});
     const body = await c.req.json().catch(() => ({})) as Record<string, any>;
     return c.json(await joinPrivateChannel(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/messages", async (c) => {
   try {
-    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
     const body = await c.req.json() as Record<string, any>;
+    // Polling (every 2.5s) and posting have separate buckets so a live
+    // chat can never starve its own sends or payment cards.
+    await enforceRateLimitPolicy(c.env, body.ciphertext ? "channel_post_per_ip" : "channel_poll_per_ip", clientIp(c.req.raw), {});
     // One endpoint, two verbs by payload: ciphertext present = post,
     // otherwise poll. Both require the link-derived access token.
     if (body.ciphertext) return c.json(await postChannelMessage(c.env, c.req.param("id"), body));
@@ -251,7 +255,7 @@ app.post("/api/channels/:id/messages", async (c) => {
 
 app.post("/api/channels/:id/files/quote", async (c) => {
   try {
-    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    await enforceRateLimitPolicy(c.env, "channel_file_per_ip", clientIp(c.req.raw), {});
     const body = await c.req.json() as Record<string, any>;
     return c.json(await quoteChannelFile(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
@@ -266,7 +270,7 @@ app.post("/api/channels/:id/files", async (c) => {
 });
 app.post("/api/channels/:id/files/:fileId/download", async (c) => {
   try {
-    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    await enforceRateLimitPolicy(c.env, "channel_file_per_ip", clientIp(c.req.raw), {});
     const body = await c.req.json() as Record<string, any>;
     return c.json(await downloadChannelFile(c.env, c.req.param("id"), c.req.param("fileId"), body));
   } catch (error) { return jsonError(error); }
@@ -274,14 +278,14 @@ app.post("/api/channels/:id/files/:fileId/download", async (c) => {
 app.post("/api/channels/:id/payment-links", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
-    await guard(c.env, "topup", c.req.raw, auth);
+    await guard(c.env, "channel_payment", c.req.raw, auth);
     const body = await c.req.json() as Record<string, any>;
     return c.json(await createChannelPaymentLink(c.env, auth, c.req.param("id"), body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/payments", async (c) => {
   try {
-    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    await enforceRateLimitPolicy(c.env, "channel_poll_per_ip", clientIp(c.req.raw), {});
     const body = await c.req.json() as Record<string, any>;
     return c.json(await listChannelPayments(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
