@@ -66,7 +66,7 @@ export interface PqcSignature { algorithm: "ML-DSA-44"; signature: string; publi
 type SubtleExtra = SubtleCrypto & {
   encapsulateBits?: (alg: unknown, key: CryptoKey) => Promise<{ sharedKey: ArrayBuffer; ciphertext: ArrayBuffer }>;
   decapsulateBits?: (alg: unknown, key: CryptoKey, ciphertext: BufferSource) => Promise<ArrayBuffer>;
-  getPublicKey?: (key: CryptoKey) => Promise<CryptoKey>;
+  getPublicKey?: (key: CryptoKey, usages?: string[]) => Promise<CryptoKey>;
 };
 const subtle = () => crypto.subtle as SubtleExtra;
 
@@ -88,7 +88,7 @@ function deriveMlKem(env: Env) {
         if (!env.RESULT_ENCRYPTION_KEY || !subtle().encapsulateBits || !subtle().decapsulateBits) { pqcDiag = `missing:${!env.RESULT_ENCRYPTION_KEY ? "secret" : ""}${!subtle().encapsulateBits ? " encapsulateBits" : ""}${!subtle().decapsulateBits ? " decapsulateBits" : ""} getPublicKey=${Boolean(subtle().getPublicKey)}`; return null; }
         const seed = await hkdfBits(fromBase64(env.RESULT_ENCRYPTION_KEY), "ownerz:ml-kem-768:envelope-wrap:v1", 512);
         const privateKey = await (crypto.subtle.importKey as (...a: unknown[]) => Promise<CryptoKey>)("raw-seed", seed, { name: "ML-KEM-768" }, true, ["decapsulateBits"]);
-        const publicKey = subtle().getPublicKey ? await subtle().getPublicKey!(privateKey) : null;
+        const publicKey = subtle().getPublicKey ? await subtle().getPublicKey!(privateKey, ["encapsulateBits"]) : null;
         if (!publicKey) pqcDiag = "mlkem_no_public_key";
         return publicKey ? { publicKey, privateKey } : null;
       } catch (e) { pqcDiag = `mlkem_error:${e instanceof Error ? e.name + ":" + e.message.slice(0, 120) : "unknown"}`; return null; }
@@ -105,7 +105,7 @@ function deriveMlDsa(env: Env) {
         if (!env.RECEIPT_PRIVATE_KEY_JWK) return null;
         const seed = await hkdfBits(encoder.encode(env.RECEIPT_PRIVATE_KEY_JWK), "ownerz:ml-dsa-44:receipts:v1", 256);
         const privateKey = await (crypto.subtle.importKey as (...a: unknown[]) => Promise<CryptoKey>)("raw-seed", seed, { name: "ML-DSA-44" }, true, ["sign"]);
-        const publicKey = subtle().getPublicKey ? await subtle().getPublicKey!(privateKey) : null;
+        const publicKey = subtle().getPublicKey ? await subtle().getPublicKey!(privateKey, ["encapsulateBits"]) : null;
         if (!publicKey) return null;
         const spki = toBase64(new Uint8Array(await crypto.subtle.exportKey("spki", publicKey)));
         return { publicKey, privateKey, spki };
