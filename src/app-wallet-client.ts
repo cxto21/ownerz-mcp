@@ -1,0 +1,109 @@
+// Inline wallet connect client for /app: same sign-once session as the
+// home page, no redirect. Injected into the page script; expects $, 
+// fetchJson, refreshBalance, setStatus, and sameWallet from the host page.
+
+export const APP_WALLET_CLIENT_JS = `
+// Inline wallet connect: same sign-once session as the home page, no
+// redirect. If the shared cookie session already covers this wallet,
+// connecting the wallet extension is enough and nothing is signed.
+let appWallets = [];
+let walletModulesPromise = null;
+function loadWalletModules() {
+  if (!walletModulesPromise) walletModulesPromise = import("/assets/wallet.js?v=0.12.0");
+  return walletModulesPromise;
+}
+async function refreshAppWallets() {
+  try {
+    const mod = await loadWalletModules();
+    const store = mod.createStore();
+    const found = [...store.getWallets()];
+    for (const key of Object.getOwnPropertyNames(window)) {
+      if (!key.startsWith("starknet")) continue;
+      const provider = window[key];
+      if (!provider || typeof provider !== "object" || typeof provider.request !== "function") continue;
+      if (found.some((w) => String(w.name || "").toLowerCase().includes(key.includes("xverse") ? "xverse" : "ready"))) continue;
+      try {
+        found.push(new mod.StarknetInjectedWallet({
+          id: provider.id || key, name: provider.name || (key.includes("xverse") ? "Xverse" : "Ready"),
+          version: provider.version || "1.0.0",
+          icon: provider.icon || "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+          request: provider.request.bind(provider),
+          on: typeof provider.on === "function" ? provider.on.bind(provider) : () => {},
+          off: typeof provider.off === "function" ? provider.off.bind(provider) : () => {},
+        }));
+      } catch {}
+    }
+    appWallets = found;
+    const select = $("#walletSelect");
+    select.innerHTML = appWallets.length ? "" : '<option value="">No Starknet wallet detected</option>';
+    appWallets.forEach((wallet, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = wallet.name || wallet.id || ("Wallet " + (index + 1));
+      select.append(option);
+    });
+  } catch { $("#walletSelect").innerHTML = '<option value="">Wallet detection failed</option>'; }
+}
+function normalizeSignatureApp(input) {
+  let value = input;
+  for (let depth = 0; depth < 4; depth++) {
+    if (Array.isArray(value)) break;
+    if (value && typeof value === "object") {
+      if ("signature" in value) { value = value.signature; continue; }
+      if ("result" in value) { value = value.result; continue; }
+      if ("r" in value && "s" in value) { value = [value.r, value.s]; break; }
+      const keys = Object.keys(value);
+      if (keys.length && keys.every((k) => /^[0-9]+$/.test(k))) { value = keys.sort((a, b) => Number(a) - Number(b)).map((k) => value[k]); break; }
+    }
+    break;
+  }
+  if (!Array.isArray(value) || !value.length) throw new Error("Wallet returned an unsupported signature. Retry Connect.");
+  return value.flatMap((part) => Array.isArray(part) ? part : [part]).map((part) => "0x" + BigInt(part).toString(16));
+}
+async function connectWalletInline() {
+  const button = $("#connectWallet");
+  button.disabled = true;
+  try {
+    await refreshAppWallets();
+    const wallet = appWallets[Number($("#walletSelect").value || 0)];
+    if (!wallet) throw new Error("No Starknet wallet detected. Unlock Ready/Xverse, allow this site, then retry.");
+    const mod = await loadWalletModules();
+    $("#accountStatus").textContent = "Approve the connection in " + (wallet.name || "your wallet") + "...";
+    const provider = new mod.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
+    const account = await mod.WalletAccountV6.connect(provider, wallet);
+    if (!account?.address) throw new Error("Wallet connected without an address. Allow this site in the wallet and retry.");
+    const sess = await fetchJson("/api/session", { headers: { authorization: "" } }).catch(() => null);
+    if (sess?.authenticated && sameWallet(sess.wallet_address, account.address)) {
+      await refreshBalance();
+      setStatus("Wallet connected. Your saved session covers this wallet, so no signature was needed.");
+      return;
+    }
+    $("#accountStatus").textContent = "Connected " + account.address.slice(0, 10) + "... Sign the Ownerz challenge once; the session then lasts 7 days across home and app.";
+    const challenge = await fetchJson("/api/wallet/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet_address: account.address }) });
+    const signature = normalizeSignatureApp(await account.signMessage(challenge.typed_data));
+    const issued = await fetchJson("/api/wallet/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ challenge_id: challenge.challenge_id, wallet_address: account.address, signature }) });
+    await refreshBalance();
+    setStatus("Wallet verified. Balance: " + issued.balance_credits + " credits. Session saved; reconnecting will not ask you to sign again.");
+  } catch (error) {
+    $("#accountStatus").textContent = "Connect stopped: " + error.message;
+  } finally { button.disabled = false; }
+}
+$("#connectWallet").addEventListener("click", connectWalletInline);
+$("#disconnectWallet").addEventListener("click", async () => {
+  try { await fetchJson("/api/session/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch {}
+  sessionActive = false; sessionWallet = "";
+  $("#disconnectWallet").hidden = true;
+  $("#connectWallet").textContent = "Connect wallet";
+  $("#accountStatus").textContent = "Disconnected. The session was revoked on the server for both home and app; connecting again asks for one signature.";
+});
+refreshAppWallets();
+$("#refreshBalance").addEventListener("click", refreshBalance);
+$("#useKey").addEventListener("click", () => {
+  const key = $("#apiKeyInput").value.trim();
+  if (!key) return;
+  try { sessionStorage.setItem("ownerz_session_key", key); } catch {}
+  $("#apiKeyInput").value = "";
+  refreshBalance();
+});
+refreshBalance();
+`;
