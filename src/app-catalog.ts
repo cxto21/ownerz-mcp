@@ -70,6 +70,17 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
     { name: "domain", type: "input", label: "Domain", placeholder: "example.com", hint: "Public Certificate Transparency records via crt.sh, queried from Ownerz. Free, cached 1 hour." },
     { name: "limit", type: "number", label: "Certificates (1-200)", optional: true, defaultValue: "50" },
   ],
+  zor_proxy: [
+    { name: "billing", type: "select", label: "Billing", defaultValue: "session", options: [
+      { value: "session", label: "Time pack (session)" }, { value: "per_request", label: "Per request · 2 credits" }] },
+    { name: "pack", type: "select", label: "Time pack", defaultValue: "10", options: [
+      { value: "10", label: "10 min · 15 credits · 60 fetches · 25 MB" },
+      { value: "30", label: "30 min · 36 credits · 150 fetches · 60 MB" },
+      { value: "60", label: "60 min · 60 credits · 250 fetches · 100 MB" }],
+      hint: "Session fetches cost no extra credits inside the window. Extend +10 min for 12 credits without losing the session." },
+    { name: "url", type: "url", label: "Site URL", placeholder: "example.com", hint: "Fetched through Ownerz: the target sees Ownerz, not your IP. Clean text and links back; JavaScript is not executed." },
+    { name: "max_chars", type: "number", label: "Text characters (1000-20000)", optional: true, defaultValue: "20000" },
+  ],
   get_balance: [],
 };
 
@@ -149,6 +160,24 @@ const ACCOUNT_TOOLS = [
       { name: "ttl", type: "select", label: "Claim window", defaultValue: "2592000", options: [
         { value: "86400", label: "1 day" }, { value: "604800", label: "7 days" },
         { value: "2592000", label: "30 days" }, { value: "31536000", label: "365 days" }] },
+    ] as WebParam[],
+  },
+
+  {
+    id: "hosted_memory", family: "private-brain", title: "Hosted memory",
+    description: "Store a Private Brain memory hosted by Ownerz, encrypted at rest (AES-256-GCM envelope, PQC-ready wrap layer, not full PQC). Priced by size and retention time; warnings before expiry, extend in one click, deleted after a 7-day grace period. Local remember stays free.",
+    taskKeywords: ["remember", "memory", "hosted", "private brain", "store", "retention", "encrypted"],
+    baseCredits: 4, variableCredits: 1, variableUnit: "10 KB / 30 days", priceLabel: "from 4 credits",
+    execution: "hosted", availability: "live", privacyLevel: "account",
+    provider: "ownerz", retention: "encrypted_until_expiry", runMode: "panel", runLabel: "Store hosted memory",
+    params: [
+      { name: "text", type: "text", label: "Memory text", placeholder: "What should Ownerz remember, encrypted, for the retention period?" },
+      { name: "source", type: "input", label: "Source", optional: true, placeholder: "Provenance" },
+      { name: "tags", type: "input", label: "Tags", optional: true, placeholder: "comma, separated" },
+      { name: "retention_days", type: "select", label: "Retention", defaultValue: "30", options: [
+        { value: "7", label: "7 days" }, { value: "30", label: "30 days" },
+        { value: "90", label: "90 days" }, { value: "365", label: "365 days" }],
+        hint: "3 credits base + 1 per started 10 KB per started 30 days. Warnings before expiry; extend +30 days in one click; 7-day grace, then deleted." },
     ] as WebParam[],
   },
 ];
