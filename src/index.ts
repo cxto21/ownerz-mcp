@@ -31,9 +31,10 @@ import { channelPage, cleanupPrivateChannels, createChannelPaymentLink, createPr
 import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock, getPublicPaidFileUnlock, listPaidFileUnlocks, quotePaidFileUnlock, unlockPage, verifyPaidFileUnlock } from "./paid-file-unlock";
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
+import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./tool-revenue";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.30.0";
+const VERSION = "0.31.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -519,7 +520,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral", paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", oauth: "mcp_oauth_2_1_pkce_dcr_cimd_plus_legacy_api_key", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral", paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", oauth: "mcp_oauth_2_1_pkce_dcr_cimd_plus_legacy_api_key", tool_contributions: contributionsEnabled(c.env) ? "enabled_approved_tools_only" : "gated_policy_published", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -768,6 +769,14 @@ app.post("/api/run", async (c) => {
 });
 app.get("/api/balance", async (c) => {
   try { return c.json(await getBalance(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.get("/api/creator/earnings", async (c) => {
+  try { return c.json(await creatorEarnings(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
+  catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/creator/claim", async (c) => {
+  try { return c.json(await claimCreatorCredits(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
   catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.get("/api/jobs", async (c) => {

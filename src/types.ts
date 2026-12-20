@@ -46,6 +46,8 @@ export interface Env {
   X402_NETWORK?: string;
   X402_PAY_TO?: string;
   X402_MAINNET_APPROVED?: string;
+  /** Third-party tool revenue sharing; gated until explicitly enabled. */
+  TOOL_CONTRIBUTIONS_ENABLED?: string;
   /** Turnstile is opt-in: only enforced when TURNSTILE_ENABLED is "true"/"1". */
   TURNSTILE_ENABLED?: string;
   TURNSTILE_SITE_KEY?: string;

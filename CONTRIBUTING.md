@@ -25,6 +25,24 @@ licenses, as stated in the LICENSE.
   keys, or Proton passwords — in code, docs, or support flows.
 - **Original branding only.** Do not reinvent the Ownerz logo or butterfly.
 
+## Contributing a tool (revenue share)
+
+Third-party tools can be listed in the Ownerz catalog and earn a
+revenue share: **80% creator / 20% Ownerz by default**, accrued in
+microcredits per delivered job, claimable as credits or paid out via
+escrow / private STRK20 payment link. The program is gated until a
+tool is approved in writing; policy, review criteria, payout modes,
+and creator obligations live in
+[docs/tool-contributions.md](docs/tool-contributions.md).
+
+To propose a tool, open an issue with
+[docs/tool-submission-template.json](docs/tool-submission-template.json)
+filled in completely: privacy level, plaintext access, retention,
+provider and worst-case cost, price in credits, and the license of
+every dependency. Third-party code never runs same-origin with
+Ownerz; until a cross-origin sandbox exists, contributed tools ship
+as reviewed modules in this repository or as local user-device tools.
+
 ## Development
 
 ```sh

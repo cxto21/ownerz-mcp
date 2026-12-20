@@ -288,7 +288,9 @@ Deliberately not live yet, each behind a proof or an explicit decision:
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: commercial English in
+See [CONTRIBUTING.md](CONTRIBUTING.md). Tool creators: the gated
+revenue-share program (80/20 default) is specified in
+[docs/tool-contributions.md](docs/tool-contributions.md). Short version: commercial English in
 code and docs, tests with every behavior change, privacy level declared for
 every tool, and no absolute anonymity or post-quantum claims.
 

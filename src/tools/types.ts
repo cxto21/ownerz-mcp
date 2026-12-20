@@ -17,6 +17,8 @@ export interface ToolManifest {
   retention: "encrypted_until_expiry" | "none" | "user_owned";
   transport: "hybrid_tls_where_negotiated" | "local_only";
   provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images" | "cloudflare-workers-ai" | "cloudflare-browser-rendering" | "crt.sh";
+  /** Third-party creator, present only for approved contributed tools. */
+  contributor?: { name: string; revenueShareBps: number };
   input: Record<string, string>;
   output: Record<string, string>;
 }

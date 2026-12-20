@@ -26,6 +26,7 @@ import { authenticateOAuthToken } from "./oauth";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { dailyCapFor, validateToolInput } from "./tokenomics";
 import { consumeRateLimit } from "./security";
+import { insertSplitStatement, planToolRevenueSplit } from "./tool-revenue";
 
 const now = () => Math.floor(Date.now() / 1000);
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -209,6 +210,9 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
         WHERE id = ? AND status = 'running'`,
     ).bind(outputHash, encrypted.ciphertext, encrypted.iv, expiresAt, receipt?.receipt_id ?? null, now(), jobId).run();
     if (settle.meta.changes) {
+      // Third-party revenue split accrues in the same batch as the
+      // charge (exactly-once, unique per job); gated off by default.
+      const split = await planToolRevenueSplit(env, { toolId, payerAccountId: auth.accountId, grossCredits: credits });
       await env.DB.batch([
         env.DB.prepare(
           `UPDATE accounts SET reserved_credits = reserved_credits - ?, spent_credits = spent_credits + ? WHERE id = ?`,
@@ -217,6 +221,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
           `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
            VALUES (?, ?, 'tool_spend', ?, ?, ?)`,
         ).bind(id("led"), auth.accountId, -credits, jobId, now()),
+        ...(split ? [insertSplitStatement(env, split, { jobId, toolId, payerAccountId: auth.accountId, grossCredits: credits })] : []),
       ]);
     }
     const row = await env.DB.prepare("SELECT * FROM jobs WHERE id = ?").bind(jobId).first<Record<string, unknown>>();
@@ -713,7 +718,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
   private_channel: "Private channel", private_channel_file: "Channel file",
   hosted_memory: "Hosted memory", hosted_memory_extend: "Memory extend",
   paid_file_unlock: "Paid file listing", paid_file_unlock_refund: "Paid file refund", username_registration: "Username", username_registration_refund: "Username refund", hosted_memory_refund: "Memory refund", hosted_memory_extend_refund: "Memory extend refund", private_channel_refund: "Channel refund", private_channel_file_refund: "Channel file refund",
-  payment_link: "Payment link", payment_link_reversal: "Payment link reversal",
+  payment_link: "Payment link", payment_link_reversal: "Payment link reversal", tool_revenue: "Tool revenue",
 };
 export async function listActivity(env: Env, auth: AuthContext, limit = 8, cursor?: string | null) {
   const bounded = Math.min(50, Math.max(1, Math.floor(limit) || 8));
