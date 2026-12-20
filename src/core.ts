@@ -22,6 +22,7 @@ import {
 } from "./payments";
 import { runDeterministicTool } from "./tools";
 import { authenticateSession } from "./session";
+import { authenticateOAuthToken } from "./oauth";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { dailyCapFor, validateToolInput } from "./tokenomics";
 import { consumeRateLimit } from "./security";
@@ -35,6 +36,8 @@ export async function authenticate(env: Env, request: Request): Promise<AuthCont
   // No Bearer credential: fall back to the persistent web session cookie
   // (sign once, reconnect without signing). Bearer always wins when sent.
   if (!token) return authenticateSession(env, request);
+  // MCP OAuth 2.1 access tokens (ownerz_oat_*) alongside legacy API keys.
+  if (token.startsWith("ownerz_oat_")) return authenticateOAuthToken(env, token);
   // Dual lookup: new keys store a SHA-512 hash, pre-migration keys SHA-256.
   const row = await env.DB.prepare(
     `SELECT k.id AS api_key_id, k.account_id, k.scopes, k.spending_cap_credits, k.expires_at, k.revoked_at,

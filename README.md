@@ -18,25 +18,41 @@ Canonical deployment: https://ownerz.naiamstudio.com (MCP at `/mcp`;
 fallback origin https://ownerz-mcp.naiam-founders.workers.dev).
 
 Paste https://ownerz.naiamstudio.com/agent-install.md to your agent
-harness and it will configure itself. The human only connects a
-Starknet wallet (Sepolia), claims the trial, and puts the issued API
-key in a secret store / `OWNERZ_API_KEY` env var — never in chat.
+harness and it will configure itself.
+
+**Preferred: MCP OAuth 2.1, URL only.** Add the MCP server with just
+the URL — no headers, no API key to copy:
 
 ```json
 {
   "mcpServers": {
     "ownerz": {
       "type": "http",
-      "url": "https://ownerz.naiamstudio.com/mcp",
-      "headers": { "Authorization": "Bearer ${OWNERZ_API_KEY}" }
+      "url": "https://ownerz.naiamstudio.com/mcp"
     }
   }
 }
 ```
 
+The client discovers OAuth from the 401 challenge / RFC 9728
+protected-resource metadata, registers (Client ID Metadata Document
+preferred, dynamic client registration supported), and opens the
+browser. The human connects a Starknet wallet (Sepolia), claims the
+trial, and approves scopes plus a spending cap on the consent page.
+Access tokens last 1 hour, refresh tokens rotate, grants last at most
+90 days and are revocable. See [docs/oauth.md](docs/oauth.md).
+
+**Fallback: legacy API key** for scripts/CI and clients without OAuth.
+Put the issued key in a secret store / `OWNERZ_API_KEY` env var and
+reference only the variable in config (`Bearer ${OWNERZ_API_KEY}`,
+Cursor `${env:OWNERZ_API_KEY}`, Codex `bearer_token_env_var`) — never
+the key value in a repo config file, chat, or logs.
+
 Agent discovery: `/llms.txt`, `/auth.md`, `/agent-install.md`,
-`/.well-known/ownerz.json`, `/.well-known/agent-skills/index.json`,
-`/api/openapi.json`, `/api/catalog`.
+`/.well-known/oauth-protected-resource`,
+`/.well-known/oauth-authorization-server`, `/.well-known/ownerz.json`,
+`/.well-known/agent-skills/index.json`, `/api/openapi.json`,
+`/api/catalog`.
 
 ## Honest status
 

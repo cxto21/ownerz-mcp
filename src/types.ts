@@ -58,8 +58,9 @@ export interface AuthContext {
   walletAddress: string;
   scopes: string[];
   spendingCapCredits: number;
-  /** "api_key" for Bearer credentials, "session" for the web cookie session. */
-  authMethod?: "api_key" | "session";
+  /** "api_key" legacy Bearer, "oauth" MCP OAuth 2.1 token, "session" web cookie. */
+  authMethod?: "api_key" | "oauth" | "session";
+  oauthClientId?: string;
   sessionId?: string;
   sessionAuthenticatedAt?: number;
   sessionExpiresAt?: number;

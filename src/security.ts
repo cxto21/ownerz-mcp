@@ -57,6 +57,9 @@ export const RATE_LIMIT_POLICIES = {
   mail_simulation_per_account: { scope: "mail_simulation:account", limit: 30, windowSeconds: 3600 },
   export_per_account: { scope: "export:account", limit: 10, windowSeconds: 3600 },
   deletion_per_account: { scope: "deletion:account", limit: 5, windowSeconds: 86400 },
+  oauth_register_per_ip: { scope: "oauth_register:ip", limit: 20, windowSeconds: 3600 },
+  oauth_authorize_per_ip: { scope: "oauth_authorize:ip", limit: 60, windowSeconds: 3600 },
+  oauth_token_per_ip: { scope: "oauth_token:ip", limit: 120, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;
@@ -437,7 +440,7 @@ export async function listApiKeys(env: SecurityEnv, auth: AuthContext) {
   const timestamp = nowSeconds();
   const rows = await env.DB.prepare(
     `SELECT id, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at
-       FROM api_keys WHERE account_id = ? ORDER BY created_at DESC LIMIT 100`,
+       FROM api_keys WHERE account_id = ? AND key_prefix != 'oauth' ORDER BY created_at DESC LIMIT 100`,
   ).bind(auth.accountId).all<Record<string, unknown>>();
   return {
     api_keys: rows.results.map((row) => ({
@@ -490,7 +493,7 @@ export async function createApiKey(
      SELECT ?, ?, ?, ?, ?, ?, 0, ?, ?
       WHERE (SELECT COUNT(*) FROM api_keys
               WHERE account_id = ? AND revoked_at IS NULL AND expires_at > ?
-                AND key_prefix NOT LIKE 'ownerz_trial%') < 10`,
+                AND key_prefix NOT LIKE 'ownerz_trial%' AND key_prefix != 'oauth') < 10`,
   ).bind(
     keyId,
     auth.accountId,

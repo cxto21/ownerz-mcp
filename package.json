@@ -1,6 +1,6 @@
 {
   "name": "ownerz-mcp",
-  "version": "0.29.6",
+  "version": "0.30.0",
   "private": false,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Private tools for agents: source-available MCP server, HTTP API, and local Ownerz Private Brain agent for sensitive documents and user-owned Proton Drive vaults.",
