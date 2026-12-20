@@ -53,7 +53,7 @@ export function agentPromptHtml(idSuffix: string): string {
           <button id="agentKeyCreate-${idSuffix}" type="button" hidden>Create API key</button>
           <a id="agentKeyConnect-${idSuffix}" href="/#walletPanel" hidden>Connect wallet</a>
         </div>
-        <div class="agent-key-modal" id="agentKeyModal-${idSuffix}" hidden>
+        <div class="agent-key-modal" id="agentKeyModal-${idSuffix}" hidden style="display:none;position:fixed;inset:0;z-index:2147483647;place-items:center;padding:18px;background:rgba(2,4,16,.78)">
           <div class="agent-key-dialog" role="dialog" aria-modal="true" aria-labelledby="agentKeyModalTitle-${idSuffix}">
             <h3 id="agentKeyModalTitle-${idSuffix}">Your new API key — shown once</h3>
             <p><strong>Copy and save it now</strong> in your agent secret store as OWNERZ_API_KEY. Ownerz stores only its hash and cannot show or copy it again after you close this popup. Never paste it in chat.</p>
@@ -90,6 +90,7 @@ export function agentPromptJs(idSuffix: string): string {
   // the user clicked Rotate far below it) instead of over the viewport.
   if (reveal && document.body && document.body.appendChild) document.body.appendChild(reveal);
   var revealedKey = "";
+  var lastStepUpFresh = false;
   function setStatus(message) { if (statusEl) statusEl.textContent = message; }
   function setKeyState(message) { if (keyState) keyState.textContent = message; }
   async function copyText(text) {
@@ -134,6 +135,13 @@ export function agentPromptJs(idSuffix: string): string {
     if (copyKeyButton) copyKeyButton.textContent = "Copy API key";
     if (document.body && document.body.appendChild) document.body.appendChild(reveal);
     reveal.hidden = false;
+    // Inline display/position: no stylesheet, cache, or ancestor
+    // backdrop-filter can keep this one-time popup off-screen.
+    reveal.style.display = "grid";
+    reveal.style.position = "fixed";
+    reveal.style.inset = "0";
+    reveal.style.zIndex = "2147483647";
+    if (document.body && document.body.style) document.body.style.overflow = "hidden";
     window.__ownerzKeyRevealOpen = true;
     setKeyState(message);
     // Pre-select the key so Ctrl/Cmd+C works immediately, and focus Copy.
@@ -146,7 +154,8 @@ export function agentPromptJs(idSuffix: string): string {
     window.__ownerzKeyRevealOpen = false;
     if (revealValue) revealValue.value = "";
     if (copyStatus) copyStatus.textContent = "";
-    if (reveal) reveal.hidden = true;
+    if (reveal) { reveal.hidden = true; reveal.style.display = "none"; }
+    if (document.body && document.body.style) document.body.style.overflow = "";
   }
   // Shared one-time popup for the home wallet panel (verify/trial/rotate).
   window.ownerzShowApiKeyOnce = showRevealedKey;
@@ -164,9 +173,9 @@ export function agentPromptJs(idSuffix: string): string {
         return;
       }
       if (connectLink) connectLink.hidden = true;
-      if (createButton) createButton.hidden = false;
+      if (createButton) { createButton.hidden = false; lastStepUpFresh = Boolean(session.step_up_fresh); createButton.textContent = lastStepUpFresh ? "Create API key" : "Sign once, then create API key"; }
       var balance = session.available_credits != null ? session.available_credits : session.balance_credits;
-      setKeyState("Wallet connected " + shortWallet(session.wallet_address) + (balance != null ? " · " + balance + " credits" : "") + ". Existing keys stay masked; a new or rotated key is shown once.");
+      if (!revealedKey) setKeyState("Wallet connected " + shortWallet(session.wallet_address) + (balance != null ? " · " + balance + " credits" : "") + ". Existing keys stay masked (only a short prefix is ever listed); a new or rotated key is shown once in a popup." + (session.step_up_fresh ? "" : " Creating or rotating first asks for one fresh wallet signature, then the popup appears."));
       var keysResult = await api("/api/keys", { method: "GET" });
       if (!keysResult.response.ok || !keyList) return;
       keyList.innerHTML = "";
@@ -185,7 +194,7 @@ export function agentPromptJs(idSuffix: string): string {
         row.className = "agent-key-row";
         var label = document.createElement("span");
         var code = document.createElement("code");
-        code.textContent = String(key.key_prefix || "ownerz_") + "…";
+        code.textContent = String(key.key_prefix || "ownerz_").slice(0, 11) + "…";
         label.appendChild(code);
         if (index === 0) { var latest = document.createElement("span"); latest.className = "agent-key-latest"; latest.textContent = "Latest"; label.appendChild(latest); label.appendChild(document.createTextNode(" ")); }
         label.appendChild(document.createTextNode(" · " + key.status + " · created " + new Date(key.created_at * 1000).toLocaleString() + " · cap " + key.spending_cap_credits + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString() + (key.current ? " · current session" : "")));
@@ -225,53 +234,57 @@ export function agentPromptJs(idSuffix: string): string {
       setKeyState("Could not check the wallet session. Reload the page; your keys are unchanged.");
     }
   }
-  async function withStepUp(action, retried) {
-    var result = await action();
-    if (result.data && result.data.code === "step_up_required" && !retried) {
-      if (typeof window.ownerzStepUp === "function") {
-        setKeyState("Sensitive action: sign the Ownerz challenge once more in your wallet, then this retries automatically.");
-        window.__ownerzSuppressKeyPopup = true;
-        try { await window.ownerzStepUp(); } finally { window.__ownerzSuppressKeyPopup = false; }
-        return withStepUp(action, true);
-      }
-      setKeyState("Sensitive action: sign once more on the home page to confirm, then come back here and retry. Your session and balance stay connected.");
-      if (connectLink) {
-        connectLink.hidden = false;
-        connectLink.textContent = "Sign once to confirm";
-        connectLink.href = "/?returnTo=" + encodeURIComponent(location.pathname) + "#walletPanel";
-      }
+  // Sign BEFORE minting: a key must never be created/rotated while the
+  // user is away in the wallet app (page reload there would lose the
+  // one-time plaintext). No fresh signature, no key change at all.
+  async function ensureFreshSignature(actionLabel) {
+    var sessionResult = await api("/api/session", { method: "GET" });
+    if (sessionResult.response.ok && sessionResult.data.authenticated && sessionResult.data.step_up_fresh) return;
+    if (typeof window.ownerzStepUp !== "function") {
+      setKeyState("One fresh wallet signature is needed first. Opening the home wallet panel; no key was changed yet. After signing, come back here and click again: the new key will appear in a popup to copy.");
+      window.location.href = "/?returnTo=" + encodeURIComponent(location.pathname) + "#walletPanel";
+      throw new Error("Opening the home wallet panel to sign once. No key was changed yet.");
     }
-    return result;
+    setKeyState("Sign the Ownerz challenge once in your wallet to confirm, then " + actionLabel + " runs and the new key appears in a popup to copy. Nothing is created before you sign.");
+    window.__ownerzSuppressKeyPopup = true;
+    try { await window.ownerzStepUp(); } finally { window.__ownerzSuppressKeyPopup = false; }
+    var after = await api("/api/session", { method: "GET" });
+    if (!after.response.ok || !after.data.authenticated || !after.data.step_up_fresh) {
+      throw new Error("Signature not completed, so nothing was created or rotated. Click again and approve the Ownerz challenge in your wallet; the popup appears right after.");
+    }
   }
   async function createKey() {
     if (!createButton) return;
     createButton.disabled = true;
     createButton.textContent = "Creating…";
+    var created = false;
     setKeyState("Creating your API key…");
     try {
-      var result = await withStepUp(function () {
-        return api("/api/keys", { method: "POST", body: "{}" });
-      }, false);
+      await ensureFreshSignature("key creation");
+      var result = await api("/api/keys", { method: "POST", body: "{}" });
       if (!result.response.ok) throw new Error(result.data.detail || result.data.title || "Could not create API key");
       if (!result.data.api_key) throw new Error("Server created no key in the response. Refresh the key list before retrying.");
       // Popup first: the plaintext exists only in this response, so never
       // let a slow list refresh delay or swallow it.
+      created = true;
       showRevealedKey(result.data.api_key, "New API key created — it is the Latest row below. Copy it into your agent secret store as OWNERZ_API_KEY.");
       refreshKeys().then(function () { if (revealedKey) setKeyState("New API key created — it is the Latest row below. Copy it from the popup now."); });
     } catch (error) {
       setKeyState(error.message || String(error));
     } finally {
       createButton.disabled = false;
-      createButton.textContent = "Create API key";
+      // Refresh only on success: refreshing after an error overwrote the
+      // error message with the generic connected state (silent failure).
+      if (created) refreshKeys();
+      else createButton.textContent = lastStepUpFresh ? "Create API key" : "Sign once, then create API key";
     }
   }
   async function deleteKey(keyId, deleteButton, wasCurrent) {
     deleteButton.disabled = true;
     deleteButton.textContent = "Deleting…";
     try {
-      var result = await withStepUp(function () {
-        return api("/api/keys/" + encodeURIComponent(keyId) + "/revoke", { method: "POST", body: JSON.stringify({ confirm_current: true }) });
-      }, false);
+      await ensureFreshSignature("the delete");
+      var result = await api("/api/keys/" + encodeURIComponent(keyId) + "/revoke", { method: "POST", body: JSON.stringify({ confirm_current: true }) });
       if (!result.response.ok) throw new Error(result.data.detail || result.data.title || "Could not delete API key");
       setKeyState(wasCurrent ? "API key deleted. You are disconnected; connect your wallet again to continue." : "API key deleted. It no longer works.");
       window.dispatchEvent(new Event("ownerz:session"));
@@ -288,9 +301,8 @@ export function agentPromptJs(idSuffix: string): string {
     rotateButton.textContent = "Rotating…";
     setKeyState("Rotating your API key…");
     try {
-      var result = await withStepUp(function () {
-        return api("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", body: JSON.stringify({ grace_seconds: 0 }) });
-      }, retried);
+      await ensureFreshSignature("rotation");
+      var result = await api("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", body: JSON.stringify({ grace_seconds: 0 }) });
       if (!result.response.ok) throw new Error(result.data.detail || result.data.title || "Could not rotate API key");
       if (!result.data.api_key) throw new Error("Rotation response carried no new key. Refresh the key list; do not assume the old key still works.");
       window.dispatchEvent(new Event("ownerz:balance"));
@@ -346,7 +358,8 @@ export function agentPromptJs(idSuffix: string): string {
     if (event.key === "Escape" && reveal && !reveal.hidden) hideRevealedKey();
   });
   window.addEventListener("ownerz:session", refreshKeys);
-  window.addEventListener("focus", refreshKeys);
+  // No focus refresh: returning from the wallet app must not overwrite
+  // the create/rotate status or the one-time popup state.
   refreshKeys();
 })();
 `;

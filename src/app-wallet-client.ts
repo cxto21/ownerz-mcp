@@ -87,10 +87,11 @@ async function connectWalletInline(options) {
     setStatus("Wallet verified. Balance: " + issued.balance_credits + " credits. Session saved; reconnecting will not ask you to sign again.");
   } catch (error) {
     $("#accountStatus").textContent = "Connect stopped: " + error.message;
+    throw error;
   } finally { button.disabled = false; }
 }
 window.ownerzStepUp = () => connectWalletInline({ forceSign: true });
-$("#connectWallet").addEventListener("click", () => connectWalletInline());
+$("#connectWallet").addEventListener("click", () => connectWalletInline().catch(() => {}));
 $("#disconnectWallet").addEventListener("click", async () => {
   try { await fetchJson("/api/session/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch {}
   sessionActive = false; sessionWallet = "";

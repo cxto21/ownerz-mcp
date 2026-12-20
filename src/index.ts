@@ -34,7 +34,7 @@ import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revo
 import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./tool-revenue";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.31.1";
+const VERSION = "0.31.2";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -116,6 +116,13 @@ app.use("*", async (c, next) => {
   c.header("x-request-id", requestId);
   await next();
   applySecurityHeaders(c.res.headers);
+  // HTML and API responses are never cached: a stale cached page once
+  // hid the one-time API-key popup fix, and key/session responses must
+  // not sit in any browser or intermediary cache.
+  const contentType = c.res.headers.get("content-type") ?? "";
+  if (contentType.includes("text/html") || c.req.path.startsWith("/api/")) {
+    c.res.headers.set("cache-control", "no-store");
+  }
   if (c.req.path === "/oauth/authorize") {
     const csp = c.res.headers.get("content-security-policy") ?? "";
     c.res.headers.set("content-security-policy",

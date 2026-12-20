@@ -152,7 +152,7 @@ describe("one-time API key popup clipboard", () => {
     ];
     const fetchImpl = async (url: string, opts?: any) => {
       calls.push((opts?.method || "GET") + " " + url);
-      const json = async () => url === "/api/session" ? { authenticated: true, wallet_address: "0x1234567890abcdef", available_credits: 10 }
+      const json = async () => url === "/api/session" ? { authenticated: true, step_up_fresh: true, wallet_address: "0x1234567890abcdef", available_credits: 10 }
         : url.endsWith("/rotate") ? { api_key: "ownerz_rotated_value" }
         : url.endsWith("/revoke") ? { status: "revoked" }
         : { api_keys: keys };
@@ -163,7 +163,8 @@ describe("one-time API key popup clipboard", () => {
     const rows = els["#agentKeyList-t"].children as any[];
     expect(rows).toHaveLength(2);
     const firstText = JSON.stringify(rows[0]);
-    expect(firstText).toContain("ownerz_new1234");
+    expect(firstText).toContain("ownerz_new1");
+    expect(firstText).not.toContain("ownerz_new1234");
     // rotate needs two clicks, no confirm dialog
     const actions = rows[0].children[1];
     const rotateBtn = actions.children[0];
@@ -184,5 +185,96 @@ describe("one-time API key popup clipboard", () => {
     await deleteBtn.click();
     await new Promise((r) => setTimeout(r, 10));
     expect(calls.some((c) => c === "POST /api/keys/k_new/revoke")).toBe(true);
+  });
+});
+
+describe("step-up signature happens before any key change", () => {
+  class FakeEl2 {
+    hidden = false; textContent = ""; value = ""; disabled = false; dataset: Record<string,string> = {}; className = "";
+    children: unknown[] = []; handlers: Record<string, Function> = {}; style: Record<string,string> = {};
+    addEventListener(name: string, fn: Function) { this.handlers[name] = fn; }
+    appendChild(child: unknown) { this.children.push(child); }
+    append(...children: unknown[]) { this.children.push(...children); }
+    setAttribute() {} focus() {} select() {}
+    click() { return this.handlers.click?.({ target: this }); }
+    remove() {}
+  }
+  function harness2(fetchImpl: (url: string, opts?: any) => Promise<any>, stepUp?: () => Promise<void>) {
+    const els: Record<string, FakeEl2> = {};
+    for (const id of ["copyAgentPrompt-t","copyAgentPromptStatus-t","agentKeyState-t","agentKeyList-t","agentKeyCreate-t","agentKeyConnect-t","agentKeyModal-t","agentKeyValue-t","agentKeyCopy-t","agentKeyHide-t","agentKeyCopyStatus-t"]) els["#" + id] = new FakeEl2();
+    els["#agentKeyModal-t"].hidden = true;
+    const documentFake: any = { querySelector: (sel: string) => els[sel] ?? null, createElement: () => new FakeEl2(), createTextNode: (text: string) => ({ text }), addEventListener: () => {}, body: new FakeEl2(), execCommand: () => true };
+    const windowFake: any = { isSecureContext: true, addEventListener: () => {}, dispatchEvent: () => true, location: { href: "" } };
+    if (stepUp) windowFake.ownerzStepUp = stepUp;
+    const run = new Function("document", "window", "navigator", "fetch", "location", "Event", agentPromptJs("t"));
+    run(documentFake, windowFake, { clipboard: { writeText: async () => {} } }, fetchImpl, { pathname: "/developers" }, class {});
+    return { els, windowFake };
+  }
+  const tick = () => new Promise((r) => setTimeout(r, 10));
+
+  it("signs first, then creates, then shows the popup with inline display", async () => {
+    const order: string[] = [];
+    let fresh = false;
+    const fetchImpl = async (url: string, opts?: any) => {
+      order.push((opts?.method || "GET") + " " + url);
+      const json = async () => url === "/api/session"
+        ? { authenticated: true, step_up_fresh: fresh, wallet_address: "0x1234567890abcdef", available_credits: 10 }
+        : url === "/api/keys" && opts?.method === "POST" ? { api_key: "ownerz_created_after_sign" }
+        : { api_keys: [] };
+      return { ok: true, json };
+    };
+    const { els } = harness2(fetchImpl, async () => { order.push("STEP_UP_SIGN"); fresh = true; });
+    await tick();
+    expect(els["#agentKeyCreate-t"].textContent).toContain("Sign once");
+    await els["#agentKeyCreate-t"].click();
+    await tick();
+    expect(order.indexOf("STEP_UP_SIGN")).toBeGreaterThan(-1);
+    expect(order.indexOf("STEP_UP_SIGN")).toBeLessThan(order.indexOf("POST /api/keys"));
+    expect(els["#agentKeyModal-t"].hidden).toBe(false);
+    expect(els["#agentKeyModal-t"].style.display).toBe("grid");
+    expect(els["#agentKeyModal-t"].style.zIndex).toBe("2147483647");
+    expect(els["#agentKeyValue-t"].value).toBe("ownerz_created_after_sign");
+  });
+
+  it("creates nothing when the signature is rejected", async () => {
+    const calls: string[] = [];
+    const fetchImpl = async (url: string, opts?: any) => {
+      calls.push((opts?.method || "GET") + " " + url);
+      return { ok: true, json: async () => url === "/api/session"
+        ? { authenticated: true, step_up_fresh: false, wallet_address: "0x1234567890abcdef", available_credits: 10 }
+        : { api_keys: [] } };
+    };
+    const { els } = harness2(fetchImpl, async () => { throw new Error("User rejected the signature"); });
+    await tick();
+    await els["#agentKeyCreate-t"].click();
+    await tick();
+    expect(calls).not.toContain("POST /api/keys");
+    expect(els["#agentKeyModal-t"].hidden).toBe(true);
+    expect(els["#agentKeyState-t"].textContent).toContain("rejected");
+  });
+
+  it("without a wallet client (developers) it routes to sign first and changes nothing", async () => {
+    const calls: string[] = [];
+    const fetchImpl = async (url: string, opts?: any) => {
+      calls.push((opts?.method || "GET") + " " + url);
+      return { ok: true, json: async () => url === "/api/session"
+        ? { authenticated: true, step_up_fresh: false, wallet_address: "0x1234567890abcdef", available_credits: 10 }
+        : { api_keys: [] } };
+    };
+    const { els, windowFake } = harness2(fetchImpl);
+    await tick();
+    await els["#agentKeyCreate-t"].click();
+    await tick();
+    expect(calls).not.toContain("POST /api/keys");
+    expect(windowFake.location.href).toContain("returnTo=%2Fdevelopers");
+    expect(els["#agentKeyState-t"].textContent).toContain("No key was changed");
+  });
+
+  it("modal carries inline fixed positioning in served HTML on all three pages", () => {
+    for (const html of [homePage("https://ownerz.naiamstudio.com"), appPage("https://ownerz.naiamstudio.com"), developersPage({ origin: "https://ownerz.naiamstudio.com" })]) {
+      expect(html).toContain("z-index:2147483647");
+      expect(html).toContain("ensureFreshSignature");
+      expect(html).not.toContain('addEventListener("focus", refreshKeys)');
+    }
   });
 });

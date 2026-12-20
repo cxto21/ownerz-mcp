@@ -434,7 +434,7 @@ async function loadApiKeys() {
     if (key.current) currentKeyId = key.key_id;
     const row = document.createElement("p");
     const isTrial = String(key.key_prefix || "").startsWith("ownerz_trial");
-    row.textContent = (keyIndex === 1 ? "Latest · " : "") + (isTrial ? "Trial key" : "Wallet key") + " · " + key.key_prefix + "… · " + key.status + " · created " + new Date(key.created_at * 1000).toLocaleString() + " · cap " + key.spending_cap_credits + " · spent " + key.spent_credits + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString() + (key.current ? " · current session" : "") + " ";
+    row.textContent = (keyIndex === 1 ? "Latest · " : "") + (isTrial ? "Trial key" : "Wallet key") + " · " + String(key.key_prefix || "").slice(0, 11) + "… · " + key.status + " · created " + new Date(key.created_at * 1000).toLocaleString() + " · cap " + key.spending_cap_credits + " · spent " + key.spent_credits + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString() + (key.current ? " · current session" : "") + " ";
     if (key.status === "active" || (isTrial && key.status === "revoked")) {
       const rotate = document.createElement("button");
       rotate.className = "secondary"; rotate.type = "button";
@@ -724,13 +724,14 @@ async function verifyWalletFlow(options) {
     diag("error", flowStep + ": " + message);
     status.textContent = "Wallet flow stopped at " + flowStep + ": " + message + " Retry with Connect; diagnostics below are safe to copy.";
     if (window.turnstile?.reset) window.turnstile.reset();
+    throw error;
   } finally {
     flowBusy = false; button.disabled = false;
     button.textContent = sessionActive ? "Wallet session active" : issuedKey ? "Wallet verified" : wallets.length ? "Connect selected wallet" : "Retry wallet detection";
   }
 }
 window.ownerzStepUp = () => verifyWalletFlow({ forceSign: true });
-button.addEventListener("click", () => verifyWalletFlow());
+button.addEventListener("click", () => verifyWalletFlow().catch(() => {}));
 document.querySelector("#copyDiagnostics")?.addEventListener("click", async () => { await navigator.clipboard.writeText(diagnostics.join("\\n")); status.textContent = "Diagnostics copied. They contain no seed, private key, signature, or API key."; });
 disconnectButton.addEventListener("click", async () => {
   try { await fetchJson("/api/session/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch {}
