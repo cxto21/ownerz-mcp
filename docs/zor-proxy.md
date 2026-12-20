@@ -1,1 +1,92 @@
-IyBaT1IgcHJveHkgZmV0Y2gKCmB6b3JfcHJveHlgIGlzIHRoZSBaT1IgaWRlYSByZWJ1aWx0IGFzIGFuIE93bmVyeiB0b29sLiBJdCBsaXZlcyBpbiB0aGUKdW5pZmllZCB0b29sIGNhdGFsb2cgKGAvYXBwYCwgTUNQIGBydW5fdG9vbGAsIEhUVFAgYC9hcGkvcnVuYCksIG5vdCBpbiB0aGUKbmF2YmFyOiBjYXBhYmlsaXRpZXMgYXJlIHRvb2xzLCB0aGUgbmF2YmFyIGlzIHByb2R1Y3QgbmF2aWdhdGlvbi4KCiMjIFdoYXQgWk9SIHdhcwoKW2N4dG8yMS96b3JdKGh0dHBzOi8vZ2l0aHViLmNvbS9jeHRvMjEvem9yKSwgYnVpbHQgYXQgdGhlIGZpcnN0IFNUUksyMApoYWNrYXRob24sIHdhcyBhbiBhbm9ueW1vdXMgYnJvd3NpbmcgcHJveHk6IGNvbm5lY3QgYSBTdGFya25ldCB3YWxsZXQsIGZ1bmQKYSBwZXItdXNlciBkZXBvc2l0IGFkZHJlc3MgKG9yIHNoaWVsZCBpbnRvIHRoZSBTVFJLMjAgcG9vbCksIHJlY2VpdmUgYQpzZXNzaW9uIHRva2VuLCBhbmQgYnJvd3NlIHRocm91Z2ggYSBDbG91ZGZsYXJlIFdvcmtlciB0aGF0IHN0cmlwcGVkIGBjZi0qYApoZWFkZXJzLCB1c2VkIHJhdy1zb2NrZXQgInN0ZWFsdGggZmV0Y2giLCByZXdyb3RlIEhUTUwgc2VydmVyLXNpZGUgYW5kCmluamVjdGVkIGEgY2xpY2sgaW50ZXJjZXB0b3Igc28gbmF2aWdhdGlvbiBzdGF5ZWQgaW5zaWRlIHRoZSBwcm94eS4gQmlsbGluZwp3YXMgYmFsYW5jZS1iYXNlZCBtaWNyb3BheW1lbnRzIHBlciBtaW51dGUgb2YgYnJvd3NpbmcuCgojIyBSZXNjdWVkCgotIFRoZSBjb3JlIHByaW1pdGl2ZTogKip0aGUgcmVxdWVzdCBsZWF2ZXMgZnJvbSBPd25lcnosIG5vdCBmcm9tIHRoZQogIGNhbGxlcidzIElQKiosIHBhaWQgcGVyIHVzZS4KLSBTZXJ2ZXItc2lkZSBmZXRjaCB3aXRoIGNsZWFuIGhlYWRlcnM6IG5vIGNvb2tpZXMsIG5vIGNyZWRlbnRpYWxzLCBubwogIGNhbGxlciBJUCBmb3J3YXJkZWQgdG8gdGhlIHRhcmdldC4KLSBTU1JGIGd1YXJkOiBwcml2YXRlL2xvY2FsIGRlc3RpbmF0aW9ucyBibG9ja2VkLCBldmVyeSByZWRpcmVjdCBob3AKICByZXZhbGlkYXRlZC4KLSBQYXktcGVyLXVzZSBlY29ub21pY3MsIG5vdyBvbiBPd25lcnogY3JlZGl0czogMiBjcmVkaXRzIHBlciBmZXRjaCwgZGFpbHkKICBjYXBzIDUwIHBlciBhY2NvdW50IC8gMSwwMDAgZ2xvYmFsIHByb3RlY3RpbmcgdGhlIGVncmVzcyBJUC4gQ3JlZGl0cyBjYW4KICBiZSB0b3BwZWQgdXAgcHVibGljbHkgb3IgcHJpdmF0ZWx5IHZpYSBTVFJLMjAsIHdoaWNoIGlzIHRoZSBwYXltZW50CiAgcHJpdmFjeSBaT1Igd2FzIHJlYWNoaW5nIGZvci4KLSAqKlRpbWUgcGFja3MsIFpPUidzIHBlci1taW51dGUgYmlsbGluZyByZWJ1aWx0OioqIGJ1eSAxMCBtaW51dGVzIGZvcgogIDE1IGNyZWRpdHMsIDMwIGZvciAzNiwgb3IgNjAgZm9yIDYwIChgYnV5X3pvcl9zZXNzaW9uYCBNQ1AsCiAgYFBPU1QgL2FwaS96b3Ivc2Vzc2lvbnNgLCBvciB0aGUgdGltZS1wYWNrIG9wdGlvbiBpbiB0aGUgYC9hcHBgCiAgem9yX3Byb3h5IG1vZGFsKS4gVGhlIHNlc3Npb24gdG9rZW4gaXMgc2hvd24gb25jZSwgc3RvcmVkIG9ubHkgYXMgYQogIFNIQS01MTIgaGFzaCAobGVnYWN5IFNIQS0yNTYgYWNjZXB0ZWQgb24gbG9va3VwKSwgYW5kIHNlbnQgYXMgdGhlIGB4LXpvci1zZXNzaW9uYCBoZWFkZXIgb3IKICBgc2Vzc2lvbl90b2tlbmAgZmllbGQsIG5ldmVyIGluIGEgVVJMLiBGZXRjaGVzIGluc2lkZSB0aGUgd2luZG93CiAgKGB6b3JfZmV0Y2hgLCBgUE9TVCAvYXBpL3pvci9mZXRjaGApIGNvc3Qgbm8gZXh0cmEgY3JlZGl0cyBhbmQgZGVkdWN0CiAgaGFyZCBjYXBzOiA2MC8xNTAvMjUwIHJlcXVlc3RzLCAyNS82MC8xMDAgTUIgYmFuZHdpZHRoLCAyMAogIHJlcXVlc3RzL21pbnV0ZSwgMSBNQiBwZXIgZmV0Y2guIEV2ZXJ5IHJlc3BvbnNlIGNhcnJpZXMKICBgdGltZV9yZW1haW5pbmdfc2Vjb25kc2AgYW5kIGEgYHNlc3Npb25fZXhwaXJpbmdfc29vbmAgd2FybmluZyBhdAogIDw9MiBtaW51dGVzIG9yIDw9MjAlIGxlZnQgKHRoZSB3ZWIgbW9kYWwgY291bnRzIGRvd24gYW5kIHdhcm5zIHRvbykuCiAgKipFeHRlbmQqKiBhZGRzICsxMCBtaW51dGVzIGZvciAxMiBjcmVkaXRzIG9uIHRoZSBzYW1lIHRva2VuCiAgKGBleHRlbmRfem9yX3Nlc3Npb25gLCBgUE9TVCAvYXBpL3pvci9leHRlbmRgLCBvbmUtY2xpY2sgYnV0dG9uIGluCiAgdGhlIG1vZGFsKSwgaW5jbHVkaW5nIHdpdGhpbiA1IG1pbnV0ZXMgYWZ0ZXIgZXhwaXJ5LCBtYXggNiBleHRlbmRzLgogIERhaWx5IGNhcCA1IHBhY2tzIHBlciBhY2NvdW50IC8gMTAwIGdsb2JhbDsgZXh0ZW5kcyBjb3VudCBhcyBwYWNrcy4KICBQcmljaW5nIG1hdGggaXMgaW4gYGRvY3MvcHJpY2luZy5tZGA6IHdvcnN0LWNhc2UgQ2xvdWRmbGFyZSBjb3N0IGlzCiAgdW5kZXIgVVNEIDAuMDAwMDEgcGVyIGZldGNoLCBzbyBhIG1heGVkIDYwLW1pbnV0ZSBwYWNrIGNvc3RzIHVuZGVyCiAgVVNEIDAuMDAyNSBhZ2FpbnN0IFVTRCAwLjYwIG9mIGNyZWRpdHMuCgojIyBEaXNjYXJkZWQsIGRlbGliZXJhdGVseQoKLSAqKlBlci11c2VyIGRlcG9zaXQgYWRkcmVzc2VzIGFuZCBhIG1hc3RlciBhY2NvdW50KiogaG9sZGluZyBhIHByaXZhdGUga2V5CiAgaW4gdGhlIFdvcmtlciwgcGx1cyBhIG1hc3RlciB2aWV3aW5nIGtleSBtb2RlbC4gT3duZXJ6IG5ldmVyIGN1c3RvZGllcwogIHVzZXIga2V5czsgdGhlIGNoZWNrb3V0IGVzY3JvdyArIFNUUksyMCBoZWxwZXIgcmVwbGFjZWQgdGhpcy4KLSAqKlNlc3Npb24gdG9rZW5zIGluIHF1ZXJ5IHN0cmluZ3MqKiAoYC9wcm94eT91cmw9Li4uJnRva2VuPS4uLmApLCB3aGljaAogIGxlYWsgaW50byBsb2dzIGFuZCBoaXN0b3J5LiBPd25lcnogdXNlcyBBUEkga2V5cyAvIGh0dHBPbmx5IHNlc3Npb24KICBjb29raWVzLgotICoqRnVsbCBicm93c2luZyBwcm94eSoqOiBzdHJpcHBpbmcgYFgtRnJhbWUtT3B0aW9uc2AvQ1NQIGFuZCByZXdyaXRpbmcKICBhcmJpdHJhcnkgc2l0ZXMgaXMgYSBjbGlja2phY2tpbmcgYW5kIGFidXNlIHN1cmZhY2UgYW5kIGJyZWFrcyBtb2Rlcm4KICBKUy1oZWF2eSBzaXRlcyAoWk9SJ3Mgb3duIGdhcCBsaXN0KS4gYHpvcl9wcm94eWAgcmV0dXJucyBjbGVhbiB0ZXh0LAogIHRpdGxlLCBkZXNjcmlwdGlvbiBhbmQgbGlua3MgZm9yIGFnZW50czsgYHJlc3BvbnNpdmVfcHJldmlld2AgZnJhbWVzCiAgc2l0ZXMgZGlyZWN0bHkgd2l0aG91dCBkZWZlYXRpbmcgZnJhbWluZyBwb2xpY3ksIGFuZAogIGB3ZWJzaXRlX3NjcmVlbnNob3RgIGNvdmVycyB2aXN1YWwgY2FwdHVyZS4KLSAqKlJhdy1zb2NrZXQgc3RlYWx0aCBmZXRjaCoqIGFuZCBOQVQ2NCBmYWxsYmFja3M6IGZyYWdpbGUsIGFuZCB0aGUgaG9uZXN0CiAgY2xhaW0gaXMgc2ltcGx5IHRoYXQgdGhlIHRhcmdldCBzZWVzIE93bmVyeiBlZ3Jlc3MuCi0gTW9jayBwcm92ZXJzIGFuZCBzZXJ2ZXItc2lkZSBzaGllbGQgZXhwZXJpbWVudHM6IHRoZSBzdXBwb3J0ZWQgU1RSSzIwCiAgcm91dGUgaXMgdGhlIFdhbGxldCBBUEkgaW4gdGhlIHVzZXIncyB3YWxsZXQsIGFscmVhZHkgbGl2ZSBpbiBPd25lcnouCgojIyBCcm93c2VyIHZpZXcKCkluc2lkZSBhIHRpbWUgc2Vzc2lvbiB0aGUgYC9hcHBgIHpvcl9wcm94eSBtb2RhbCBpcyBhIGxpdmUgYnJvd3NlcjoKYWRkcmVzcyBiYXIsIGJhY2svZm9yd2FyZC9yZWxvYWQsIGEgc2Vzc2lvbiB0aW1lIG1ldGVyIHdpdGggdGhlCmV4cGlyaW5nIHdhcm5pbmcgYW5kIG9uZS1jbGljayBFeHRlbmQsIGFuZCBhIHNhbmRib3hlZCBpZnJhbWUKKGBzYW5kYm94PSJhbGxvdy1zY3JpcHRzImAsIHNyY2RvYykgcmVuZGVyaW5nIHRoZSBwcm94aWVkIHBhZ2UKKGBQT1NUIC9hcGkvem9yL2Jyb3dzZWAsIE1DUCBgem9yX2Jyb3dzZWApLiBMaW5rcyBhcmUgcmV3cml0dGVuCnNlcnZlci1zaWRlIGFuZCByb3V0ZWQgYmFjayB0aHJvdWdoIHRoZSBhdXRoZW50aWNhdGVkIHNlc3Npb24KZW5kcG9pbnQsIGV4dGVybmFsIENTUyBpcyBmZXRjaGVkIHNlcnZlci1zaWRlIGFuZCBpbmxpbmVkLCBhbmQgaW1hZ2VzCmFyZSBwcm94aWVkIGFzIGJsb2JzIChgUE9TVCAvYXBpL3pvci9hc3NldGApLCBzbyBuZWl0aGVyIHRoZSB0YXJnZXQKbm9yIGFzc2V0IGhvc3RzIHNlZSB0aGUgdXNlcidzIElQIGFuZCB0aGUgc2Vzc2lvbiB0b2tlbiBuZXZlciBhcHBlYXJzCmluIGEgVVJMLiBIb25lc3QgbGltaXRzOiBwYWdlIEphdmFTY3JpcHQgaXMgc3RyaXBwZWQgYW5kIG5ldmVyIHJ1bnMKKHRoZSBvbmx5IHNjcmlwdCBpbiB0aGUgZnJhbWUgaXMgT3duZXJ6J3MgY2xpY2sgaW50ZXJjZXB0b3IpLCBmb3JtcwphcmUgZGlzYWJsZWQgc28gY3JlZGVudGlhbHMgY2Fubm90IGJlIHN1Ym1pdHRlZCB0aHJvdWdoIHRoZSBwcm94eSwKYW5kIEpTLXJlbmRlcmVkIHNpdGVzIHNob3cgdGhlaXIgc3RhdGljIEhUTUwuIEl0IGlzIGEgcmVhZGluZwpicm93c2VyIGluc2lkZSB0aGUgc2Vzc2lvbiBjYXBzLCBub3QgYSBmdWxsIGJyb3dzZXIgZW5naW5lLgoKIyMgTGltaXRzIGFuZCBob25lc3QgcHJpdmFjeQoKLSBPbmUgcHVibGljIGh0dHAvaHR0cHMgVVJMIHBlciBjYWxsLCBHRVQgb25seSwgbWF4IDMgcmVkaXJlY3RzLCAxMnMKICB0aW1lb3V0LCAxIE1CIGJvZHkgY2FwLCAyMCwwMDAgdGV4dCBjaGFyYWN0ZXJzIGFuZCAxMDAgbGlua3MgcmV0dXJuZWQuCi0gVGV4dCBjb250ZW50IG9ubHkgKGB0ZXh0L2h0bWxgLCBgdGV4dC9wbGFpbmAsIEpTT04pLiBKYXZhU2NyaXB0IGlzIG5vdAogIGV4ZWN1dGVkLCBzbyBKUy1yZW5kZXJlZCBwYWdlcyByZXR1cm4gdGhlaXIgc3RhdGljIEhUTUwgdGV4dC4KLSBUaGUgdGFyZ2V0IHNlZXMgT3duZXJ6IGVncmVzcywgbm90IHlvdXIgSVAuIE93bmVyeiBzZWVzIHRoZSByZXF1ZXN0ZWQKICBVUkw6IHRoaXMgaXMgSVAgc2hpZWxkaW5nIGZyb20gdGhlIHRhcmdldCwgbm90IGFub255bWl0eSBmcm9tIE93bmVyeiwKICBhbmQgbm90IGEgVlBOIG9yIFRvciByZXBsYWNlbWVudC4K
+# ZOR proxy fetch
+
+`zor_proxy` is the ZOR idea rebuilt as an Ownerz tool. It lives in the
+unified tool catalog (`/app`, MCP `run_tool`, HTTP `/api/run`), not in the
+navbar: capabilities are tools, the navbar is product navigation.
+
+## What ZOR was
+
+[cxto21/zor](https://github.com/cxto21/zor), built at the first STRK20
+hackathon, was an anonymous browsing proxy: connect a Starknet wallet, fund
+a per-user deposit address (or shield into the STRK20 pool), receive a
+session token, and browse through a Cloudflare Worker that stripped `cf-*`
+headers, used raw-socket "stealth fetch", rewrote HTML server-side and
+injected a click interceptor so navigation stayed inside the proxy. Billing
+was balance-based micropayments per minute of browsing.
+
+## Rescued
+
+- The core primitive: **the request leaves from Ownerz, not from the
+  caller's IP**, paid per use.
+- Server-side fetch with clean headers: no cookies, no credentials, no
+  caller IP forwarded to the target.
+- SSRF guard: private/local destinations blocked, every redirect hop
+  revalidated.
+- Pay-per-use economics, now on Ownerz credits: 2 credits per fetch, daily
+  caps 50 per account / 1,000 global protecting the egress IP. Credits can
+  be topped up publicly or privately via STRK20, which is the payment
+  privacy ZOR was reaching for.
+- **Time packs, ZOR's per-minute billing rebuilt:** buy 10 minutes for
+  15 credits, 30 for 36, or 60 for 60 (`buy_zor_session` MCP,
+  `POST /api/zor/sessions`, or the time-pack option in the `/app`
+  zor_proxy modal). The session token is shown once, stored only as a
+  SHA-512 hash (legacy SHA-256 accepted on lookup), and sent as the `x-zor-session` header or
+  `session_token` field, never in a URL. Fetches inside the window
+  (`zor_fetch`, `POST /api/zor/fetch`) cost no extra credits and deduct
+  hard caps: 60/150/250 requests, 25/60/100 MB bandwidth, 20
+  requests/minute, 1 MB per fetch. Every response carries
+  `time_remaining_seconds` and a `session_expiring_soon` warning at
+  <=2 minutes or <=20% left (the web modal counts down and warns too).
+  **Extend** adds +10 minutes for 12 credits on the same token
+  (`extend_zor_session`, `POST /api/zor/extend`, one-click button in
+  the modal), including within 5 minutes after expiry, max 6 extends.
+  Daily cap 5 packs per account / 100 global; extends count as packs.
+  Pricing math is in `docs/pricing.md`: worst-case Cloudflare cost is
+  under USD 0.00001 per fetch, so a maxed 60-minute pack costs under
+  USD 0.0025 against USD 0.60 of credits.
+
+## Discarded, deliberately
+
+- **Per-user deposit addresses and a master account** holding a private key
+  in the Worker, plus a master viewing key model. Ownerz never custodies
+  user keys; the checkout escrow + STRK20 helper replaced this.
+- **Session tokens in query strings** (`/proxy?url=...&token=...`), which
+  leak into logs and history. Ownerz uses API keys / httpOnly session
+  cookies.
+- **Full browsing proxy**: stripping `X-Frame-Options`/CSP and rewriting
+  arbitrary sites is a clickjacking and abuse surface and breaks modern
+  JS-heavy sites (ZOR's own gap list). `zor_proxy` returns clean text,
+  title, description and links for agents; `responsive_preview` frames
+  sites directly without defeating framing policy, and
+  `website_screenshot` covers visual capture.
+- **Raw-socket stealth fetch** and NAT64 fallbacks: fragile, and the honest
+  claim is simply that the target sees Ownerz egress.
+- Mock provers and server-side shield experiments: the supported STRK20
+  route is the Wallet API in the user's wallet, already live in Ownerz.
+
+## Browser view
+
+Inside a time session the `/app` zor_proxy modal is a live browser:
+address bar, back/forward/reload, a session time meter with the
+expiring warning and one-click Extend, and a sandboxed iframe
+(`sandbox="allow-scripts"`, srcdoc) rendering the proxied page
+(`POST /api/zor/browse`, MCP `zor_browse`). Links are rewritten
+server-side and routed back through the authenticated session
+endpoint, external CSS is fetched server-side and inlined, and images
+are proxied as blobs (`POST /api/zor/asset`), so neither the target
+nor asset hosts see the user's IP and the session token never appears
+in a URL. Honest limits: page JavaScript is stripped and never runs
+(the only script in the frame is Ownerz's click interceptor), forms
+are disabled so credentials cannot be submitted through the proxy,
+and JS-rendered sites show their static HTML. It is a reading
+browser inside the session caps, not a full browser engine.
+
+## Limits and honest privacy
+
+- One public http/https URL per call, GET only, max 3 redirects, 12s
+  timeout, 1 MB body cap, 20,000 text characters and 100 links returned.
+- Text content only (`text/html`, `text/plain`, JSON). JavaScript is not
+  executed, so JS-rendered pages return their static HTML text.
+- The target sees Ownerz egress, not your IP. Ownerz sees the requested
+  URL: this is IP shielding from the target, not anonymity from Ownerz,
+  and not a VPN or Tor replacement.

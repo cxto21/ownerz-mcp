@@ -1,1 +1,298 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgewogIGFzc2VydE9wZXJhdGlvbkVuYWJsZWQsCiAgY29uZmlybUFjY291bnREZWxldGlvbiwKICBjb25zdW1lUmF0ZUxpbWl0LAogIGNyZWF0ZUFwaUtleSwKICBSQVRFX0xJTUlUX1BPTElDSUVTLAogIGxpc3RBcGlLZXlzLAogIHJlY29yZEF1ZGl0RXZlbnQsCiAgcmVxdWVzdEFjY291bnREZWxldGlvbiwKICByZXZva2VBcGlLZXksCiAgcm90YXRlQXBpS2V5LAogIHNhbml0aXplQXVkaXRNZXRhZGF0YSwKICBzZXRPcGVyYXRpb25hbEJsb2NrLAogIHZhbGlkYXRlRXhwb3J0UGF5bG9hZCwKICB2YWxpZGF0ZVNlY3VyaXR5Q29uZmlnLAogIHR5cGUgU2VjdXJpdHlFbnYsCn0gZnJvbSAiLi4vc3JjL3NlY3VyaXR5IjsKaW1wb3J0IHR5cGUgeyBBdXRoQ29udGV4dCB9IGZyb20gIi4uL3NyYy90eXBlcyI7CgovLyBOb2RlJ3MgYnVpbHQtaW4gU1FMaXRlIGlzIHVzZWQgb25seSBhcyBhIEQxLXNoYXBlZCB0ZXN0IGRvdWJsZS4gVGhlIFdvcmtlcgovLyBpdHNlbGYgdXNlcyBDbG91ZGZsYXJlIEQxIGFuZCBkb2VzIG5vdCBkZXBlbmQgb24gbm9kZTpzcWxpdGUuIER5bmFtaWMKLy8gc3BlY2lmaWVycyBrZWVwIHRoaXMgdGVzdCB0eXBlY2hlY2tpbmcgd2l0aG91dCBhZGRpbmcgTm9kZSB0eXBlcyB0byB0aGUKLy8gV29ya2VyIHBhY2thZ2UuCmludGVyZmFjZSBEYXRhYmFzZVN5bmNJbnN0YW5jZSB7CiAgZXhlYyhzcWw6IHN0cmluZyk6IHZvaWQ7CiAgcHJlcGFyZShzcWw6IHN0cmluZyk6IHsKICAgIHJ1biguLi5wYXJhbXM6IHVua25vd25bXSk6IHsgY2hhbmdlczogbnVtYmVyIHwgYmlnaW50IH07CiAgICBnZXQoLi4ucGFyYW1zOiB1bmtub3duW10pOiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPiB8IHVuZGVmaW5lZDsKICAgIGFsbCguLi5wYXJhbXM6IHVua25vd25bXSk6IFJlY29yZDxzdHJpbmcsIHVua25vd24+W107CiAgfTsKfQp0eXBlIERhdGFiYXNlU3luY0NvbnN0cnVjdG9yID0gbmV3IChwYXRoOiBzdHJpbmcpID0+IERhdGFiYXNlU3luY0luc3RhbmNlOwpkZWNsYXJlIGNvbnN0IHByb2Nlc3M6IHsgY3dkKCk6IHN0cmluZyB9OwoKY29uc3Qgc3FsaXRlU3BlY2lmaWVyID0gIm5vZGU6c3FsaXRlIjsKY29uc3QgZnNTcGVjaWZpZXIgPSAibm9kZTpmcyI7CmNvbnN0IHBhdGhTcGVjaWZpZXIgPSAibm9kZTpwYXRoIjsKY29uc3QgeyBEYXRhYmFzZVN5bmMgfSA9IGF3YWl0IGltcG9ydChzcWxpdGVTcGVjaWZpZXIpIGFzIHsgRGF0YWJhc2VTeW5jOiBEYXRhYmFzZVN5bmNDb25zdHJ1Y3RvciB9Owpjb25zdCB7IHJlYWRGaWxlU3luYyB9ID0gYXdhaXQgaW1wb3J0KGZzU3BlY2lmaWVyKSBhcyB7IHJlYWRGaWxlU3luYyhwYXRoOiBzdHJpbmcsIGVuY29kaW5nOiBzdHJpbmcpOiBzdHJpbmcgfTsKY29uc3QgeyBqb2luIH0gPSBhd2FpdCBpbXBvcnQocGF0aFNwZWNpZmllcikgYXMgeyBqb2luKC4uLnBhcnRzOiBzdHJpbmdbXSk6IHN0cmluZyB9OwoKY2xhc3MgRmFrZVN0YXRlbWVudCB7CiAgcHJpdmF0ZSBwYXJhbXM6IHVua25vd25bXSA9IFtdOwogIGNvbnN0cnVjdG9yKHByaXZhdGUgZGI6IERhdGFiYXNlU3luY0luc3RhbmNlLCBwcml2YXRlIHNxbDogc3RyaW5nKSB7fQogIGJpbmQoLi4ucGFyYW1zOiB1bmtub3duW10pIHsKICAgIHRoaXMucGFyYW1zID0gcGFyYW1zOwogICAgcmV0dXJuIHRoaXM7CiAgfQogIGFzeW5jIGZpcnN0PFQ+KCkgewogICAgcmV0dXJuICh0aGlzLmRiLnByZXBhcmUodGhpcy5zcWwpLmdldCguLi50aGlzLnBhcmFtcykgPz8gbnVsbCkgYXMgVCB8IG51bGw7CiAgfQogIGFzeW5jIGFsbDxUPigpIHsKICAgIHJldHVybiB7IHJlc3VsdHM6IHRoaXMuZGIucHJlcGFyZSh0aGlzLnNxbCkuYWxsKC4uLnRoaXMucGFyYW1zKSBhcyBUW10gfTsKICB9CiAgYXN5bmMgcnVuKCkgewogICAgY29uc3QgcmVzdWx0ID0gdGhpcy5kYi5wcmVwYXJlKHRoaXMuc3FsKS5ydW4oLi4udGhpcy5wYXJhbXMpOwogICAgcmV0dXJuIHsgbWV0YTogeyBjaGFuZ2VzOiBOdW1iZXIocmVzdWx0LmNoYW5nZXMpIH0gfTsKICB9Cn0KCmNsYXNzIEZha2VEMSB7CiAgY29uc3RydWN0b3IocHJpdmF0ZSBkYjogRGF0YWJhc2VTeW5jSW5zdGFuY2UpIHt9CiAgcHJlcGFyZShzcWw6IHN0cmluZykgewogICAgcmV0dXJuIG5ldyBGYWtlU3RhdGVtZW50KHRoaXMuZGIsIHNxbCk7CiAgfQogIGFzeW5jIGJhdGNoKHN0YXRlbWVudHM6IEZha2VTdGF0ZW1lbnRbXSkgewogICAgdGhpcy5kYi5leGVjKCJCRUdJTiIpOwogICAgdHJ5IHsKICAgICAgY29uc3QgcmVzdWx0cyA9IFtdOwogICAgICBmb3IgKGNvbnN0IHN0YXRlbWVudCBvZiBzdGF0ZW1lbnRzKSByZXN1bHRzLnB1c2goYXdhaXQgc3RhdGVtZW50LnJ1bigpKTsKICAgICAgdGhpcy5kYi5leGVjKCJDT01NSVQiKTsKICAgICAgcmV0dXJuIHJlc3VsdHM7CiAgICB9IGNhdGNoIChlcnJvcikgewogICAgICB0aGlzLmRiLmV4ZWMoIlJPTExCQUNLIik7CiAgICAgIHRocm93IGVycm9yOwogICAgfQogIH0KfQoKZnVuY3Rpb24gbWFrZUVudigpOiB7IGVudjogU2VjdXJpdHlFbnY7IGRiOiBEYXRhYmFzZVN5bmNJbnN0YW5jZTsgYXV0aDogQXV0aENvbnRleHQgfSB7CiAgY29uc3QgZGIgPSBuZXcgRGF0YWJhc2VTeW5jKCI6bWVtb3J5OiIpOwogIGNvbnN0IHJvb3QgPSBwcm9jZXNzLmN3ZCgpOwogIGZvciAoY29uc3QgbWlncmF0aW9uIG9mIFsiMDAwMV9pbml0LnNxbCIsICIwMDAyX3Byb3Rvbi5zcWwiLCAiMDAwM190cmlhbF9rZXlzLnNxbCIsICIwMDA1X3NlY3VyaXR5X29wcy5zcWwiLCAiMDAwOV93ZWJfc2Vzc2lvbnMuc3FsIiwgIjAwMjNfb2F1dGguc3FsIiwgIjAwMjVfYXBpX2tleV9raW5kcy5zcWwiXSkgewogICAgZGIuZXhlYyhyZWFkRmlsZVN5bmMoam9pbihyb290LCAibWlncmF0aW9ucyIsIG1pZ3JhdGlvbiksICJ1dGY4IikpOwogIH0KICBjb25zdCB0aW1lc3RhbXAgPSBNYXRoLmZsb29yKERhdGUubm93KCkgLyAxMDAwKTsKICBkYi5wcmVwYXJlKCJJTlNFUlQgSU5UTyBhY2NvdW50cyAoaWQsIHdhbGxldF9hZGRyZXNzLCBiYWxhbmNlX2NyZWRpdHMsIHJlc2VydmVkX2NyZWRpdHMsIHNwZW50X2NyZWRpdHMsIGNyZWF0ZWRfYXQpIFZBTFVFUyAoPywgPywgPywgPywgPywgPykiKQogICAgLnJ1bigiYWNjdF8xIiwgIjB4YWJjIiwgMjUsIDAsIDYsIHRpbWVzdGFtcCk7CiAgZGIucHJlcGFyZShgSU5TRVJUIElOVE8gYXBpX2tleXMKICAgICAgKGlkLCBhY2NvdW50X2lkLCBrZXlfaGFzaCwga2V5X3ByZWZpeCwgc2NvcGVzLCBzcGVuZGluZ19jYXBfY3JlZGl0cywgc3BlbnRfY3JlZGl0cywgZXhwaXJlc19hdCwgY3JlYXRlZF9hdCkKICAgICAgVkFMVUVTICg/LCA/LCA/LCA/LCA/LCA/LCA/LCA/LCA/KWApCiAgICAucnVuKCJrZXlfMSIsICJhY2N0XzEiLCAiaGFzaC1vbmUiLCAib3duZXJ6X2FiY2QiLCBKU09OLnN0cmluZ2lmeShbImNhdGFsb2c6cmVhZCIsICJ0b29sczpydW4iLCAiYmFsYW5jZTpyZWFkIl0pLCAxMDAsIDYsIHRpbWVzdGFtcCArIDg2NDAwLCB0aW1lc3RhbXApOwogIGRiLnByZXBhcmUoYElOU0VSVCBJTlRPIGFwaV9rZXlzCiAgICAgIChpZCwgYWNjb3VudF9pZCwga2V5X2hhc2gsIGtleV9wcmVmaXgsIHNjb3Blcywgc3BlbmRpbmdfY2FwX2NyZWRpdHMsIHNwZW50X2NyZWRpdHMsIGV4cGlyZXNfYXQsIGNyZWF0ZWRfYXQpCiAgICAgIFZBTFVFUyAoPywgPywgPywgPywgPywgPywgPywgPywgPylgKQogICAgLnJ1bigia2V5XzIiLCAiYWNjdF8xIiwgImhhc2gtdHdvIiwgIm93bmVyel9lZmdoIiwgSlNPTi5zdHJpbmdpZnkoWyJiYWxhbmNlOnJlYWQiXSksIDEwLCAwLCB0aW1lc3RhbXAgKyA4NjQwMCwgdGltZXN0YW1wKTsKCiAgY29uc3QgZW52ID0gewogICAgREI6IG5ldyBGYWtlRDEoZGIpLAogICAgS1Y6IHt9LAogICAgU1RBUktORVRfUlBDX1VSTDogImh0dHBzOi8vZXhhbXBsZS5pbnZhbGlkL3JwYyIsCiAgICBTVEFSS05FVF9DSEFJTl9JRDogIlNOX1NFUE9MSUEiLAogICAgVVNEQ19BRERSRVNTOiBgMHgkeyIxIi5yZXBlYXQoNjQpfWAsCiAgICBDSEVDS09VVF9DT05UUkFDVF9BRERSRVNTOiAiIiwKICAgIEJFTkVGSUNJQVJZX0FERFJFU1M6ICIiLAogICAgUkVTVUxUX0VOQ1JZUFRJT05fS0VZOiBCdWZmZXIuYWxsb2MoMzIsIDcpLnRvU3RyaW5nKCJiYXNlNjQiKSwKICAgIFJFQ0VJUFRfUFJJVkFURV9LRVlfSldLOiBKU09OLnN0cmluZ2lmeSh7IGt0eTogIk9LUCIsIGNydjogIkVkMjU1MTkiLCB4OiAicHVibGljIiwgZDogInByaXZhdGUiIH0pLAogICAgUkVDRUlQVF9QVUJMSUNfS0VZX0pXSzogSlNPTi5zdHJpbmdpZnkoeyBrdHk6ICJPS1AiLCBjcnY6ICJFZDI1NTE5IiwgeDogInB1YmxpYyIgfSksCiAgfSBhcyB1bmtub3duIGFzIFNlY3VyaXR5RW52OwogIGNvbnN0IGF1dGg6IEF1dGhDb250ZXh0ID0gewogICAgYWNjb3VudElkOiAiYWNjdF8xIiwKICAgIGFwaUtleUlkOiAia2V5XzEiLAogICAgd2FsbGV0QWRkcmVzczogIjB4YWJjIiwKICAgIHNjb3BlczogWyJjYXRhbG9nOnJlYWQiLCAidG9vbHM6cnVuIiwgImJhbGFuY2U6cmVhZCJdLAogICAgc3BlbmRpbmdDYXBDcmVkaXRzOiAxMDAsCiAgfTsKICByZXR1cm4geyBlbnYsIGRiLCBhdXRoIH07Cn0KCmRlc2NyaWJlKCJzZWN1cml0eSByYXRlIGxpbWl0cyBhbmQgYXVkaXQiLCAoKSA9PiB7CiAgaXQoImNoYW5uZWwgcG9sbGluZyBjYW5ub3Qgc3RhcnZlIHBheW1lbnQgY3JlYXRpb24gKHNlcGFyYXRlIGJ1Y2tldHMpIiwgKCkgPT4gewogICAgLy8gQ2hhdCBwb2xscyBldmVyeSAyLjVzID0gMjQvbWluOyBpdHMgYnVja2V0IG11c3QgYWJzb3JiIHRoYXQgYWxvbmUuCiAgICBleHBlY3QoUkFURV9MSU1JVF9QT0xJQ0lFUy5jaGFubmVsX3BvbGxfcGVyX2lwLmxpbWl0KS50b0JlR3JlYXRlclRoYW5PckVxdWFsKDEyMCk7CiAgICBleHBlY3QoUkFURV9MSU1JVF9QT0xJQ0lFUy5jaGFubmVsX3BvbGxfcGVyX2lwLndpbmRvd1NlY29uZHMpLnRvQmUoNjApOwogICAgY29uc3Qgc2NvcGVzID0gbmV3IFNldChbCiAgICAgIFJBVEVfTElNSVRfUE9MSUNJRVMuY2hhbm5lbF9wb2xsX3Blcl9pcC5zY29wZSwKICAgICAgUkFURV9MSU1JVF9QT0xJQ0lFUy5jaGFubmVsX3Bvc3RfcGVyX2lwLnNjb3BlLAogICAgICBSQVRFX0xJTUlUX1BPTElDSUVTLmNoYW5uZWxfZmlsZV9wZXJfaXAuc2NvcGUsCiAgICAgIFJBVEVfTElNSVRfUE9MSUNJRVMuY2hhbm5lbF9wYXltZW50X3Blcl9hY2NvdW50LnNjb3BlLAogICAgICBSQVRFX0xJTUlUX1BPTElDSUVTLnBheW1lbnRfbGlua19wZXJfaXAuc2NvcGUsCiAgICAgIFJBVEVfTElNSVRfUE9MSUNJRVMudG9wdXBfcGVyX2FjY291bnQuc2NvcGUsCiAgICBdKTsKICAgIGV4cGVjdChzY29wZXMuc2l6ZSkudG9CZSg2KTsKICB9KTsKICBpdCgiYXRvbWljYWxseSBsaW1pdHMgYSBoYXNoZWQgc3ViamVjdCBhbmQgcmVzZXRzIGJ5IHdpbmRvdyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZW52LCBkYiB9ID0gbWFrZUVudigpOwogICAgY29uc3QgaW5wdXQgPSB7IHNjb3BlOiAicnVuOmFjY291bnQiLCBzdWJqZWN0OiAiYWNjdF8xIiwgbGltaXQ6IDIsIHdpbmRvd1NlY29uZHM6IDYwLCBub3c6IDEyMCB9OwogICAgYXdhaXQgZXhwZWN0KGNvbnN1bWVSYXRlTGltaXQoZW52LCBpbnB1dCkpLnJlc29sdmVzLnRvTWF0Y2hPYmplY3QoeyBhbGxvd2VkOiB0cnVlLCByZW1haW5pbmc6IDEgfSk7CiAgICBhd2FpdCBleHBlY3QoY29uc3VtZVJhdGVMaW1pdChlbnYsIGlucHV0KSkucmVzb2x2ZXMudG9NYXRjaE9iamVjdCh7IGFsbG93ZWQ6IHRydWUsIHJlbWFpbmluZzogMCB9KTsKICAgIGF3YWl0IGV4cGVjdChjb25zdW1lUmF0ZUxpbWl0KGVudiwgaW5wdXQpKS5yZXNvbHZlcy50b01hdGNoT2JqZWN0KHsgYWxsb3dlZDogZmFsc2UsIHJldHJ5X2FmdGVyX3NlY29uZHM6IDYwIH0pOwogICAgYXdhaXQgZXhwZWN0KGNvbnN1bWVSYXRlTGltaXQoZW52LCB7IC4uLmlucHV0LCBub3c6IDE4MCB9KSkucmVzb2x2ZXMudG9NYXRjaE9iamVjdCh7IGFsbG93ZWQ6IHRydWUsIHJlbWFpbmluZzogMSB9KTsKICAgIGNvbnN0IHN0b3JlZCA9IGRiLnByZXBhcmUoIlNFTEVDVCBzdWJqZWN0X2hhc2ggRlJPTSByYXRlX2xpbWl0X2J1Y2tldHMgTElNSVQgMSIpLmdldCgpIGFzIHsgc3ViamVjdF9oYXNoOiBzdHJpbmcgfTsKICAgIGV4cGVjdChzdG9yZWQuc3ViamVjdF9oYXNoKS5ub3QudG9Db250YWluKCJhY2N0XzEiKTsKICAgIGV4cGVjdChzdG9yZWQuc3ViamVjdF9oYXNoKS50b0hhdmVMZW5ndGgoNjQpOwogIH0pOwoKICBpdCgiYWxsb3dsaXN0cyBhdWRpdCBtZXRhZGF0YSBhbmQgZHJvcHMgY29udGVudCBvciBjcmVkZW50aWFscyIsIGFzeW5jICgpID0+IHsKICAgIGV4cGVjdChzYW5pdGl6ZUF1ZGl0TWV0YWRhdGEoewogICAgICB0b29sX2lkOiAicmVkYWN0X3BpaSIsCiAgICAgIGNvbnRlbnQ6ICJzZWNyZXQgZmlsZSB0ZXh0IiwKICAgICAgZW1haWw6ICJwZXJzb25AZXhhbXBsZS5jb20iLAogICAgICBrZXlfaWQ6ICJvd25lcnpfMTIzNDU2Nzg5MDEyMzQ1Njc4OTAiLAogICAgICBjcmVkaXRzOiA2LAogICAgfSkpLnRvRXF1YWwoeyB0b29sX2lkOiAicmVkYWN0X3BpaSIsIGNyZWRpdHM6IDYgfSk7CgogICAgY29uc3QgeyBlbnYsIGRiIH0gPSBtYWtlRW52KCk7CiAgICBhd2FpdCByZWNvcmRBdWRpdEV2ZW50KGVudiwgewogICAgICBhY2NvdW50SWQ6ICJhY2N0XzEiLAogICAgICBhY3RvclR5cGU6ICJhY2NvdW50IiwKICAgICAgZXZlbnRUeXBlOiAidG9vbC5jb21wbGV0ZWQiLAogICAgICBvdXRjb21lOiAiY29tcGxldGVkIiwKICAgICAgc3ViamVjdDogInBlcnNvbkBleGFtcGxlLmNvbSIsCiAgICAgIG1ldGFkYXRhOiB7IHRvb2xfaWQ6ICJyZWRhY3RfcGlpIiwgY29udGVudDogIm5ldmVyIHN0b3JlIHRoaXMiIH0sCiAgICB9KTsKICAgIGNvbnN0IHJvdyA9IGRiLnByZXBhcmUoIlNFTEVDVCBzdWJqZWN0X2hhc2gsIG1ldGFkYXRhX2pzb24gRlJPTSBzZWN1cml0eV9hdWRpdF9ldmVudHMiKS5nZXQoKSBhcyBSZWNvcmQ8c3RyaW5nLCBzdHJpbmc+OwogICAgZXhwZWN0KHJvdy5zdWJqZWN0X2hhc2gpLm5vdC50b0NvbnRhaW4oInBlcnNvbkBleGFtcGxlLmNvbSIpOwogICAgZXhwZWN0KHJvdy5tZXRhZGF0YV9qc29uKS5ub3QudG9Db250YWluKCJuZXZlciBzdG9yZSB0aGlzIik7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoIm9wZXJhdGlvbmFsIGNvbnRyb2xzIGFuZCBjb25maWciLCAoKSA9PiB7CiAgaXQoImJsb2NrcyBvcGVyYXRpb25zIHRocm91Z2ggRDEgZmxhZ3MgYW5kIGVudmlyb25tZW50IGtpbGwgc3dpdGNoIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyBlbnYgfSA9IG1ha2VFbnYoKTsKICAgIGF3YWl0IHNldE9wZXJhdGlvbmFsQmxvY2soZW52LCB7CiAgICAgIG9wZXJhdGlvbjogInRvb2xfZXhlY3V0aW9uIiwKICAgICAgYmxvY2tlZDogdHJ1ZSwKICAgICAgcmVhc29uQ29kZTogImluY2lkZW50X3Jlc3BvbnNlIiwKICAgICAgYWN0b3JTdWJqZWN0OiAib3BlcmF0b3Itb25lIiwKICAgIH0pOwogICAgYXdhaXQgZXhwZWN0KGFzc2VydE9wZXJhdGlvbkVuYWJsZWQoZW52LCAidG9vbF9leGVjdXRpb24iKSkucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogIm9wZXJhdGlvbl9kaXNhYmxlZCIsIHN0YXR1czogNTAzIH0pOwogICAgYXdhaXQgZXhwZWN0KGFzc2VydE9wZXJhdGlvbkVuYWJsZWQoZW52LCAicXVvdGUiKSkucmVzb2x2ZXMudG9CZVVuZGVmaW5lZCgpOwogICAgZW52Lk9XTkVSWl9LSUxMX1NXSVRDSCA9ICJ0cnVlIjsKICAgIGF3YWl0IGV4cGVjdChhc3NlcnRPcGVyYXRpb25FbmFibGVkKGVudiwgInF1b3RlIikpLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJvcGVyYXRpb25fZGlzYWJsZWQiIH0pOwogIH0pOwoKICBpdCgicmVwb3J0cyBjb25maWcgcHJvYmxlbXMgd2l0aG91dCBleHBvc2luZyBzZWNyZXQgdmFsdWVzIiwgKCkgPT4gewogICAgY29uc3QgeyBlbnYgfSA9IG1ha2VFbnYoKTsKICAgIGNvbnN0IHJlcG9ydCA9IHZhbGlkYXRlU2VjdXJpdHlDb25maWcoZW52LCB7IHByb2R1Y3Rpb246IHRydWUsIHJlcXVpcmVQYXltZW50czogdHJ1ZSB9KTsKICAgIGV4cGVjdChyZXBvcnQub2spLnRvQmUoZmFsc2UpOwogICAgZXhwZWN0KHJlcG9ydC5lcnJvcnMpLnRvQ29udGFpbigiY2hlY2tvdXRfY29udHJhY3Rfbm90X2NvbmZpZ3VyZWQiKTsKICAgIGV4cGVjdChyZXBvcnQuZXJyb3JzKS50b0NvbnRhaW4oImJlbmVmaWNpYXJ5X2FkZHJlc3Nfbm90X2NvbmZpZ3VyZWQiKTsKICAgIGV4cGVjdChyZXBvcnQuY2hlY2tzLmNoZWNrb3V0X2NvbnRyYWN0X2FkZHJlc3MpLnRvQmUoZmFsc2UpOwogICAgZXhwZWN0KHJlcG9ydC5jaGVja3MucGF5bWVudHNfZW5hYmxlZCkudG9CZShmYWxzZSk7CiAgICBleHBlY3QoSlNPTi5zdHJpbmdpZnkocmVwb3J0KSkubm90LnRvQ29udGFpbignInByaXZhdGUiJyk7CiAgICBleHBlY3QoSlNPTi5zdHJpbmdpZnkocmVwb3J0KSkubm90LnRvQ29udGFpbihlbnYuUkVTVUxUX0VOQ1JZUFRJT05fS0VZKTsKICB9KTsKfSk7CgpkZXNjcmliZSgiQVBJIGtleSBsaWZlY3ljbGUiLCAoKSA9PiB7CiAgaXQoImxpc3RzIHdpdGhvdXQgaGFzaGVzLCByZXZva2VzIGlkZW1wb3RlbnRseSwgYW5kIHJvdGF0ZXMgd2l0aG91dCBicm9hZGVuaW5nIGF1dGhvcml0eSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZW52LCBhdXRoOiBiZWFyZXJBdXRoIH0gPSBtYWtlRW52KCk7CiAgICBjb25zdCBhdXRoID0geyAuLi5iZWFyZXJBdXRoLCBhdXRoTWV0aG9kOiAic2Vzc2lvbiIgYXMgY29uc3QgfTsKICAgIGNvbnN0IGxpc3RlZCA9IGF3YWl0IGxpc3RBcGlLZXlzKGVudiwgYXV0aCk7CiAgICBleHBlY3QoSlNPTi5zdHJpbmdpZnkobGlzdGVkKSkubm90LnRvQ29udGFpbigiaGFzaC1vbmUiKTsKICAgIGV4cGVjdChsaXN0ZWQuYXBpX2tleXMpLnRvSGF2ZUxlbmd0aCgyKTsKCiAgICBhd2FpdCBleHBlY3QocmV2b2tlQXBpS2V5KGVudiwgYXV0aCwgImtleV8xIikpLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJjdXJyZW50X2tleV9jb25maXJtYXRpb25fcmVxdWlyZWQiIH0pOwogICAgYXdhaXQgZXhwZWN0KHJldm9rZUFwaUtleShlbnYsIGF1dGgsICJrZXlfMiIpKS5yZXNvbHZlcy50b01hdGNoT2JqZWN0KHsgc3RhdHVzOiAicmV2b2tlZCIgfSk7CiAgICBhd2FpdCBleHBlY3QocmV2b2tlQXBpS2V5KGVudiwgYXV0aCwgImtleV8yIikpLnJlc29sdmVzLnRvTWF0Y2hPYmplY3QoeyBzdGF0dXM6ICJhbHJlYWR5X3Jldm9rZWQiIH0pOwoKICAgIGF3YWl0IGV4cGVjdChyb3RhdGVBcGlLZXkoZW52LCBhdXRoLCAia2V5XzEiLCB7IHNjb3BlczogWyJ0b29sczpydW4iLCAidG9wdXA6Y3JlYXRlIl0gfSkpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAic2NvcGVfYnJvYWRlbmluZ19ub3RfYWxsb3dlZCIgfSk7CiAgICBhd2FpdCBleHBlY3Qocm90YXRlQXBpS2V5KGVudiwgYXV0aCwgImtleV8xIiwgeyBzcGVuZGluZ0NhcENyZWRpdHM6IDEwMSB9KSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJzcGVuZGluZ19jYXBfYnJvYWRlbmluZ19ub3RfYWxsb3dlZCIgfSk7CgogICAgY29uc3Qgcm90YXRlZCA9IGF3YWl0IHJvdGF0ZUFwaUtleShlbnYsIGF1dGgsICJrZXlfMSIsIHsgc2NvcGVzOiBbInRvb2xzOnJ1biJdLCBzcGVuZGluZ0NhcENyZWRpdHM6IDUwIH0pOwogICAgZXhwZWN0KHJvdGF0ZWQuYXBpX2tleSkudG9NYXRjaCgvXm93bmVyel8vKTsKICAgIGV4cGVjdChyb3RhdGVkLnNwZW50X2NyZWRpdHMpLnRvQmUoNik7CiAgICBleHBlY3Qocm90YXRlZC5wcmV2aW91c19rZXlfc3RhdHVzKS50b0JlKCJyZXZva2VkIik7CiAgICBjb25zdCBhZnRlciA9IGF3YWl0IGxpc3RBcGlLZXlzKGVudiwgYXV0aCk7CiAgICBleHBlY3QoYWZ0ZXIuYXBpX2tleXMuZmluZCgoa2V5KSA9PiBrZXkua2V5X2lkID09PSAia2V5XzEiKT8uc3RhdHVzKS50b0JlKCJyZXZva2VkIik7CiAgICBleHBlY3QoYWZ0ZXIuYXBpX2tleXMuZmluZCgoa2V5KSA9PiBrZXkua2V5X2lkID09PSByb3RhdGVkLmtleV9pZCk/LnN0YXR1cykudG9CZSgiYWN0aXZlIik7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoIkFQSSBrZXkgY3JlYXRpb24gZnJvbSB3YWxsZXQgc2Vzc2lvbiIsICgpID0+IHsKICBpdCgiY3JlYXRlcyBhIG1hc2tlZC1saXN0YWJsZSBrZXkgb25jZSwgd2l0aG91dCBicm9hZGVuaW5nIGF1dGhvcml0eSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZW52LCBhdXRoIH0gPSBtYWtlRW52KCk7CiAgICBhd2FpdCBleHBlY3QoY3JlYXRlQXBpS2V5KGVudiwgYXV0aCkpLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJ3YWxsZXRfc2Vzc2lvbl9yZXF1aXJlZCIgfSk7CiAgICBjb25zdCBzZXNzaW9uQXV0aCA9IHsgLi4uYXV0aCwgYXV0aE1ldGhvZDogInNlc3Npb24iIGFzIGNvbnN0IH07CiAgICBhd2FpdCBleHBlY3QoY3JlYXRlQXBpS2V5KGVudiwgc2Vzc2lvbkF1dGgsIHsgc2NvcGVzOiBbInRvcHVwOmNyZWF0ZSJdIH0pKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogInNjb3BlX2Jyb2FkZW5pbmdfbm90X2FsbG93ZWQiIH0pOwogICAgYXdhaXQgZXhwZWN0KGNyZWF0ZUFwaUtleShlbnYsIHNlc3Npb25BdXRoLCB7IHNwZW5kaW5nQ2FwQ3JlZGl0czogMTAxIH0pKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogInNwZW5kaW5nX2NhcF9icm9hZGVuaW5nX25vdF9hbGxvd2VkIiB9KTsKICAgIGNvbnN0IGNyZWF0ZWQgPSBhd2FpdCBjcmVhdGVBcGlLZXkoZW52LCBzZXNzaW9uQXV0aCk7CiAgICBleHBlY3QoY3JlYXRlZC5hcGlfa2V5KS50b01hdGNoKC9eb3duZXJ6Xy8pOwogICAgZXhwZWN0KGNyZWF0ZWQua2V5X3ByZWZpeCkudG9CZShjcmVhdGVkLmFwaV9rZXkuc2xpY2UoMCwgMTEpKTsKICAgIGNvbnN0IGxpc3RlZCA9IGF3YWl0IGxpc3RBcGlLZXlzKGVudiwgc2Vzc2lvbkF1dGgpOwogICAgZXhwZWN0KGxpc3RlZC5hcGlfa2V5cy5maW5kKChrZXkpID0+IGtleS5rZXlfaWQgPT09IGNyZWF0ZWQua2V5X2lkKSkudG9NYXRjaE9iamVjdCh7CiAgICAgIGtleV9wcmVmaXg6IGNyZWF0ZWQua2V5X3ByZWZpeCwKICAgICAgc3RhdHVzOiAiYWN0aXZlIiwKICAgICAgc3BlbmRpbmdfY2FwX2NyZWRpdHM6IDEwMCwKICAgIH0pOwogICAgZXhwZWN0KEpTT04uc3RyaW5naWZ5KGxpc3RlZCkpLm5vdC50b0NvbnRhaW4oY3JlYXRlZC5hcGlfa2V5KTsKICB9KTsKfSk7CgpkZXNjcmliZSgiZXhwb3J0IGFuZCBkZWxldGlvbiBzYWZlZ3VhcmRzIiwgKCkgPT4gewogIGl0KCJhbGxvd3MgcmVjZWlwdCBzaWduYXR1cmVzIGJ1dCBibG9ja3MgY3JlZGVudGlhbHMgYW5kIGNvbnRlbnQgaW4gZXhwb3J0cyIsICgpID0+IHsKICAgIGV4cGVjdCh2YWxpZGF0ZUV4cG9ydFBheWxvYWQoeyByZWNlaXB0czogW3sgc2lnbmF0dXJlOiAicmVjZWlwdC1zaWduYXR1cmUiIH1dIH0pKS50b0VxdWFsKHsgb2s6IHRydWUsIHZpb2xhdGlvbnM6IFtdIH0pOwogICAgZXhwZWN0KHZhbGlkYXRlRXhwb3J0UGF5bG9hZCh7CiAgICAgIGFjY291bnQ6IHsgZW1haWw6ICJwZXJzb25AZXhhbXBsZS5jb20iIH0sCiAgICAgIGpvYnM6IFt7IHJlc3VsdF9jaXBoZXJ0ZXh0OiAiY2lwaGVydGV4dCIgfV0sCiAgICAgIHNpZ25hdHVyZTogIndhbGxldC1zaWduYXR1cmUiLAogICAgfSkudmlvbGF0aW9ucykudG9FcXVhbChbImFjY291bnQuZW1haWwiLCAiam9ic1swXS5yZXN1bHRfY2lwaGVydGV4dCIsICJzaWduYXR1cmUiXSk7CiAgfSk7CgogIGl0KCJyZXF1aXJlcyBleHBvcnQgYWNrbm93bGVkZ2VtZW50IGFuZCBmb3JmZWl0IGNvbmZpcm1hdGlvbiwgdGhlbiBhbm9ueW1pemVzIHRoZSBhY2NvdW50IiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyBlbnYsIGRiLCBhdXRoIH0gPSBtYWtlRW52KCk7CiAgICBhd2FpdCBleHBlY3QocmVxdWVzdEFjY291bnREZWxldGlvbihlbnYsIGF1dGgsIHsgY29uZmlybWF0aW9uOiAiREVMRVRFIiwgZXhwb3J0QWNrbm93bGVkZ2VkOiBmYWxzZSB9KSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJleHBvcnRfYWNrbm93bGVkZ2VtZW50X3JlcXVpcmVkIiB9KTsKICAgIGF3YWl0IGV4cGVjdChyZXF1ZXN0QWNjb3VudERlbGV0aW9uKGVudiwgYXV0aCwgeyBjb25maXJtYXRpb246ICJERUxFVEUiLCBleHBvcnRBY2tub3dsZWRnZWQ6IHRydWUgfSkpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAiYWNjb3VudF9kZWxldGlvbl9ibG9ja2VkIiB9KTsKCiAgICBjb25zdCByZXF1ZXN0ZWQgPSBhd2FpdCByZXF1ZXN0QWNjb3VudERlbGV0aW9uKGVudiwgYXV0aCwgewogICAgICBjb25maXJtYXRpb246ICJERUxFVEUiLAogICAgICBleHBvcnRBY2tub3dsZWRnZWQ6IHRydWUsCiAgICAgIGZvcmZlaXRDcmVkaXRzOiB0cnVlLAogICAgfSk7CiAgICBhd2FpdCBleHBlY3QoY29uZmlybUFjY291bnREZWxldGlvbihlbnYsIGF1dGgsIHsgY29uZmlybWF0aW9uVG9rZW46IHJlcXVlc3RlZC5jb25maXJtYXRpb25fdG9rZW4gfSkpCiAgICAgIC5yZXNvbHZlcy50b01hdGNoT2JqZWN0KHsgc3RhdHVzOiAiZGVsZXRlZCIgfSk7CgogICAgY29uc3QgYWNjb3VudCA9IGRiLnByZXBhcmUoIlNFTEVDVCB3YWxsZXRfYWRkcmVzcywgYmFsYW5jZV9jcmVkaXRzLCBkZWxldGVkX2F0IEZST00gYWNjb3VudHMgV0hFUkUgaWQgPSA/IikuZ2V0KCJhY2N0XzEiKSBhcyBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPjsKICAgIGV4cGVjdChTdHJpbmcoYWNjb3VudC53YWxsZXRfYWRkcmVzcykpLnRvTWF0Y2goL15kZWxldGVkOi8pOwogICAgZXhwZWN0KGFjY291bnQuYmFsYW5jZV9jcmVkaXRzKS50b0JlKDApOwogICAgZXhwZWN0KGFjY291bnQuZGVsZXRlZF9hdCkudG9CZVRydXRoeSgpOwogICAgY29uc3Qga2V5cyA9IGRiLnByZXBhcmUoIlNFTEVDVCBrZXlfaGFzaCwgcmV2b2tlZF9hdCBGUk9NIGFwaV9rZXlzIFdIRVJFIGFjY291bnRfaWQgPSA/IikuYWxsKCJhY2N0XzEiKSBhcyBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPltdOwogICAgZXhwZWN0KGtleXMuZXZlcnkoKGtleSkgPT4gU3RyaW5nKGtleS5rZXlfaGFzaCkuc3RhcnRzV2l0aCgiZGVsZXRlZDoiKSAmJiBrZXkucmV2b2tlZF9hdCkpLnRvQmUodHJ1ZSk7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoInJldm9rZWQgdHJpYWwga2V5IHJlcGxhY2VtZW50IiwgKCkgPT4gewogIGl0KCJyZXBsYWNlcyBhIHJldm9rZWQgdHJpYWwga2V5IHdpdGhvdXQgZXh0ZW5kaW5nIGV4cGlyeSBvciBncmFudGluZyBhdXRob3JpdHkiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGVudiwgYXV0aDogYmVhcmVyQXV0aCwgZGIgfSA9IG1ha2VFbnYoKTsKICAgIGNvbnN0IGF1dGggPSB7IC4uLmJlYXJlckF1dGgsIGF1dGhNZXRob2Q6ICJzZXNzaW9uIiBhcyBjb25zdCB9OwogICAgY29uc3Qgbm93ID0gTWF0aC5mbG9vcihEYXRlLm5vdygpIC8gMTAwMCk7CiAgICBkYi5wcmVwYXJlKGBJTlNFUlQgSU5UTyBhcGlfa2V5cyAoaWQsIGFjY291bnRfaWQsIGtleV9oYXNoLCBrZXlfcHJlZml4LCBzY29wZXMsIHNwZW5kaW5nX2NhcF9jcmVkaXRzLCBzcGVudF9jcmVkaXRzLCBleHBpcmVzX2F0LCByZXZva2VkX2F0LCBjcmVhdGVkX2F0LCBraW5kKQogICAgICBWQUxVRVMgKCdrZXlfdHJpYWxfb2xkJywnYWNjdF8xJywnaGFzaC10cmlhbC1vbGQnLCdvd25lcnpfdHJpYWxfYWJjZCcsJ1sidG9vbHM6cnVuIl0nLDI1LDMsPyw/LD8sJ3RyaWFsJylgKQogICAgICAucnVuKG5vdyArIDg2NDAwLCBub3csIG5vdyAtIDM2MDApOwogICAgY29uc3QgcmVwbGFjZWQgPSBhd2FpdCByb3RhdGVBcGlLZXkoZW52LCBhdXRoLCAia2V5X3RyaWFsX29sZCIpOwogICAgZXhwZWN0KHJlcGxhY2VkLmFwaV9rZXkpLnRvTWF0Y2goL15vd25lcnpfdHJpYWxfLyk7CiAgICBleHBlY3QocmVwbGFjZWQuZXhwaXJlc19hdCkudG9CZShub3cgKyA4NjQwMCk7CiAgICBleHBlY3QocmVwbGFjZWQuc3BlbmRpbmdfY2FwX2NyZWRpdHMpLnRvQmUoMjUpOwogICAgZXhwZWN0KHJlcGxhY2VkLnNwZW50X2NyZWRpdHMpLnRvQmUoMyk7CiAgICBhd2FpdCBleHBlY3Qocm90YXRlQXBpS2V5KGVudiwgYXV0aCwgImtleV90cmlhbF9vbGQiKSkucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogInRyaWFsX2tleV9hbHJlYWR5X2FjdGl2ZSIgfSk7CiAgfSk7Cn0pOwo=
+import { describe, expect, it } from "vitest";
+import {
+  assertOperationEnabled,
+  confirmAccountDeletion,
+  consumeRateLimit,
+  createApiKey,
+  RATE_LIMIT_POLICIES,
+  listApiKeys,
+  recordAuditEvent,
+  requestAccountDeletion,
+  revokeApiKey,
+  rotateApiKey,
+  sanitizeAuditMetadata,
+  setOperationalBlock,
+  validateExportPayload,
+  validateSecurityConfig,
+  type SecurityEnv,
+} from "../src/security";
+import type { AuthContext } from "../src/types";
+
+// Node's built-in SQLite is used only as a D1-shaped test double. The Worker
+// itself uses Cloudflare D1 and does not depend on node:sqlite. Dynamic
+// specifiers keep this test typechecking without adding Node types to the
+// Worker package.
+interface DatabaseSyncInstance {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    run(...params: unknown[]): { changes: number | bigint };
+    get(...params: unknown[]): Record<string, unknown> | undefined;
+    all(...params: unknown[]): Record<string, unknown>[];
+  };
+}
+type DatabaseSyncConstructor = new (path: string) => DatabaseSyncInstance;
+declare const process: { cwd(): string };
+
+const sqliteSpecifier = "node:sqlite";
+const fsSpecifier = "node:fs";
+const pathSpecifier = "node:path";
+const { DatabaseSync } = await import(sqliteSpecifier) as { DatabaseSync: DatabaseSyncConstructor };
+const { readFileSync } = await import(fsSpecifier) as { readFileSync(path: string, encoding: string): string };
+const { join } = await import(pathSpecifier) as { join(...parts: string[]): string };
+
+class FakeStatement {
+  private params: unknown[] = [];
+  constructor(private db: DatabaseSyncInstance, private sql: string) {}
+  bind(...params: unknown[]) {
+    this.params = params;
+    return this;
+  }
+  async first<T>() {
+    return (this.db.prepare(this.sql).get(...this.params) ?? null) as T | null;
+  }
+  async all<T>() {
+    return { results: this.db.prepare(this.sql).all(...this.params) as T[] };
+  }
+  async run() {
+    const result = this.db.prepare(this.sql).run(...this.params);
+    return { meta: { changes: Number(result.changes) } };
+  }
+}
+
+class FakeD1 {
+  constructor(private db: DatabaseSyncInstance) {}
+  prepare(sql: string) {
+    return new FakeStatement(this.db, sql);
+  }
+  async batch(statements: FakeStatement[]) {
+    this.db.exec("BEGIN");
+    try {
+      const results = [];
+      for (const statement of statements) results.push(await statement.run());
+      this.db.exec("COMMIT");
+      return results;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+}
+
+function makeEnv(): { env: SecurityEnv; db: DatabaseSyncInstance; auth: AuthContext } {
+  const db = new DatabaseSync(":memory:");
+  const root = process.cwd();
+  for (const migration of ["0001_init.sql", "0002_proton.sql", "0003_trial_keys.sql", "0005_security_ops.sql", "0009_web_sessions.sql", "0023_oauth.sql", "0025_api_key_kinds.sql"]) {
+    db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
+  }
+  const timestamp = Math.floor(Date.now() / 1000);
+  db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .run("acct_1", "0xabc", 25, 0, 6, timestamp);
+  db.prepare(`INSERT INTO api_keys
+      (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run("key_1", "acct_1", "hash-one", "ownerz_abcd", JSON.stringify(["catalog:read", "tools:run", "balance:read"]), 100, 6, timestamp + 86400, timestamp);
+  db.prepare(`INSERT INTO api_keys
+      (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run("key_2", "acct_1", "hash-two", "ownerz_efgh", JSON.stringify(["balance:read"]), 10, 0, timestamp + 86400, timestamp);
+
+  const env = {
+    DB: new FakeD1(db),
+    KV: {},
+    STARKNET_RPC_URL: "https://example.invalid/rpc",
+    STARKNET_CHAIN_ID: "SN_SEPOLIA",
+    USDC_ADDRESS: `0x${"1".repeat(64)}`,
+    CHECKOUT_CONTRACT_ADDRESS: "",
+    BENEFICIARY_ADDRESS: "",
+    RESULT_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+    RECEIPT_PRIVATE_KEY_JWK: JSON.stringify({ kty: "OKP", crv: "Ed25519", x: "public", d: "private" }),
+    RECEIPT_PUBLIC_KEY_JWK: JSON.stringify({ kty: "OKP", crv: "Ed25519", x: "public" }),
+  } as unknown as SecurityEnv;
+  const auth: AuthContext = {
+    accountId: "acct_1",
+    apiKeyId: "key_1",
+    walletAddress: "0xabc",
+    scopes: ["catalog:read", "tools:run", "balance:read"],
+    spendingCapCredits: 100,
+  };
+  return { env, db, auth };
+}
+
+describe("security rate limits and audit", () => {
+  it("channel polling cannot starve payment creation (separate buckets)", () => {
+    // Chat polls every 2.5s = 24/min; its bucket must absorb that alone.
+    expect(RATE_LIMIT_POLICIES.channel_poll_per_ip.limit).toBeGreaterThanOrEqual(120);
+    expect(RATE_LIMIT_POLICIES.channel_poll_per_ip.windowSeconds).toBe(60);
+    const scopes = new Set([
+      RATE_LIMIT_POLICIES.channel_poll_per_ip.scope,
+      RATE_LIMIT_POLICIES.channel_post_per_ip.scope,
+      RATE_LIMIT_POLICIES.channel_file_per_ip.scope,
+      RATE_LIMIT_POLICIES.channel_payment_per_account.scope,
+      RATE_LIMIT_POLICIES.payment_link_per_ip.scope,
+      RATE_LIMIT_POLICIES.topup_per_account.scope,
+    ]);
+    expect(scopes.size).toBe(6);
+  });
+  it("atomically limits a hashed subject and resets by window", async () => {
+    const { env, db } = makeEnv();
+    const input = { scope: "run:account", subject: "acct_1", limit: 2, windowSeconds: 60, now: 120 };
+    await expect(consumeRateLimit(env, input)).resolves.toMatchObject({ allowed: true, remaining: 1 });
+    await expect(consumeRateLimit(env, input)).resolves.toMatchObject({ allowed: true, remaining: 0 });
+    await expect(consumeRateLimit(env, input)).resolves.toMatchObject({ allowed: false, retry_after_seconds: 60 });
+    await expect(consumeRateLimit(env, { ...input, now: 180 })).resolves.toMatchObject({ allowed: true, remaining: 1 });
+    const stored = db.prepare("SELECT subject_hash FROM rate_limit_buckets LIMIT 1").get() as { subject_hash: string };
+    expect(stored.subject_hash).not.toContain("acct_1");
+    expect(stored.subject_hash).toHaveLength(64);
+  });
+
+  it("allowlists audit metadata and drops content or credentials", async () => {
+    expect(sanitizeAuditMetadata({
+      tool_id: "redact_pii",
+      content: "secret file text",
+      email: "person@example.com",
+      key_id: "ownerz_12345678901234567890",
+      credits: 6,
+    })).toEqual({ tool_id: "redact_pii", credits: 6 });
+
+    const { env, db } = makeEnv();
+    await recordAuditEvent(env, {
+      accountId: "acct_1",
+      actorType: "account",
+      eventType: "tool.completed",
+      outcome: "completed",
+      subject: "person@example.com",
+      metadata: { tool_id: "redact_pii", content: "never store this" },
+    });
+    const row = db.prepare("SELECT subject_hash, metadata_json FROM security_audit_events").get() as Record<string, string>;
+    expect(row.subject_hash).not.toContain("person@example.com");
+    expect(row.metadata_json).not.toContain("never store this");
+  });
+});
+
+describe("operational controls and config", () => {
+  it("blocks operations through D1 flags and environment kill switch", async () => {
+    const { env } = makeEnv();
+    await setOperationalBlock(env, {
+      operation: "tool_execution",
+      blocked: true,
+      reasonCode: "incident_response",
+      actorSubject: "operator-one",
+    });
+    await expect(assertOperationEnabled(env, "tool_execution")).rejects.toMatchObject({ code: "operation_disabled", status: 503 });
+    await expect(assertOperationEnabled(env, "quote")).resolves.toBeUndefined();
+    env.OWNERZ_KILL_SWITCH = "true";
+    await expect(assertOperationEnabled(env, "quote")).rejects.toMatchObject({ code: "operation_disabled" });
+  });
+
+  it("reports config problems without exposing secret values", () => {
+    const { env } = makeEnv();
+    const report = validateSecurityConfig(env, { production: true, requirePayments: true });
+    expect(report.ok).toBe(false);
+    expect(report.errors).toContain("checkout_contract_not_configured");
+    expect(report.errors).toContain("beneficiary_address_not_configured");
+    expect(report.checks.checkout_contract_address).toBe(false);
+    expect(report.checks.payments_enabled).toBe(false);
+    expect(JSON.stringify(report)).not.toContain('"private"');
+    expect(JSON.stringify(report)).not.toContain(env.RESULT_ENCRYPTION_KEY);
+  });
+});
+
+describe("API key lifecycle", () => {
+  it("lists without hashes, revokes idempotently, and rotates without broadening authority", async () => {
+    const { env, auth: bearerAuth } = makeEnv();
+    const auth = { ...bearerAuth, authMethod: "session" as const };
+    const listed = await listApiKeys(env, auth);
+    expect(JSON.stringify(listed)).not.toContain("hash-one");
+    expect(listed.api_keys).toHaveLength(2);
+
+    await expect(revokeApiKey(env, auth, "key_1")).rejects.toMatchObject({ code: "current_key_confirmation_required" });
+    await expect(revokeApiKey(env, auth, "key_2")).resolves.toMatchObject({ status: "revoked" });
+    await expect(revokeApiKey(env, auth, "key_2")).resolves.toMatchObject({ status: "already_revoked" });
+
+    await expect(rotateApiKey(env, auth, "key_1", { scopes: ["tools:run", "topup:create"] }))
+      .rejects.toMatchObject({ code: "scope_broadening_not_allowed" });
+    await expect(rotateApiKey(env, auth, "key_1", { spendingCapCredits: 101 }))
+      .rejects.toMatchObject({ code: "spending_cap_broadening_not_allowed" });
+
+    const rotated = await rotateApiKey(env, auth, "key_1", { scopes: ["tools:run"], spendingCapCredits: 50 });
+    expect(rotated.api_key).toMatch(/^ownerz_/);
+    expect(rotated.spent_credits).toBe(6);
+    expect(rotated.previous_key_status).toBe("revoked");
+    const after = await listApiKeys(env, auth);
+    expect(after.api_keys.find((key) => key.key_id === "key_1")?.status).toBe("revoked");
+    expect(after.api_keys.find((key) => key.key_id === rotated.key_id)?.status).toBe("active");
+  });
+});
+
+describe("API key creation from wallet session", () => {
+  it("creates a masked-listable key once, without broadening authority", async () => {
+    const { env, auth } = makeEnv();
+    await expect(createApiKey(env, auth)).rejects.toMatchObject({ code: "wallet_session_required" });
+    const sessionAuth = { ...auth, authMethod: "session" as const };
+    await expect(createApiKey(env, sessionAuth, { scopes: ["topup:create"] }))
+      .rejects.toMatchObject({ code: "scope_broadening_not_allowed" });
+    await expect(createApiKey(env, sessionAuth, { spendingCapCredits: 101 }))
+      .rejects.toMatchObject({ code: "spending_cap_broadening_not_allowed" });
+    const created = await createApiKey(env, sessionAuth);
+    expect(created.api_key).toMatch(/^ownerz_/);
+    expect(created.key_prefix).toBe(created.api_key.slice(0, 11));
+    const listed = await listApiKeys(env, sessionAuth);
+    expect(listed.api_keys.find((key) => key.key_id === created.key_id)).toMatchObject({
+      key_prefix: created.key_prefix,
+      status: "active",
+      spending_cap_credits: 100,
+    });
+    expect(JSON.stringify(listed)).not.toContain(created.api_key);
+  });
+});
+
+describe("export and deletion safeguards", () => {
+  it("allows receipt signatures but blocks credentials and content in exports", () => {
+    expect(validateExportPayload({ receipts: [{ signature: "receipt-signature" }] })).toEqual({ ok: true, violations: [] });
+    expect(validateExportPayload({
+      account: { email: "person@example.com" },
+      jobs: [{ result_ciphertext: "ciphertext" }],
+      signature: "wallet-signature",
+    }).violations).toEqual(["account.email", "jobs[0].result_ciphertext", "signature"]);
+  });
+
+  it("requires export acknowledgement and forfeit confirmation, then anonymizes the account", async () => {
+    const { env, db, auth } = makeEnv();
+    await expect(requestAccountDeletion(env, auth, { confirmation: "DELETE", exportAcknowledged: false }))
+      .rejects.toMatchObject({ code: "export_acknowledgement_required" });
+    await expect(requestAccountDeletion(env, auth, { confirmation: "DELETE", exportAcknowledged: true }))
+      .rejects.toMatchObject({ code: "account_deletion_blocked" });
+
+    const requested = await requestAccountDeletion(env, auth, {
+      confirmation: "DELETE",
+      exportAcknowledged: true,
+      forfeitCredits: true,
+    });
+    await expect(confirmAccountDeletion(env, auth, { confirmationToken: requested.confirmation_token }))
+      .resolves.toMatchObject({ status: "deleted" });
+
+    const account = db.prepare("SELECT wallet_address, balance_credits, deleted_at FROM accounts WHERE id = ?").get("acct_1") as Record<string, unknown>;
+    expect(String(account.wallet_address)).toMatch(/^deleted:/);
+    expect(account.balance_credits).toBe(0);
+    expect(account.deleted_at).toBeTruthy();
+    const keys = db.prepare("SELECT key_hash, revoked_at FROM api_keys WHERE account_id = ?").all("acct_1") as Record<string, unknown>[];
+    expect(keys.every((key) => String(key.key_hash).startsWith("deleted:") && key.revoked_at)).toBe(true);
+  });
+});
+
+describe("revoked trial key replacement", () => {
+  it("replaces a revoked trial key without extending expiry or granting authority", async () => {
+    const { env, auth: bearerAuth, db } = makeEnv();
+    const auth = { ...bearerAuth, authMethod: "session" as const };
+    const now = Math.floor(Date.now() / 1000);
+    db.prepare(`INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind)
+      VALUES ('key_trial_old','acct_1','hash-trial-old','ownerz_trial_abcd','["tools:run"]',25,3,?,?,?,'trial')`)
+      .run(now + 86400, now, now - 3600);
+    const replaced = await rotateApiKey(env, auth, "key_trial_old");
+    expect(replaced.api_key).toMatch(/^ownerz_trial_/);
+    expect(replaced.expires_at).toBe(now + 86400);
+    expect(replaced.spending_cap_credits).toBe(25);
+    expect(replaced.spent_credits).toBe(3);
+    await expect(rotateApiKey(env, auth, "key_trial_old")).rejects.toMatchObject({ code: "trial_key_already_active" });
+  });
+});

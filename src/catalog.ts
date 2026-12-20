@@ -1,1 +1,45 @@
-aW1wb3J0IHR5cGUgeyBUb29sTWFuaWZlc3QgfSBmcm9tICIuL3Rvb2xzL3JlZ2lzdHJ5IjsKCmV4cG9ydCB0eXBlIHsgVG9vbE1hbmlmZXN0LCBUb29sTW9kdWxlIH0gZnJvbSAiLi90b29scy9yZWdpc3RyeSI7CmV4cG9ydCB7IFRPT0xTLCBUT09MX01PRFVMRVMsIGZpbmRUb29sLCBzZWFyY2hUb29scywgcXVvdGVDcmVkaXRzIH0gZnJvbSAiLi90b29scy9yZWdpc3RyeSI7CgpleHBvcnQgZnVuY3Rpb24gZXJjODI1N01hbmlmZXN0KHRvb2w6IFRvb2xNYW5pZmVzdCwgb3JpZ2luOiBzdHJpbmcpIHsKICBjb25zdCBzbHVnID0gdG9vbC5pZC5yZXBsYWNlQWxsKCJfIiwgIi0iKTsKICByZXR1cm4gewogICAgdHlwZTogImh0dHBzOi8vZXJjcy5ldGhlcmV1bS5vcmcvRVJDUy9lcmMtODI1NyN0b29sLW1hbmlmZXN0LXYxIiwKICAgIG5hbWU6IGBPd25lcnogJHt0b29sLnRpdGxlfWAsCiAgICBkZXNjcmlwdGlvbjogdG9vbC5kZXNjcmlwdGlvbiwKICAgIGVuZHBvaW50OiB0b29sLmV4ZWN1dGlvbiA9PT0gImxvY2FsIiA/ICJsb2NhbDovL293bmVyei1wcml2YXRlLWJyYWluIiA6IGAke29yaWdpbn0vYXBpL3Rvb2xzLyR7dG9vbC5pZH1gLAogICAgaW5wdXRzOiB7CiAgICAgIHR5cGU6ICJvYmplY3QiLAogICAgICBwcm9wZXJ0aWVzOiBPYmplY3QuZnJvbUVudHJpZXMoT2JqZWN0LmVudHJpZXModG9vbC5pbnB1dCkubWFwKChba2V5LCBkZXNjcmlwdGlvbl0pID0+IFtrZXksIHsgdHlwZTogInN0cmluZyIsIGRlc2NyaXB0aW9uIH1dKSksCiAgICAgIHJlcXVpcmVkOiB0b29sLmV4ZWN1dGlvbiA9PT0gImxvY2FsIiA/IE9iamVjdC5rZXlzKHRvb2wuaW5wdXQpLnNsaWNlKDAsIDEpIDogdG9vbC5pZCA9PT0gInBkZl90b190ZXh0IiA/IFsicGRmX2Jhc2U2NCJdIDogdG9vbC5pZCA9PT0gImdldF9iYWxhbmNlIiA/IFtdIDogWyJ0ZXh0Il0sCiAgICB9LAogICAgb3V0cHV0czogewogICAgICB0eXBlOiAib2JqZWN0IiwKICAgICAgcHJvcGVydGllczogT2JqZWN0LmZyb21FbnRyaWVzKE9iamVjdC5lbnRyaWVzKHRvb2wub3V0cHV0KS5tYXAoKFtrZXksIGRlc2NyaXB0aW9uXSkgPT4gW2tleSwgeyB0eXBlOiAic3RyaW5nIiwgZGVzY3JpcHRpb24gfV0pKSwKICAgIH0sCiAgICB2ZXJzaW9uOiAiMC42LjIiLAogICAgaW1hZ2U6ICJodHRwczovL293bmVyei5wYWdlcy5kZXYvaW1hZ2VzL293bmVyel9sb2dvdHlwZS5wbmciLAogICAgdGFnczogWyJhaSIsICJzZWN1cml0eSIsICJwcml2YWN5IiwgImRvY3VtZW50cyIsIHNsdWddLAogICAgcHJpY2luZzogW3sKICAgICAgYW1vdW50OiBTdHJpbmcodG9vbC5iYXNlQ3JlZGl0cyksCiAgICAgIGFzc2V0OiAib3duZXJ6OmNyZWRpdCIsCiAgICAgIHByb3RvY29sOiAib3duZXJ6LXByZXBhaWQtY3JlZGl0cyIsCiAgICAgIHZhcmlhYmxlOiB7IGNyZWRpdHM6IHRvb2wudmFyaWFibGVDcmVkaXRzLCB1bml0OiB0b29sLnZhcmlhYmxlVW5pdCwgdXNkUmVmZXJlbmNlOiB0b29sLnZhcmlhYmxlVXNkUmVmZXJlbmNlIH0sCiAgICAgIGJhc2VVc2RSZWZlcmVuY2U6IHRvb2wuYmFzZVVzZFJlZmVyZW5jZSwgY3JlZGl0c1BlclVzZGM6IDEwMCwgdXNkUGVyQ3JlZGl0OiAwLjAxLCBwcmljZUxhYmVsOiB0b29sLnByaWNlTGFiZWwsCiAgICB9XSwKICAgIGFjY2VzczogdG9vbC5leGVjdXRpb24gPT09ICJsb2NhbCIgPyB7IHR5cGU6ICJsb2NhbCIsIGFnZW50OiAiY29udGV4dC1hZ2VudC9iaW4vb3duZXJ6LWNvbnRleHQubWpzIiwgcHJvdG9uRHJpdmU6ICJicmluZyB5b3VyIG93biBhY2NvdW50IHZpYSBvZmZpY2lhbCBEcml2ZSBDTEkgb3IgbWFudWFsIGRvd25sb2FkIiB9IDogeyB0eXBlOiAiYmVhcmVyIiwgdHJpYWw6ICJQT1NUIC9hcGkvdHJpYWwta2V5IGFmdGVyIHdhbGxldCB2ZXJpZmljYXRpb24iLCB0cmlhbF9yZXF1aXJlczogIndhbGxldC12ZXJpZmllZCBhY2NvdW50IiwgZnVsbDogIlN0YXJrbmV0IHdhbGxldCBTTklQLTEyIGNoYWxsZW5nZSBmaXJzdCIgfSwKICAgIHZlcmlmaWFiaWxpdHk6IHsKICAgICAgcHJpdmFjeUxldmVsOiB0b29sLnByaXZhY3lMZXZlbCwKICAgICAgY29udGVudEFjY2VzczogdG9vbC5jb250ZW50QWNjZXNzLAogICAgICByZXRlbnRpb246IHRvb2wucmV0ZW50aW9uLAogICAgICB0cmFuc3BvcnQ6IHRvb2wudHJhbnNwb3J0LAogICAgICByZWNlaXB0OiB0b29sLmV4ZWN1dGlvbiA9PT0gImxvY2FsIiA/ICJsb2NhbCBleGVjdXRpb247IG5vIGhvc3RlZCByZWNlaXB0IiA6ICJFZDI1NTE5ICsgTUwtRFNBLTQ0IGNvLXNpZ25lZCB3aGVyZSBzdXBwb3J0ZWQsIGNvbnRlbnQtZnJlZSIsCiAgICAgIGV4ZWN1dGlvbjogdG9vbC5leGVjdXRpb24gPz8gImhvc3RlZCIsCiAgICB9LAogICAgImlvLm93bmVyei5yZWdpc3RyYXRpb25TdGF0dXMiOiAicHJlLXJlZ2lzdHJhdGlvbjsgY3JlYXRvckFkZHJlc3MgYW5kIG9uY2hhaW4gRVJDLTgyNTcgcmVnaXN0cmF0aW9uIHBlbmRpbmciLAogICAgImlvLm93bmVyei5tY3BFbmRwb2ludCI6IGAke29yaWdpbn0vbWNwYCwKICAgICJpby5vd25lcnoubWFuaWZlc3RTbHVnIjogc2x1ZywKICB9Owp9Cg==
+import type { ToolManifest } from "./tools/registry";
+
+export type { ToolManifest, ToolModule } from "./tools/registry";
+export { TOOLS, TOOL_MODULES, findTool, searchTools, quoteCredits } from "./tools/registry";
+
+export function erc8257Manifest(tool: ToolManifest, origin: string) {
+  const slug = tool.id.replaceAll("_", "-");
+  return {
+    type: "https://ercs.ethereum.org/ERCS/erc-8257#tool-manifest-v1",
+    name: `Ownerz ${tool.title}`,
+    description: tool.description,
+    endpoint: tool.execution === "local" ? "local://ownerz-private-brain" : `${origin}/api/tools/${tool.id}`,
+    inputs: {
+      type: "object",
+      properties: Object.fromEntries(Object.entries(tool.input).map(([key, description]) => [key, { type: "string", description }])),
+      required: tool.execution === "local" ? Object.keys(tool.input).slice(0, 1) : tool.id === "pdf_to_text" ? ["pdf_base64"] : tool.id === "get_balance" ? [] : ["text"],
+    },
+    outputs: {
+      type: "object",
+      properties: Object.fromEntries(Object.entries(tool.output).map(([key, description]) => [key, { type: "string", description }])),
+    },
+    version: "0.6.2",
+    image: "https://ownerz.pages.dev/images/ownerz_logotype.png",
+    tags: ["ai", "security", "privacy", "documents", slug],
+    pricing: [{
+      amount: String(tool.baseCredits),
+      asset: "ownerz:credit",
+      protocol: "ownerz-prepaid-credits",
+      variable: { credits: tool.variableCredits, unit: tool.variableUnit, usdReference: tool.variableUsdReference },
+      baseUsdReference: tool.baseUsdReference, creditsPerUsdc: 100, usdPerCredit: 0.01, priceLabel: tool.priceLabel,
+    }],
+    access: tool.execution === "local" ? { type: "local", agent: "context-agent/bin/ownerz-context.mjs", protonDrive: "bring your own account via official Drive CLI or manual download" } : { type: "bearer", trial: "POST /api/trial-key after wallet verification", trial_requires: "wallet-verified account", full: "Starknet wallet SNIP-12 challenge first" },
+    verifiability: {
+      privacyLevel: tool.privacyLevel,
+      contentAccess: tool.contentAccess,
+      retention: tool.retention,
+      transport: tool.transport,
+      receipt: tool.execution === "local" ? "local execution; no hosted receipt" : "Ed25519 + ML-DSA-44 co-signed where supported, content-free",
+      execution: tool.execution ?? "hosted",
+    },
+    "io.ownerz.registrationStatus": "pre-registration; creatorAddress and onchain ERC-8257 registration pending",
+    "io.ownerz.mcpEndpoint": `${origin}/mcp`,
+    "io.ownerz.manifestSlug": slug,
+  };
+}

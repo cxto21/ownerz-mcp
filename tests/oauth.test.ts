@@ -1,1 +1,343 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyBhdXRoZW50aWNhdGUsIHJ1blRvb2wgfSBmcm9tICIuLi9zcmMvY29yZSI7CmltcG9ydCB7CiAgYXBwcm92ZUF1dGhvcml6ZSwKICBhdXRoZW50aWNhdGVPQXV0aFRva2VuLAogIGF1dGhvcml6YXRpb25TZXJ2ZXJNZXRhZGF0YSwKICBhdXRob3JpemVQYWdlLAogIE9BdXRoRXJyb3IsCiAgcHJvdGVjdGVkUmVzb3VyY2VNZXRhZGF0YSwKICByZWRpcmVjdFVyaU1hdGNoZXMsCiAgcmVnaXN0ZXJDbGllbnQsCiAgcmVzb2x2ZUNsaWVudCwKICByZXZva2VFbmRwb2ludCwKICB0b2tlbkVuZHBvaW50LAogIHZhbGlkYXRlQXV0aG9yaXplLAogIHZhbGlkYXRlUmVkaXJlY3RVcmksCn0gZnJvbSAiLi4vc3JjL29hdXRoIjsKaW1wb3J0IHsgY3JlYXRlV2ViU2Vzc2lvbiB9IGZyb20gIi4uL3NyYy9zZXNzaW9uIjsKaW1wb3J0IHsgdG9rZW5IYXNoSGV4IH0gZnJvbSAiLi4vc3JjL2NyeXB0byI7CmltcG9ydCB7IEFHRU5UX0lOU1RBTExfTUQsIEFVVEhfTUQsIExMTVNfVFhUIH0gZnJvbSAiLi4vc3JjL3dlYiI7CmltcG9ydCB0eXBlIHsgRW52IH0gZnJvbSAiLi4vc3JjL3R5cGVzIjsKCmludGVyZmFjZSBEYXRhYmFzZVN5bmNJbnN0YW5jZSB7CiAgZXhlYyhzcWw6IHN0cmluZyk6IHZvaWQ7CiAgcHJlcGFyZShzcWw6IHN0cmluZyk6IHsKICAgIHJ1biguLi5wYXJhbXM6IHVua25vd25bXSk6IHsgY2hhbmdlczogbnVtYmVyIHwgYmlnaW50IH07CiAgICBnZXQoLi4ucGFyYW1zOiB1bmtub3duW10pOiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPiB8IHVuZGVmaW5lZDsKICAgIGFsbCguLi5wYXJhbXM6IHVua25vd25bXSk6IFJlY29yZDxzdHJpbmcsIHVua25vd24+W107CiAgfTsKfQp0eXBlIERhdGFiYXNlU3luY0NvbnN0cnVjdG9yID0gbmV3IChwYXRoOiBzdHJpbmcpID0+IERhdGFiYXNlU3luY0luc3RhbmNlOwpkZWNsYXJlIGNvbnN0IHByb2Nlc3M6IHsgY3dkKCk6IHN0cmluZyB9Owpjb25zdCB7IERhdGFiYXNlU3luYyB9ID0gYXdhaXQgaW1wb3J0KCJub2RlOnNxbGl0ZSIgYXMgc3RyaW5nKSBhcyB7IERhdGFiYXNlU3luYzogRGF0YWJhc2VTeW5jQ29uc3RydWN0b3IgfTsKY29uc3QgeyByZWFkRmlsZVN5bmMgfSA9IGF3YWl0IGltcG9ydCgibm9kZTpmcyIgYXMgc3RyaW5nKSBhcyB7IHJlYWRGaWxlU3luYyhwYXRoOiBzdHJpbmcsIGVuY29kaW5nOiBzdHJpbmcpOiBzdHJpbmcgfTsKY29uc3QgeyBqb2luIH0gPSBhd2FpdCBpbXBvcnQoIm5vZGU6cGF0aCIgYXMgc3RyaW5nKSBhcyB7IGpvaW4oLi4ucGFydHM6IHN0cmluZ1tdKTogc3RyaW5nIH07CgpjbGFzcyBGYWtlU3RhdGVtZW50IHsKICBwcml2YXRlIHBhcmFtczogdW5rbm93bltdID0gW107CiAgY29uc3RydWN0b3IocHJpdmF0ZSBkYjogRGF0YWJhc2VTeW5jSW5zdGFuY2UsIHByaXZhdGUgc3FsOiBzdHJpbmcpIHt9CiAgYmluZCguLi5wYXJhbXM6IHVua25vd25bXSkgeyB0aGlzLnBhcmFtcyA9IHBhcmFtczsgcmV0dXJuIHRoaXM7IH0KICBhc3luYyBmaXJzdDxUPigpIHsgcmV0dXJuICh0aGlzLmRiLnByZXBhcmUodGhpcy5zcWwpLmdldCguLi50aGlzLnBhcmFtcykgPz8gbnVsbCkgYXMgVCB8IG51bGw7IH0KICBhc3luYyBhbGw8VD4oKSB7IHJldHVybiB7IHJlc3VsdHM6IHRoaXMuZGIucHJlcGFyZSh0aGlzLnNxbCkuYWxsKC4uLnRoaXMucGFyYW1zKSBhcyBUW10gfTsgfQogIGFzeW5jIHJ1bigpIHsgcmV0dXJuIHsgbWV0YTogeyBjaGFuZ2VzOiBOdW1iZXIodGhpcy5kYi5wcmVwYXJlKHRoaXMuc3FsKS5ydW4oLi4udGhpcy5wYXJhbXMpLmNoYW5nZXMpIH0gfTsgfQp9CmNsYXNzIEZha2VEMSB7CiAgY29uc3RydWN0b3IocHJpdmF0ZSBkYjogRGF0YWJhc2VTeW5jSW5zdGFuY2UpIHt9CiAgcHJlcGFyZShzcWw6IHN0cmluZykgeyByZXR1cm4gbmV3IEZha2VTdGF0ZW1lbnQodGhpcy5kYiwgc3FsKTsgfQogIGFzeW5jIGJhdGNoKHN0YXRlbWVudHM6IEZha2VTdGF0ZW1lbnRbXSkgewogICAgY29uc3QgcmVzdWx0cyA9IFtdOwogICAgZm9yIChjb25zdCBzdGF0ZW1lbnQgb2Ygc3RhdGVtZW50cykgcmVzdWx0cy5wdXNoKGF3YWl0IHN0YXRlbWVudC5ydW4oKSk7CiAgICByZXR1cm4gcmVzdWx0czsKICB9Cn0KY2xhc3MgRmFrZUtWIHsKICBzdG9yZSA9IG5ldyBNYXA8c3RyaW5nLCBzdHJpbmc+KCk7CiAgYXN5bmMgZ2V0KGtleTogc3RyaW5nKSB7IHJldHVybiB0aGlzLnN0b3JlLmdldChrZXkpID8/IG51bGw7IH0KICBhc3luYyBwdXQoa2V5OiBzdHJpbmcsIHZhbHVlOiBzdHJpbmcpIHsgdGhpcy5zdG9yZS5zZXQoa2V5LCB2YWx1ZSk7IH0KfQoKY29uc3QgV0FMTEVUID0gYDB4JHsiYiIucmVwZWF0KDY0KX1gOwpjb25zdCBPUklHSU4gPSAiaHR0cHM6Ly9vd25lcnoubmFpYW1zdHVkaW8uY29tIjsKY29uc3QgVkVSSUZJRVIgPSAidGVzdC12ZXJpZmllci0wMTIzNDU2Nzg5LWFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6LTAxMjM0NTY3ODkiOwoKYXN5bmMgZnVuY3Rpb24gY2hhbGxlbmdlRm9yKHZlcmlmaWVyOiBzdHJpbmcpOiBQcm9taXNlPHN0cmluZz4gewogIGNvbnN0IGRpZ2VzdCA9IGF3YWl0IGNyeXB0by5zdWJ0bGUuZGlnZXN0KCJTSEEtMjU2IiwgbmV3IFRleHRFbmNvZGVyKCkuZW5jb2RlKHZlcmlmaWVyKSk7CiAgcmV0dXJuIEJ1ZmZlci5mcm9tKGRpZ2VzdCkudG9TdHJpbmcoImJhc2U2NHVybCIpOwp9CgpmdW5jdGlvbiBtYWtlRW52KCkgewogIGNvbnN0IGRiID0gbmV3IERhdGFiYXNlU3luYygiOm1lbW9yeToiKTsKICBjb25zdCByb290ID0gcHJvY2Vzcy5jd2QoKTsKICBmb3IgKGNvbnN0IG1pZ3JhdGlvbiBvZiBbIjAwMDFfaW5pdC5zcWwiLCAiMDAwNV9zZWN1cml0eV9vcHMuc3FsIiwgIjAwMDlfd2ViX3Nlc3Npb25zLnNxbCIsICIwMDIzX29hdXRoLnNxbCIsICIwMDI1X2FwaV9rZXlfa2luZHMuc3FsIl0pIHsKICAgIGRiLmV4ZWMocmVhZEZpbGVTeW5jKGpvaW4ocm9vdCwgIm1pZ3JhdGlvbnMiLCBtaWdyYXRpb24pLCAidXRmOCIpKTsKICB9CiAgY29uc3QgdHMgPSBNYXRoLmZsb29yKERhdGUubm93KCkgLyAxMDAwKTsKICBkYi5wcmVwYXJlKCJJTlNFUlQgSU5UTyBhY2NvdW50cyAoaWQsIHdhbGxldF9hZGRyZXNzLCBiYWxhbmNlX2NyZWRpdHMsIHJlc2VydmVkX2NyZWRpdHMsIHNwZW50X2NyZWRpdHMsIGNyZWF0ZWRfYXQpIFZBTFVFUyAoPywgPywgMTI1LCAwLCAwLCA/KSIpCiAgICAucnVuKCJhY2N0X29hdXRoIiwgV0FMTEVULCB0cyk7CiAgZGIucHJlcGFyZShgSU5TRVJUIElOVE8gYXBpX2tleXMgKGlkLCBhY2NvdW50X2lkLCBrZXlfaGFzaCwga2V5X3ByZWZpeCwgc2NvcGVzLCBzcGVuZGluZ19jYXBfY3JlZGl0cywgc3BlbnRfY3JlZGl0cywgZXhwaXJlc19hdCwgY3JlYXRlZF9hdCkKICAgICAgICAgICAgICBWQUxVRVMgKD8sID8sID8sID8sID8sID8sIDAsID8sID8pYCkKICAgIC5ydW4oImtleV9zZXNzaW9uIiwgImFjY3Rfb2F1dGgiLCAic2Vzc2lvbi1rZXktaGFzaCIsICJvd25lcnpfc2VzcyIsIEpTT04uc3RyaW5naWZ5KFsiY2F0YWxvZzpyZWFkIiwgInRvb2xzOnJ1biIsICJiYWxhbmNlOnJlYWQiLCAidG9wdXA6Y3JlYXRlIl0pLCAxMDAwMCwgdHMgKyAzMCAqIDg2NDAwLCB0cyk7CiAgY29uc3QgZW52ID0gewogICAgREI6IG5ldyBGYWtlRDEoZGIpLAogICAgS1Y6IG5ldyBGYWtlS1YoKSwKICAgIFNUQVJLTkVUX0NIQUlOX0lEOiAiU05fU0VQT0xJQSIsCiAgICBSRVNVTFRfRU5DUllQVElPTl9LRVk6IEJ1ZmZlci5hbGxvYygzMiwgNykudG9TdHJpbmcoImJhc2U2NCIpLAogIH0gYXMgdW5rbm93biBhcyBFbnY7CiAgcmV0dXJuIHsgZW52LCBkYiwgdHMgfTsKfQoKYXN5bmMgZnVuY3Rpb24gY29uc2VudFJlcXVlc3QoZW52OiBFbnYpIHsKICBjb25zdCB7IHRva2VuIH0gPSBhd2FpdCBjcmVhdGVXZWJTZXNzaW9uKGVudiwgImFjY3Rfb2F1dGgiLCAia2V5X3Nlc3Npb24iLCBXQUxMRVQpOwogIHJldHVybiBuZXcgUmVxdWVzdChgJHtPUklHSU59L29hdXRoL2F1dGhvcml6ZWAsIHsgaGVhZGVyczogeyBjb29raWU6IGBvd25lcnpfc2Vzc2lvbj0ke3Rva2VufWAgfSB9KTsKfQoKYXN5bmMgZnVuY3Rpb24gYXV0aG9yaXplUGFyYW1zKGVudjogRW52LCBjbGllbnRJZDogc3RyaW5nLCBleHRyYTogUmVjb3JkPHN0cmluZywgc3RyaW5nPiA9IHt9KSB7CiAgY29uc3QgcmF3ID0gbmV3IFVSTFNlYXJjaFBhcmFtcyh7CiAgICByZXNwb25zZV90eXBlOiAiY29kZSIsCiAgICBjbGllbnRfaWQ6IGNsaWVudElkLAogICAgcmVkaXJlY3RfdXJpOiAiaHR0cDovLzEyNy4wLjAuMTo4NzY1L2NhbGxiYWNrIiwKICAgIGNvZGVfY2hhbGxlbmdlOiBhd2FpdCBjaGFsbGVuZ2VGb3IoVkVSSUZJRVIpLAogICAgY29kZV9jaGFsbGVuZ2VfbWV0aG9kOiAiUzI1NiIsCiAgICBzY29wZTogInRvb2xzOnJ1biBiYWxhbmNlOnJlYWQiLAogICAgc3RhdGU6ICJzdGF0ZS0xMjMiLAogICAgcmVzb3VyY2U6IGAke09SSUdJTn0vbWNwYCwKICAgIC4uLmV4dHJhLAogIH0pOwogIHJldHVybiB7IHJhdywgcGFyYW1zOiBhd2FpdCB2YWxpZGF0ZUF1dGhvcml6ZShlbnYsIHJhdywgT1JJR0lOKSB9Owp9CgpkZXNjcmliZSgiTUNQIE9BdXRoIDIuMSIsICgpID0+IHsKICBpdCgicHVibGlzaGVzIFJGQyA5NzI4IC8gUkZDIDg0MTQgbWV0YWRhdGEiLCAoKSA9PiB7CiAgICBjb25zdCBwcm0gPSBwcm90ZWN0ZWRSZXNvdXJjZU1ldGFkYXRhKE9SSUdJTik7CiAgICBleHBlY3QocHJtLnJlc291cmNlKS50b0JlKGAke09SSUdJTn0vbWNwYCk7CiAgICBleHBlY3QocHJtLmF1dGhvcml6YXRpb25fc2VydmVycykudG9FcXVhbChbT1JJR0lOXSk7CiAgICBjb25zdCBhc20gPSBhdXRob3JpemF0aW9uU2VydmVyTWV0YWRhdGEoT1JJR0lOKTsKICAgIGV4cGVjdChhc20uaXNzdWVyKS50b0JlKE9SSUdJTik7CiAgICBleHBlY3QoYXNtLmNvZGVfY2hhbGxlbmdlX21ldGhvZHNfc3VwcG9ydGVkKS50b0VxdWFsKFsiUzI1NiJdKTsKICAgIGV4cGVjdChhc20uY2xpZW50X2lkX21ldGFkYXRhX2RvY3VtZW50X3N1cHBvcnRlZCkudG9CZSh0cnVlKTsKICAgIGV4cGVjdChhc20uZ3JhbnRfdHlwZXNfc3VwcG9ydGVkKS50b0NvbnRhaW4oInJlZnJlc2hfdG9rZW4iKTsKICB9KTsKCiAgaXQoInZhbGlkYXRlcyByZWRpcmVjdCBVUklzOiBodHRwcyBvciBsb29wYmFjayBodHRwLCBsb29wYmFjayBhbnkgcG9ydCIsICgpID0+IHsKICAgIGV4cGVjdCh2YWxpZGF0ZVJlZGlyZWN0VXJpKCJodHRwczovL2NsaWVudC5leGFtcGxlL2NiIikpLnRvQmUodHJ1ZSk7CiAgICBleHBlY3QodmFsaWRhdGVSZWRpcmVjdFVyaSgiaHR0cDovLzEyNy4wLjAuMTo4NzY1L2NiIikpLnRvQmUodHJ1ZSk7CiAgICBleHBlY3QodmFsaWRhdGVSZWRpcmVjdFVyaSgiaHR0cDovL2V2aWwuZXhhbXBsZS9jYiIpKS50b0JlKGZhbHNlKTsKICAgIGV4cGVjdCh2YWxpZGF0ZVJlZGlyZWN0VXJpKCJodHRwczovL2NsaWVudC5leGFtcGxlL2NiI2ZyYWciKSkudG9CZShmYWxzZSk7CiAgICBleHBlY3QocmVkaXJlY3RVcmlNYXRjaGVzKFsiaHR0cDovLzEyNy4wLjAuMToxMTExL2NiIl0sICJodHRwOi8vMTI3LjAuMC4xOjk5OTkvY2IiKSkudG9CZSh0cnVlKTsKICAgIGV4cGVjdChyZWRpcmVjdFVyaU1hdGNoZXMoWyJodHRwczovL2NsaWVudC5leGFtcGxlL2NiIl0sICJodHRwczovL2NsaWVudC5leGFtcGxlL290aGVyIikpLnRvQmUoZmFsc2UpOwogIH0pOwoKICBpdCgiZnVsbCBmbG93OiBEQ1IgLT4gY29uc2VudCAtPiBjb2RlIC0+IHRva2VucyAtPiBydW4gdG9vbCAtPiByZWZyZXNoIHJvdGF0aW9uIC0+IHJldXNlIGtpbGxzIGZhbWlseSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZW52LCBkYiB9ID0gbWFrZUVudigpOwogICAgY29uc3QgcmVnaXN0ZXJlZCA9IGF3YWl0IHJlZ2lzdGVyQ2xpZW50KGVudiwgewogICAgICBjbGllbnRfbmFtZTogIlRlc3QgQWdlbnQiLAogICAgICByZWRpcmVjdF91cmlzOiBbImh0dHA6Ly8xMjcuMC4wLjE6ODc2NS9jYWxsYmFjayJdLAogICAgICBncmFudF90eXBlczogWyJhdXRob3JpemF0aW9uX2NvZGUiLCAicmVmcmVzaF90b2tlbiJdLAogICAgICB0b2tlbl9lbmRwb2ludF9hdXRoX21ldGhvZDogIm5vbmUiLAogICAgfSk7CiAgICBleHBlY3QocmVnaXN0ZXJlZC5jbGllbnRfaWQpLnRvTWF0Y2goL15vd25lcnpfY2xpZW50Xy8pOwoKICAgIGNvbnN0IHJlcXVlc3QgPSBhd2FpdCBjb25zZW50UmVxdWVzdChlbnYpOwogICAgY29uc3QgeyByYXcsIHBhcmFtcyB9ID0gYXdhaXQgYXV0aG9yaXplUGFyYW1zKGVudiwgcmVnaXN0ZXJlZC5jbGllbnRfaWQpOwogICAgY29uc3QgcGFnZSA9IGF3YWl0IGF1dGhvcml6ZVBhZ2UoZW52LCByZXF1ZXN0LCBwYXJhbXMsIHJhdyk7CiAgICBleHBlY3QocGFnZSkudG9Db250YWluKCJDb25uZWN0IFRlc3QgQWdlbnQiKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oIlNwZW5kaW5nIGNhcCBmb3IgdGhpcyBhZ2VudCIpOwogICAgY29uc3QgY3NyZiA9IHBhZ2UubWF0Y2goL25hbWU9ImNzcmYiIHZhbHVlPSIoW14iXSspIi8pPy5bMV07CiAgICBleHBlY3QoY3NyZikudG9CZVRydXRoeSgpOwoKICAgIGNvbnN0IGZvcm0gPSBuZXcgVVJMU2VhcmNoUGFyYW1zKHJhdyk7CiAgICBmb3JtLnNldCgiY3NyZiIsIGNzcmYhKTsKICAgIGZvcm0uc2V0KCJkZWNpc2lvbiIsICJhcHByb3ZlIik7CiAgICBmb3JtLmFwcGVuZCgiZ3JhbnRlZF9zY29wZSIsICJ0b29sczpydW4iKTsKICAgIGZvcm0uYXBwZW5kKCJncmFudGVkX3Njb3BlIiwgImJhbGFuY2U6cmVhZCIpOwogICAgZm9ybS5zZXQoInNwZW5kaW5nX2NhcF9jcmVkaXRzIiwgIjUwMCIpOwogICAgY29uc3QgcmVkaXJlY3QgPSBuZXcgVVJMKGF3YWl0IGFwcHJvdmVBdXRob3JpemUoZW52LCByZXF1ZXN0LCBmb3JtKSk7CiAgICBleHBlY3QocmVkaXJlY3Qub3JpZ2luICsgcmVkaXJlY3QucGF0aG5hbWUpLnRvQmUoImh0dHA6Ly8xMjcuMC4wLjE6ODc2NS9jYWxsYmFjayIpOwogICAgZXhwZWN0KHJlZGlyZWN0LnNlYXJjaFBhcmFtcy5nZXQoInN0YXRlIikpLnRvQmUoInN0YXRlLTEyMyIpOwogICAgZXhwZWN0KHJlZGlyZWN0LnNlYXJjaFBhcmFtcy5nZXQoImlzcyIpKS50b0JlKE9SSUdJTik7CiAgICBjb25zdCBjb2RlID0gcmVkaXJlY3Quc2VhcmNoUGFyYW1zLmdldCgiY29kZSIpITsKICAgIGV4cGVjdChjb2RlKS50b01hdGNoKC9eb3duZXJ6X2NvZGVfLyk7CiAgICAvLyBHcmFudCByb3cgY2FycmllcyB0aGUgY29uc2VudGVkIGNhcCBhbmQgc2NvcGVzLCBoaWRkZW4gZnJvbSBrZXkgbGlzdHMuCiAgICBjb25zdCBncmFudCA9IGRiLnByZXBhcmUoIlNFTEVDVCAqIEZST00gYXBpX2tleXMgV0hFUkUga2luZCA9ICdvYXV0aCciKS5nZXQoKSBhcyBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPjsKICAgIGV4cGVjdChOdW1iZXIoZ3JhbnQuc3BlbmRpbmdfY2FwX2NyZWRpdHMpKS50b0JlKDUwMCk7CiAgICBleHBlY3QoSlNPTi5wYXJzZShTdHJpbmcoZ3JhbnQuc2NvcGVzKSkpLnRvRXF1YWwoWyJ0b29sczpydW4iLCAiYmFsYW5jZTpyZWFkIl0pOwoKICAgIGNvbnN0IHRva2VuRm9ybSA9IG5ldyBVUkxTZWFyY2hQYXJhbXMoewogICAgICBncmFudF90eXBlOiAiYXV0aG9yaXphdGlvbl9jb2RlIiwKICAgICAgY2xpZW50X2lkOiByZWdpc3RlcmVkLmNsaWVudF9pZCwKICAgICAgY29kZSwKICAgICAgcmVkaXJlY3RfdXJpOiAiaHR0cDovLzEyNy4wLjAuMTo4NzY1L2NhbGxiYWNrIiwKICAgICAgY29kZV92ZXJpZmllcjogVkVSSUZJRVIsCiAgICAgIHJlc291cmNlOiBgJHtPUklHSU59L21jcGAsCiAgICB9KTsKICAgIGNvbnN0IHRva2VucyA9IGF3YWl0IHRva2VuRW5kcG9pbnQoZW52LCBuZXcgUmVxdWVzdChgJHtPUklHSU59L29hdXRoL3Rva2VuYCwgeyBtZXRob2Q6ICJQT1NUIiB9KSwgdG9rZW5Gb3JtKTsKICAgIGV4cGVjdCh0b2tlbnMuYWNjZXNzX3Rva2VuKS50b01hdGNoKC9eb3duZXJ6X29hdF8vKTsKICAgIGV4cGVjdCh0b2tlbnMucmVmcmVzaF90b2tlbikudG9NYXRjaCgvXm93bmVyel9vcnRfLyk7CiAgICBleHBlY3QodG9rZW5zLmV4cGlyZXNfaW4pLnRvQmVHcmVhdGVyVGhhbigzNTAwKTsKICAgIGV4cGVjdCh0b2tlbnMuc2NvcGUpLnRvQmUoInRvb2xzOnJ1biBiYWxhbmNlOnJlYWQiKTsKCiAgICAvLyBDb2RlIHJlcGxheSBmYWlscy4KICAgIGF3YWl0IGV4cGVjdCh0b2tlbkVuZHBvaW50KGVudiwgbmV3IFJlcXVlc3QoYCR7T1JJR0lOfS9vYXV0aC90b2tlbmAsIHsgbWV0aG9kOiAiUE9TVCIgfSksIHRva2VuRm9ybSkpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBlcnJvcjogImludmFsaWRfZ3JhbnQiIH0pOwoKICAgIC8vIEFjY2VzcyB0b2tlbiBhdXRoZW50aWNhdGVzIGFuZCBjYW4gc3BlbmQgd2l0aGluIHRoZSBjYXAuCiAgICBjb25zdCBhdXRoID0gYXdhaXQgYXV0aGVudGljYXRlT0F1dGhUb2tlbihlbnYsIHRva2Vucy5hY2Nlc3NfdG9rZW4pOwogICAgZXhwZWN0KGF1dGg/LmF1dGhNZXRob2QpLnRvQmUoIm9hdXRoIik7CiAgICBleHBlY3QoYXV0aD8uc3BlbmRpbmdDYXBDcmVkaXRzKS50b0JlKDUwMCk7CiAgICBjb25zdCB2aWFIZWFkZXIgPSBhd2FpdCBhdXRoZW50aWNhdGUoZW52LCBuZXcgUmVxdWVzdChgJHtPUklHSU59L21jcGAsIHsKICAgICAgbWV0aG9kOiAiUE9TVCIsIGhlYWRlcnM6IHsgYXV0aG9yaXphdGlvbjogYEJlYXJlciAke3Rva2Vucy5hY2Nlc3NfdG9rZW59YCB9LAogICAgfSkpOwogICAgZXhwZWN0KHZpYUhlYWRlcj8uYWNjb3VudElkKS50b0JlKCJhY2N0X29hdXRoIik7CiAgICBjb25zdCBqb2IgPSBhd2FpdCBydW5Ub29sKGVudiwgYXV0aCEsICJzZWNyZXRfc2NhbiIsIHsgdGV4dDogImhlbGxvIHdvcmxkIiB9LCAib2F1dGgtZTJlLTEiKTsKICAgIGV4cGVjdChqb2Iuc3RhdHVzKS50b0JlKCJkZWxpdmVyZWQiKTsKCiAgICAvLyBSZWZyZXNoIHJvdGF0ZXM7IHRoZSBuZXcgcGFpciB3b3Jrcy4KICAgIGNvbnN0IHJlZnJlc2hlZCA9IGF3YWl0IHRva2VuRW5kcG9pbnQoZW52LCBuZXcgUmVxdWVzdChgJHtPUklHSU59L29hdXRoL3Rva2VuYCwgeyBtZXRob2Q6ICJQT1NUIiB9KSwKICAgICAgbmV3IFVSTFNlYXJjaFBhcmFtcyh7IGdyYW50X3R5cGU6ICJyZWZyZXNoX3Rva2VuIiwgY2xpZW50X2lkOiByZWdpc3RlcmVkLmNsaWVudF9pZCwgcmVmcmVzaF90b2tlbjogdG9rZW5zLnJlZnJlc2hfdG9rZW4gfSkpOwogICAgZXhwZWN0KHJlZnJlc2hlZC5hY2Nlc3NfdG9rZW4pLm5vdC50b0JlKHRva2Vucy5hY2Nlc3NfdG9rZW4pOwogICAgZXhwZWN0KGF3YWl0IGF1dGhlbnRpY2F0ZU9BdXRoVG9rZW4oZW52LCByZWZyZXNoZWQuYWNjZXNzX3Rva2VuKSkubm90LnRvQmVOdWxsKCk7CgogICAgLy8gUmV1c2luZyB0aGUgcm90YXRlZCByZWZyZXNoIHRva2VuIHJldm9rZXMgdGhlIHdob2xlIGZhbWlseSArIGdyYW50LgogICAgYXdhaXQgZXhwZWN0KHRva2VuRW5kcG9pbnQoZW52LCBuZXcgUmVxdWVzdChgJHtPUklHSU59L29hdXRoL3Rva2VuYCwgeyBtZXRob2Q6ICJQT1NUIiB9KSwKICAgICAgbmV3IFVSTFNlYXJjaFBhcmFtcyh7IGdyYW50X3R5cGU6ICJyZWZyZXNoX3Rva2VuIiwgY2xpZW50X2lkOiByZWdpc3RlcmVkLmNsaWVudF9pZCwgcmVmcmVzaF90b2tlbjogdG9rZW5zLnJlZnJlc2hfdG9rZW4gfSkpKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgZXJyb3I6ICJpbnZhbGlkX2dyYW50IiB9KTsKICAgIGV4cGVjdChhd2FpdCBhdXRoZW50aWNhdGVPQXV0aFRva2VuKGVudiwgcmVmcmVzaGVkLmFjY2Vzc190b2tlbikpLnRvQmVOdWxsKCk7CiAgICBjb25zdCBncmFudEFmdGVyID0gZGIucHJlcGFyZSgiU0VMRUNUIHJldm9rZWRfYXQgRlJPTSBhcGlfa2V5cyBXSEVSRSBraW5kID0gJ29hdXRoJyIpLmdldCgpIGFzIFJlY29yZDxzdHJpbmcsIHVua25vd24+OwogICAgZXhwZWN0KGdyYW50QWZ0ZXIucmV2b2tlZF9hdCkubm90LnRvQmVOdWxsKCk7CiAgfSk7CgogIGl0KCJyZWplY3RzIGJhZCBQS0NFLCByZWRpcmVjdCBtaXNtYXRjaCwgdW5rbm93biBjbGllbnQsIGJhZCBzY29wZS9yZXNvdXJjZSwgdGFtcGVyZWQgQ1NSRiwgYW5kIGRlbmlhbCByZWRpcmVjdHMiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGVudiB9ID0gbWFrZUVudigpOwogICAgY29uc3QgcmVnaXN0ZXJlZCA9IGF3YWl0IHJlZ2lzdGVyQ2xpZW50KGVudiwgewogICAgICBjbGllbnRfbmFtZTogIlRlc3QgQWdlbnQiLAogICAgICByZWRpcmVjdF91cmlzOiBbImh0dHBzOi8vY2xpZW50LmV4YW1wbGUvY2FsbGJhY2siXSwKICAgICAgdG9rZW5fZW5kcG9pbnRfYXV0aF9tZXRob2Q6ICJub25lIiwKICAgIH0pOwogICAgYXdhaXQgZXhwZWN0KGF1dGhvcml6ZVBhcmFtcyhlbnYsICJvd25lcnpfY2xpZW50X3Vua25vd24iKSkucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgZXJyb3I6ICJpbnZhbGlkX2NsaWVudCIgfSk7CiAgICBhd2FpdCBleHBlY3QoYXV0aG9yaXplUGFyYW1zKGVudiwgcmVnaXN0ZXJlZC5jbGllbnRfaWQsIHsgcmVkaXJlY3RfdXJpOiAiaHR0cHM6Ly9ldmlsLmV4YW1wbGUvY2IiIH0pKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgZXJyb3I6ICJpbnZhbGlkX3JlcXVlc3QiIH0pOwogICAgYXdhaXQgZXhwZWN0KGF1dGhvcml6ZVBhcmFtcyhlbnYsIHJlZ2lzdGVyZWQuY2xpZW50X2lkLCB7CiAgICAgIHJlZGlyZWN0X3VyaTogImh0dHBzOi8vY2xpZW50LmV4YW1wbGUvY2FsbGJhY2siLCBzY29wZTogImFkbWluOmFsbCIsCiAgICB9KSkucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgZXJyb3I6ICJpbnZhbGlkX3Njb3BlIiB9KTsKICAgIGF3YWl0IGV4cGVjdChhdXRob3JpemVQYXJhbXMoZW52LCByZWdpc3RlcmVkLmNsaWVudF9pZCwgewogICAgICByZWRpcmVjdF91cmk6ICJodHRwczovL2NsaWVudC5leGFtcGxlL2NhbGxiYWNrIiwgcmVzb3VyY2U6ICJodHRwczovL290aGVyLmV4YW1wbGUvbWNwIiwKICAgIH0pKS5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBlcnJvcjogImludmFsaWRfdGFyZ2V0IiB9KTsKICAgIGF3YWl0IGV4cGVjdChhdXRob3JpemVQYXJhbXMoZW52LCByZWdpc3RlcmVkLmNsaWVudF9pZCwgewogICAgICByZWRpcmVjdF91cmk6ICJodHRwczovL2NsaWVudC5leGFtcGxlL2NhbGxiYWNrIiwgY29kZV9jaGFsbGVuZ2VfbWV0aG9kOiAicGxhaW4iLAogICAgfSkpLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGVycm9yOiAiaW52YWxpZF9yZXF1ZXN0IiB9KTsKCiAgICBjb25zdCByZXF1ZXN0ID0gYXdhaXQgY29uc2VudFJlcXVlc3QoZW52KTsKICAgIGNvbnN0IHsgcmF3LCBwYXJhbXMgfSA9IGF3YWl0IGF1dGhvcml6ZVBhcmFtcyhlbnYsIHJlZ2lzdGVyZWQuY2xpZW50X2lkLCB7CiAgICAgIHJlZGlyZWN0X3VyaTogImh0dHBzOi8vY2xpZW50LmV4YW1wbGUvY2FsbGJhY2siLAogICAgfSk7CiAgICBjb25zdCBwYWdlID0gYXdhaXQgYXV0aG9yaXplUGFnZShlbnYsIHJlcXVlc3QsIHBhcmFtcywgcmF3KTsKICAgIGNvbnN0IGNzcmYgPSBwYWdlLm1hdGNoKC9uYW1lPSJjc3JmIiB2YWx1ZT0iKFteIl0rKSIvKT8uWzFdITsKCiAgICBjb25zdCB0YW1wZXJlZCA9IG5ldyBVUkxTZWFyY2hQYXJhbXMocmF3KTsKICAgIHRhbXBlcmVkLnNldCgiY3NyZiIsICJmb3JnZWQiKTsKICAgIHRhbXBlcmVkLnNldCgiZGVjaXNpb24iLCAiYXBwcm92ZSIpOwogICAgdGFtcGVyZWQuYXBwZW5kKCJncmFudGVkX3Njb3BlIiwgInRvb2xzOnJ1biIpOwogICAgYXdhaXQgZXhwZWN0KGFwcHJvdmVBdXRob3JpemUoZW52LCByZXF1ZXN0LCB0YW1wZXJlZCkpLnJlamVjdHMudG9CZUluc3RhbmNlT2YoT0F1dGhFcnJvcik7CgogICAgY29uc3QgZGVueSA9IG5ldyBVUkxTZWFyY2hQYXJhbXMocmF3KTsKICAgIGRlbnkuc2V0KCJjc3JmIiwgY3NyZik7CiAgICBkZW55LnNldCgiZGVjaXNpb24iLCAiZGVueSIpOwogICAgY29uc3QgZGVuaWVkID0gbmV3IFVSTChhd2FpdCBhcHByb3ZlQXV0aG9yaXplKGVudiwgcmVxdWVzdCwgZGVueSkpOwogICAgZXhwZWN0KGRlbmllZC5zZWFyY2hQYXJhbXMuZ2V0KCJlcnJvciIpKS50b0JlKCJhY2Nlc3NfZGVuaWVkIik7CiAgICBleHBlY3QoZGVuaWVkLnNlYXJjaFBhcmFtcy5nZXQoInN0YXRlIikpLnRvQmUoInN0YXRlLTEyMyIpOwoKICAgIC8vIFdyb25nIFBLQ0UgdmVyaWZpZXIgY2Fubm90IGV4Y2hhbmdlIGEgcmVhbCBjb2RlLgogICAgY29uc3QgYXBwcm92ZSA9IG5ldyBVUkxTZWFyY2hQYXJhbXMocmF3KTsKICAgIGFwcHJvdmUuc2V0KCJjc3JmIiwgY3NyZik7CiAgICBhcHByb3ZlLnNldCgiZGVjaXNpb24iLCAiYXBwcm92ZSIpOwogICAgYXBwcm92ZS5hcHBlbmQoImdyYW50ZWRfc2NvcGUiLCAidG9vbHM6cnVuIik7CiAgICBjb25zdCBjb2RlID0gbmV3IFVSTChhd2FpdCBhcHByb3ZlQXV0aG9yaXplKGVudiwgcmVxdWVzdCwgYXBwcm92ZSkpLnNlYXJjaFBhcmFtcy5nZXQoImNvZGUiKSE7CiAgICBhd2FpdCBleHBlY3QodG9rZW5FbmRwb2ludChlbnYsIG5ldyBSZXF1ZXN0KGAke09SSUdJTn0vb2F1dGgvdG9rZW5gLCB7IG1ldGhvZDogIlBPU1QiIH0pLAogICAgICBuZXcgVVJMU2VhcmNoUGFyYW1zKHsKICAgICAgICBncmFudF90eXBlOiAiYXV0aG9yaXphdGlvbl9jb2RlIiwgY2xpZW50X2lkOiByZWdpc3RlcmVkLmNsaWVudF9pZCwgY29kZSwKICAgICAgICByZWRpcmVjdF91cmk6ICJodHRwczovL2NsaWVudC5leGFtcGxlL2NhbGxiYWNrIiwKICAgICAgICBjb2RlX3ZlcmlmaWVyOiAid3JvbmctdmVyaWZpZXItMDEyMzQ1Njc4OS1hYmNkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ei0wMTIzIiwKICAgICAgfSkpKS5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBlcnJvcjogImludmFsaWRfZ3JhbnQiIH0pOwogIH0pOwoKICBpdCgicmV2b2NhdGlvbiBlbmRwb2ludCBraWxscyBhY2Nlc3MgYW5kIHJlZnJlc2ggZ3JhbnRzOyBsZWdhY3kgQVBJIGtleSBzdGlsbCB3b3JrcyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZW52LCBkYiwgdHMgfSA9IG1ha2VFbnYoKTsKICAgIGNvbnN0IHJlZ2lzdGVyZWQgPSBhd2FpdCByZWdpc3RlckNsaWVudChlbnYsIHsKICAgICAgY2xpZW50X25hbWU6ICJUZXN0IEFnZW50IiwKICAgICAgcmVkaXJlY3RfdXJpczogWyJodHRwOi8vbG9jYWxob3N0OjMwMDAvY2FsbGJhY2siXSwKICAgICAgdG9rZW5fZW5kcG9pbnRfYXV0aF9tZXRob2Q6ICJjbGllbnRfc2VjcmV0X3Bvc3QiLAogICAgfSk7CiAgICBleHBlY3QocmVnaXN0ZXJlZC5jbGllbnRfc2VjcmV0KS50b0JlVHJ1dGh5KCk7CiAgICBjb25zdCByZXF1ZXN0ID0gYXdhaXQgY29uc2VudFJlcXVlc3QoZW52KTsKICAgIGNvbnN0IHsgcmF3LCBwYXJhbXMgfSA9IGF3YWl0IGF1dGhvcml6ZVBhcmFtcyhlbnYsIHJlZ2lzdGVyZWQuY2xpZW50X2lkLCB7CiAgICAgIHJlZGlyZWN0X3VyaTogImh0dHA6Ly9sb2NhbGhvc3Q6MzAwMC9jYWxsYmFjayIsCiAgICB9KTsKICAgIGNvbnN0IHBhZ2UgPSBhd2FpdCBhdXRob3JpemVQYWdlKGVudiwgcmVxdWVzdCwgcGFyYW1zLCByYXcpOwogICAgY29uc3QgZm9ybSA9IG5ldyBVUkxTZWFyY2hQYXJhbXMocmF3KTsKICAgIGZvcm0uc2V0KCJjc3JmIiwgcGFnZS5tYXRjaCgvbmFtZT0iY3NyZiIgdmFsdWU9IihbXiJdKykiLykhWzFdKTsKICAgIGZvcm0uc2V0KCJkZWNpc2lvbiIsICJhcHByb3ZlIik7CiAgICBmb3JtLmFwcGVuZCgiZ3JhbnRlZF9zY29wZSIsICJiYWxhbmNlOnJlYWQiKTsKICAgIGNvbnN0IGNvZGUgPSBuZXcgVVJMKGF3YWl0IGFwcHJvdmVBdXRob3JpemUoZW52LCByZXF1ZXN0LCBmb3JtKSkuc2VhcmNoUGFyYW1zLmdldCgiY29kZSIpITsKCiAgICAvLyBDb25maWRlbnRpYWwgY2xpZW50IG11c3QgcHJlc2VudCBpdHMgc2VjcmV0LgogICAgY29uc3QgYmFzZSA9IHsKICAgICAgZ3JhbnRfdHlwZTogImF1dGhvcml6YXRpb25fY29kZSIsIGNsaWVudF9pZDogcmVnaXN0ZXJlZC5jbGllbnRfaWQsIGNvZGUsCiAgICAgIHJlZGlyZWN0X3VyaTogImh0dHA6Ly9sb2NhbGhvc3Q6MzAwMC9jYWxsYmFjayIsIGNvZGVfdmVyaWZpZXI6IFZFUklGSUVSLAogICAgfTsKICAgIGF3YWl0IGV4cGVjdCh0b2tlbkVuZHBvaW50KGVudiwgbmV3IFJlcXVlc3QoYCR7T1JJR0lOfS9vYXV0aC90b2tlbmAsIHsgbWV0aG9kOiAiUE9TVCIgfSksCiAgICAgIG5ldyBVUkxTZWFyY2hQYXJhbXMoYmFzZSkpKS5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBlcnJvcjogImludmFsaWRfY2xpZW50IiB9KTsKICAgIGNvbnN0IHRva2VucyA9IGF3YWl0IHRva2VuRW5kcG9pbnQoZW52LCBuZXcgUmVxdWVzdChgJHtPUklHSU59L29hdXRoL3Rva2VuYCwgeyBtZXRob2Q6ICJQT1NUIiB9KSwKICAgICAgbmV3IFVSTFNlYXJjaFBhcmFtcyh7IC4uLmJhc2UsIGNsaWVudF9zZWNyZXQ6IHJlZ2lzdGVyZWQuY2xpZW50X3NlY3JldCEgfSkpOwogICAgZXhwZWN0KGF3YWl0IGF1dGhlbnRpY2F0ZU9BdXRoVG9rZW4oZW52LCB0b2tlbnMuYWNjZXNzX3Rva2VuKSkubm90LnRvQmVOdWxsKCk7CgogICAgYXdhaXQgcmV2b2tlRW5kcG9pbnQoZW52LCBuZXcgUmVxdWVzdChgJHtPUklHSU59L29hdXRoL3Jldm9rZWAsIHsgbWV0aG9kOiAiUE9TVCIgfSksCiAgICAgIG5ldyBVUkxTZWFyY2hQYXJhbXMoeyB0b2tlbjogdG9rZW5zLnJlZnJlc2hfdG9rZW4sIGNsaWVudF9pZDogcmVnaXN0ZXJlZC5jbGllbnRfaWQsIGNsaWVudF9zZWNyZXQ6IHJlZ2lzdGVyZWQuY2xpZW50X3NlY3JldCEgfSkpOwogICAgZXhwZWN0KGF3YWl0IGF1dGhlbnRpY2F0ZU9BdXRoVG9rZW4oZW52LCB0b2tlbnMuYWNjZXNzX3Rva2VuKSkudG9CZU51bGwoKTsKCiAgICAvLyBMZWdhY3kgQVBJIGtleSBiZWFyZXIgc3RpbGwgYXV0aGVudGljYXRlcy4KICAgIGNvbnN0IGxlZ2FjeUtleSA9ICJvd25lcnpfbGVnYWN5X3Rlc3Rfa2V5X3ZhbHVlIjsKICAgIGRiLnByZXBhcmUoYElOU0VSVCBJTlRPIGFwaV9rZXlzIChpZCwgYWNjb3VudF9pZCwga2V5X2hhc2gsIGtleV9wcmVmaXgsIHNjb3Blcywgc3BlbmRpbmdfY2FwX2NyZWRpdHMsIHNwZW50X2NyZWRpdHMsIGV4cGlyZXNfYXQsIGNyZWF0ZWRfYXQpCiAgICAgICAgICAgICAgICBWQUxVRVMgKD8sID8sID8sID8sID8sID8sIDAsID8sID8pYCkKICAgICAgLnJ1bigia2V5X2xlZ2FjeSIsICJhY2N0X29hdXRoIiwgYXdhaXQgdG9rZW5IYXNoSGV4KGxlZ2FjeUtleSksICJvd25lcnpfbGVnYWN5IiwKICAgICAgICBKU09OLnN0cmluZ2lmeShbInRvb2xzOnJ1biJdKSwgMTAwMCwgdHMgKyA4NjQwMCwgdHMpOwogICAgY29uc3QgbGVnYWN5QXV0aCA9IGF3YWl0IGF1dGhlbnRpY2F0ZShlbnYsIG5ldyBSZXF1ZXN0KGAke09SSUdJTn0vbWNwYCwgewogICAgICBtZXRob2Q6ICJQT1NUIiwgaGVhZGVyczogeyBhdXRob3JpemF0aW9uOiBgQmVhcmVyICR7bGVnYWN5S2V5fWAgfSwKICAgIH0pKTsKICAgIGV4cGVjdChsZWdhY3lBdXRoPy5hdXRoTWV0aG9kKS50b0JlKCJhcGlfa2V5Iik7CiAgfSk7CgogIGl0KCJyZXNvbHZlcyBDbGllbnQgSUQgTWV0YWRhdGEgRG9jdW1lbnRzIGFuZCByZWZ1c2VzIHByaXZhdGUgaG9zdHMiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGVudiB9ID0gbWFrZUVudigpOwogICAgY29uc3QgY2xpZW50SWQgPSAiaHR0cHM6Ly9hZ2VudC5leGFtcGxlL29hdXRoL2NsaWVudC5qc29uIjsKICAgIGNvbnN0IG9yaWdpbmFsRmV0Y2ggPSBnbG9iYWxUaGlzLmZldGNoOwogICAgZ2xvYmFsVGhpcy5mZXRjaCA9IChhc3luYyAoKSA9PiBuZXcgUmVzcG9uc2UoSlNPTi5zdHJpbmdpZnkoewogICAgICBjbGllbnRfaWQ6IGNsaWVudElkLAogICAgICBjbGllbnRfbmFtZTogIk1ldGFkYXRhIEFnZW50IiwKICAgICAgcmVkaXJlY3RfdXJpczogWyJodHRwczovL2FnZW50LmV4YW1wbGUvY2FsbGJhY2siXSwKICAgICAgZ3JhbnRfdHlwZXM6IFsiYXV0aG9yaXphdGlvbl9jb2RlIiwgInJlZnJlc2hfdG9rZW4iXSwKICAgICAgdG9rZW5fZW5kcG9pbnRfYXV0aF9tZXRob2Q6ICJub25lIiwKICAgIH0pLCB7IHN0YXR1czogMjAwLCBoZWFkZXJzOiB7ICJjb250ZW50LXR5cGUiOiAiYXBwbGljYXRpb24vanNvbiIgfSB9KSkgYXMgdHlwZW9mIGZldGNoOwogICAgdHJ5IHsKICAgICAgY29uc3QgY2xpZW50ID0gYXdhaXQgcmVzb2x2ZUNsaWVudChlbnYsIGNsaWVudElkKTsKICAgICAgZXhwZWN0KGNsaWVudD8ucmVnaXN0cmF0aW9uVHlwZSkudG9CZSgiY2ltZCIpOwogICAgICBleHBlY3QoY2xpZW50Py5jbGllbnROYW1lKS50b0JlKCJNZXRhZGF0YSBBZ2VudCIpOwogICAgICBleHBlY3QoYXdhaXQgcmVzb2x2ZUNsaWVudChlbnYsICJodHRwczovLzEyNy4wLjAuMS9jbGllbnQuanNvbiIpKS50b0JlTnVsbCgpOwogICAgICBleHBlY3QoYXdhaXQgcmVzb2x2ZUNsaWVudChlbnYsICJodHRwczovLzEwLjAuMC41L2NsaWVudC5qc29uIikpLnRvQmVOdWxsKCk7CiAgICB9IGZpbmFsbHkgewogICAgICBnbG9iYWxUaGlzLmZldGNoID0gb3JpZ2luYWxGZXRjaDsKICAgIH0KICB9KTsKCiAgaXQoImluc3RhbGwgcHJvbXB0LCBsbG1zIGFuZCBhdXRoLm1kIGxlYWQgd2l0aCBPQXV0aCBVUkwtb25seSBhbmQgZW52LXZhciBmYWxsYmFjayIsICgpID0+IHsKICAgIGZvciAoY29uc3QgdGV4dCBvZiBbQUdFTlRfSU5TVEFMTF9NRCwgTExNU19UWFQsIEFVVEhfTURdKSB7CiAgICAgIGV4cGVjdCh0ZXh0KS50b0NvbnRhaW4oIk9BdXRoIDIuMSIpOwogICAgICBleHBlY3QodGV4dCkudG9Db250YWluKCJPV05FUlpfQVBJX0tFWSIpOwogICAgICBleHBlY3QodGV4dCkudG9Db250YWluKCJodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20vbWNwIik7CiAgICB9CiAgICBleHBlY3QoQUdFTlRfSU5TVEFMTF9NRCkudG9Db250YWluKCJVUkwgb25seSIpOwogICAgZXhwZWN0KEFHRU5UX0lOU1RBTExfTUQpLnRvQ29udGFpbigibmV2ZXIiKTsKICAgIGV4cGVjdChBR0VOVF9JTlNUQUxMX01EKS50b0NvbnRhaW4oImJlYXJlcl90b2tlbl9lbnZfdmFyIik7CiAgICBleHBlY3QoQUdFTlRfSU5TVEFMTF9NRCkubm90LnRvQ29udGFpbigiQXV0aG9yaXphdGlvblwiOiBcIkJlYXJlciAke09XTkVSWl9BUElfS0VZfVwiIH1cbiAgICB9XG4gIH1cbn1cbmBgYFxuQ2xhdWRlIENvZGU6IGBjbGF1ZGUgbWNwIGFkZCAtLXRyYW5zcG9ydCBodHRwIG93bmVyeiBodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20vbWNwIC0taGVhZGVyIik7CiAgfSk7Cn0pOwo=
+import { describe, expect, it } from "vitest";
+import { authenticate, runTool } from "../src/core";
+import {
+  approveAuthorize,
+  authenticateOAuthToken,
+  authorizationServerMetadata,
+  authorizePage,
+  OAuthError,
+  protectedResourceMetadata,
+  redirectUriMatches,
+  registerClient,
+  resolveClient,
+  revokeEndpoint,
+  tokenEndpoint,
+  validateAuthorize,
+  validateRedirectUri,
+} from "../src/oauth";
+import { createWebSession } from "../src/session";
+import { tokenHashHex } from "../src/crypto";
+import { AGENT_INSTALL_MD, AUTH_MD, LLMS_TXT } from "../src/web";
+import type { Env } from "../src/types";
+
+interface DatabaseSyncInstance {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    run(...params: unknown[]): { changes: number | bigint };
+    get(...params: unknown[]): Record<string, unknown> | undefined;
+    all(...params: unknown[]): Record<string, unknown>[];
+  };
+}
+type DatabaseSyncConstructor = new (path: string) => DatabaseSyncInstance;
+declare const process: { cwd(): string };
+const { DatabaseSync } = await import("node:sqlite" as string) as { DatabaseSync: DatabaseSyncConstructor };
+const { readFileSync } = await import("node:fs" as string) as { readFileSync(path: string, encoding: string): string };
+const { join } = await import("node:path" as string) as { join(...parts: string[]): string };
+
+class FakeStatement {
+  private params: unknown[] = [];
+  constructor(private db: DatabaseSyncInstance, private sql: string) {}
+  bind(...params: unknown[]) { this.params = params; return this; }
+  async first<T>() { return (this.db.prepare(this.sql).get(...this.params) ?? null) as T | null; }
+  async all<T>() { return { results: this.db.prepare(this.sql).all(...this.params) as T[] }; }
+  async run() { return { meta: { changes: Number(this.db.prepare(this.sql).run(...this.params).changes) } }; }
+}
+class FakeD1 {
+  constructor(private db: DatabaseSyncInstance) {}
+  prepare(sql: string) { return new FakeStatement(this.db, sql); }
+  async batch(statements: FakeStatement[]) {
+    const results = [];
+    for (const statement of statements) results.push(await statement.run());
+    return results;
+  }
+}
+class FakeKV {
+  store = new Map<string, string>();
+  async get(key: string) { return this.store.get(key) ?? null; }
+  async put(key: string, value: string) { this.store.set(key, value); }
+}
+
+const WALLET = `0x${"b".repeat(64)}`;
+const ORIGIN = "https://ownerz.naiamstudio.com";
+const VERIFIER = "test-verifier-0123456789-abcdefghijklmnopqrstuvwxyz-0123456789";
+
+async function challengeFor(verifier: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return Buffer.from(digest).toString("base64url");
+}
+
+function makeEnv() {
+  const db = new DatabaseSync(":memory:");
+  const root = process.cwd();
+  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0009_web_sessions.sql", "0023_oauth.sql", "0025_api_key_kinds.sql"]) {
+    db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
+  }
+  const ts = Math.floor(Date.now() / 1000);
+  db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, 125, 0, 0, ?)")
+    .run("acct_oauth", WALLET, ts);
+  db.prepare(`INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`)
+    .run("key_session", "acct_oauth", "session-key-hash", "ownerz_sess", JSON.stringify(["catalog:read", "tools:run", "balance:read", "topup:create"]), 10000, ts + 30 * 86400, ts);
+  const env = {
+    DB: new FakeD1(db),
+    KV: new FakeKV(),
+    STARKNET_CHAIN_ID: "SN_SEPOLIA",
+    RESULT_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+  } as unknown as Env;
+  return { env, db, ts };
+}
+
+async function consentRequest(env: Env) {
+  const { token } = await createWebSession(env, "acct_oauth", "key_session", WALLET);
+  return new Request(`${ORIGIN}/oauth/authorize`, { headers: { cookie: `ownerz_session=${token}` } });
+}
+
+async function authorizeParams(env: Env, clientId: string, extra: Record<string, string> = {}) {
+  const raw = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: "http://127.0.0.1:8765/callback",
+    code_challenge: await challengeFor(VERIFIER),
+    code_challenge_method: "S256",
+    scope: "tools:run balance:read",
+    state: "state-123",
+    resource: `${ORIGIN}/mcp`,
+    ...extra,
+  });
+  return { raw, params: await validateAuthorize(env, raw, ORIGIN) };
+}
+
+describe("MCP OAuth 2.1", () => {
+  it("publishes RFC 9728 / RFC 8414 metadata", () => {
+    const prm = protectedResourceMetadata(ORIGIN);
+    expect(prm.resource).toBe(`${ORIGIN}/mcp`);
+    expect(prm.authorization_servers).toEqual([ORIGIN]);
+    const asm = authorizationServerMetadata(ORIGIN);
+    expect(asm.issuer).toBe(ORIGIN);
+    expect(asm.code_challenge_methods_supported).toEqual(["S256"]);
+    expect(asm.client_id_metadata_document_supported).toBe(true);
+    expect(asm.grant_types_supported).toContain("refresh_token");
+  });
+
+  it("validates redirect URIs: https or loopback http, loopback any port", () => {
+    expect(validateRedirectUri("https://client.example/cb")).toBe(true);
+    expect(validateRedirectUri("http://127.0.0.1:8765/cb")).toBe(true);
+    expect(validateRedirectUri("http://evil.example/cb")).toBe(false);
+    expect(validateRedirectUri("https://client.example/cb#frag")).toBe(false);
+    expect(redirectUriMatches(["http://127.0.0.1:1111/cb"], "http://127.0.0.1:9999/cb")).toBe(true);
+    expect(redirectUriMatches(["https://client.example/cb"], "https://client.example/other")).toBe(false);
+  });
+
+  it("full flow: DCR -> consent -> code -> tokens -> run tool -> refresh rotation -> reuse kills family", async () => {
+    const { env, db } = makeEnv();
+    const registered = await registerClient(env, {
+      client_name: "Test Agent",
+      redirect_uris: ["http://127.0.0.1:8765/callback"],
+      grant_types: ["authorization_code", "refresh_token"],
+      token_endpoint_auth_method: "none",
+    });
+    expect(registered.client_id).toMatch(/^ownerz_client_/);
+
+    const request = await consentRequest(env);
+    const { raw, params } = await authorizeParams(env, registered.client_id);
+    const page = await authorizePage(env, request, params, raw);
+    expect(page).toContain("Connect Test Agent");
+    expect(page).toContain("Spending cap for this agent");
+    const csrf = page.match(/name="csrf" value="([^"]+)"/)?.[1];
+    expect(csrf).toBeTruthy();
+
+    const form = new URLSearchParams(raw);
+    form.set("csrf", csrf!);
+    form.set("decision", "approve");
+    form.append("granted_scope", "tools:run");
+    form.append("granted_scope", "balance:read");
+    form.set("spending_cap_credits", "500");
+    const redirect = new URL(await approveAuthorize(env, request, form));
+    expect(redirect.origin + redirect.pathname).toBe("http://127.0.0.1:8765/callback");
+    expect(redirect.searchParams.get("state")).toBe("state-123");
+    expect(redirect.searchParams.get("iss")).toBe(ORIGIN);
+    const code = redirect.searchParams.get("code")!;
+    expect(code).toMatch(/^ownerz_code_/);
+    // Grant row carries the consented cap and scopes, hidden from key lists.
+    const grant = db.prepare("SELECT * FROM api_keys WHERE kind = 'oauth'").get() as Record<string, unknown>;
+    expect(Number(grant.spending_cap_credits)).toBe(500);
+    expect(JSON.parse(String(grant.scopes))).toEqual(["tools:run", "balance:read"]);
+
+    const tokenForm = new URLSearchParams({
+      grant_type: "authorization_code",
+      client_id: registered.client_id,
+      code,
+      redirect_uri: "http://127.0.0.1:8765/callback",
+      code_verifier: VERIFIER,
+      resource: `${ORIGIN}/mcp`,
+    });
+    const tokens = await tokenEndpoint(env, new Request(`${ORIGIN}/oauth/token`, { method: "POST" }), tokenForm);
+    expect(tokens.access_token).toMatch(/^ownerz_oat_/);
+    expect(tokens.refresh_token).toMatch(/^ownerz_ort_/);
+    expect(tokens.expires_in).toBeGreaterThan(3500);
+    expect(tokens.scope).toBe("tools:run balance:read");
+
+    // Code replay fails.
+    await expect(tokenEndpoint(env, new Request(`${ORIGIN}/oauth/token`, { method: "POST" }), tokenForm))
+      .rejects.toMatchObject({ error: "invalid_grant" });
+
+    // Access token authenticates and can spend within the cap.
+    const auth = await authenticateOAuthToken(env, tokens.access_token);
+    expect(auth?.authMethod).toBe("oauth");
+    expect(auth?.spendingCapCredits).toBe(500);
+    const viaHeader = await authenticate(env, new Request(`${ORIGIN}/mcp`, {
+      method: "POST", headers: { authorization: `Bearer ${tokens.access_token}` },
+    }));
+    expect(viaHeader?.accountId).toBe("acct_oauth");
+    const job = await runTool(env, auth!, "secret_scan", { text: "hello world" }, "oauth-e2e-1");
+    expect(job.status).toBe("delivered");
+
+    // Refresh rotates; the new pair works.
+    const refreshed = await tokenEndpoint(env, new Request(`${ORIGIN}/oauth/token`, { method: "POST" }),
+      new URLSearchParams({ grant_type: "refresh_token", client_id: registered.client_id, refresh_token: tokens.refresh_token }));
+    expect(refreshed.access_token).not.toBe(tokens.access_token);
+    expect(await authenticateOAuthToken(env, refreshed.access_token)).not.toBeNull();
+
+    // Reusing the rotated refresh token revokes the whole family + grant.
+    await expect(tokenEndpoint(env, new Request(`${ORIGIN}/oauth/token`, { method: "POST" }),
+      new URLSearchParams({ grant_type: "refresh_token", client_id: registered.client_id, refresh_token: tokens.refresh_token })))
+      .rejects.toMatchObject({ error: "invalid_grant" });
+    expect(await authenticateOAuthToken(env, refreshed.access_token)).toBeNull();
+    const grantAfter = db.prepare("SELECT revoked_at FROM api_keys WHERE kind = 'oauth'").get() as Record<string, unknown>;
+    expect(grantAfter.revoked_at).not.toBeNull();
+  });
+
+  it("rejects bad PKCE, redirect mismatch, unknown client, bad scope/resource, tampered CSRF, and denial redirects", async () => {
+    const { env } = makeEnv();
+    const registered = await registerClient(env, {
+      client_name: "Test Agent",
+      redirect_uris: ["https://client.example/callback"],
+      token_endpoint_auth_method: "none",
+    });
+    await expect(authorizeParams(env, "ownerz_client_unknown")).rejects.toMatchObject({ error: "invalid_client" });
+    await expect(authorizeParams(env, registered.client_id, { redirect_uri: "https://evil.example/cb" }))
+      .rejects.toMatchObject({ error: "invalid_request" });
+    await expect(authorizeParams(env, registered.client_id, {
+      redirect_uri: "https://client.example/callback", scope: "admin:all",
+    })).rejects.toMatchObject({ error: "invalid_scope" });
+    await expect(authorizeParams(env, registered.client_id, {
+      redirect_uri: "https://client.example/callback", resource: "https://other.example/mcp",
+    })).rejects.toMatchObject({ error: "invalid_target" });
+    await expect(authorizeParams(env, registered.client_id, {
+      redirect_uri: "https://client.example/callback", code_challenge_method: "plain",
+    })).rejects.toMatchObject({ error: "invalid_request" });
+
+    const request = await consentRequest(env);
+    const { raw, params } = await authorizeParams(env, registered.client_id, {
+      redirect_uri: "https://client.example/callback",
+    });
+    const page = await authorizePage(env, request, params, raw);
+    const csrf = page.match(/name="csrf" value="([^"]+)"/)?.[1]!;
+
+    const tampered = new URLSearchParams(raw);
+    tampered.set("csrf", "forged");
+    tampered.set("decision", "approve");
+    tampered.append("granted_scope", "tools:run");
+    await expect(approveAuthorize(env, request, tampered)).rejects.toBeInstanceOf(OAuthError);
+
+    const deny = new URLSearchParams(raw);
+    deny.set("csrf", csrf);
+    deny.set("decision", "deny");
+    const denied = new URL(await approveAuthorize(env, request, deny));
+    expect(denied.searchParams.get("error")).toBe("access_denied");
+    expect(denied.searchParams.get("state")).toBe("state-123");
+
+    // Wrong PKCE verifier cannot exchange a real code.
+    const approve = new URLSearchParams(raw);
+    approve.set("csrf", csrf);
+    approve.set("decision", "approve");
+    approve.append("granted_scope", "tools:run");
+    const code = new URL(await approveAuthorize(env, request, approve)).searchParams.get("code")!;
+    await expect(tokenEndpoint(env, new Request(`${ORIGIN}/oauth/token`, { method: "POST" }),
+      new URLSearchParams({
+        grant_type: "authorization_code", client_id: registered.client_id, code,
+        redirect_uri: "https://client.example/callback",
+        code_verifier: "wrong-verifier-0123456789-abcdefghijklmnopqrstuvwxyz-0123",
+      }))).rejects.toMatchObject({ error: "invalid_grant" });
+  });
+
+  it("revocation endpoint kills access and refresh grants; legacy API key still works", async () => {
+    const { env, db, ts } = makeEnv();
+    const registered = await registerClient(env, {
+      client_name: "Test Agent",
+      redirect_uris: ["http://localhost:3000/callback"],
+      token_endpoint_auth_method: "client_secret_post",
+    });
+    expect(registered.client_secret).toBeTruthy();
+    const request = await consentRequest(env);
+    const { raw, params } = await authorizeParams(env, registered.client_id, {
+      redirect_uri: "http://localhost:3000/callback",
+    });
+    const page = await authorizePage(env, request, params, raw);
+    const form = new URLSearchParams(raw);
+    form.set("csrf", page.match(/name="csrf" value="([^"]+)"/)![1]);
+    form.set("decision", "approve");
+    form.append("granted_scope", "balance:read");
+    const code = new URL(await approveAuthorize(env, request, form)).searchParams.get("code")!;
+
+    // Confidential client must present its secret.
+    const base = {
+      grant_type: "authorization_code", client_id: registered.client_id, code,
+      redirect_uri: "http://localhost:3000/callback", code_verifier: VERIFIER,
+    };
+    await expect(tokenEndpoint(env, new Request(`${ORIGIN}/oauth/token`, { method: "POST" }),
+      new URLSearchParams(base))).rejects.toMatchObject({ error: "invalid_client" });
+    const tokens = await tokenEndpoint(env, new Request(`${ORIGIN}/oauth/token`, { method: "POST" }),
+      new URLSearchParams({ ...base, client_secret: registered.client_secret! }));
+    expect(await authenticateOAuthToken(env, tokens.access_token)).not.toBeNull();
+
+    await revokeEndpoint(env, new Request(`${ORIGIN}/oauth/revoke`, { method: "POST" }),
+      new URLSearchParams({ token: tokens.refresh_token, client_id: registered.client_id, client_secret: registered.client_secret! }));
+    expect(await authenticateOAuthToken(env, tokens.access_token)).toBeNull();
+
+    // Legacy API key bearer still authenticates.
+    const legacyKey = "ownerz_legacy_test_key_value";
+    db.prepare(`INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`)
+      .run("key_legacy", "acct_oauth", await tokenHashHex(legacyKey), "ownerz_legacy",
+        JSON.stringify(["tools:run"]), 1000, ts + 86400, ts);
+    const legacyAuth = await authenticate(env, new Request(`${ORIGIN}/mcp`, {
+      method: "POST", headers: { authorization: `Bearer ${legacyKey}` },
+    }));
+    expect(legacyAuth?.authMethod).toBe("api_key");
+  });
+
+  it("resolves Client ID Metadata Documents and refuses private hosts", async () => {
+    const { env } = makeEnv();
+    const clientId = "https://agent.example/oauth/client.json";
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({
+      client_id: clientId,
+      client_name: "Metadata Agent",
+      redirect_uris: ["https://agent.example/callback"],
+      grant_types: ["authorization_code", "refresh_token"],
+      token_endpoint_auth_method: "none",
+    }), { status: 200, headers: { "content-type": "application/json" } })) as typeof fetch;
+    try {
+      const client = await resolveClient(env, clientId);
+      expect(client?.registrationType).toBe("cimd");
+      expect(client?.clientName).toBe("Metadata Agent");
+      expect(await resolveClient(env, "https://127.0.0.1/client.json")).toBeNull();
+      expect(await resolveClient(env, "https://10.0.0.5/client.json")).toBeNull();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("install prompt, llms and auth.md lead with OAuth URL-only and env-var fallback", () => {
+    for (const text of [AGENT_INSTALL_MD, LLMS_TXT, AUTH_MD]) {
+      expect(text).toContain("OAuth 2.1");
+      expect(text).toContain("OWNERZ_API_KEY");
+      expect(text).toContain("https://ownerz.naiamstudio.com/mcp");
+    }
+    expect(AGENT_INSTALL_MD).toContain("URL only");
+    expect(AGENT_INSTALL_MD).toContain("never");
+    expect(AGENT_INSTALL_MD).toContain("bearer_token_env_var");
+    expect(AGENT_INSTALL_MD).not.toContain("Authorization\": \"Bearer ${OWNERZ_API_KEY}\" }\n    }\n  }\n}\n```\nClaude Code: `claude mcp add --transport http ownerz https://ownerz.naiamstudio.com/mcp --header");
+  });
+});

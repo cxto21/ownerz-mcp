@@ -1,1 +1,303 @@
-IyBPd25lcnogLSBQb3N0IFF1YW50dW0gU292ZXJlaWduCgpQcml2YXRlIHRvb2xzIGZvciBhZ2VudHMuIE93bmVyeiBpcyBhIHNvdXJjZS1hdmFpbGFibGUsIGFnZW50LW5hdGl2ZSB0b29sIHNlcnZpY2UKZm9yIHNlbnNpdGl2ZSBkb2N1bWVudHM6IGEgcmVtb3RlIE1DUCBzZXJ2ZXIgYW5kIEhUVFAgQVBJIG9uIG9uZSBDbG91ZGZsYXJlCldvcmtlciwgd2l0aCBhIHByZXBhaWQgY3JlZGl0IGxlZGdlciwgcXVvdGUtYmVmb3JlLWNoYXJnZSBiaWxsaW5nLCBlbmNyeXB0ZWQKc2hvcnQtbGl2ZWQgcmVzdWx0cywgYW5kIHNpZ25lZCByZWNlaXB0cy4gUHJvdG9uIE1haWwgd29ya3MgYXMgYW4gYWRkaXRpb25hbApvcmRlciBjaGFubmVsLgoKKipMaWNlbnNlOiBPd25lcnogU291cmNlLUF2YWlsYWJsZSBMaWNlbnNlIDEuMC4qKiBUaGUgY29kZSBpcyBwdWJsaWMgZm9yCnRyYW5zcGFyZW5jeSwgc2VjdXJpdHkgYXVkaXQsIGFuZCBwZXJzb25hbCBub24tY29tbWVyY2lhbCBzZWxmLWhvc3RpbmcuCkNvbW1lcmNpYWwsIGhvc3RlZCwgY29waWVkLCByZWRpc3RyaWJ1dGVkLCBvciByZWJyYW5kZWQgdXNlIHJlcXVpcmVzIGFuCmV4cGxpY2l0IHdyaXR0ZW4gY29tbWVyY2lhbCBsaWNlbnNlIGZyb20gdGhlIGxpY2Vuc29yLiBCcmFuZCBhc3NldHMgYXJlCnJlc2VydmVkLiBUaGlzIGlzIHNvdXJjZS1hdmFpbGFibGUsIG5vdCBPU0kgb3BlbiBzb3VyY2UuCgojIyBJbnN0YWxsIGluIHlvdXIgYWdlbnQKCkNhbm9uaWNhbCBkZXBsb3ltZW50OiBodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20gKE1DUCBhdCBgL21jcGA7CmZhbGxiYWNrIG9yaWdpbiBodHRwczovL293bmVyei1tY3AubmFpYW0tZm91bmRlcnMud29ya2Vycy5kZXYpLgoKUGFzdGUgaHR0cHM6Ly9vd25lcnoubmFpYW1zdHVkaW8uY29tL2FnZW50LWluc3RhbGwubWQgdG8geW91ciBhZ2VudApoYXJuZXNzIGFuZCBpdCB3aWxsIGNvbmZpZ3VyZSBpdHNlbGYuCgoqKlByZWZlcnJlZDogTUNQIE9BdXRoIDIuMSwgVVJMIG9ubHkuKiogQWRkIHRoZSBNQ1Agc2VydmVyIHdpdGgganVzdAp0aGUgVVJMIOKAlCBubyBoZWFkZXJzLCBubyBBUEkga2V5IHRvIGNvcHk6CgpgYGBqc29uCnsKICAibWNwU2VydmVycyI6IHsKICAgICJvd25lcnoiOiB7CiAgICAgICJ0eXBlIjogImh0dHAiLAogICAgICAidXJsIjogImh0dHBzOi8vb3duZXJ6Lm5haWFtc3R1ZGlvLmNvbS9tY3AiCiAgICB9CiAgfQp9CmBgYAoKVGhlIGNsaWVudCBkaXNjb3ZlcnMgT0F1dGggZnJvbSB0aGUgNDAxIGNoYWxsZW5nZSAvIFJGQyA5NzI4CnByb3RlY3RlZC1yZXNvdXJjZSBtZXRhZGF0YSwgcmVnaXN0ZXJzIChDbGllbnQgSUQgTWV0YWRhdGEgRG9jdW1lbnQKcHJlZmVycmVkLCBkeW5hbWljIGNsaWVudCByZWdpc3RyYXRpb24gc3VwcG9ydGVkKSwgYW5kIG9wZW5zIHRoZQpicm93c2VyLiBUaGUgaHVtYW4gY29ubmVjdHMgYSBTdGFya25ldCB3YWxsZXQgKFNlcG9saWEpLCBjbGFpbXMgdGhlCnRyaWFsLCBhbmQgYXBwcm92ZXMgc2NvcGVzIHBsdXMgYSBzcGVuZGluZyBjYXAgb24gdGhlIGNvbnNlbnQgcGFnZS4KQWNjZXNzIHRva2VucyBsYXN0IDEgaG91ciwgcmVmcmVzaCB0b2tlbnMgcm90YXRlLCBncmFudHMgbGFzdCBhdCBtb3N0CjkwIGRheXMgYW5kIGFyZSByZXZvY2FibGUuIFNlZSBbZG9jcy9vYXV0aC5tZF0oZG9jcy9vYXV0aC5tZCkuCgoqKkZhbGxiYWNrOiBsZWdhY3kgQVBJIGtleSoqIGZvciBzY3JpcHRzL0NJIGFuZCBjbGllbnRzIHdpdGhvdXQgT0F1dGguCkNyZWF0ZSBhIGtleSBpbiB0aGUgd2Vic2l0ZSBBUEkga2V5IGFjY2VzcyBwYW5lbCAoc2lnbmluZyBpbiBpdHNlbGYgY3JlYXRlcyBubyBrZXkpIGFuZCBwdXQgaXQgaW4gYSBzZWNyZXQgc3RvcmUgLyBgT1dORVJaX0FQSV9LRVlgIGVudiB2YXIgYW5kCnJlZmVyZW5jZSBvbmx5IHRoZSB2YXJpYWJsZSBpbiBjb25maWcgKGBCZWFyZXIgJHtPV05FUlpfQVBJX0tFWX1gLApDdXJzb3IgYCR7ZW52Ok9XTkVSWl9BUElfS0VZfWAsIENvZGV4IGBiZWFyZXJfdG9rZW5fZW52X3ZhcmApIOKAlCBuZXZlcgp0aGUga2V5IHZhbHVlIGluIGEgcmVwbyBjb25maWcgZmlsZSwgY2hhdCwgb3IgbG9ncy4KCkFnZW50IGRpc2NvdmVyeTogYC9sbG1zLnR4dGAsIGAvYXV0aC5tZGAsIGAvYWdlbnQtaW5zdGFsbC5tZGAsCmAvLndlbGwta25vd24vb2F1dGgtcHJvdGVjdGVkLXJlc291cmNlYCwKYC8ud2VsbC1rbm93bi9vYXV0aC1hdXRob3JpemF0aW9uLXNlcnZlcmAsIGAvLndlbGwta25vd24vb3duZXJ6Lmpzb25gLApgLy53ZWxsLWtub3duL2FnZW50LXNraWxscy9pbmRleC5qc29uYCwgYC9hcGkvb3BlbmFwaS5qc29uYCwKYC9hcGkvY2F0YWxvZ2AuCgojIyBIb25lc3Qgc3RhdHVzCgpPd25lcnogaXMgYSAqKmZ1bmN0aW9uYWwgbGl2ZSBsYWIsIG5vdCBhIGZpbmlzaGVkIHByb2R1Y3QgYW5kIG5vdCBhCnJlYWwtbW9uZXkgc2VydmljZSoqLiBUaGUgcmVmZXJlbmNlIGRlcGxveW1lbnQgcnVucyBvbiBDbG91ZGZsYXJlIFdvcmtlcnMKd2l0aCBEMSBhbmQgS1YuIFdoYXQgaXMgcHJvdmVuOiB0aGUgTUNQL0hUVFAgdG9vbCBsb29wLCB3YWxsZXQtZ2F0ZWQgdHJpYWwgY2xhaW1zLCB0aGUKbGVkZ2VyLCByZWNlaXB0cywgdGhlIFByb3RvbiBtYWlsLW9yZGVyIGxvb3AgaW4gc29mdHdhcmUsIGFuZCBTZXBvbGlhCmNoZWNrb3V0LWVzY3JvdyB0b3AtdXBzIG9uIFN0YXJrbmV0IFNlcG9saWEgKGNoZWNrb3V0IGAweDA3YTYxZDVlZWRmNTMxNzMzZWM0ZGVlNDA2YzJiMzNiMmYyN2IxMzFkMzllZmM2MGJhZWUwMjg3OGIzZGZmMmRgLCBTVFJLMjAgaGVscGVyIGAweDAzZTFkOTEzYTYyZDQ4M2ViYmM4YzkzMDU1Zjc1ZTg1ZDIyZmUwYTE3ZTJkMjEwOGQwNTZiMmUzODJlYWNiZmNgIGRlcGxveWVkOyBwcml2YXRlIFNUUksyMCBpbnRlbnQvdmVyaWZpY2F0aW9uIGxpdmUgb24gU2Vwb2xpYSwgd2FsbGV0IHByb29mIHBlbmRpbmcpLiBXaGF0IGlzIG5vdCBsaXZlOiBtYWlubmV0IHBheW1lbnRzLApFUkMtODI1NyBvbmNoYWluIHJlZ2lzdHJhdGlvbiwgeDQwMiBzZXR0bGVtZW50LCBhIHByb3ZlbiBTVFJLMjAgcHJpdmF0ZSBwYXltZW50LCBhCm1hcmtldHBsYWNlLCBhbmQgc291bGJvdW5kIGNyZWRlbnRpYWxzLiBUaG9zZSBhcmUgZ2F0ZWQgYmVoaW5kIGV4cGxpY2l0CmFwcHJvdmFscyBhbmQgcHJvb2ZzLCBsaXN0ZWQgdW5kZXIgW1JvYWRtYXAgYW5kIGdhdGVzXSgjcm9hZG1hcC1hbmQtZ2F0ZXMpLgoKTm8gYWJzb2x1dGUgY2xhaW1zOiBPd25lcnogZG9lcyAqKm5vdCoqIHByb21pc2UgdG90YWwgYW5vbnltaXR5IGFuZCBpcwoqKm5vdCoqIGZ1bGx5IHBvc3QtcXVhbnR1bS4gSXQgaXMgUFFDLXJlYWR5IGJ5IGxheWVyIOKAlCBoeWJyaWQKWDI1NTE5TUxLRU03NjggVExTIDEuMyB3aGVyZSB0aGUgY2xpZW50IG5lZ290aWF0ZXMgaXQsIE1MLUtFTS03NjggaHlicmlkCmVudmVsb3BlIHdyYXBwaW5nIGZvciBob3N0ZWQgbWVtb3J5LCBNTC1EU0EtNDQgcmVjZWlwdCBjby1zaWduYXR1cmVzLApQcm90b24gTWFpbCdzIHBvc3QtcXVhbnR1bSBwcm90ZWN0aW9uIG9uIGVsaWdpYmxlIGVuY3J5cHRlZCBtYWlsLCBhbmQKaGFzaC1iYXNlZCBTVEFSS3Mgb24gU3RhcmtuZXQg4oCUIHdoaWxlIHN0YW5kYXJkIGFjY291bnQgc2lnbmF0dXJlcyByZW1haW4KY2xhc3NpY2FsLiBFYWNoIGxheWVyIGlzIG5hbWVkIGV4YWN0bHkgaW4gW2RvY3MvcHFjLm1kXShkb2NzL3BxYy5tZCkuCgojIyBUb29scyBhbmQgcHJpY2luZwoKRXZlcnkgdG9vbCBkZWNsYXJlcyBpdHMgcHJpY2UgYW5kIHByaXZhY3kgbGV2ZWwgYmVmb3JlIGl0IHJ1bnMuIENyZWRpdHMgYXJlCmludGVnZXJzOyB0aGUgcmVmZXJlbmNlIHJhdGUgaXMgMTAwIGNyZWRpdHMgPSAxIFVTREMuIFlvdSBhbHdheXMgZ2V0IGEKcXVvdGUgZmlyc3QsIHRoZSBhbW91bnQgaXMgcmVzZXJ2ZWQsIGFuZCBpdCBzZXR0bGVzIG9yIHJlZnVuZHMgZXhhY3RseSBvbmNlLgoKfCBUb29sIHwgV2hhdCBpdCBkb2VzIHwgUHJpY2UgKGNyZWRpdHMpIHwgUHJpdmFjeSBsZXZlbCB8CnwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwKfCBgcGRmX3RvX3RleHRgIHwgRXh0cmFjdCB0ZXh0IGZyb20gYSBQREYgKG1heCA1IE1CIC8gMTAwIHBhZ2VzKSB8IDEwICsgMiBwZXIgMTAwIEtCIHwgc2FuZGJveCB8CnwgYHRleHRfdG9fcGRmYCB8IENyZWF0ZSBhIGNsZWFuIFBERiBmcm9tIHBsYWluIHRleHQgKG1heCAxMDAsMDAwIGNoYXJzKSB8IDggKyAxIHBlciA1LDAwMCBjaGFycyB8IHNhbmRib3ggfAp8IGByZWRhY3RfcGlpYCB8IERldGVybWluaXN0aWNhbGx5IHJlZGFjdCBlbWFpbHMsIHBob25lcywgY2FyZHMsIFVSTCB0b2tlbnMgfCA1ICsgMSBwZXIgNSwwMDAgY2hhcnMgfCBzYW5kYm94IHwKfCBgc3VtbWFyaXplYCB8IEV4dHJhY3RpdmUgc3VtbWFyeSwgbm8gZXh0ZXJuYWwgQUkgcHJvdmlkZXIgfCAxMiArIDEgcGVyIDUsMDAwIGNoYXJzIHwgc2FuZGJveCB8CnwgYGdldF9iYWxhbmNlYCB8IFJlYWQgYXZhaWxhYmxlLCByZXNlcnZlZCwgYW5kIHNwZW50IGNyZWRpdHMgfCAwIHwgYWNjb3VudCB8CnwgYHZlcmlmeV9yZWNlaXB0YCB8IFZlcmlmeSBhbiBPd25lcnogcmVjZWlwdCBzaWduYXR1cmUvaGFzaCB3aXRob3V0IGVjaG9pbmcgY29udGVudCB8IDAgfCBzYW5kYm94IHwKfCBgY2xlYW5fbWV0YWRhdGFgIHwgU3RyaXAgSlBFRy9QTkcvdGV4dCBtZXRhZGF0YSwgc21hbGwgZmlsZXMgb25seSB8IDAgfCBzYW5kYm94IHwKfCBgc2VjcmV0X3NjYW5gIHwgRmluZCBzZWNyZXQtbG9va2luZyB2YWx1ZXMgd2l0aG91dCByZXR1cm5pbmcgdGhlbSB8IDAgfCBzYW5kYm94IHwKfCBgZGV0ZWN0X3BpaWAgfCBSZXBvcnQgUElJIHR5cGVzL2xvY2F0aW9ucyB3aXRob3V0IGVjaG9pbmcgdmFsdWVzIHwgMCB8IHNhbmRib3ggfAp8IGBqc29uX3ZhbGlkYXRlX3JlcGFpcmAgfCBWYWxpZGF0ZSBhbmQgZGV0ZXJtaW5pc3RpY2FsbHkgcmVwYWlyIGNvbW1vbiBKU09OIGlzc3VlcyB8IDAgfCBzYW5kYm94IHwKfCBgZXh0cmFjdF9wYWxldHRlYCB8IERvbWluYW50IFBORyBjb2xvcnMgd2l0aCBoZXgvUkdCL3NoYXJlOyBhbnkgZm9ybWF0IGxvY2FsbHkgaW4gYC9hcHBgIHwgMCB8IHNhbmRib3ggLyBsb2NhbCB8CnwgYHJlbW92ZV9iYWNrZ3JvdW5kYCB8IEZvcmVncm91bmQgY3V0b3V0ICh0cmFuc3BhcmVudCBQTkcpIHZpYSBDbG91ZGZsYXJlIEltYWdlcyB8IDUgfCBwcm9jZXNzb3IgfAp8IGBwZGZfdG9fbWFya2Rvd25gIHwgUERGIGFzIE1hcmtkb3duIHdpdGggaGVhZGluZ3MvbGlzdHMvcGFnZSBicmVha3MgfCAxMCArIDIgcGVyIDEwMCBLQiB8IHNhbmRib3ggfAp8IGBtYXJrZG93bl90b19wZGZgIHwgUmVuZGVyIE1hcmtkb3duIGFzIGEgY2xlYW4gUERGIHwgOCArIDEgcGVyIDUsMDAwIGNoYXJzIHwgc2FuZGJveCB8CnwgYGltYWdlX3Jlc2l6ZWAgfCBSZXNpemUvY29tcHJlc3MgaW1hZ2U7IGZyZWUgbG9jYWxseSBpbiBgL2FwcGAsIGhvc3RlZCBmb3IgYWdlbnRzIHwgMiBob3N0ZWQgLyAwIHdlYiB8IHByb2Nlc3NvciAvIGxvY2FsIHwKfCBgcXJfZ2VuZXJhdGVgIHwgUVIgY29kZSBQTkcgZnJvbSB0ZXh0L1VSTDsgYWxzbyBsb2NhbCBpbiBgL2FwcGAgfCAwIHwgc2FuZGJveCAvIGxvY2FsIHwKfCBgb2NyX2ltYWdlYCB8IEltYWdlL3NjcmVlbnNob3QgdGV4dCB2aWEgV29ya2VycyBBSSB2aXNpb24gbW9kZWwgfCAxMCB8IHByb2Nlc3NvciB8CnwgYHdlYnNpdGVfc2NyZWVuc2hvdGAgfCBXZWJzaXRlIHNjcmVlbnNob3QgYXQgcGhvbmUvdGFibGV0L2Rlc2t0b3Agdmlld3BvcnQgfCA1IHwgcHJvY2Vzc29yIHwKfCBgY2VydF9zZWFyY2hgIHwgQ2VydGlmaWNhdGUgVHJhbnNwYXJlbmN5IHJlY29yZHMgZm9yIGEgZG9tYWluL3N1YmRvbWFpbnMsIHByb3hpZWQgZnJvbSBjcnQuc2ggfCAwIHwgcHJvY2Vzc29yIHwKfCBgem9yX3Byb3h5YCB8IEZldGNoIGEgcHVibGljIFVSTCB0aHJvdWdoIE93bmVyeiBlZ3Jlc3M7IGNsZWFuIHRleHQsIHRpdGxlIGFuZCBsaW5rcyBiYWNrLiBPciBidXkgYSBaT1IgdGltZSBwYWNrICgxMC8zMC82MCBtaW4gPSAxNS8zNi82MCBjcmVkaXRzKSBhbmQgZmV0Y2ggaW5zaWRlIHRoZSBzZXNzaW9uLCBleHRlbmQgKzEwIG1pbiBmb3IgMTIgfCAyIC8gcGFjayB8IHByb2Nlc3NvciB8CnwgYGNvbnRleHRfc3RhdHVzYCAvIGBjb250ZXh0X3NlYXJjaGAgLyBgY29udGV4dF9wYWNrYCB8IE93bmVyeiBQcml2YXRlIEJyYWluOiBsb2NhbCBzZWFyY2ggb3ZlciBhIHVzZXItb3duZWQgdmF1bHQgd2l0aCBjaXRhdGlvbnMgfCAwIGxvY2FsIHwgbG9jYWwgfAp8IGByZW1lbWJlcmAgLyBgcmVjYWxsYCAvIGBmb3JnZXRgIC8gYGV4cG9ydF9jb250ZXh0YCB8IE93bmVyeiBQcml2YXRlIEJyYWluIG1lbW9yeSB3aXRoIHByb3ZlbmFuY2UsIHVzZXItb3duZWQgdmF1bHQgfCAwIGxvY2FsIHwgbG9jYWwgfAp8IGByZW1lbWJlcl9ob3N0ZWRgIC8gYHJlY2FsbF9ob3N0ZWRgIC8gYGV4dGVuZF9ob3N0ZWRfbWVtb3J5YCB8IEhvc3RlZCBlbmNyeXB0ZWQgbWVtb3J5LCBwcmljZWQgYnkgc2l6ZSB4IHJldGVudGlvbiB0aW1lLCBleHBpcnkgd2FybmluZ3MgKyBncmFjZSB8IGZyb20gNCB8IGhvc3RlZCB8CgpQcml2YWN5IGxldmVsczoKCi0gKipzYW5kYm94Kiog4oCUIHRoZSB0b29sIHNlZXMgeW91ciBwbGFpbnRleHQgZXBoZW1lcmFsbHkgaW5zaWRlIHRoZSBXb3JrZXIKICB0byBkbyB0aGUgam9iLiBUaGF0IGlzIG9wZXJhdGlvbmFsIGNvbmZpZGVudGlhbGl0eSB3aXRoIG1pbmltYWwKICByZXRlbnRpb24sICoqbm90KiogZW5kLXRvLWVuZCBlbmNyeXB0aW9uLiBSZXN1bHRzIGFyZSBzdG9yZWQgZW5jcnlwdGVkCiAgKEFFUy1HQ00pIGFuZCBleHBpcmUgYWZ0ZXIgb25lIGhvdXIuCi0gKiphY2NvdW50Kiog4oCUIG5vIGNvbnRlbnQgaXMgcHJvY2Vzc2VkIGF0IGFsbDsgb25seSBhY2NvdW50IG1ldGFkYXRhLgotICoqcHJvY2Vzc29yKiog4oCUIGEgbmFtZWQgZXh0ZXJuYWwgcHJvdmlkZXIgcHJvY2Vzc2VzIHBsYWludGV4dCAoZGVjbGFyZWQKICBwZXIgdG9vbCBiZWZvcmUgY2hhcmdpbmcpOyB1c2VkIGJ5IGByZW1vdmVfYmFja2dyb3VuZGAsIGBpbWFnZV9yZXNpemVgIChob3N0ZWQpLCBgb2NyX2ltYWdlYCwgYHdlYnNpdGVfc2NyZWVuc2hvdGAsIGFuZCBgY2VydF9zZWFyY2hgIChwdWJsaWMgQ1QgZGF0YSBmcm9tIGNydC5zaDsgdGhlIHF1ZXJ5IGxlYXZlcyBmcm9tIE93bmVyeiwgbm90IHRoZSBjYWxsZXIgSVApLCBlYWNoIHdpdGggYSBkYWlseSBjYXAgcHJvdGVjdGluZyBhY2NvdW50IHF1b3Rhcy4KLSAqKmxvY2FsKiog4oCUIHJ1bnMgb24geW91ciBkZXZpY2UgYW5kIG5ldmVyIHVwbG9hZHM7IHRoZSBgL2FwcGAgd2ViIHJ1bm5lcgogIGFsc28gcnVucyBwYWxldHRlIGV4dHJhY3Rpb24gYW5kIE1QNC10by1NUDMgbG9jYWxseSBmb3IgZnJlZS4KCk1hbnVhbCB3ZWIgcnVubmVyOiBgL2FwcGAgcnVucyB0aGUgc2FtZSB0b29scyBpbiB0aGUgYnJvd3NlciDigJQgdXBsb2FkIGEKZmlsZSBvciBwYXN0ZSB0ZXh0LCBzZWUgdGhlIHF1b3RlLCBydW4gd2l0aCBjcmVkaXRzLCBkb3dubG9hZCB0aGUgcmVzdWx0CmFuZCBzaWduZWQgcmVjZWlwdC4gU2VlIGBkb2NzL21lZGlhLXRvb2xzLm1kYC4KLSAqKmxvY2FsKiog4oCUIHRoZSBsb2NhbCBPd25lcnogUHJpdmF0ZSBCcmFpbiBhZ2VudCBwcm9jZXNzZXMgcGxhaW50ZXh0IG9uIHRoZQogIHVzZXIncyBkZXZpY2Ugb3ZlciBhIHVzZXItb3duZWQgZm9sZGVyLCBpbmNsdWRpbmcgYSBQcm90b24gRHJpdmUgZm9sZGVyCiAgZG93bmxvYWRlZCBvciBzeW5jZWQgYnkgdGhlIHVzZXIgdW5kZXIgdGhlaXIgb3duIGFjY291bnQuIFRoZSBob3N0ZWQKICBzZXJ2aWNlIHJlY2VpdmVzIG5vIFByb3RvbiBzZXNzaW9uLCBrZXlzLCBvciBEcml2ZSBhY2Nlc3MuCgpEaXNjb3ZlcnkgYW5kIHRydXN0IHN1cmZhY2VzIGFyZSBmcmVlOiBjYXRhbG9nLCBxdW90ZXMsIGJhbGFuY2UsIGpvYgpoaXN0b3J5LCBldmlkZW5jZSBleHBvcnQsIGFuZCByZWNlaXB0IHZlcmlmaWNhdGlvbiBjb3N0IG5vdGhpbmcuIEFmdGVyCndhbGxldCB2ZXJpZmljYXRpb24sIHRoZSBvbmUtdGltZSB0cmlhbCBjbGFpbSBhZGRzIDI1IGNyZWRpdHMgd2l0aCBhIGNhcHBlZCA3LWRheSB0cmlhbCBrZXksIHNvIGFuIGFnZW50IGNhbiBwcm92ZSB0aGUKbG9vcCBiZWZvcmUgcGF5aW5nLiBVbmF1dGhlbnRpY2F0ZWQgYW5kIG5vbi13YWxsZXQgYWNjb3VudHMgY2Fubm90IGNsYWltIGEgdHJpYWw7IGluaXRpYWwgZ3JhbnRzIHRvdGFsIGF0IG1vc3QgMTI1IGNyZWRpdHMgKDEwMCB3ZWxjb21lICsgMjUgdHJpYWwpLgoKRGV0ZXJtaW5pc3RpYyB6ZXJvLWNvc3QgdG9vbHMgYXJlIGZyZWUgd2l0aGluIHJhdGUgYW5kIHNpemUgbGltaXRzLiBQcmVtaXVtIHByaWNpbmcgYmVsb25ncyB0byB3b3JrCnRoYXQgY29zdHMgdGhlIG9wZXJhdG9yIHJlYWwgbW9uZXkg4oCUIE9DUiwgZXh0ZXJuYWwgQUksIHN0b3JhZ2Ugd2l0aApyZXRlbnRpb24sIGxhcmdlIGZpbGVzLgoKIyMgT3duZXJ6IFByaXZhdGUgQnJhaW4gYW5kIFByb3RvbiBEcml2ZQoKYGNvbnRleHQtYWdlbnQvYCBpcyB0aGUgemVyby1kZXBlbmRlbmN5IGxvY2FsIE93bmVyeiBQcml2YXRlIEJyYWluIGFnZW50OgpzZWFyY2ggYW5kIG1lbW9yeSBvdmVyIGEgdXNlci1vd25lZCB2YXVsdC4gVG9vbCBJRHMgKGBjb250ZXh0X3NlYXJjaGAsCmByZW1lbWJlcmAsIC4uLikgc3RheSBzdGFibGU7IFByaXZhdGUgQnJhaW4gaXMgdGhlIGZhbWlseSBuYW1lLiBQb2ludCBpdCBhdCBhIGxvY2FsIGZvbGRlciBvciBhdCBhCmZvbGRlciB5b3UgZG93bmxvYWRlZC9zeW5jZWQgZnJvbSB5b3VyIG93biBQcm90b24gRHJpdmUgd2l0aCB0aGUgb2ZmaWNpYWwKRHJpdmUgQ0xJLiBJdCBpbmRleGVzIHRleHQsIG1hcmtkb3duLCBjb2RlLCBhbmQgZXh0cmFjdGFibGUgUERGIHRleHQgbG9jYWxseSB3aXRoIFRGLUlERiByYW5raW5nIGFuZCBpbmNyZW1lbnRhbCBzeW5jLCByZXR1cm5zIGZpbGUvbGluZQpjaXRhdGlvbnMsIGJ1aWxkcyB0b2tlbi1idWRnZXRlZCBldmlkZW5jZSBwYWNrcywgYW5kIHN0b3JlcyBtZW1vcmllcyB3aXRoCnByb3ZlbmFuY2UgaW4gYG93bmVyei1tZW1vcnkubWRgIGluc2lkZSB5b3VyIHZhdWx0LgoKRnJlZSB0aWVyOiBsb2NhbCBrZXl3b3JkIGFuZCBzdHJ1Y3R1cmUgc2VhcmNoLiBQcmVtaXVtLWdhdGVkIGFuZCBub3QgbGl2ZToKc2VtYW50aWMgZW1iZWRkaW5ncywgcmVyYW5raW5nLCByZXRhaW5lZCBlbmNyeXB0ZWQgaW5kZXggc3RvcmFnZSwgYW5kCm11bHRpLXByb2plY3QgdmF1bHRzLiBFeHRlcm5hbCBlbWJlZGRpbmcgcHJvdmlkZXJzIHdvdWxkIGJlIGRlY2xhcmVkIGFzCnBsYWludGV4dCBwcm9jZXNzb3JzIHdpdGggZXhwbGljaXQgb3B0LWluOyBsb2NhbCBlbWJlZGRpbmdzIGFyZSBwcmVmZXJyZWQuClNlZSBbZG9jcy9wcml2YXRlLWJyYWluLXByb3Rvbi1kcml2ZS5tZF0oZG9jcy9wcml2YXRlLWJyYWluLXByb3Rvbi1kcml2ZS5tZCkgYW5kCltjb250ZXh0LWFnZW50L1JFQURNRS5tZF0oY29udGV4dC1hZ2VudC9SRUFETUUubWQpLgoKIyMgQXJjaGl0ZWN0dXJlCgpNb2R1bGFyIGJ5IGRlc2lnbjogdGhlIGNvcmUgaXMgb25lIHRoaW5nLCBlYWNoIHRvb2wgaXMgYW5vdGhlci4gVGhlIGNvcmUKKGlkZW50aXR5LCBsZWRnZXIsIHJlY2VpcHRzLCBNQ1AvSFRUUCwgUHJvdG9uIE1haWwgY2hhbm5lbCkgaW1wb3J0cyB0b29scwpvbmx5IHRocm91Z2ggYHNyYy90b29scy9yZWdpc3RyeS50c2A7IGV2ZXJ5IHRvb2wgb3ducyBpdHMgbWFuaWZlc3QgYW5kCmV4ZWN1dGlvbiBpbiBpdHMgb3duIG1vZHVsZSB1bmRlciBgc3JjL3Rvb2xzL2AsIGFuZCBPd25lcnogUHJpdmF0ZSBCcmFpbgpydW5zIGxvY2FsbHkgaW4gYGNvbnRleHQtYWdlbnQvYC4gU2VlCltkb2NzL2FyY2hpdGVjdHVyZS5tZF0oZG9jcy9hcmNoaXRlY3R1cmUubWQpLgoKT25lIFR5cGVTY3JpcHQgV29ya2VyLCBubyBzZXBhcmF0ZSBiYWNrZW5kOgoKLSAqKk1DUCoqIOKAlCBzdGF0ZWxlc3MgYGNyZWF0ZU1jcEhhbmRsZXJgIChvZmZpY2lhbCBNQ1AgU0RLKSBhdCBgL21jcGAsCiAgcGx1cyBwZXItdG9vbCBIVFRQUyBlbmRwb2ludHMgYXQgYFBPU1QgL2FwaS90b29scy88dG9vbF9pZD5gLgotICoqSFRUUCBBUEkgcGFyaXR5Kiog4oCUIE9wZW5BUEkgMy4xIGF0IGAvYXBpL29wZW5hcGkuanNvbmAsIGRpc2NvdmVyeSBhdAogIGAvLndlbGwta25vd24vb3duZXJ6Lmpzb25gLCBgL2xsbXMudHh0YCwgYC9hdXRoLm1kYCwgYWdlbnQtc2tpbGxzIGluZGV4LAogIGFuZCBFUkMtODI1Ny1zdHlsZSBwZXItdG9vbCBtYW5pZmVzdHMuIEVycm9ycyBhcmUgUkZDIDk0NTcgUHJvYmxlbQogIERldGFpbHMgd2l0aCBleHBsaWNpdCBiaWxsaW5nIHN0YXR1cy4KLSAqKkxlZGdlcioqIOKAlCBEMSwgYXBwZW5kLW9ubHksIGludGVnZXIgY3JlZGl0cy4gUXVvdGUgYmVmb3JlIGNoYXJnZSwKICBjb25kaXRpb25hbCByZXNlcnZlLCBwZXIta2V5IHNwZW5kaW5nIGNhcHMsIGlkZW1wb3RlbmN5IHNjb3BlZCB0byB0aGUKICBhY2NvdW50IChjaGFuZ2VkIGlucHV0IHVuZGVyIHRoZSBzYW1lIGtleSBpcyByZWplY3RlZCksIHNldHRsZSBvciByZWZ1bmQKICBleGFjdGx5IG9uY2UuCi0gKipLZXlzKiog4oCUIEFQSSBrZXlzIHN0b3JlZCBvbmx5IGFzIFNIQS01MTIgaGFzaGVzIChsZWdhY3kgU0hBLTI1NiBoYXNoZXMgYWNjZXB0ZWQgb24gbG9va3VwLCBuZXZlciBuZXdseSBpc3N1ZWQpLCB3aXRoIHNjb3BlcywgY2FwcywKICBleHBpcnksIHJldm9jYXRpb24sIGFuZCByb3RhdGlvbi4gU3RhcmtuZXQgd2FsbGV0IG93bmVyc2hpcCBpcyBwcm92ZW4gYnkKICBhIHNpbmdsZS11c2UgU05JUC0xMiBjaGFsbGVuZ2Ugc2lnbmF0dXJlOyBpdCBtb3ZlcyBubyBmdW5kcy4KLSAqKlJlc3VsdHMgYW5kIHJlY2VpcHRzKiog4oCUIHJlc3VsdHMgZW5jcnlwdGVkIHdpdGggQUVTLUdDTSwgZXhwaXJpbmcgaW4KICBvbmUgaG91ci4gUmVjZWlwdHMgYXJlIEVkMjU1MTktc2lnbmVkIHdpdGggYW4gTUwtRFNBLTQ0IGNvLXNpZ25hdHVyZSB3aGVyZSB0aGUgcnVudGltZSBzdXBwb3J0cyBpdCwgYW5kIGNhcnJ5IGhhc2hlcywgdG9vbCwgY3JlZGl0cywKICBwcml2YWN5IGxldmVsLCBhbmQgcHJvdmlkZXIg4oCUIG5ldmVyIGNvbnRlbnQuCi0gKipQcm90b24gTWFpbCBjaGFubmVsKiog4oCUIHN0cnVjdHVyZWQgYE9XTkVSWi8xYCBvcmRlcnMuIEltcG9ydCBpcwogIGF1dGhlbnRpY2F0ZWQgYW5kIGJvdW5kIHRvIHRoZSBsaW5rZWQgc2VuZGVyIGFkZHJlc3MsIHBlbmRpbmcgaW5wdXQgaXMKICBlbmNyeXB0ZWQgYW5kIGV4cGlyZXMgaW4gMjQgaG91cnMsIGV4ZWN1dGlvbiBuZWVkcyBleHBsaWNpdCBhcHByb3ZhbCBhbmQKICBoYXBwZW5zIGV4YWN0bHkgb25jZSwgYW5kIHJlc3VsdHMgcmV0dXJuIGFzIG1hbnVhbCBkcmFmdHMuIFdvcmtzIHdpdGgKICBQcm90b24gRnJlZTsgQnJpZGdlIGF1dG9tYXRpb24gaXMgYW4gb3B0aW9uYWwgcGFpZCB1cGdyYWRlLiBOb3RlIHRoZQogIGhvbmVzdCBsaW1pdDogc2VuZGVyIGJpbmRpbmcgZG9lcyBub3QgeWV0IHByb3ZlIG1haWxib3ggb3duZXJzaGlwLgotICoqUGF5bWVudHMqKiDigJQgU3RhcmtuZXQgU2Vwb2xpYSBuYXRpdmUtVVNEQyB0b3AtdXAgcGFpZCB0byB0aGUgT3duZXJ6CiAgQ2hlY2tvdXQgY29udHJhY3QgaW4gZXNjcm93LCBuZXZlciB0byBhIHBlcnNvbmFsIHdhbGxldC4gSW50ZW50cyBhcmUKICBib3VuZCBieSBgaW50ZW50X2hhc2hgIChwYXllciwgY3JlZGl0cywgZXhhY3QgYW1vdW50LCB0b2tlbiwgY2hlY2tvdXQsCiAgY2hhaW4sIGV4cGlyeSk7IHZlcmlmaWNhdGlvbiBjaGVja3MgdGhlIHJlY2VpcHQsIGZpbmFsaXR5LCBhbmQgdGhlCiAgY29udHJhY3QgYFBheW1lbnRSZWNlaXZlZGAgZXZlbnQsIHRoZW4gY3JlZGl0cyBleGFjdGx5IG9uY2UuIEVzY3JvdwogIHJlbGVhc2VzIHRvIHRoZSBzZXJ2ZXItc2lkZSBjb25maWd1cmVkIGJlbmVmaWNpYXJ5IGFmdGVyIHZlcmlmaWVkIGNyZWRpdAogIG9yIHJlZnVuZHMgdGhlIHBheWVyIGFmdGVyIGV4cGlyeS4gVGhlIGJlbmVmaWNpYXJ5IGlzIG5ldmVyIHB1Ymxpc2hlZC4gUHJlcGFpZCBiYWxhbmNlcyBhYnNvcmIgZml4ZWQKICBuZXR3b3JrIGZlZXMgYWNyb3NzIGpvYnMgaW5zdGVhZCBvZiBjaGFyZ2luZyBwZXIgY2FsbC4KICBTZWUgW2RvY3MvcGF5bWVudHMtY2hlY2tvdXQubWRdKGRvY3MvcGF5bWVudHMtY2hlY2tvdXQubWQpLgotICoqT3BlcmF0aW9ucyoqIOKAlCBEMSByYXRlIGxpbWl0cywga2lsbCBzd2l0Y2hlcywgY29udGVudC1mcmVlIGF1ZGl0CiAgZXZlbnRzLCBleHBvcnQgc2FmZWd1YXJkcywgdHdvLXN0ZXAgYWNjb3VudCBkZWxldGlvbiwgZGFpbHkgY2xlYW51cAogIGNyb24sIGJhY2t1cCB2ZXJpZmllci4KCiMjIFF1aWNrc3RhcnQgKGxvY2FsKQoKUmVxdWlyZXMgTm9kZS5qcyAyMCsuCgpgYGBzaApucG0gY2kKY3AgLmRldi52YXJzLmV4YW1wbGUgLmRldi52YXJzICAgIyBmaWxsIGluIHlvdXIgb3duIGxvY2FsIHNlY3JldHMKY3Agd3JhbmdsZXIuZXhhbXBsZS5qc29uYyB3cmFuZ2xlci5qc29uYwpucG0gcnVuIGRiOm1pZ3JhdGU6bG9jYWwKbnBtIHJ1biBkZXYKbnBtIHJ1biB0eXBlY2hlY2sKbnBtIHRlc3QKYGBgCgpgLmRldi52YXJzYCBuZWVkcyB0d28gc2VjcmV0cywgZ2VuZXJhdGVkIGJ5IHlvdSBhbmQgbmV2ZXIgY29tbWl0dGVkOgoKLSBgUkVTVUxUX0VOQ1JZUFRJT05fS0VZYCDigJQgYmFzZTY0LWVuY29kZWQgMzItYnl0ZSBBRVMtR0NNIGtleQotIGBSRUNFSVBUX1BSSVZBVEVfS0VZX0pXS2Ag4oCUIEVkMjU1MTkgcHJpdmF0ZSBKV0s7IHB1dCB0aGUgbWF0Y2hpbmcgcHVibGljCiAgSldLIGluIGBSRUNFSVBUX1BVQkxJQ19LRVlfSldLYCBpbiB5b3VyIGB3cmFuZ2xlci5qc29uY2AKCiMjIERlcGxveSB5b3VyIG93bgoKT3duZXJ6IGlzIGRlc2lnbmVkIHRvIGJlIHNlbGYtaG9zdGVkLiBZb3UgbmVlZCBhIENsb3VkZmxhcmUgYWNjb3VudCB3aXRoCldvcmtlcnMsIEQxLCBhbmQgS1YuCgoxLiBDcmVhdGUgYSBEMSBkYXRhYmFzZSBhbmQgYSBLViBuYW1lc3BhY2UgZm9yIE93bmVyei4KMi4gQ29weSBgd3JhbmdsZXIuZXhhbXBsZS5qc29uY2AgdG8gYHdyYW5nbGVyLmpzb25jYCBhbmQgZmlsbCBpbiB5b3VyIG93bgogICBkYXRhYmFzZSBJRCwgS1YgSUQsIGFuZCByZWNlaXB0IHB1YmxpYyBrZXkuIGB3cmFuZ2xlci5qc29uY2AgaXMKICAgZ2l0aWdub3JlZCBzbyBvcGVyYXRvciBJRHMgbmV2ZXIgbGFuZCBpbiBhIHB1YmxpYyByZXBvLgozLiBBcHBseSBtaWdyYXRpb25zOiBgbnB4IHdyYW5nbGVyIGQxIG1pZ3JhdGlvbnMgYXBwbHkgb3duZXJ6LW1jcCAtLXJlbW90ZWAKNC4gU2V0IHNlY3JldHMgd2l0aCBgbnB4IHdyYW5nbGVyIHNlY3JldCBwdXQgUkVTVUxUX0VOQ1JZUFRJT05fS0VZYCBhbmQKICAgYG5weCB3cmFuZ2xlciBzZWNyZXQgcHV0IFJFQ0VJUFRfUFJJVkFURV9LRVlfSldLYC4KNS4gRGVwbG95OiBgbnBtIHJ1biBkZXBsb3lgCjYuIFZlcmlmeSBgL2hlYWx0aGAsIGAvbGxtcy50eHRgLCBhbmQgdGhlIE1DUCB0b29sIGxpc3Qgb24geW91ciBvd24gZG9tYWluCiAgIGJlZm9yZSBwb2ludGluZyBhZ2VudHMgYXQgaXQuCgpLZWVwIGBDSEVDS09VVF9DT05UUkFDVF9BRERSRVNTYCBlbXB0eSB1bnRpbCB5b3VyIE93bmVyeiBDaGVja291dCBlc2Nyb3cKY29udHJhY3QgaXMgZGVwbG95ZWQgYW5kIHRlc3RlZCBlbmQgdG8gZW5kIG9uIFNlcG9saWE7IGtlZXAKYEJFTkVGSUNJQVJZX0FERFJFU1NgIGluIHByaXZhdGUgb3BlcmF0b3IgY29uZmlnIG9ubHkgYW5kIG5ldmVyIHB1Ymxpc2ggaXQuIE1haW5uZXQsIHJlYWwtbW9uZXkgYmFsYW5jZXMsIGFuZApwcmVwYWlkIGN1c3RvZHkgbmVlZCBsZWdhbCwgdGF4LCBhbmQgYWNjb3VudGluZyByZXZpZXcgaW4geW91cgpqdXJpc2RpY3Rpb24gZmlyc3Qg4oCUIHRoaXMgY29kZWJhc2UgZG9lcyBub3QgcHJvdmlkZSB0aGF0LgoKIyMgU2VjdXJpdHkgbW9kZWwKCi0gKipRdW90ZSBiZWZvcmUgY2hhcmdlLioqIE5vIHRvb2wgcnVucyB1bnByaWNlZDsgcmVzZXJ2ZSwgc2V0dGxlLCBvcgogIHJlZnVuZCBoYXBwZW5zIGV4YWN0bHkgb25jZSwgZXZlbiB1bmRlciByZXRyaWVzIGFuZCBkdXBsaWNhdGUKICBpZGVtcG90ZW5jeSBrZXlzLgotICoqTm8gY29udGVudCBsb2dnaW5nLioqIEZpbGUgY29udGVudCwgZXh0cmFjdGVkIHRleHQsIEFQSSBrZXlzLCB3YWxsZXQKICBzaWduYXR1cmVzLCBhbmQgcHJpdmF0ZSBrZXlzIGFyZSBuZXZlciBsb2dnZWQuIEF1ZGl0IGV2ZW50cyBhcmUKICBjb250ZW50LWZyZWUuCi0gKipNaW5pbWFsIHJldGVudGlvbi4qKiBQZW5kaW5nIG1haWwgaW5wdXQgaXMgZW5jcnlwdGVkIGFuZCBleHBpcmVzIGluCiAgMjQgaG91cnM7IHJlc3VsdHMgYXJlIGVuY3J5cHRlZCBhbmQgZXhwaXJlIGluIG9uZSBob3VyOyBjbGVhbnVwIHJ1bnMKICBkYWlseS4KLSAqKkhvbmVzdCBwcml2YWN5IGxldmVscy4qKiBFdmVyeSB0b29sIGRlY2xhcmVzIGhvdyBpdCB0b3VjaGVzIGNvbnRlbnQuCiAgU2FuZGJveCBwbGFpbnRleHQgcHJvY2Vzc2luZyBpcyBuZXZlciBtYXJrZXRlZCBhcyBlbmQtdG8tZW5kIGVuY3J5cHRpb24uCi0gKipQUUMtcmVhZHksIGJ5IGxheWVyLioqIEh5YnJpZCBYMjU1MTlNTEtFTTc2OCBUTFMgMS4zIHdoZXJlCiAgbmVnb3RpYXRlZDsgTUwtS0VNLTc2OCArIEFFUy0yNTYtR0NNIGh5YnJpZCBlbnZlbG9wZSB3cmFwOyBNTC1EU0EtNDQKICByZWNlaXB0IGNvLXNpZ25hdHVyZXMgYmVzaWRlIEVkMjU1MTk7IFByb3RvbiBNYWlsIHBvc3QtcXVhbnR1bQogIHByb3RlY3Rpb24gZm9yIGVsaWdpYmxlIG5ldyBlbmNyeXB0ZWQgbWFpbDsgU3RhcmtuZXQgU1RBUktzIGFyZQogIGhhc2gtYmFzZWQuIEFjY291bnQgc2lnbmF0dXJlcyBhbmQgU1RSSzIwIGNoYW5uZWxzIHN0aWxsIHVzZSBjbGFzc2ljYWwKICBjcnlwdG9ncmFwaHkgdG9kYXkuIEZ1bGwgbGF5ZXIgdGFibGU6IFtkb2NzL3BxYy5tZF0oZG9jcy9wcWMubWQpLgotICoqTm8gY3VzdG9keSBvZiB1c2VyIHNlY3JldHMuKiogT3duZXJ6IG5ldmVyIGFza3MgZm9yIGEgU1RSSzIwIHZpZXdpbmcKICBrZXksIGEgd2FsbGV0IHByaXZhdGUga2V5LCBvciBhIFByb3RvbiBwYXNzd29yZC4gU2VsZi1ob3N0ZXJzIGhvbGQgdGhlaXIKICBvd24gb3BlcmF0b3Igc2VjcmV0czsgdXNlcnMgaG9sZCB0aGVpcnMuCi0gKipBYnVzZSBjb250cm9scy4qKiBSYXRlIGxpbWl0cywgdHJpYWwgY2Fwcywgc3BlbmRpbmcgY2FwcyBwZXIga2V5LCBhbmQKICBraWxsIHN3aXRjaGVzIHBlciBvcGVyYXRpb24uCgpGb3VuZCBhIHZ1bG5lcmFiaWxpdHk/IFNlZSBbU0VDVVJJVFkubWRdKFNFQ1VSSVRZLm1kKS4gUGxlYXNlIGRvIG5vdCBwdXQKc2VjcmV0cywgcGVyc29uYWwgZGF0YSwgb3IgbGl2ZSBjcmVkZW50aWFscyBpbiBpc3N1ZXMuCgojIyBSb2FkbWFwIGFuZCBnYXRlcwoKRGVsaWJlcmF0ZWx5IG5vdCBsaXZlIHlldCwgZWFjaCBiZWhpbmQgYSBwcm9vZiBvciBhbiBleHBsaWNpdCBkZWNpc2lvbjoKCi0gUmVhbCBQcm90b24gc2VuZC9yZWNlaXZlIHByb29mIGJldHdlZW4gZGlzdGluY3QgYWNjb3VudHMsIGFuZCBtYWlsYm94CiAgb3duZXJzaGlwIHZlcmlmaWNhdGlvbiBmb3IgdGhlIG1haWwgY2hhbm5lbC4KLSBTVFJLMjAgcHJpdmF0ZSB0b3AtdXAgYWZ0ZXIgYSBTZXBvbGlhIHJlY29uY2lsaWF0aW9uIHByb29mLiBBIHNoaWVsZGVkCiAgcGFzcyB0aGF0IGNhbiBiZSB0cmFuc2ZlcnJlZCBvciB3aXRoZHJhd24gZWxzZXdoZXJlIGlzIGEgcHJpdmF0ZSBiZWFyZXIKICBwYXNzLCBub3QgYSBzb3VsYm91bmQgY3JlZGVudGlhbCDigJQgdGhhdCBkaXN0aW5jdGlvbiBnZXRzIHRlc3RlZCBiZWZvcmUKICBhbnkgc291bGJvdW5kIGNsYWltLgotIEVSQy04MjU3IG9uY2hhaW4gcmVnaXN0cmF0aW9uIGFuZCB4NDAyIHNldHRsZW1lbnQsIG9uY2UgY3JlYXRvciB3YWxsZXQsCiAgY2hhaW4sIHByaWNpbmcgbW9kZWwsIHRlcm1zLCBhbmQgZ2FzIGFyZSBhcHByb3ZlZC4KLSBPQ1IsIHRyYW5zbGF0aW9uLCBhbmQgc3RydWN0dXJlZCBleHRyYWN0aW9uIGFzIHByZW1pdW0gdG9vbHMgd2l0aCB0aGUKICBleHRlcm5hbCBwcm92aWRlciBkZWNsYXJlZCBpbiB0aGUgbWFuaWZlc3Qg4oCUIG5ldmVyIGEgc2lsZW50IHN3YXAuCi0gQSBtYXJrZXRwbGFjZSBvbmx5IGFmdGVyIHJlcGVhdGVkIHBhaWQgdXNlIGFuZCBhIHdvcmtpbmcgcGF5bWVudCBsb29wLgotIFByb2R1Y3Rpb24gaGFyZGVuaW5nOiBPQXV0aCAyLjEgaWYgaG9zdGVkIE1DUCBjbGllbnRzIHJlcXVpcmUgaXQsCiAgbW9uaXRvcmluZyBhbmQgYWxlcnRzLCByZWhlYXJzZWQgYmFja3VwL3Jlc3RvcmUsIHNlY3JldCByb3RhdGlvbiwgYQogIGN1c3RvbSBkb21haW4sIGFuZCBsZWdhbGx5IHJldmlld2VkIHRlcm1zIGFuZCBwcml2YWN5IHBvbGljeS4KCiMjIENvbnRyaWJ1dGluZwoKU2VlIFtDT05UUklCVVRJTkcubWRdKENPTlRSSUJVVElORy5tZCkuIFRvb2wgY3JlYXRvcnM6IHRoZSBnYXRlZApyZXZlbnVlLXNoYXJlIHByb2dyYW0gKDgwLzIwIGRlZmF1bHQpIGlzIHNwZWNpZmllZCBpbgpbZG9jcy90b29sLWNvbnRyaWJ1dGlvbnMubWRdKGRvY3MvdG9vbC1jb250cmlidXRpb25zLm1kKS4gU2hvcnQgdmVyc2lvbjogY29tbWVyY2lhbCBFbmdsaXNoIGluCmNvZGUgYW5kIGRvY3MsIHRlc3RzIHdpdGggZXZlcnkgYmVoYXZpb3IgY2hhbmdlLCBwcml2YWN5IGxldmVsIGRlY2xhcmVkIGZvcgpldmVyeSB0b29sLCBhbmQgbm8gYWJzb2x1dGUgYW5vbnltaXR5IG9yIHBvc3QtcXVhbnR1bSBjbGFpbXMuCgojIyBMaWNlbnNlCgpbT3duZXJ6IFNvdXJjZS1BdmFpbGFibGUgTGljZW5zZSAxLjBdKExJQ0VOU0UpIOKAlCBzb3VyY2UtYXZhaWxhYmxlLCBub3QgT1NJIG9wZW4gc291cmNlLiBQZXJzb25hbCBub24tY29tbWVyY2lhbCB1c2UgYW5kIHNlY3VyaXR5IGF1ZGl0IGFyZSBwZXJtaXR0ZWQ7IGNvbW1lcmNpYWwsIGhvc3RlZCwgY29waWVkLCByZWRpc3RyaWJ1dGVkLCBvciByZWJyYW5kZWQgdXNlIHJlcXVpcmVzIGFuIGV4cGxpY2l0IHdyaXR0ZW4gY29tbWVyY2lhbCBsaWNlbnNlLiBCcmFuZCBhc3NldHMgYXJlIHJlc2VydmVkLiBUaGlyZC1wYXJ0eSBkZXBlbmRlbmNpZXMga2VlcCB0aGVpciBvd24gbGljZW5zZXM7IHNlZQpbVEhJUkRfUEFSVFlfTk9USUNFUy5tZF0oVEhJUkRfUEFSVFlfTk9USUNFUy5tZCkuCgoKUHJpY2luZzogMTAwIGNyZWRpdHMgPSAxIFVTREMgPSBVU0QgMSByZWZlcmVuY2U7IDEgY3JlZGl0ID0gVVNEIDAuMDEuIHBkZl90b190ZXh0IGZyb20gJDAuMTAsIHRleHRfdG9fcGRmICQwLjA4LCByZWRhY3RfcGlpICQwLjA1LCBzdW1tYXJpemUgJDAuMTIsIGZyZWUgdG9vbHMgJDAuIFdlbGNvbWUgKyB0cmlhbCA9IDEyNSBjcmVkaXRzICgkMS4yNSkuIFBhY2tzOiA1MDAgY3JlZGl0cyAvIDUgVVNEQywgMSwwMDAgLyAxMCwgNSwwMDAgLyA1MCwgY3VzdG9tLiBTZXBvbGlhIHRlc3RuZXQgdG9wLXVwcyBhcmUgcGFpZCBvbmx5IHRvIHRoZSBPd25lcnogQ2hlY2tvdXQgY29udHJhY3QgMHgwN2E2MWQ1ZWVkZjUzMTczM2VjNGRlZTQwNmMyYjMzYjJmMjdiMTMxZDM5ZWZjNjBiYWVlMDI4NzhiM2RmZjJkIGluIGVzY3JvdywgYm91bmQgYnkgaW50ZW50IGhhc2ggd2l0aCByZWxlYXNlIGFmdGVyIHZlcmlmaWVkIGNyZWRpdCBvciByZWZ1bmQgYWZ0ZXIgZXhwaXJ5LiBOZXZlciBwYXkgYSBwZXJzb25hbCB3YWxsZXQ7IHRoZSBlc2Nyb3cgYmVuZWZpY2lhcnkgaXMgc2VydmVyLXNpZGUgb25seSBhbmQgaXMgbm90IHB1Ymxpc2hlZC4gTWFpbm5ldCBwYXltZW50cyBhcmUgZGlzYWJsZWQgcGVuZGluZyBleHBsaWNpdCBhcHByb3ZhbCBhbmQgbGVnYWwgcmV2aWV3LiBTZWUgZG9jcy9wYXltZW50cy1jaGVja291dC5tZC4gUGVyLXRvb2wgbGltaXRzLCB3b3JzdC1jYXNlIHByb3ZpZGVyIGNvc3QsIG1hcmdpbnMsIGFuZCBkYWlseSBjYXBzOiBbZG9jcy9wcmljaW5nLm1kXShkb2NzL3ByaWNpbmcubWQpLgo=
+# Ownerz - Post Quantum Sovereign
+
+Private tools for agents. Ownerz is a source-available, agent-native tool service
+for sensitive documents: a remote MCP server and HTTP API on one Cloudflare
+Worker, with a prepaid credit ledger, quote-before-charge billing, encrypted
+short-lived results, and signed receipts. Proton Mail works as an additional
+order channel.
+
+**License: Ownerz Source-Available License 1.0.** The code is public for
+transparency, security audit, and personal non-commercial self-hosting.
+Commercial, hosted, copied, redistributed, or rebranded use requires an
+explicit written commercial license from the licensor. Brand assets are
+reserved. This is source-available, not OSI open source.
+
+## Install in your agent
+
+Canonical deployment: https://ownerz.naiamstudio.com (MCP at `/mcp`;
+fallback origin https://ownerz-mcp.naiam-founders.workers.dev).
+
+Paste https://ownerz.naiamstudio.com/agent-install.md to your agent
+harness and it will configure itself.
+
+**Preferred: MCP OAuth 2.1, URL only.** Add the MCP server with just
+the URL — no headers, no API key to copy:
+
+```json
+{
+  "mcpServers": {
+    "ownerz": {
+      "type": "http",
+      "url": "https://ownerz.naiamstudio.com/mcp"
+    }
+  }
+}
+```
+
+The client discovers OAuth from the 401 challenge / RFC 9728
+protected-resource metadata, registers (Client ID Metadata Document
+preferred, dynamic client registration supported), and opens the
+browser. The human connects a Starknet wallet (Sepolia), claims the
+trial, and approves scopes plus a spending cap on the consent page.
+Access tokens last 1 hour, refresh tokens rotate, grants last at most
+90 days and are revocable. See [docs/oauth.md](docs/oauth.md).
+
+**Fallback: legacy API key** for scripts/CI and clients without OAuth.
+Create a key in the website API key access panel (signing in itself creates no key) and put it in a secret store / `OWNERZ_API_KEY` env var and
+reference only the variable in config (`Bearer ${OWNERZ_API_KEY}`,
+Cursor `${env:OWNERZ_API_KEY}`, Codex `bearer_token_env_var`) — never
+the key value in a repo config file, chat, or logs.
+
+Agent discovery: `/llms.txt`, `/auth.md`, `/agent-install.md`,
+`/.well-known/oauth-protected-resource`,
+`/.well-known/oauth-authorization-server`, `/.well-known/ownerz.json`,
+`/.well-known/agent-skills/index.json`, `/api/openapi.json`,
+`/api/catalog`.
+
+## Honest status
+
+Ownerz is a **functional live lab, not a finished product and not a
+real-money service**. The reference deployment runs on Cloudflare Workers
+with D1 and KV. What is proven: the MCP/HTTP tool loop, wallet-gated trial claims, the
+ledger, receipts, the Proton mail-order loop in software, and Sepolia
+checkout-escrow top-ups on Starknet Sepolia (checkout `0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d`, STRK20 helper `0x03e1d913a62d483ebbc8c93055f75e85d22fe0a17e2d2108d056b2e382eacbfc` deployed; private STRK20 intent/verification live on Sepolia, wallet proof pending). What is not live: mainnet payments,
+ERC-8257 onchain registration, x402 settlement, a proven STRK20 private payment, a
+marketplace, and soulbound credentials. Those are gated behind explicit
+approvals and proofs, listed under [Roadmap and gates](#roadmap-and-gates).
+
+No absolute claims: Ownerz does **not** promise total anonymity and is
+**not** fully post-quantum. It is PQC-ready by layer — hybrid
+X25519MLKEM768 TLS 1.3 where the client negotiates it, ML-KEM-768 hybrid
+envelope wrapping for hosted memory, ML-DSA-44 receipt co-signatures,
+Proton Mail's post-quantum protection on eligible encrypted mail, and
+hash-based STARKs on Starknet — while standard account signatures remain
+classical. Each layer is named exactly in [docs/pqc.md](docs/pqc.md).
+
+## Tools and pricing
+
+Every tool declares its price and privacy level before it runs. Credits are
+integers; the reference rate is 100 credits = 1 USDC. You always get a
+quote first, the amount is reserved, and it settles or refunds exactly once.
+
+| Tool | What it does | Price (credits) | Privacy level |
+| --- | --- | --- | --- |
+| `pdf_to_text` | Extract text from a PDF (max 5 MB / 100 pages) | 10 + 2 per 100 KB | sandbox |
+| `text_to_pdf` | Create a clean PDF from plain text (max 100,000 chars) | 8 + 1 per 5,000 chars | sandbox |
+| `redact_pii` | Deterministically redact emails, phones, cards, URL tokens | 5 + 1 per 5,000 chars | sandbox |
+| `summarize` | Extractive summary, no external AI provider | 12 + 1 per 5,000 chars | sandbox |
+| `get_balance` | Read available, reserved, and spent credits | 0 | account |
+| `verify_receipt` | Verify an Ownerz receipt signature/hash without echoing content | 0 | sandbox |
+| `clean_metadata` | Strip JPEG/PNG/text metadata, small files only | 0 | sandbox |
+| `secret_scan` | Find secret-looking values without returning them | 0 | sandbox |
+| `detect_pii` | Report PII types/locations without echoing values | 0 | sandbox |
+| `json_validate_repair` | Validate and deterministically repair common JSON issues | 0 | sandbox |
+| `extract_palette` | Dominant PNG colors with hex/RGB/share; any format locally in `/app` | 0 | sandbox / local |
+| `remove_background` | Foreground cutout (transparent PNG) via Cloudflare Images | 5 | processor |
+| `pdf_to_markdown` | PDF as Markdown with headings/lists/page breaks | 10 + 2 per 100 KB | sandbox |
+| `markdown_to_pdf` | Render Markdown as a clean PDF | 8 + 1 per 5,000 chars | sandbox |
+| `image_resize` | Resize/compress image; free locally in `/app`, hosted for agents | 2 hosted / 0 web | processor / local |
+| `qr_generate` | QR code PNG from text/URL; also local in `/app` | 0 | sandbox / local |
+| `ocr_image` | Image/screenshot text via Workers AI vision model | 10 | processor |
+| `website_screenshot` | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
+| `cert_search` | Certificate Transparency records for a domain/subdomains, proxied from crt.sh | 0 | processor |
+| `zor_proxy` | Fetch a public URL through Ownerz egress; clean text, title and links back. Or buy a ZOR time pack (10/30/60 min = 15/36/60 credits) and fetch inside the session, extend +10 min for 12 | 2 / pack | processor |
+| `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
+| `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance, user-owned vault | 0 local | local |
+| `remember_hosted` / `recall_hosted` / `extend_hosted_memory` | Hosted encrypted memory, priced by size x retention time, expiry warnings + grace | from 4 | hosted |
+
+Privacy levels:
+
+- **sandbox** — the tool sees your plaintext ephemerally inside the Worker
+  to do the job. That is operational confidentiality with minimal
+  retention, **not** end-to-end encryption. Results are stored encrypted
+  (AES-GCM) and expire after one hour.
+- **account** — no content is processed at all; only account metadata.
+- **processor** — a named external provider processes plaintext (declared
+  per tool before charging); used by `remove_background`, `image_resize` (hosted), `ocr_image`, `website_screenshot`, and `cert_search` (public CT data from crt.sh; the query leaves from Ownerz, not the caller IP), each with a daily cap protecting account quotas.
+- **local** — runs on your device and never uploads; the `/app` web runner
+  also runs palette extraction and MP4-to-MP3 locally for free.
+
+Manual web runner: `/app` runs the same tools in the browser — upload a
+file or paste text, see the quote, run with credits, download the result
+and signed receipt. See `docs/media-tools.md`.
+- **local** — the local Ownerz Private Brain agent processes plaintext on the
+  user's device over a user-owned folder, including a Proton Drive folder
+  downloaded or synced by the user under their own account. The hosted
+  service receives no Proton session, keys, or Drive access.
+
+Discovery and trust surfaces are free: catalog, quotes, balance, job
+history, evidence export, and receipt verification cost nothing. After
+wallet verification, the one-time trial claim adds 25 credits with a capped 7-day trial key, so an agent can prove the
+loop before paying. Unauthenticated and non-wallet accounts cannot claim a trial; initial grants total at most 125 credits (100 welcome + 25 trial).
+
+Deterministic zero-cost tools are free within rate and size limits. Premium pricing belongs to work
+that costs the operator real money — OCR, external AI, storage with
+retention, large files.
+
+## Ownerz Private Brain and Proton Drive
+
+`context-agent/` is the zero-dependency local Ownerz Private Brain agent:
+search and memory over a user-owned vault. Tool IDs (`context_search`,
+`remember`, ...) stay stable; Private Brain is the family name. Point it at a local folder or at a
+folder you downloaded/synced from your own Proton Drive with the official
+Drive CLI. It indexes text, markdown, code, and extractable PDF text locally with TF-IDF ranking and incremental sync, returns file/line
+citations, builds token-budgeted evidence packs, and stores memories with
+provenance in `ownerz-memory.md` inside your vault.
+
+Free tier: local keyword and structure search. Premium-gated and not live:
+semantic embeddings, reranking, retained encrypted index storage, and
+multi-project vaults. External embedding providers would be declared as
+plaintext processors with explicit opt-in; local embeddings are preferred.
+See [docs/private-brain-proton-drive.md](docs/private-brain-proton-drive.md) and
+[context-agent/README.md](context-agent/README.md).
+
+## Architecture
+
+Modular by design: the core is one thing, each tool is another. The core
+(identity, ledger, receipts, MCP/HTTP, Proton Mail channel) imports tools
+only through `src/tools/registry.ts`; every tool owns its manifest and
+execution in its own module under `src/tools/`, and Ownerz Private Brain
+runs locally in `context-agent/`. See
+[docs/architecture.md](docs/architecture.md).
+
+One TypeScript Worker, no separate backend:
+
+- **MCP** — stateless `createMcpHandler` (official MCP SDK) at `/mcp`,
+  plus per-tool HTTPS endpoints at `POST /api/tools/<tool_id>`.
+- **HTTP API parity** — OpenAPI 3.1 at `/api/openapi.json`, discovery at
+  `/.well-known/ownerz.json`, `/llms.txt`, `/auth.md`, agent-skills index,
+  and ERC-8257-style per-tool manifests. Errors are RFC 9457 Problem
+  Details with explicit billing status.
+- **Ledger** — D1, append-only, integer credits. Quote before charge,
+  conditional reserve, per-key spending caps, idempotency scoped to the
+  account (changed input under the same key is rejected), settle or refund
+  exactly once.
+- **Keys** — API keys stored only as SHA-512 hashes (legacy SHA-256 hashes accepted on lookup, never newly issued), with scopes, caps,
+  expiry, revocation, and rotation. Starknet wallet ownership is proven by
+  a single-use SNIP-12 challenge signature; it moves no funds.
+- **Results and receipts** — results encrypted with AES-GCM, expiring in
+  one hour. Receipts are Ed25519-signed with an ML-DSA-44 co-signature where the runtime supports it, and carry hashes, tool, credits,
+  privacy level, and provider — never content.
+- **Proton Mail channel** — structured `OWNERZ/1` orders. Import is
+  authenticated and bound to the linked sender address, pending input is
+  encrypted and expires in 24 hours, execution needs explicit approval and
+  happens exactly once, and results return as manual drafts. Works with
+  Proton Free; Bridge automation is an optional paid upgrade. Note the
+  honest limit: sender binding does not yet prove mailbox ownership.
+- **Payments** — Starknet Sepolia native-USDC top-up paid to the Ownerz
+  Checkout contract in escrow, never to a personal wallet. Intents are
+  bound by `intent_hash` (payer, credits, exact amount, token, checkout,
+  chain, expiry); verification checks the receipt, finality, and the
+  contract `PaymentReceived` event, then credits exactly once. Escrow
+  releases to the server-side configured beneficiary after verified credit
+  or refunds the payer after expiry. The beneficiary is never published. Prepaid balances absorb fixed
+  network fees across jobs instead of charging per call.
+  See [docs/payments-checkout.md](docs/payments-checkout.md).
+- **Operations** — D1 rate limits, kill switches, content-free audit
+  events, export safeguards, two-step account deletion, daily cleanup
+  cron, backup verifier.
+
+## Quickstart (local)
+
+Requires Node.js 20+.
+
+```sh
+npm ci
+cp .dev.vars.example .dev.vars   # fill in your own local secrets
+cp wrangler.example.jsonc wrangler.jsonc
+npm run db:migrate:local
+npm run dev
+npm run typecheck
+npm test
+```
+
+`.dev.vars` needs two secrets, generated by you and never committed:
+
+- `RESULT_ENCRYPTION_KEY` — base64-encoded 32-byte AES-GCM key
+- `RECEIPT_PRIVATE_KEY_JWK` — Ed25519 private JWK; put the matching public
+  JWK in `RECEIPT_PUBLIC_KEY_JWK` in your `wrangler.jsonc`
+
+## Deploy your own
+
+Ownerz is designed to be self-hosted. You need a Cloudflare account with
+Workers, D1, and KV.
+
+1. Create a D1 database and a KV namespace for Ownerz.
+2. Copy `wrangler.example.jsonc` to `wrangler.jsonc` and fill in your own
+   database ID, KV ID, and receipt public key. `wrangler.jsonc` is
+   gitignored so operator IDs never land in a public repo.
+3. Apply migrations: `npx wrangler d1 migrations apply ownerz-mcp --remote`
+4. Set secrets with `npx wrangler secret put RESULT_ENCRYPTION_KEY` and
+   `npx wrangler secret put RECEIPT_PRIVATE_KEY_JWK`.
+5. Deploy: `npm run deploy`
+6. Verify `/health`, `/llms.txt`, and the MCP tool list on your own domain
+   before pointing agents at it.
+
+Keep `CHECKOUT_CONTRACT_ADDRESS` empty until your Ownerz Checkout escrow
+contract is deployed and tested end to end on Sepolia; keep
+`BENEFICIARY_ADDRESS` in private operator config only and never publish it. Mainnet, real-money balances, and
+prepaid custody need legal, tax, and accounting review in your
+jurisdiction first — this codebase does not provide that.
+
+## Security model
+
+- **Quote before charge.** No tool runs unpriced; reserve, settle, or
+  refund happens exactly once, even under retries and duplicate
+  idempotency keys.
+- **No content logging.** File content, extracted text, API keys, wallet
+  signatures, and private keys are never logged. Audit events are
+  content-free.
+- **Minimal retention.** Pending mail input is encrypted and expires in
+  24 hours; results are encrypted and expire in one hour; cleanup runs
+  daily.
+- **Honest privacy levels.** Every tool declares how it touches content.
+  Sandbox plaintext processing is never marketed as end-to-end encryption.
+- **PQC-ready, by layer.** Hybrid X25519MLKEM768 TLS 1.3 where
+  negotiated; ML-KEM-768 + AES-256-GCM hybrid envelope wrap; ML-DSA-44
+  receipt co-signatures beside Ed25519; Proton Mail post-quantum
+  protection for eligible new encrypted mail; Starknet STARKs are
+  hash-based. Account signatures and STRK20 channels still use classical
+  cryptography today. Full layer table: [docs/pqc.md](docs/pqc.md).
+- **No custody of user secrets.** Ownerz never asks for a STRK20 viewing
+  key, a wallet private key, or a Proton password. Self-hosters hold their
+  own operator secrets; users hold theirs.
+- **Abuse controls.** Rate limits, trial caps, spending caps per key, and
+  kill switches per operation.
+
+Found a vulnerability? See [SECURITY.md](SECURITY.md). Please do not put
+secrets, personal data, or live credentials in issues.
+
+## Roadmap and gates
+
+Deliberately not live yet, each behind a proof or an explicit decision:
+
+- Real Proton send/receive proof between distinct accounts, and mailbox
+  ownership verification for the mail channel.
+- STRK20 private top-up after a Sepolia reconciliation proof. A shielded
+  pass that can be transferred or withdrawn elsewhere is a private bearer
+  pass, not a soulbound credential — that distinction gets tested before
+  any soulbound claim.
+- ERC-8257 onchain registration and x402 settlement, once creator wallet,
+  chain, pricing model, terms, and gas are approved.
+- OCR, translation, and structured extraction as premium tools with the
+  external provider declared in the manifest — never a silent swap.
+- A marketplace only after repeated paid use and a working payment loop.
+- Production hardening: OAuth 2.1 if hosted MCP clients require it,
+  monitoring and alerts, rehearsed backup/restore, secret rotation, a
+  custom domain, and legally reviewed terms and privacy policy.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Tool creators: the gated
+revenue-share program (80/20 default) is specified in
+[docs/tool-contributions.md](docs/tool-contributions.md). Short version: commercial English in
+code and docs, tests with every behavior change, privacy level declared for
+every tool, and no absolute anonymity or post-quantum claims.
+
+## License
+
+[Ownerz Source-Available License 1.0](LICENSE) — source-available, not OSI open source. Personal non-commercial use and security audit are permitted; commercial, hosted, copied, redistributed, or rebranded use requires an explicit written commercial license. Brand assets are reserved. Third-party dependencies keep their own licenses; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+
+Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Welcome + trial = 125 credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review. See docs/payments-checkout.md. Per-tool limits, worst-case provider cost, margins, and daily caps: [docs/pricing.md](docs/pricing.md).

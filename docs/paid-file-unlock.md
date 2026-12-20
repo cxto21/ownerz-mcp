@@ -1,1 +1,79 @@
-IyBQYWlkIGZpbGUgdW5sb2NrCgpTZWxsIGEgZmlsZSBkb3dubG9hZCBnYXRlZCBieSBwYXltZW50IChTdGFya25ldCBTZXBvbGlhIHRlc3RuZXQsCm1haW5uZXQgZGlzYWJsZWQpLiBUaGUgc2VsbGVyIHNldHMgdGhlIHByaWNlIGFuZCB0aGUgcGF5bWVudCBtb2RlCihwdWJsaWMsIHByaXZhdGUgU1RSSzIwLCBvciBib3RoIOKAlCBidXllciBjaG9vc2VzKSwgc2hhcmVzIHRoZQpgL3VubG9jay88aWQ+YCBsaW5rIG9yIFFSLCBhbmQgdGhlIGJ1eWVyIGdldHMgdGhlIGZpbGUgb25seSBhZnRlcgp2ZXJpZmllZCBwYXltZW50LgoKIyMgSG9uZXN0IGNyeXB0byBkZXNpZ24KClRoaXMgaXMgKiprZXkgZXNjcm93LCBub3QgZW5kLXRvLWVuZCBlbmNyeXB0aW9uIGFnYWluc3QgT3duZXJ6KiouCgotIFRoZSBzZWxsZXIncyBjbGllbnQgZW5jcnlwdHMgdGhlIGZpbGUgd2l0aCBhIHJhbmRvbSAzMi1ieXRlIEFFUy0yNTYKICBrZXk6IDI1NiBLaUIgQUVTLUdDTSBjaHVua3MsIGZpbGVuYW1lL3R5cGUgbWV0YWRhdGEgZW5jcnlwdGVkIHRvby4KICBQbGFpbnRleHQgbmV2ZXIgdXBsb2FkczsgdGhlIHNlcnZlciBzdG9yZXMgY2lwaGVydGV4dCBvbmx5LgotIFNvbWVib2R5IG11c3QgcmVsZWFzZSB0aGUga2V5IGFmdGVyIHBheW1lbnQgd2hpbGUgdGhlIHNlbGxlciBpcwogIG9mZmxpbmUsIHNvIE93bmVyeiBzdG9yZXMgdGhlIGZpbGUga2V5IHdyYXBwZWQgYnkgdGhlIHNlcnZlciBtYXN0ZXIKICBrZXkuIE93bmVyeiBjYW4gdGVjaG5pY2FsbHkgdW53cmFwIGl0OyB0aGUgZ3VhcmFudGVlIGlzIHByb2NlZHVyYWw6CiAga2V5ICsgY2lwaGVydGV4dCBhcmUgcmVsZWFzZWQgdG8gdGhlIGJ1eWVyIG9ubHkgYWZ0ZXIgdGhlIGxpbmtlZAogIHBheW1lbnQgdmVyaWZpZXMgb24tY2hhaW4uCi0gQnV5ZXIgYmluZGluZyBpcyBhIGNsYWltIHRva2VuIGlzc3VlZCB3aGVuIHRoZSBwYXltZW50IGludGVudCBpcwogIGNyZWF0ZWQgKG9ubHkgaXRzIFNIQS0yNTYgaGFzaCBpcyBzdG9yZWQ7IHRoZSBidXllciBicm93c2VyIGtlZXBzIGl0CiAgaW4gc2Vzc2lvblN0b3JhZ2UpLiBUaGlzIGFsc28gYmluZHMgcHJpdmF0ZSBTVFJLMjAgcGF5bWVudHMsIHdoZXJlCiAgdGhlIHBheWVyIGFkZHJlc3MgaXMgaGlkZGVuIGJ5IGRlc2lnbi4gTG9zaW5nIHRoZSBjbGFpbSB0b2tlbiBhZnRlcgogIGEgcHJpdmF0ZSBwYXltZW50IG1lYW5zIHRoZSBkb3dubG9hZCBjYW5ub3QgYmUgcmUtaXNzdWVkCiAgYXV0b21hdGljYWxseS4KLSBEb3dubG9hZCB3aW5kb3c6IHVudGlsIGxpc3RpbmcgZXhwaXJ5IG9yIDcgZGF5cyBhZnRlciBwYXltZW50LAogIHdoaWNoZXZlciBpcyBsYXRlci4gQWZ0ZXIgdGhhdCwgY2lwaGVydGV4dCBhbmQgdGhlIHdyYXBwZWQga2V5IGFyZQogIGRlbGV0ZWQgYnkgdGhlIGRhaWx5IGNsZWFudXAuCgojIyBNb25leSBmbG93CgotIEJ1eWVyIHBheXMgdGhlIE93bmVyeiBDaGVja291dCBlc2Nyb3cgKHB1YmxpYyBhcHByb3ZlK3BheSBtdWx0aWNhbGwsCiAgb3IgcHJpdmF0ZSBTVFJLMjAgdmlhIHRoZSBoZWxwZXIpLCBuZXZlciB0aGUgc2VsbGVyIHdhbGxldCBkaXJlY3RseS4KLSBPbiB2ZXJpZmllZCBwYXltZW50IHRoZSBwYXlvdXQgaXMgb3dlZCB0byB0aGUgc2VsbGVyIGFkZHJlc3MgYW5kCiAgcmVsZWFzZWQgZnJvbSBlc2Nyb3cgKG9wZXJhdG9yLWV4ZWN1dGVkLCBub3QgYXV0b21hdGljIHlldCkuCi0gKipObyBPd25lcnogY3JlZGl0cyBhcmUgaXNzdWVkIGZvciB0aGUgc2FsZS4qKiBUaGUgc2VsbGVyIG9ubHkgcGF5cwogIGEgc3RvcmFnZSBsaXN0aW5nIGZlZSBpbiBjcmVkaXRzLCBxdW90ZWQgYmVmb3JlIGNoYXJnaW5nOgogIDIgY3JlZGl0cyBiYXNlICsgMSBwZXIgc3RhcnRlZCBNaUIgcGVyIGRheSBsaXN0ZWQKICAoMS83LzMwLWRheSBsaXN0aW5ncywgZmlsZSB1cCB0byA1IE1CKS4gSWRlbXBvdGVudCBjcmVhdGlvbiByZXBsYXlzCiAgY2hhcmdlIG5vdGhpbmcuCi0gUHJpY2U6IFVTRCAwLjAx4oCTMTAwIHJlZmVyZW5jZSAoVVNEQyBvciBTVFJLKSwgb3IgYW4gZXhhY3QgdG9rZW4gYW1vdW50CiAgdmlhIGBhbW91bnRfdG9rZW5gLCBzYW1lIGNhcHMgYXMgcGF5bWVudCBsaW5rcy4gT25lIGJ1eWVyIHBlcgogIGxpc3Rpbmc6IHRoZSBwYXltZW50IGxpbmsgc2V0dGxlcyBleGFjdGx5IG9uY2UuCgojIyBTdXJmYWNlcwoKLSBXZWI6IGAvYXBwYCDihpIgUGFpZCBmaWxlIHVubG9jayBjYXJkIChlbmNyeXB0IGluIHRhYiwgY3JlYXRlLCBsaXN0CiAgbWluZSB3aXRoIHBhaWQtYnkgc2VsbGVyLW9ubHkpOyBwdWJsaWMgYC91bmxvY2svPGlkPmAgcGF5LWFuZC1kb3dubG9hZAogIHBhZ2UgKGRlY3J5cHRzIGluIHRoZSBidXllciB0YWIpLgotIEhUVFA6IGBQT1NUIC9hcGkvcGFpZC1maWxlLXVubG9ja3MvcXVvdGVgLAogIGBQT1NUfEdFVCAvYXBpL3BhaWQtZmlsZS11bmxvY2tzYCwgYEdFVCAvYXBpL3VubG9jay88aWQ+YCwKICBgUE9TVCAvYXBpL3VubG9jay88aWQ+L2ludGVudHx2ZXJpZnl8ZG93bmxvYWRgLgotIE1DUDogYGNyZWF0ZV9wYWlkX2ZpbGVfdW5sb2NrYCAoYWdlbnQgZW5jcnlwdHMgY2xpZW50LXNpZGUgYW5kIHNlbmRzCiAgY2lwaGVydGV4dCBjaHVua3MgKyBgZmlsZV9rZXlfYmFzZTY0YCksIGBsaXN0X3BhaWRfZmlsZV91bmxvY2tzYC4KCgojIyBPcHRpb25hbCBwYXNzd29yZCBwcm90ZWN0aW9uCgpUaGUgc2VsbGVyIGNhbiBzZXQgYSBwYXNzd29yZCB3aGVuIGNyZWF0aW5nIHRoZSB1bmxvY2suIFNoYXJlIHRoZSBsaW5rCnRocm91Z2ggb25lIGNoYW5uZWwgYW5kIHRoZSBwYXNzd29yZCB0aHJvdWdoIGFub3RoZXI6IG9ubHkgcGFzc3dvcmQKaG9sZGVycyBjYW4gc3RhcnQgcGF5bWVudCBvciBkb3dubG9hZC4KCi0gRGVyaXZhdGlvbiBoYXBwZW5zIGluIHRoZSBzZWxsZXIvYnV5ZXIgY2xpZW50OiBQQktERjItSE1BQy1TSEEtNTEyLAogIHJhbmRvbSAxNi1ieXRlIHNhbHQsIDMxMCwwMDAgaXRlcmF0aW9ucyBieSBkZWZhdWx0ICgxMDAsMDAwLTEsMDAwLDAwMAogIGFjY2VwdGVkKSwgMjU2LWJpdCBkZXJpdmVkIGtleS4KLSBUaGUgc2VydmVyIHN0b3JlcyBvbmx5IGBTSEEtNTEyKGRlcml2ZWQga2V5KWAgYXMgdGhlIHZlcmlmaWVyIHBsdXMKICBzYWx0IGFuZCBpdGVyYXRpb25zLiBUaGUgcGFzc3dvcmQgbmV2ZXIgcmVhY2hlcyBPd25lcnogYXQgY3JlYXRpb247CiAgdGhlIGJ1eWVyIHNlbmRzIHRoZSBsb2NhbGx5IGRlcml2ZWQga2V5IGFzIGBwYXNzd29yZF9wcm9vZmAgb3ZlciBUTFMKICBhbmQgdGhlIHNlcnZlciBoYXNoZXMgYW5kIGNvbXBhcmVzIGluIGNvbnN0YW50IHRpbWUuCi0gQXR0ZW1wdHMgYXJlIHJhdGUtbGltaXRlZCBwZXIgSVAgb24gdGhlIGludGVudC9kb3dubG9hZCByb3V0ZXMuCi0gUFFDLXJlYWR5IGJ5IGxheWVyOiBTSEEtNTEyIGFuZCBBRVMtMjU2LUdDTSBhcmUgUFEtcmVzaXN0YW50LiBUaGlzIGlzCiAgYSBwYXNzd29yZCBnYXRlIG9uIHRvcCBvZiBrZXkgZXNjcm93LCBub3QgRTJFIGVuY3J5cHRpb24gYWdhaW5zdAogIE93bmVyeiwgYW5kIGEgd2VhayBwYXNzd29yZCBjYW4gc3RpbGwgYmUgZ3Vlc3NlZCBvZmZsaW5lIGlmIHRoZQogIHZlcmlmaWVyIGxlYWtzOiB1c2UgYSBsb25nIHBhc3NwaHJhc2UuCi0gQWZ0ZXIgcGF5bWVudCB0aGUgdW5sb2NrIHBhZ2Ugc2hvd3MgdGhlIGNsYWltIHRva2VuIHdpdGggYSBjb3B5CiAgYnV0dG9uLiBTYXZlIGl0OiBpdCBpcyB0aGUgcmVjZWlwdCBmb3IgcmUtZG93bmxvYWRpbmcgd2l0aGluIHRoZQogIHdpbmRvdyAoZXhwaXJ5IG9yIDcgZGF5cyBhZnRlciBwYXltZW50LCB3aXRoIHRoZSBwYXNzd29yZCBpZiBzZXQpLgogIE93bmVyeiBzdG9yZXMgb25seSBpdHMgaGFzaCBhbmQgY2Fubm90IHJlLWlzc3VlIGl0Lgo=
+# Paid file unlock
+
+Sell a file download gated by payment (Starknet Sepolia testnet,
+mainnet disabled). The seller sets the price and the payment mode
+(public, private STRK20, or both — buyer chooses), shares the
+`/unlock/<id>` link or QR, and the buyer gets the file only after
+verified payment.
+
+## Honest crypto design
+
+This is **key escrow, not end-to-end encryption against Ownerz**.
+
+- The seller's client encrypts the file with a random 32-byte AES-256
+  key: 256 KiB AES-GCM chunks, filename/type metadata encrypted too.
+  Plaintext never uploads; the server stores ciphertext only.
+- Somebody must release the key after payment while the seller is
+  offline, so Ownerz stores the file key wrapped by the server master
+  key. Ownerz can technically unwrap it; the guarantee is procedural:
+  key + ciphertext are released to the buyer only after the linked
+  payment verifies on-chain.
+- Buyer binding is a claim token issued when the payment intent is
+  created (only its SHA-256 hash is stored; the buyer browser keeps it
+  in sessionStorage). This also binds private STRK20 payments, where
+  the payer address is hidden by design. Losing the claim token after
+  a private payment means the download cannot be re-issued
+  automatically.
+- Download window: until listing expiry or 7 days after payment,
+  whichever is later. After that, ciphertext and the wrapped key are
+  deleted by the daily cleanup.
+
+## Money flow
+
+- Buyer pays the Ownerz Checkout escrow (public approve+pay multicall,
+  or private STRK20 via the helper), never the seller wallet directly.
+- On verified payment the payout is owed to the seller address and
+  released from escrow (operator-executed, not automatic yet).
+- **No Ownerz credits are issued for the sale.** The seller only pays
+  a storage listing fee in credits, quoted before charging:
+  2 credits base + 1 per started MiB per day listed
+  (1/7/30-day listings, file up to 5 MB). Idempotent creation replays
+  charge nothing.
+- Price: USD 0.01–100 reference (USDC or STRK), or an exact token amount
+  via `amount_token`, same caps as payment links. One buyer per
+  listing: the payment link settles exactly once.
+
+## Surfaces
+
+- Web: `/app` → Paid file unlock card (encrypt in tab, create, list
+  mine with paid-by seller-only); public `/unlock/<id>` pay-and-download
+  page (decrypts in the buyer tab).
+- HTTP: `POST /api/paid-file-unlocks/quote`,
+  `POST|GET /api/paid-file-unlocks`, `GET /api/unlock/<id>`,
+  `POST /api/unlock/<id>/intent|verify|download`.
+- MCP: `create_paid_file_unlock` (agent encrypts client-side and sends
+  ciphertext chunks + `file_key_base64`), `list_paid_file_unlocks`.
+
+
+## Optional password protection
+
+The seller can set a password when creating the unlock. Share the link
+through one channel and the password through another: only password
+holders can start payment or download.
+
+- Derivation happens in the seller/buyer client: PBKDF2-HMAC-SHA-512,
+  random 16-byte salt, 310,000 iterations by default (100,000-1,000,000
+  accepted), 256-bit derived key.
+- The server stores only `SHA-512(derived key)` as the verifier plus
+  salt and iterations. The password never reaches Ownerz at creation;
+  the buyer sends the locally derived key as `password_proof` over TLS
+  and the server hashes and compares in constant time.
+- Attempts are rate-limited per IP on the intent/download routes.
+- PQC-ready by layer: SHA-512 and AES-256-GCM are PQ-resistant. This is
+  a password gate on top of key escrow, not E2E encryption against
+  Ownerz, and a weak password can still be guessed offline if the
+  verifier leaks: use a long passphrase.
+- After payment the unlock page shows the claim token with a copy
+  button. Save it: it is the receipt for re-downloading within the
+  window (expiry or 7 days after payment, with the password if set).
+  Ownerz stores only its hash and cannot re-issue it.

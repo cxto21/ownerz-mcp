@@ -1,1 +1,55 @@
-IyBQYXltZW50IGxpbmtzCgpTdGFya25ldCBTZXBvbGlhIG9ubHkuIE1haW5uZXQgcGF5bWVudHMgYXJlIGRpc2FibGVkLgoKQSBwYXltZW50IGxpbmsgaXMgYSAqKnBheW91dCByZXF1ZXN0LCBub3QgYSBjcmVkaXQgdG9wLXVwKiouIEEgY3JlYXRvcgpzZXRzIGFuIGFtb3VudCAoVVNEIDAuMDHigJMxMDAgcmVmZXJlbmNlIHZhbHVlLCBvciBhbiBleGFjdCB0b2tlbiBhbW91bnQgc3VjaAphcyA2IFNUUkspLCBhIGN1cnJlbmN5IChVU0RDIG9yIFNUUkspLCBhIG5vdGUsIGFuIGV4cGlyeSAoMSBob3VyIHRvCjMwIGRheXMpLCBhbmQgdGhlIHBheW1lbnQgbW9kZSB0aGV5IGFsbG93OgoKLSBgcHVibGljYCDigJQgcGF5ZXIgcGF5cyB0aGUgY2hlY2tvdXQgZXNjcm93IGluIG9uZSB3YWxsZXQgdHJhbnNhY3Rpb24uCi0gYHByaXZhdGVgIOKAlCBwYXllciBwYXlzIGZyb20gc2hpZWxkZWQgU1RSSzIwIGJhbGFuY2UgdGhyb3VnaCB0aGUgaGVscGVyLgotIGBib3RoYCDigJQgdGhlIHBheWVyIGNob29zZXM7IHRoZSBwYXkgcGFnZSBzaG93cyBib3RoIGJ1dHRvbnMuCgpUaGUgcGF5IHBhZ2UgKGAvcGF5LzxpZD5gKSBvbmx5IHNob3dzIHRoZSBhbGxvd2VkIGJ1dHRvbnMsIGFuZCBpbnRlbnQKY3JlYXRpb24gZW5mb3JjZXMgdGhlIG1vZGUgc2VydmVyLXNpZGUgKGBtb2RlX25vdF9hbGxvd2VkYCBvdGhlcndpc2UpLgpWYWxpZGF0aW9uIGlzIGF1dG9tYXRpYzogYWZ0ZXIgc3VibWl0dGluZywgdGhlIHBhZ2UgcG9sbHMgdmVyaWZpY2F0aW9uCnVudGlsIHRoZSBwYXltZW50IGlzIGNvbmZpcm1lZDsgdGhlIG1hbnVhbCB0cmFuc2FjdGlvbi1oYXNoIGNoZWNrIGlzCm9ubHkgYSByZWNvdmVyeSBwYXRoIGFuZCBkaXNhcHBlYXJzIG9uY2UgcGFpZC4KCiMjIE1vbmV5IGZsb3cKClRoZSBwYXllciBwYXlzIHRoZSBPd25lcnogQ2hlY2tvdXQgZXNjcm93IGNvbnRyYWN0LCBib3VuZCB0byBhbiBpbnRlbnQKY3JlYXRlZCB3aGVuIHRoZSBwYXllciBjb25uZWN0cyAocHVibGljIGludGVudCBoYXNoIGJpbmRzIHBheWVyLAphbW91bnQsIHRva2VuLCBleHBpcnk7IHByaXZhdGUgaW50ZW50IGJpbmRzIGEgcG9zZWlkb24gY29tbWl0bWVudCkuCkEgbGluayBjbGFpbXMgYSBzaW5nbGUgYWN0aXZlIGludGVudCBzbG90IHNvIHR3byBwYXllcnMgY2Fubm90IGJvdGgKcGF5IGl0OyB0aGUgc2xvdCBmcmVlcyB3aGVuIHRoZSBpbnRlbnQgZXhwaXJlcyB1bnBhaWQuCgpPbiB2ZXJpZmllZCBwYXltZW50IChjaGVja291dCBgUGF5bWVudFJlY2VpdmVkYCwgcGx1cyBoZWxwZXIKYFByaXZhdGVQYXltZW50UmVjZWl2ZWRgIGZvciBwcml2YXRlKSwgdGhlIGxpbmsgZmxpcHMgdG8gYHBhaWRgCmV4YWN0bHkgb25jZSBhbmQgdGhlICoqcGF5b3V0IGlzIG93ZWQgdG8gdGhlIGNyZWF0b3IgYWRkcmVzcyoqCnNuYXBzaG90dGVkIG9uIHRoZSBpbnRlbnQuIE5vIE93bmVyeiBjcmVkaXRzIGFyZSBpc3N1ZWQgYW5kIHRoZQpjcmVhdG9yJ3MgY3JlZGl0IGJhbGFuY2UgZG9lcyBub3QgY2hhbmdlLgoKUmVsZWFzZSBhdXRvbWF0aW9uIGdhcCwgaG9uZXN0bHk6IHRoZSBlc2Nyb3cgcmVsZWFzZSB0byB0aGUgY3JlYXRvcgphZGRyZXNzIGlzIGN1cnJlbnRseSAqKm9wZXJhdG9yLWV4ZWN1dGVkKiogKGBzY3JpcHRzL3JlbGVhc2UtZXNjcm93LnNoYAp3aXRoIGBCRU5FRklDSUFSWWAgc2V0IHRvIHRoZSBjcmVhdG9yIGFkZHJlc3MgZm9yIHRoYXQgaW50ZW50IGhhc2gpLApleGFjdGx5LW9uY2Ugb24tY2hhaW4gYmVjYXVzZSByZWxlYXNpbmcgYSBub24tSEVMRCBpbnRlbnQgcmV2ZXJ0cy4KYGxpc3RfcGF5bWVudF9saW5rc2Agc2hvd3MgYHJlbGVhc2Vfb3dlZF90b19jcmVhdG9yYCB1bnRpbApgcmVsZWFzZWRfYXRgIGlzIHJlY29yZGVkLiBBdXRvbWF0aWMgcmVsZWFzZSBuZWVkcyBhIGRlZGljYXRlZApvcGVyYXRvciBrZXkgaW4gdGhlIFdvcmtlciwgd2hpY2ggaXMgYSBzZXBhcmF0ZSBzZWN1cml0eSBkZWNpc2lvbi4KCiMjIFN1cmZhY2VzCgotIFdlYjogdGhlICoqUGF5bWVudCBsaW5rcyoqIHRvb2wgY2FyZCBpbiB0aGUgYC9hcHBgIGNhdGFsb2cgKGNyZWF0ZSwgUVIsIGxpc3QgaW5saW5lIGluIHRoZSB0b29sIHdvcmtzcGFjZSk7IGAvbGlua3NgIHN0YXlzIGFzIGEgZGlyZWN0IHJvdXRlLCBgL3BheS88aWQ+YCBpcyBwdWJsaWMuIFBheW1lbnQgbGlua3MgYXJlIGEgdG9vbCwgbm90IG5hdmJhciBuYXZpZ2F0aW9uLgotIEhUVFA6IGBQT1NUL0dFVCAvYXBpL3BheW1lbnQtbGlua3NgIChhdXRoKSwgYEdFVCAvYXBpL3BheS88aWQ+YCwKICBgUE9TVCAvYXBpL3BheS88aWQ+L2ludGVudGAsIGBQT1NUIC9hcGkvcGF5LzxpZD4vdmVyaWZ5YCAocHVibGljLAogIHJhdGUtbGltaXRlZCBwZXIgSVA7IHBheWVyIGJpbmRpbmcgY29tZXMgZnJvbSB0aGUgc3RvcmVkIGludGVudCkuCi0gTUNQOiBgY3JlYXRlX3BheW1lbnRfbGlua2AsIGBsaXN0X3BheW1lbnRfbGlua3NgLgoKIyMgQW50aS1hYnVzZSBjYXBzCgpBbW91bnQgY2FwcGVkIGF0IFVTRCAxMDAgcmVmZXJlbmNlIHZhbHVlIHBlciBsaW5rLCBhdCBtb3N0IDIwIGFjdGl2ZQpsaW5rcyBwZXIgYWNjb3VudCwgbm90ZSBjYXBwZWQgYXQgMTQwIGNoYXJhY3RlcnMsIGV4cGlyeSBjYXBwZWQgYXQKMzAgZGF5cywgY3JlYXRpb24gcmF0ZS1saW1pdGVkIHBlciBhY2NvdW50LCBwdWJsaWMgaW50ZW50L3ZlcmlmeQpyYXRlLWxpbWl0ZWQgcGVyIElQLgo=
+# Payment links
+
+Starknet Sepolia only. Mainnet payments are disabled.
+
+A payment link is a **payout request, not a credit top-up**. A creator
+sets an amount (USD 0.01–100 reference value, or an exact token amount such
+as 6 STRK), a currency (USDC or STRK), a note, an expiry (1 hour to
+30 days), and the payment mode they allow:
+
+- `public` — payer pays the checkout escrow in one wallet transaction.
+- `private` — payer pays from shielded STRK20 balance through the helper.
+- `both` — the payer chooses; the pay page shows both buttons.
+
+The pay page (`/pay/<id>`) only shows the allowed buttons, and intent
+creation enforces the mode server-side (`mode_not_allowed` otherwise).
+Validation is automatic: after submitting, the page polls verification
+until the payment is confirmed; the manual transaction-hash check is
+only a recovery path and disappears once paid.
+
+## Money flow
+
+The payer pays the Ownerz Checkout escrow contract, bound to an intent
+created when the payer connects (public intent hash binds payer,
+amount, token, expiry; private intent binds a poseidon commitment).
+A link claims a single active intent slot so two payers cannot both
+pay it; the slot frees when the intent expires unpaid.
+
+On verified payment (checkout `PaymentReceived`, plus helper
+`PrivatePaymentReceived` for private), the link flips to `paid`
+exactly once and the **payout is owed to the creator address**
+snapshotted on the intent. No Ownerz credits are issued and the
+creator's credit balance does not change.
+
+Release automation gap, honestly: the escrow release to the creator
+address is currently **operator-executed** (`scripts/release-escrow.sh`
+with `BENEFICIARY` set to the creator address for that intent hash),
+exactly-once on-chain because releasing a non-HELD intent reverts.
+`list_payment_links` shows `release_owed_to_creator` until
+`released_at` is recorded. Automatic release needs a dedicated
+operator key in the Worker, which is a separate security decision.
+
+## Surfaces
+
+- Web: the **Payment links** tool card in the `/app` catalog (create, QR, list inline in the tool workspace); `/links` stays as a direct route, `/pay/<id>` is public. Payment links are a tool, not navbar navigation.
+- HTTP: `POST/GET /api/payment-links` (auth), `GET /api/pay/<id>`,
+  `POST /api/pay/<id>/intent`, `POST /api/pay/<id>/verify` (public,
+  rate-limited per IP; payer binding comes from the stored intent).
+- MCP: `create_payment_link`, `list_payment_links`.
+
+## Anti-abuse caps
+
+Amount capped at USD 100 reference value per link, at most 20 active
+links per account, note capped at 140 characters, expiry capped at
+30 days, creation rate-limited per account, public intent/verify
+rate-limited per IP.

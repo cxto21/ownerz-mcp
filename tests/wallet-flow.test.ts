@@ -1,1 +1,187 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyBob21lUGFnZSB9IGZyb20gIi4uL3NyYy93ZWIiOwppbXBvcnQgeyBub3JtYWxpemVTaWduYXR1cmUgfSBmcm9tICIuLi9zcmMvd2FsbGV0IjsKCmRlc2NyaWJlKCJ3YWxsZXQgY29ubmVjdC9zaWduIGZsb3ciLCAoKSA9PiB7CiAgY29uc3QgaHRtbCA9IGhvbWVQYWdlKCJodHRwczovL293bmVyei5leGFtcGxlIiwgInNpdGVrZXkiLCB7IHBheW1lbnRzRW5hYmxlZDogdHJ1ZSwgY2hlY2tvdXRDb250cmFjdEFkZHJlc3M6ICIweDEyMyIsIHN0cmsyMEhlbHBlckFkZHJlc3M6ICIweDQ1NiIgfSk7CiAgaXQoImhhcyB2YWxpZCBpbmxpbmUgc2NyaXB0IHN5bnRheCIsICgpID0+IHsKICAgIGNvbnN0IHNjcmlwdHMgPSBbLi4uaHRtbC5tYXRjaEFsbCgvPHNjcmlwdD4oW1xzXFNdKj8pPFwvc2NyaXB0Pi9nKV0ubWFwKChtKSA9PiBtWzFdKTsKICAgIGV4cGVjdChzY3JpcHRzLmxlbmd0aCkudG9CZUdyZWF0ZXJUaGFuKDApOwogICAgZm9yIChjb25zdCBzY3JpcHQgb2Ygc2NyaXB0cykgZXhwZWN0KCgpID0+IG5ldyBGdW5jdGlvbihzY3JpcHQpKS5ub3QudG9UaHJvdygpOwogIH0pOwogIGl0KCJkb2VzIG5vdCBsZXQgZGV0ZWN0aW9uIG92ZXJ3cml0ZSBhbiBpbi1wcm9ncmVzcyBhcHByb3ZhbCIsICgpID0+IHsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oImlmICh3YWxsZXRzLmxlbmd0aCAmJiAhZmxvd0J1c3kgJiYgIXNlc3Npb25BY3RpdmUpIik7CiAgICBleHBlY3QoaHRtbCkubm90LnRvQ29udGFpbigiaXNzdWVkS2V5Iik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJXYWxsZXQgZmxvdyBhbHJlYWR5IGluIHByb2dyZXNzIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJUaGlzIGFwcHJvdmFsIG9ubHkgY29ubmVjdHMgdGhlIHNpdGUiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIm5vdyBzaWduIHRoZSBPd25lcnogY2hhbGxlbmdlIGluIFJlYWR5Iik7CiAgfSk7CiAgaXQoInJlbmRlcnMgbm8gVHVybnN0aWxlIHdpZGdldCBvciBjYXB0Y2hhIHNjcmlwdCB3aGVuIG5vIHNpdGUga2V5IGlzIHBhc3NlZCAoZGlzYWJsZWQpIiwgKCkgPT4gewogICAgY29uc3QgYmFyZSA9IGhvbWVQYWdlKCJodHRwczovL293bmVyei5leGFtcGxlIiwgIiIsIHt9KTsKICAgIGV4cGVjdChiYXJlKS5ub3QudG9Db250YWluKCdjbGFzcz0iY2YtdHVybnN0aWxlIicpOwogICAgZXhwZWN0KGJhcmUpLm5vdC50b0NvbnRhaW4oImNoYWxsZW5nZXMuY2xvdWRmbGFyZS5jb20vdHVybnN0aWxlIik7CiAgICBleHBlY3QoYmFyZSkudG9Db250YWluKCJjYXB0Y2hhT24iKTsKICB9KTsKICBpdCgidXNlcyBmcmVzaCBzaW5nbGUtdXNlIFR1cm5zdGlsZSB0b2tlbnMgYW5kIHZpc2libGUgZGlhZ25vc3RpY3MiLCAoKSA9PiB7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJmcmVzaFR1cm5zdGlsZVRva2VuIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJ3aW5kb3cudHVybnN0aWxlLnJlc2V0KCkiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIndhbGxldERpYWdub3N0aWNzIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJubyBzZWVkLCBwcml2YXRlIGtleSwgc2lnbmF0dXJlLCBvciBBUEkga2V5Iik7CiAgfSk7CiAgaXQoImNoZWNrcyBTZXBvbGlhIGFuZCB0aW1lcyBvdXQgd2FsbGV0IGFwcHJvdmFscyIsICgpID0+IHsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIndhbGxldF9zd2l0Y2hTdGFya25ldENoYWluIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCIweDUzNGU1ZjUzNDU1MDRmNGM0OTQxIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJTaWduYXR1cmUgdGltZWQgb3V0Iik7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoInJlc2lsaWVudCBjb25uZWN0IGFmdGVyIGFwcHJvdmFsIiwgKCkgPT4gewogIGl0KCJwcm9jZWVkcyB3aGVuIHN0YW5kYXJkIGNvbm5lY3QgaGFuZ3MgYnV0IGFwcHJvdmVkIGFkZHJlc3MgYXBwZWFycyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IGh0bWwgPSBob21lUGFnZSgiaHR0cHM6Ly9vd25lcnouZXhhbXBsZSIsICJzaXRla2V5Iiwge30pOwogICAgY29uc3QgZm4gPSBodG1sLm1hdGNoKC9hc3luYyBmdW5jdGlvbiBjb25uZWN0UmVzaWxpZW50W1xzXFNdKj9cbn1cbi8pPy5bMF07CiAgICBleHBlY3QoZm4pLnRvQmVUcnV0aHkoKTsKICAgIGNvbnN0IHJhdzogYW55ID0geyBzZWxlY3RlZEFkZHJlc3M6ICIiLCByZXF1ZXN0OiBhc3luYyAoKSA9PiBbXSB9OwogICAgc2V0VGltZW91dCgoKSA9PiB7IHJhdy5zZWxlY3RlZEFkZHJlc3MgPSAiMHhhYmMxMjMiOyB9LCAzMDApOwogICAgY2xhc3MgRmFrZUFjY291bnQgeyBhZGRyZXNzOiBzdHJpbmc7IGNvbnN0cnVjdG9yKG9wdHM6IGFueSkgeyB0aGlzLmFkZHJlc3MgPSBvcHRzLmFkZHJlc3M7IH0gfQogICAgY29uc3Qgc3RhcmtuZXQgPSB7IFdhbGxldEFjY291bnRWNjogT2JqZWN0LmFzc2lnbihGYWtlQWNjb3VudCwgeyBjb25uZWN0OiAoKSA9PiBuZXcgUHJvbWlzZSgoKSA9PiB7fSkgfSkgfTsKICAgIGNvbnN0IHdhbGxldDogYW55ID0geyBuYW1lOiAiUmVhZHkiLCBhY2NvdW50czogW10sIF9fb3duZXJ6UmF3OiByYXcsIGZlYXR1cmVzOiB7fSB9OwogICAgY29uc3QgcnVuID0gbmV3IEZ1bmN0aW9uKCJkaWFnIiwgImVycm9yVGV4dCIsICJzdGF0dXMiLCBmbiArICI7IHJldHVybiBjb25uZWN0UmVzaWxpZW50OyIpKAogICAgICAoKSA9PiB7fSwgKGU6IGFueSkgPT4gU3RyaW5nKGU/Lm1lc3NhZ2UgfHwgZSksIHsgdGV4dENvbnRlbnQ6ICIiIH0pOwogICAgY29uc3QgYWNjb3VudCA9IGF3YWl0IHJ1bih3YWxsZXQsIHN0YXJrbmV0LCB7fSk7CiAgICBleHBlY3QoYWNjb3VudC5hZGRyZXNzKS50b0JlKCIweGFiYzEyMyIpOwogIH0pOwogIGl0KCJrZWVwcyBpbmplY3RlZCB3YWxsZXQgaWRlbnRpdHkgc3RhYmxlIGFuZCBwb2xscyBhcHByb3ZlZCBhZGRyZXNzIiwgKCkgPT4gewogICAgY29uc3QgaHRtbCA9IGhvbWVQYWdlKCJodHRwczovL293bmVyei5leGFtcGxlIiwgInNpdGVrZXkiLCB7fSk7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJpbmplY3RlZFdhbGxldENhY2hlIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJjb25uZWN0X2FkZHJlc3Nfc2VlbiIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiY29ubmVjdF9zaWxlbnRfcHJvYmUiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInBvbGxpbmcgZm9yIHRoZSBhcHByb3ZlZCBhY2NvdW50Iik7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoInNpZ25hdHVyZSBub3JtYWxpemF0aW9uIiwgKCkgPT4gewogIGl0KCJhY2NlcHRzIGhleCwgZGVjaW1hbCwgYmlnaW50IGFuZCBudW1iZXIgZmVsdCBhcnJheXMiLCAoKSA9PiB7CiAgICBleHBlY3Qobm9ybWFsaXplU2lnbmF0dXJlKFsiMHgwQSIsICIxMSIsIDEybiwgMTNdKSkudG9FcXVhbChbIjB4YSIsICIweGIiLCAiMHhjIiwgIjB4ZCJdKTsKICB9KTsKICBpdCgiYWNjZXB0cyB7IHIsIHMgfSBhbmQgd3JhcHBlcnMiLCAoKSA9PiB7CiAgICBleHBlY3Qobm9ybWFsaXplU2lnbmF0dXJlKHsgcjogIjB4MSIsIHM6ICIyIiB9KSkudG9FcXVhbChbIjB4MSIsICIweDIiXSk7CiAgICBleHBlY3Qobm9ybWFsaXplU2lnbmF0dXJlKHsgc2lnbmF0dXJlOiBbIjB4MyIsICI0Il0gfSkpLnRvRXF1YWwoWyIweDMiLCAiMHg0Il0pOwogICAgZXhwZWN0KG5vcm1hbGl6ZVNpZ25hdHVyZSh7IHJlc3VsdDogeyBzaWduYXR1cmU6IFs1biwgIjB4NiJdIH0gfSkpLnRvRXF1YWwoWyIweDUiLCAiMHg2Il0pOwogIH0pOwogIGl0KCJhY2NlcHRzIGEgOS1wYXJ0IG51bWVyaWMta2V5IG9iamVjdCBsaWtlIFJlYWR5IHNtYXJ0IGFjY291bnRzIiwgKCkgPT4gewogICAgY29uc3QgbmluZSA9IE9iamVjdC5mcm9tRW50cmllcyhBcnJheS5mcm9tKHsgbGVuZ3RoOiA5IH0sIChfLCBpKSA9PiBbU3RyaW5nKGkpLCBTdHJpbmcoaSArIDEpXSkpOwogICAgZXhwZWN0KG5vcm1hbGl6ZVNpZ25hdHVyZShuaW5lKSkudG9FcXVhbChbIjB4MSIsIjB4MiIsIjB4MyIsIjB4NCIsIjB4NSIsIjB4NiIsIjB4NyIsIjB4OCIsIjB4OSJdKTsKICB9KTsKICBpdCgicmVqZWN0cyBnYXJiYWdlIHdpdGhvdXQgZWNob2luZyB2YWx1ZXMiLCAoKSA9PiB7CiAgICBleHBlY3QoKCkgPT4gbm9ybWFsaXplU2lnbmF0dXJlKFsibm90LWEtZmVsdCJdKSkudG9UaHJvdygiYXJyYXkgb2YgU3RhcmtuZXQgZmVsdHMiKTsKICAgIGV4cGVjdCgoKSA9PiBub3JtYWxpemVTaWduYXR1cmUoW10pKS50b1Rocm93KCJhcnJheSBvZiBTdGFya25ldCBmZWx0cyIpOwogICAgZXhwZWN0KCgpID0+IG5vcm1hbGl6ZVNpZ25hdHVyZSh7IGZvbzogImJhciIgfSkpLnRvVGhyb3coImFycmF5IG9mIFN0YXJrbmV0IGZlbHRzIik7CiAgfSk7CiAgaXQoImNsaWVudCBub3JtYWxpemVzIHRoZSBzYW1lIHNoYXBlcyBhbmQgbG9ncyBzaGFwZSBvbmx5IiwgKCkgPT4gewogICAgY29uc3QgaHRtbCA9IGhvbWVQYWdlKCJodHRwczovL293bmVyei5leGFtcGxlIiwgInNpdGVrZXkiLCB7fSk7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJub3JtYWxpemVTaWduYXR1cmVDbGllbnQiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInNpZ25lZF9zaGFwZSIpOwogICAgY29uc3QgZm4gPSBodG1sLm1hdGNoKC9mdW5jdGlvbiBmZWx0VG9IZXhDbGllbnRbXHNcU10qP1xuZnVuY3Rpb24gbm9ybWFsaXplU2lnbmF0dXJlQ2xpZW50W1xzXFNdKj9cbi8pPy5bMF07CiAgICBleHBlY3QoZm4pLnRvQmVUcnV0aHkoKTsKICAgIGNvbnN0IHJ1biA9IG5ldyBGdW5jdGlvbihmbiArICI7IHJldHVybiBub3JtYWxpemVTaWduYXR1cmVDbGllbnQ7IikoKTsKICAgIGV4cGVjdChydW4oeyAwOiAiMTAiLCAxOiAiMHhiIiwgMjogMTJuIH0pKS50b0VxdWFsKFsiMHhhIiwgIjB4YiIsICIweGMiXSk7CiAgICBleHBlY3QocnVuKHsgcjogIjEiLCBzOiAiMHgyIiB9KSkudG9FcXVhbChbIjB4MSIsICIweDIiXSk7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoIkFQSSBrZXkgcm90YXRpb24gd2ViIFVJIiwgKCkgPT4gewogIGl0KCJvbmUgc2hhcmVkIGtleSBwYW5lbCBvbmx5OiBubyBEZXZlbG9wZXItZGV0YWlscyBtYW5hZ2VyLCBubyByZXRhaW5lZCBwbGFpbnRleHQiLCAoKSA9PiB7CiAgICBjb25zdCBodG1sID0gaG9tZVBhZ2UoImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUiLCAic2l0ZWtleSIsIHt9KTsKICAgIGV4cGVjdChodG1sKS5ub3QudG9Db250YWluKCdpZD0icm90YXRlS2V5IicpOwogICAgZXhwZWN0KGh0bWwpLm5vdC50b0NvbnRhaW4oJ2lkPSJrZXlMaXN0IicpOwogICAgZXhwZWN0KGh0bWwpLm5vdC50b0NvbnRhaW4oJ2lkPSJjb3B5S2V5IicpOwogICAgZXhwZWN0KGh0bWwpLm5vdC50b0NvbnRhaW4oJ2lkPSJ3YWxsZXRLZXlzIicpOwogICAgZXhwZWN0KGh0bWwubWF0Y2goL2lkPSJhZ2VudC1hY2Nlc3MtL2cpKS50b0hhdmVMZW5ndGgoMSk7CiAgICBleHBlY3QoaHRtbC5tYXRjaCgvZGF0YS1rZXktbW9kYWwgaWQ9L2cpKS50b0hhdmVMZW5ndGgoMSk7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJSZXBsYWNlIHJldm9rZWQgdHJpYWwga2V5Iik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJOZXZlciBzaGFyZSBhbiBBUEkga2V5IGluIGNoYXQiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIi9hcGkva2V5cy8iKTsKICAgIGV4cGVjdChodG1sKS5ub3QudG9Db250YWluKCJpc3N1ZWRLZXkiKTsKICAgIGV4cGVjdChodG1sKS5ub3QudG9Db250YWluKCJzZXNzaW9uS2V5Iik7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoIm9uZS1jbGljayBwYXltZW50cyIsICgpID0+IHsKICBjb25zdCBodG1sID0gaG9tZVBhZ2UoImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUiLCAic2l0ZWtleSIsIHsgcGF5bWVudHNFbmFibGVkOiB0cnVlLCBjaGVja291dENvbnRyYWN0QWRkcmVzczogIjB4MTIzIiwgc3RyazIwSGVscGVyQWRkcmVzczogIjB4NDU2IiB9KTsKICBpdCgic2hvd3MgdHdvIGJpZyBwYXkgYnV0dG9ucyBhbmQgaGlkZXMgTUNQIGVuZHBvaW50IGluIGRldmVsb3BlciBkZXRhaWxzIiwgKCkgPT4gewogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiUGF5IDEgVVNEQyDCtyBQdWJsaWMiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIlBheSAxIFVTREMgwrcgUHJpdmF0ZSBTVFJLMjAiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oJ2lkPSJkZXZlbG9wZXJEZXRhaWxzIicpOwogICAgZXhwZWN0KGh0bWwuaW5kZXhPZigiUGF5IDEgVVNEQyDCtyBQdWJsaWMiKSkudG9CZUxlc3NUaGFuKGh0bWwuaW5kZXhPZigiTUNQIGVuZHBvaW50IikpOwogICAgZXhwZWN0KGh0bWwpLm5vdC50b0NvbnRhaW4oIkNyZWF0ZSBTZXBvbGlhIHRvcC11cCIpOwogICAgZXhwZWN0KGh0bWwpLm5vdC50b0NvbnRhaW4oIkNyZWF0ZSBwcml2YXRlIFNUUksyMCBpbnRlbnQiKTsKICAgIGV4cGVjdChodG1sKS5ub3QudG9Db250YWluKCJwYXNzaW5nIGludGVudF9oYXNoIik7CiAgfSk7CiAgaXQoImNvb2tpZS1vbmx5IHNlc3Npb24gcmVzdG9yZTsgbGVnYWN5IHN0b3JlZCBrZXkgaXMgZHJvcHBlZCwgbmV2ZXIgcmVzdG9yZWQiLCAoKSA9PiB7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCdzZXNzaW9uU3RvcmFnZS5yZW1vdmVJdGVtKCJvd25lcnpfc2Vzc2lvbl9rZXkiKScpOwogICAgZXhwZWN0KGh0bWwpLm5vdC50b0NvbnRhaW4oJ3Nlc3Npb25TdG9yYWdlLmdldEl0ZW0oIm93bmVyel9zZXNzaW9uX2tleSIpJyk7CiAgICBleHBlY3QoaHRtbCkubm90LnRvQ29udGFpbignc2Vzc2lvblN0b3JhZ2Uuc2V0SXRlbSgib3duZXJ6X3Nlc3Npb25fa2V5IicpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigicmVzdG9yZVNlc3Npb24iKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oImVuc3VyZVBheVNlc3Npb24iKTsKICB9KTsKICBpdCgicHVibGljIHBheSBpcyBvbmUgbXVsdGljYWxsIGFwcHJvdmUrcGF5IHdpdGggbW9ja2VkIGludGVudCIsICgpID0+IHsKICAgIGNvbnN0IGZuID0gaHRtbC5tYXRjaCgvZnVuY3Rpb24gYnVpbGRQdWJsaWNQYXlDYWxsc1tcc1xTXSo/XG59XG4vKT8uWzBdOwogICAgZXhwZWN0KGZuKS50b0JlVHJ1dGh5KCk7CiAgICBjb25zdCBidWlsZCA9IG5ldyBGdW5jdGlvbihmbiArICI7IHJldHVybiBidWlsZFB1YmxpY1BheUNhbGxzOyIpKCk7CiAgICBjb25zdCBjYWxscyA9IGJ1aWxkKHsgdG9rZW5fYWRkcmVzczogIjB4dG9rZW4iLCBjaGVja291dF9jb250cmFjdF9hZGRyZXNzOiAiMHhjaGVja291dCIsIGFtb3VudF9taWNyb191c2RjOiAxMDAwMDAwLCBjaGVja291dF9jYWxsOiB7IGNhbGxkYXRhOiBbIjB4aGFzaCIsICIweHRva2VuIiwgIjB4ZjQyNDAiLCAiMHgwIiwgIjB4MTIzIl0gfSB9KTsKICAgIGV4cGVjdChjYWxscykudG9IYXZlTGVuZ3RoKDIpOwogICAgZXhwZWN0KGNhbGxzWzBdKS50b0VxdWFsKHsgY29udHJhY3RBZGRyZXNzOiAiMHh0b2tlbiIsIGVudHJ5cG9pbnQ6ICJhcHByb3ZlIiwgY2FsbGRhdGE6IFsiMHhjaGVja291dCIsICIweGY0MjQwIiwgIjB4MCJdIH0pOwogICAgZXhwZWN0KGNhbGxzWzFdLmVudHJ5cG9pbnQpLnRvQmUoInBheSIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiY29ubmVjdGVkQWNjb3VudC5leGVjdXRlKGJ1aWxkUHVibGljUGF5Q2FsbHMoaW50ZW50KSkiKTsKICB9KTsKICBpdCgicHJlZmxpZ2h0cyBVU0RDIFNlcG9saWEgYmFsYW5jZSB3aXRoIGZhdWNldCB3YXJuaW5nIGFuZCBodW1hbiBlcnJvcnMiLCAoKSA9PiB7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCdpZD0idXNkY0JhbGFuY2VMYWJlbCInKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oJ2lkPSJyZWZyZXNoVXNkYyInKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oImZldGNoVG9rZW5CYWxhbmNlIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCdpZD0idG9wdXBDdXJyZW5jeSInKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIlBheSB3aXRoIFNUUksiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIi9hcGkvdG9wdXAvcXVvdGUiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInN0YXJrbmV0X2NhbGwiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oImh0dHBzOi8vZmF1Y2V0LmNpcmNsZS5jb20iKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIk5vdCBlbm91Z2ggIiArICciJyArICIgKyBjdXJyZW5jeSIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiaHVtYW5QYXlFcnJvciIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiVHJhbnNmZXIgYW1vdW50IGV4Y2VlZHMgYmFsYW5jZSIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigicHViLmRpc2FibGVkID0gaW5zdWZmaWNpZW50IHx8ICFjdXJyZW50UXVvdGUiKTsKICAgIGNvbnN0IGNmZyA9IGh0bWwubWF0Y2goL2NvbnN0IFRPS0VOX0NPTkZJRyA9IFx7W1xzXFNdKj9cblx9Oy8pPy5bMF07CiAgICBjb25zdCBmbiA9IGh0bWwubWF0Y2goL2Z1bmN0aW9uIGZvcm1hdEF0b21pY1tcc1xTXSo/XG59XG4vKT8uWzBdOwogICAgY29uc3QgZm9ybWF0ID0gbmV3IEZ1bmN0aW9uKChjZmcgPz8gIiIpICsgKGZuID8/ICIiKSArICI7IHJldHVybiBmb3JtYXRBdG9taWM7IikoKTsKICAgIGV4cGVjdChmb3JtYXQoMjAwMDAwMG4sICJVU0RDIikpLnRvQmUoIjIiKTsKICAgIGV4cGVjdChmb3JtYXQoMTUwMDAwMG4sICJVU0RDIikpLnRvQmUoIjEuNSIpOwogICAgZXhwZWN0KGZvcm1hdCgyMDIwMDAwMDAwMDAwMDAwMDAwMG4sICJTVFJLIikpLnRvQmUoIjIwLjIiKTsKICB9KTsKICBpdCgicHJpdmF0ZSBwYXkgdXNlcyByZWdpc3Rlci1pZi1uZWVkZWQgdGhlbiB3YWxsZXQgYWN0aW9ucywgdmVyaWZ5IHBvbGxpbmcsIG5vIHJlcGF5IiwgKCkgPT4gewogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbignc3RyazIwSW52b2tlVHJhbnNhY3Rpb24oW3sgdHlwZTogInJlZ2lzdGVyIiB9XSknKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInN0cmsyMEludm9rZVRyYW5zYWN0aW9uKGludGVudC53YWxsZXRfYXBpX2FjdGlvbnMpIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJ2ZXJpZnlXaXRoUG9sbGluZyIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigib3duZXJ6X3BlbmRpbmdfcGF5bWVudCIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiQ2hlY2sgcGF5bWVudCBzdGF0dXMiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIkRvIG5vdCBwYXkgYWdhaW4iKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIklOVkFMSURfUkVRVUVTVF9QQVlMT0FEIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJObyBmdW5kcyBtb3ZlZCIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigic2hpZWxkZWRCYWxhbmNlQXRvbWljIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJJTlNVRkZJQ0lFTlRfUFJJVkFURV9CQUxBTkNFIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJwYXlTdGVwc1JlbmRlcihzdGVwcywgc3RlcHMubGVuZ3RoKSIpOwogICAgLy8gUmVwbyBiZXN0IHByYWN0aWNlczogY2FwYWJpbGl0eSBjaGVjaywgY29uc2VudCBiYWxhbmNlIHByZWZsaWdodAogICAgLy8gaW5jbC4gcG9vbCBmZWUsIHNpbXVsYXRlIGRyeS1ydW4sIHNlcGFyYXRlIHJlZ2lzdGVyLCBlcnJvciBjb2Rlcy4KICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oJ2lkPSJzdHJrMjBSZWdpc3RlciInKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oJ2lkPSJzdHJrMjBTaGllbGRlZCInKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIndhbGxldF9zdXBwb3J0ZWRXYWxsZXRBcGkiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInN0cmsyMFByZXBhcmVJbnZva2UoaW50ZW50LndhbGxldF9hcGlfYWN0aW9ucywgdHJ1ZSkiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInBvb2xfZmVlX3N0cmtfYXRvbWljIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJzaGllbGRlZF9yZXF1aXJlZF9hdG9taWMiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIndhbGxldEVycm9yRGV0YWlsIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCIyIFNUUksiKTsKICB9KTsKICBpdCgiY3JlZGl0cyBiYWxhbmNlIHJlZnJlc2ggcmVhZHMgYXZhaWxhYmxlX2NyZWRpdHMgYW5kIHNob3dzIGFtb3VudCBhZGRlZCIsICgpID0+IHsKICAgIC8vIFJlZ3Jlc3Npb246IC9hcGkvYmFsYW5jZSByZXR1cm5zIGF2YWlsYWJsZV9jcmVkaXRzOyByZWFkaW5nIG9ubHkKICAgIC8vIGJhbGFuY2VfY3JlZGl0cyBsZWZ0IHRoZSBsYWJlbCBzdGFsZSBhZnRlciBhIGNyZWRpdGVkIHByaXZhdGUgcGF5bWVudC4KICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oImRhdGEuYXZhaWxhYmxlX2NyZWRpdHMgPz8gZGF0YS5iYWxhbmNlX2NyZWRpdHMiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oImRhdGEuY3JlZGl0c19hZGRlZCA/PyBkYXRhLmNyZWRpdHMiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIlByb21pc2UuYWxsU2V0dGxlZChbcmVmcmVzaFVzZGNQcmVmbGlnaHQoKSwgcmVmcmVzaEJhbGFuY2UoKV0pIik7CiAgfSk7Cn0pOwo=
+import { describe, expect, it } from "vitest";
+import { homePage } from "../src/web";
+import { normalizeSignature } from "../src/wallet";
+
+describe("wallet connect/sign flow", () => {
+  const html = homePage("https://ownerz.example", "sitekey", { paymentsEnabled: true, checkoutContractAddress: "0x123", strk20HelperAddress: "0x456" });
+  it("has valid inline script syntax", () => {
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const script of scripts) expect(() => new Function(script)).not.toThrow();
+  });
+  it("does not let detection overwrite an in-progress approval", () => {
+    expect(html).toContain("if (wallets.length && !flowBusy && !sessionActive)");
+    expect(html).not.toContain("issuedKey");
+    expect(html).toContain("Wallet flow already in progress");
+    expect(html).toContain("This approval only connects the site");
+    expect(html).toContain("now sign the Ownerz challenge in Ready");
+  });
+  it("renders no Turnstile widget or captcha script when no site key is passed (disabled)", () => {
+    const bare = homePage("https://ownerz.example", "", {});
+    expect(bare).not.toContain('class="cf-turnstile"');
+    expect(bare).not.toContain("challenges.cloudflare.com/turnstile");
+    expect(bare).toContain("captchaOn");
+  });
+  it("uses fresh single-use Turnstile tokens and visible diagnostics", () => {
+    expect(html).toContain("freshTurnstileToken");
+    expect(html).toContain("window.turnstile.reset()");
+    expect(html).toContain("walletDiagnostics");
+    expect(html).toContain("no seed, private key, signature, or API key");
+  });
+  it("checks Sepolia and times out wallet approvals", () => {
+    expect(html).toContain("wallet_switchStarknetChain");
+    expect(html).toContain("0x534e5f5345504f4c4941");
+    expect(html).toContain("Signature timed out");
+  });
+});
+
+describe("resilient connect after approval", () => {
+  it("proceeds when standard connect hangs but approved address appears", async () => {
+    const html = homePage("https://ownerz.example", "sitekey", {});
+    const fn = html.match(/async function connectResilient[\s\S]*?\n}\n/)?.[0];
+    expect(fn).toBeTruthy();
+    const raw: any = { selectedAddress: "", request: async () => [] };
+    setTimeout(() => { raw.selectedAddress = "0xabc123"; }, 300);
+    class FakeAccount { address: string; constructor(opts: any) { this.address = opts.address; } }
+    const starknet = { WalletAccountV6: Object.assign(FakeAccount, { connect: () => new Promise(() => {}) }) };
+    const wallet: any = { name: "Ready", accounts: [], __ownerzRaw: raw, features: {} };
+    const run = new Function("diag", "errorText", "status", fn + "; return connectResilient;")(
+      () => {}, (e: any) => String(e?.message || e), { textContent: "" });
+    const account = await run(wallet, starknet, {});
+    expect(account.address).toBe("0xabc123");
+  });
+  it("keeps injected wallet identity stable and polls approved address", () => {
+    const html = homePage("https://ownerz.example", "sitekey", {});
+    expect(html).toContain("injectedWalletCache");
+    expect(html).toContain("connect_address_seen");
+    expect(html).toContain("connect_silent_probe");
+    expect(html).toContain("polling for the approved account");
+  });
+});
+
+describe("signature normalization", () => {
+  it("accepts hex, decimal, bigint and number felt arrays", () => {
+    expect(normalizeSignature(["0x0A", "11", 12n, 13])).toEqual(["0xa", "0xb", "0xc", "0xd"]);
+  });
+  it("accepts { r, s } and wrappers", () => {
+    expect(normalizeSignature({ r: "0x1", s: "2" })).toEqual(["0x1", "0x2"]);
+    expect(normalizeSignature({ signature: ["0x3", "4"] })).toEqual(["0x3", "0x4"]);
+    expect(normalizeSignature({ result: { signature: [5n, "0x6"] } })).toEqual(["0x5", "0x6"]);
+  });
+  it("accepts a 9-part numeric-key object like Ready smart accounts", () => {
+    const nine = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [String(i), String(i + 1)]));
+    expect(normalizeSignature(nine)).toEqual(["0x1","0x2","0x3","0x4","0x5","0x6","0x7","0x8","0x9"]);
+  });
+  it("rejects garbage without echoing values", () => {
+    expect(() => normalizeSignature(["not-a-felt"])).toThrow("array of Starknet felts");
+    expect(() => normalizeSignature([])).toThrow("array of Starknet felts");
+    expect(() => normalizeSignature({ foo: "bar" })).toThrow("array of Starknet felts");
+  });
+  it("client normalizes the same shapes and logs shape only", () => {
+    const html = homePage("https://ownerz.example", "sitekey", {});
+    expect(html).toContain("normalizeSignatureClient");
+    expect(html).toContain("signed_shape");
+    const fn = html.match(/function feltToHexClient[\s\S]*?\nfunction normalizeSignatureClient[\s\S]*?\n/)?.[0];
+    expect(fn).toBeTruthy();
+    const run = new Function(fn + "; return normalizeSignatureClient;")();
+    expect(run({ 0: "10", 1: "0xb", 2: 12n })).toEqual(["0xa", "0xb", "0xc"]);
+    expect(run({ r: "1", s: "0x2" })).toEqual(["0x1", "0x2"]);
+  });
+});
+
+describe("API key rotation web UI", () => {
+  it("one shared key panel only: no Developer-details manager, no retained plaintext", () => {
+    const html = homePage("https://ownerz.example", "sitekey", {});
+    expect(html).not.toContain('id="rotateKey"');
+    expect(html).not.toContain('id="keyList"');
+    expect(html).not.toContain('id="copyKey"');
+    expect(html).not.toContain('id="walletKeys"');
+    expect(html.match(/id="agent-access-/g)).toHaveLength(1);
+    expect(html.match(/data-key-modal id=/g)).toHaveLength(1);
+    expect(html).toContain("Replace revoked trial key");
+    expect(html).toContain("Never share an API key in chat");
+    expect(html).toContain("/api/keys/");
+    expect(html).not.toContain("issuedKey");
+    expect(html).not.toContain("sessionKey");
+  });
+});
+
+describe("one-click payments", () => {
+  const html = homePage("https://ownerz.example", "sitekey", { paymentsEnabled: true, checkoutContractAddress: "0x123", strk20HelperAddress: "0x456" });
+  it("shows two big pay buttons and hides MCP endpoint in developer details", () => {
+    expect(html).toContain("Pay 1 USDC · Public");
+    expect(html).toContain("Pay 1 USDC · Private STRK20");
+    expect(html).toContain('id="developerDetails"');
+    expect(html.indexOf("Pay 1 USDC · Public")).toBeLessThan(html.indexOf("MCP endpoint"));
+    expect(html).not.toContain("Create Sepolia top-up");
+    expect(html).not.toContain("Create private STRK20 intent");
+    expect(html).not.toContain("passing intent_hash");
+  });
+  it("cookie-only session restore; legacy stored key is dropped, never restored", () => {
+    expect(html).toContain('sessionStorage.removeItem("ownerz_session_key")');
+    expect(html).not.toContain('sessionStorage.getItem("ownerz_session_key")');
+    expect(html).not.toContain('sessionStorage.setItem("ownerz_session_key"');
+    expect(html).toContain("restoreSession");
+    expect(html).toContain("ensurePaySession");
+  });
+  it("public pay is one multicall approve+pay with mocked intent", () => {
+    const fn = html.match(/function buildPublicPayCalls[\s\S]*?\n}\n/)?.[0];
+    expect(fn).toBeTruthy();
+    const build = new Function(fn + "; return buildPublicPayCalls;")();
+    const calls = build({ token_address: "0xtoken", checkout_contract_address: "0xcheckout", amount_micro_usdc: 1000000, checkout_call: { calldata: ["0xhash", "0xtoken", "0xf4240", "0x0", "0x123"] } });
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toEqual({ contractAddress: "0xtoken", entrypoint: "approve", calldata: ["0xcheckout", "0xf4240", "0x0"] });
+    expect(calls[1].entrypoint).toBe("pay");
+    expect(html).toContain("connectedAccount.execute(buildPublicPayCalls(intent))");
+  });
+  it("preflights USDC Sepolia balance with faucet warning and human errors", () => {
+    expect(html).toContain('id="usdcBalanceLabel"');
+    expect(html).toContain('id="refreshUsdc"');
+    expect(html).toContain("fetchTokenBalance");
+    expect(html).toContain('id="topupCurrency"');
+    expect(html).toContain("Pay with STRK");
+    expect(html).toContain("/api/topup/quote");
+    expect(html).toContain("starknet_call");
+    expect(html).toContain("https://faucet.circle.com");
+    expect(html).toContain("Not enough " + '"' + " + currency");
+    expect(html).toContain("humanPayError");
+    expect(html).toContain("Transfer amount exceeds balance");
+    expect(html).toContain("pub.disabled = insufficient || !currentQuote");
+    const cfg = html.match(/const TOKEN_CONFIG = \{[\s\S]*?\n\};/)?.[0];
+    const fn = html.match(/function formatAtomic[\s\S]*?\n}\n/)?.[0];
+    const format = new Function((cfg ?? "") + (fn ?? "") + "; return formatAtomic;")();
+    expect(format(2000000n, "USDC")).toBe("2");
+    expect(format(1500000n, "USDC")).toBe("1.5");
+    expect(format(20200000000000000000n, "STRK")).toBe("20.2");
+  });
+  it("private pay uses register-if-needed then wallet actions, verify polling, no repay", () => {
+    expect(html).toContain('strk20InvokeTransaction([{ type: "register" }])');
+    expect(html).toContain("strk20InvokeTransaction(intent.wallet_api_actions)");
+    expect(html).toContain("verifyWithPolling");
+    expect(html).toContain("ownerz_pending_payment");
+    expect(html).toContain("Check payment status");
+    expect(html).toContain("Do not pay again");
+    expect(html).toContain("INVALID_REQUEST_PAYLOAD");
+    expect(html).toContain("No funds moved");
+    expect(html).toContain("shieldedBalanceAtomic");
+    expect(html).toContain("INSUFFICIENT_PRIVATE_BALANCE");
+    expect(html).toContain("payStepsRender(steps, steps.length)");
+    // Repo best practices: capability check, consent balance preflight
+    // incl. pool fee, simulate dry-run, separate register, error codes.
+    expect(html).toContain('id="strk20Register"');
+    expect(html).toContain('id="strk20Shielded"');
+    expect(html).toContain("wallet_supportedWalletApi");
+    expect(html).toContain("strk20PrepareInvoke(intent.wallet_api_actions, true)");
+    expect(html).toContain("pool_fee_strk_atomic");
+    expect(html).toContain("shielded_required_atomic");
+    expect(html).toContain("walletErrorDetail");
+    expect(html).toContain("2 STRK");
+  });
+  it("credits balance refresh reads available_credits and shows amount added", () => {
+    // Regression: /api/balance returns available_credits; reading only
+    // balance_credits left the label stale after a credited private payment.
+    expect(html).toContain("data.available_credits ?? data.balance_credits");
+    expect(html).toContain("data.credits_added ?? data.credits");
+    expect(html).toContain("Promise.allSettled([refreshUsdcPreflight(), refreshBalance()])");
+  });
+});

@@ -1,1 +1,173 @@
-aW1wb3J0IHsgcmFuZG9tVG9rZW4sIHRva2VuSGFzaENhbmRpZGF0ZXMsIHRva2VuSGFzaEhleCB9IGZyb20gIi4vY3J5cHRvIjsKaW1wb3J0IHsgT3duZXJ6RXJyb3IsIHR5cGUgQXV0aENvbnRleHQsIHR5cGUgRW52IH0gZnJvbSAiLi90eXBlcyI7CgovKioKICogUGVyc2lzdGVudCB3ZWIgc2Vzc2lvbnMsIGZvbGxvd2luZyB0aGUgU2lnbi1JbiB3aXRoIEV0aGVyZXVtIHBhdHRlcm4KICogYWRhcHRlZCB0byBTdGFya25ldCBTTklQLTEyOiB0aGUgd2FsbGV0IHNpZ25zIGEgc2luZ2xlLXVzZSwgc2VydmVyLXNpZGUKICogbm9uY2UgY2hhbGxlbmdlIG9uY2U7IHRoZSBzZXJ2ZXIgdGhlbiBpc3N1ZXMgYSByZXZvY2FibGUgc2Vzc2lvbiBiZWhpbmQKICogYW4gaHR0cE9ubHkgY29va2llLiBSZWNvbm5lY3RpbmcgcmVzdG9yZXMgdGhlIGFjY291bnQgd2l0aG91dCBzaWduaW5nLgogKiBTaWduaW5nIGFnYWluIGlzIHJlcXVpcmVkIG9ubHkgd2hlbiB0aGUgc2Vzc2lvbiBleHBpcmVzLCBpcyByZXZva2VkCiAqIChkaXNjb25uZWN0LCBrZXkgcmV2b2tlL3JvdGF0ZSwgYWNjb3VudCBkZWxldGlvbiksIG9uIGEgbmV3IGRldmljZSwgb3IKICogZm9yIHNlbnNpdGl2ZSBhY3Rpb25zIGFmdGVyIHRoZSBzdGVwLXVwIHdpbmRvdyAoc2VlIHJlcXVpcmVGcmVzaFNpZ25hdHVyZSkuCiAqCiAqIFRoZSByYXcgdG9rZW4gZXhpc3RzIG9ubHkgaW4gdGhlIGNvb2tpZS4gRDEgc3RvcmVzIGl0cyBTSEEtNTEyIGhhc2gKICogKGxlZ2FjeSBTSEEtMjU2IGhhc2hlcyBhcmUgc3RpbGwgYWNjZXB0ZWQgb24gbG9va3VwIHVudGlsIHRoZXkgZXhwaXJlKS4KICogVGhlIHNlc3Npb24gaXMgYm91bmQgdG8gYW4gaW50ZXJuYWwga2luZD0nc2Vzc2lvbicgY3JlZGVudGlhbCByb3cKICogY3JlYXRlZCBhdCBzaWduLWluIChyYW5kb20gdW51c2FibGUga2V5IG1hdGVyaWFsLCBuZXZlciBpc3N1ZWQgYXMgYQogKiBiZWFyZXIga2V5LCBoaWRkZW4gZnJvbSBrZXkgbGlzdHMgYW5kIGxpbWl0cyksIHNvIGl0IGluaGVyaXRzIHRoYXQKICogcm93J3Mgc2NvcGVzIGFuZCBzcGVuZGluZyBjYXAuIFNpZ24taW4gcmV0dXJucyBubyBBUEkta2V5IHBsYWludGV4dDsKICogdXNlcnMgY3JlYXRlIHJlYWwgQVBJIGtleXMgZXhwbGljaXRseSBmcm9tIHRoZSBrZXkgcGFuZWwuCiAqLwpleHBvcnQgY29uc3QgU0VTU0lPTl9DT09LSUUgPSAib3duZXJ6X3Nlc3Npb24iOwpleHBvcnQgY29uc3QgU0VTU0lPTl9UVExfU0VDT05EUyA9IDcgKiAyNCAqIDM2MDA7CmV4cG9ydCBjb25zdCBTVEVQX1VQX1dJTkRPV19TRUNPTkRTID0gMTUgKiA2MDsKY29uc3QgUkVORVdfQUZURVJfU0VDT05EUyA9IDM2MDA7Cgpjb25zdCBub3cgPSAoKSA9PiBNYXRoLmZsb29yKERhdGUubm93KCkgLyAxMDAwKTsKY29uc3QgaWQgPSAocHJlZml4OiBzdHJpbmcpID0+IGAke3ByZWZpeH1fJHtjcnlwdG8ucmFuZG9tVVVJRCgpLnJlcGxhY2VBbGwoIi0iLCAiIil9YDsKCmV4cG9ydCBmdW5jdGlvbiBzZXNzaW9uQ29va2llSGVhZGVyKHRva2VuOiBzdHJpbmcsIHJlcXVlc3Q6IFJlcXVlc3QsIG1heEFnZSA9IFNFU1NJT05fVFRMX1NFQ09ORFMpOiBzdHJpbmcgewogIGNvbnN0IHNlY3VyZSA9IG5ldyBVUkwocmVxdWVzdC51cmwpLnByb3RvY29sID09PSAiaHR0cHM6IjsKICByZXR1cm4gWwogICAgYCR7U0VTU0lPTl9DT09LSUV9PSR7dG9rZW59YCwKICAgICJQYXRoPS8iLAogICAgYE1heC1BZ2U9JHttYXhBZ2V9YCwKICAgICJIdHRwT25seSIsCiAgICAiU2FtZVNpdGU9TGF4IiwKICAgIC4uLihzZWN1cmUgPyBbIlNlY3VyZSJdIDogW10pLAogIF0uam9pbigiOyAiKTsKfQoKZXhwb3J0IGZ1bmN0aW9uIGNsZWFyU2Vzc2lvbkNvb2tpZUhlYWRlcihyZXF1ZXN0OiBSZXF1ZXN0KTogc3RyaW5nIHsKICByZXR1cm4gc2Vzc2lvbkNvb2tpZUhlYWRlcigiIiwgcmVxdWVzdCwgMCk7Cn0KCmV4cG9ydCBmdW5jdGlvbiBzZXNzaW9uVG9rZW5Gcm9tUmVxdWVzdChyZXF1ZXN0OiBSZXF1ZXN0KTogc3RyaW5nIHsKICBjb25zdCBjb29raWUgPSByZXF1ZXN0LmhlYWRlcnMuZ2V0KCJjb29raWUiKSA/PyAiIjsKICBmb3IgKGNvbnN0IHBhcnQgb2YgY29va2llLnNwbGl0KCI7IikpIHsKICAgIGNvbnN0IFtuYW1lLCAuLi5yZXN0XSA9IHBhcnQudHJpbSgpLnNwbGl0KCI9Iik7CiAgICBpZiAobmFtZSA9PT0gU0VTU0lPTl9DT09LSUUpIHJldHVybiByZXN0LmpvaW4oIj0iKS50cmltKCk7CiAgfQogIHJldHVybiAiIjsKfQoKLyoqCiAqIENvb2tpZS1hdXRoZW50aWNhdGVkIG11dGF0aW9ucyByZXF1aXJlIGEgY3VzdG9tIGhlYWRlciBhIGNyb3NzLXNpdGUgZm9ybQogKiBjYW5ub3Qgc2V0IChDU1JGIGRlZmVuc2Ugb24gdG9wIG9mIFNhbWVTaXRlPUxheCksIGFuZCBhIHNhbWUtb3JpZ2luCiAqIE9yaWdpbiB3aGVuIHRoZSBicm93c2VyIHNlbmRzIG9uZS4gQmVhcmVyIEFQSS1rZXkgcmVxdWVzdHMgYXJlIGV4ZW1wdDoKICogdGhleSBjYXJyeSBubyBhbWJpZW50IGNyZWRlbnRpYWwuCiAqLwpmdW5jdGlvbiBjc3JmT2socmVxdWVzdDogUmVxdWVzdCk6IGJvb2xlYW4gewogIGlmIChbIkdFVCIsICJIRUFEIiwgIk9QVElPTlMiXS5pbmNsdWRlcyhyZXF1ZXN0Lm1ldGhvZCkpIHJldHVybiB0cnVlOwogIGlmIChyZXF1ZXN0LmhlYWRlcnMuZ2V0KCJ4LW93bmVyei1jc3JmIikgIT09ICIxIikgcmV0dXJuIGZhbHNlOwogIGNvbnN0IG9yaWdpbiA9IHJlcXVlc3QuaGVhZGVycy5nZXQoIm9yaWdpbiIpOwogIGlmIChvcmlnaW4pIHsKICAgIHRyeSB7CiAgICAgIGlmIChuZXcgVVJMKG9yaWdpbikuaG9zdCAhPT0gbmV3IFVSTChyZXF1ZXN0LnVybCkuaG9zdCkgcmV0dXJuIGZhbHNlOwogICAgfSBjYXRjaCB7CiAgICAgIHJldHVybiBmYWxzZTsKICAgIH0KICB9CiAgcmV0dXJuIHRydWU7Cn0KCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBjcmVhdGVXZWJTZXNzaW9uKAogIGVudjogRW52LAogIGFjY291bnRJZDogc3RyaW5nLAogIGFwaUtleUlkOiBzdHJpbmcsCiAgd2FsbGV0QWRkcmVzczogc3RyaW5nLAopOiBQcm9taXNlPHsgdG9rZW46IHN0cmluZzsgc2Vzc2lvbklkOiBzdHJpbmc7IGV4cGlyZXNBdDogbnVtYmVyIH0+IHsKICBjb25zdCB0b2tlbiA9IGBvd25lcnpfc2Vzc18ke3JhbmRvbVRva2VuKDMyKX1gOwogIGNvbnN0IHNlc3Npb25JZCA9IGlkKCJzZXNzIik7CiAgY29uc3QgdGltZXN0YW1wID0gbm93KCk7CiAgY29uc3QgZXhwaXJlc0F0ID0gdGltZXN0YW1wICsgU0VTU0lPTl9UVExfU0VDT05EUzsKICBhd2FpdCBlbnYuREIucHJlcGFyZSgKICAgIGBJTlNFUlQgSU5UTyB3ZWJfc2Vzc2lvbnMKICAgICAgIChpZCwgYWNjb3VudF9pZCwgYXBpX2tleV9pZCwgd2FsbGV0X2FkZHJlc3MsIHRva2VuX2hhc2gsIGF1dGhlbnRpY2F0ZWRfYXQsIGV4cGlyZXNfYXQsIGxhc3Rfc2Vlbl9hdCwgY3JlYXRlZF9hdCkKICAgICBWQUxVRVMgKD8sID8sID8sID8sID8sID8sID8sID8sID8pYCwKICApLmJpbmQoc2Vzc2lvbklkLCBhY2NvdW50SWQsIGFwaUtleUlkLCB3YWxsZXRBZGRyZXNzLCBhd2FpdCB0b2tlbkhhc2hIZXgodG9rZW4pLCB0aW1lc3RhbXAsIGV4cGlyZXNBdCwgdGltZXN0YW1wLCB0aW1lc3RhbXApLnJ1bigpOwogIHJldHVybiB7IHRva2VuLCBzZXNzaW9uSWQsIGV4cGlyZXNBdCB9Owp9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gYXV0aGVudGljYXRlU2Vzc2lvbihlbnY6IEVudiwgcmVxdWVzdDogUmVxdWVzdCk6IFByb21pc2U8QXV0aENvbnRleHQgfCBudWxsPiB7CiAgY29uc3QgdG9rZW4gPSBzZXNzaW9uVG9rZW5Gcm9tUmVxdWVzdChyZXF1ZXN0KTsKICBpZiAoIXRva2VuIHx8ICFjc3JmT2socmVxdWVzdCkpIHJldHVybiBudWxsOwogIGNvbnN0IHJvdyA9IGF3YWl0IGVudi5EQi5wcmVwYXJlKAogICAgYFNFTEVDVCBzLmlkIEFTIHNlc3Npb25faWQsIHMuYWNjb3VudF9pZCwgcy5hcGlfa2V5X2lkLCBzLndhbGxldF9hZGRyZXNzLAogICAgICAgICAgICBzLmF1dGhlbnRpY2F0ZWRfYXQsIHMuZXhwaXJlc19hdCBBUyBzZXNzaW9uX2V4cGlyZXNfYXQsIHMucmV2b2tlZF9hdCBBUyBzZXNzaW9uX3Jldm9rZWRfYXQsCiAgICAgICAgICAgIGsuc2NvcGVzLCBrLnNwZW5kaW5nX2NhcF9jcmVkaXRzLCBrLmtpbmQgQVMga2V5X2tpbmQsIGsuZXhwaXJlc19hdCBBUyBrZXlfZXhwaXJlc19hdCwgay5yZXZva2VkX2F0IEFTIGtleV9yZXZva2VkX2F0LAogICAgICAgICAgICBhLmRlbGV0ZWRfYXQKICAgICAgIEZST00gd2ViX3Nlc3Npb25zIHMKICAgICAgIEpPSU4gYXBpX2tleXMgayBPTiBrLmlkID0gcy5hcGlfa2V5X2lkCiAgICAgICBKT0lOIGFjY291bnRzIGEgT04gYS5pZCA9IHMuYWNjb3VudF9pZAogICAgICBXSEVSRSBzLnRva2VuX2hhc2ggSU4gKD8sID8pYCwKICApLmJpbmQoLi4uYXdhaXQgdG9rZW5IYXNoQ2FuZGlkYXRlcyh0b2tlbikpLmZpcnN0PFJlY29yZDxzdHJpbmcsIHVua25vd24+PigpOwogIGlmICgKICAgICFyb3cgfHwgcm93LmRlbGV0ZWRfYXQgfHwgcm93LnNlc3Npb25fcmV2b2tlZF9hdCB8fCByb3cua2V5X3Jldm9rZWRfYXQgfHwKICAgIE51bWJlcihyb3cuc2Vzc2lvbl9leHBpcmVzX2F0KSA8PSBub3coKSB8fCBOdW1iZXIocm93LmtleV9leHBpcmVzX2F0KSA8PSBub3coKQogICkgcmV0dXJuIG51bGw7CiAgcmV0dXJuIHsKICAgIGFjY291bnRJZDogU3RyaW5nKHJvdy5hY2NvdW50X2lkKSwKICAgIGFwaUtleUlkOiBTdHJpbmcocm93LmFwaV9rZXlfaWQpLAogICAgd2FsbGV0QWRkcmVzczogU3RyaW5nKHJvdy53YWxsZXRfYWRkcmVzcyksCiAgICBzY29wZXM6IEpTT04ucGFyc2UoU3RyaW5nKHJvdy5zY29wZXMpKSBhcyBzdHJpbmdbXSwKICAgIHNwZW5kaW5nQ2FwQ3JlZGl0czogTnVtYmVyKHJvdy5zcGVuZGluZ19jYXBfY3JlZGl0cyksCiAgICBhdXRoTWV0aG9kOiAic2Vzc2lvbiIsCiAgICBhcGlLZXlLaW5kOiAoU3RyaW5nKHJvdy5rZXlfa2luZCA/PyAic2Vzc2lvbiIpID09PSAiYXBpX2tleSIgPyAidXNlciIgOiBTdHJpbmcocm93LmtleV9raW5kID8/ICJzZXNzaW9uIikpIGFzIEF1dGhDb250ZXh0WyJhcGlLZXlLaW5kIl0sCiAgICBzZXNzaW9uSWQ6IFN0cmluZyhyb3cuc2Vzc2lvbl9pZCksCiAgICBzZXNzaW9uQXV0aGVudGljYXRlZEF0OiBOdW1iZXIocm93LmF1dGhlbnRpY2F0ZWRfYXQpLAogICAgc2Vzc2lvbkV4cGlyZXNBdDogTnVtYmVyKHJvdy5zZXNzaW9uX2V4cGlyZXNfYXQpLAogIH07Cn0KCi8qKgogKiBTbGlkaW5nIHJlbmV3YWw6IGF0IG1vc3Qgb25jZSBhbiBob3VyLCBleHRlbmQgYSBsaXZlIHNlc3Npb24gdG8gYSBmdWxsCiAqIFRUTCBmcm9tIG5vdyBhbmQgcmV0dXJuIHRoZSBTZXQtQ29va2llIHZhbHVlIHRvIHNlbmQgYmFjay4gUmV0dXJucyBudWxsCiAqIHdoZW4gdGhlcmUgaXMgbm8gbGl2ZSBzZXNzaW9uIG9yIHJlbmV3YWwgaXMgbm90IGR1ZSB5ZXQuCiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gdG91Y2hXZWJTZXNzaW9uKGVudjogRW52LCByZXF1ZXN0OiBSZXF1ZXN0KTogUHJvbWlzZTxzdHJpbmcgfCBudWxsPiB7CiAgY29uc3QgdG9rZW4gPSBzZXNzaW9uVG9rZW5Gcm9tUmVxdWVzdChyZXF1ZXN0KTsKICBpZiAoIXRva2VuKSByZXR1cm4gbnVsbDsKICBjb25zdCByb3cgPSBhd2FpdCBlbnYuREIucHJlcGFyZSgKICAgICJTRUxFQ1QgaWQsIGV4cGlyZXNfYXQsIGxhc3Rfc2Vlbl9hdCwgcmV2b2tlZF9hdCBGUk9NIHdlYl9zZXNzaW9ucyBXSEVSRSB0b2tlbl9oYXNoIElOICg/LCA/KSIsCiAgKS5iaW5kKC4uLmF3YWl0IHRva2VuSGFzaENhbmRpZGF0ZXModG9rZW4pKS5maXJzdDxSZWNvcmQ8c3RyaW5nLCB1bmtub3duPj4oKTsKICBpZiAoIXJvdyB8fCByb3cucmV2b2tlZF9hdCB8fCBOdW1iZXIocm93LmV4cGlyZXNfYXQpIDw9IG5vdygpKSByZXR1cm4gbnVsbDsKICBpZiAobm93KCkgLSBOdW1iZXIocm93Lmxhc3Rfc2Vlbl9hdCkgPCBSRU5FV19BRlRFUl9TRUNPTkRTKSByZXR1cm4gbnVsbDsKICBjb25zdCBleHBpcmVzQXQgPSBub3coKSArIFNFU1NJT05fVFRMX1NFQ09ORFM7CiAgYXdhaXQgZW52LkRCLnByZXBhcmUoIlVQREFURSB3ZWJfc2Vzc2lvbnMgU0VUIGV4cGlyZXNfYXQgPSA/LCBsYXN0X3NlZW5fYXQgPSA/IFdIRVJFIGlkID0gPyBBTkQgcmV2b2tlZF9hdCBJUyBOVUxMIikKICAgIC5iaW5kKGV4cGlyZXNBdCwgbm93KCksIFN0cmluZyhyb3cuaWQpKS5ydW4oKTsKICByZXR1cm4gc2Vzc2lvbkNvb2tpZUhlYWRlcih0b2tlbiwgcmVxdWVzdCk7Cn0KCmV4cG9ydCBhc3luYyBmdW5jdGlvbiByZXZva2VXZWJTZXNzaW9uKGVudjogRW52LCByZXF1ZXN0OiBSZXF1ZXN0KTogUHJvbWlzZTxib29sZWFuPiB7CiAgY29uc3QgdG9rZW4gPSBzZXNzaW9uVG9rZW5Gcm9tUmVxdWVzdChyZXF1ZXN0KTsKICBpZiAoIXRva2VuKSByZXR1cm4gZmFsc2U7CiAgY29uc3QgcmVzdWx0ID0gYXdhaXQgZW52LkRCLnByZXBhcmUoCiAgICAiVVBEQVRFIHdlYl9zZXNzaW9ucyBTRVQgcmV2b2tlZF9hdCA9ID8gV0hFUkUgdG9rZW5faGFzaCBJTiAoPywgPykgQU5EIHJldm9rZWRfYXQgSVMgTlVMTCIsCiAgKS5iaW5kKG5vdygpLCAuLi5hd2FpdCB0b2tlbkhhc2hDYW5kaWRhdGVzKHRva2VuKSkucnVuKCk7CiAgcmV0dXJuIEJvb2xlYW4ocmVzdWx0Lm1ldGEuY2hhbmdlcyk7Cn0KCi8qKiBMZWdhY3kgc2Vzc2lvbnMgYm91bmQgdG8gYSB1c2VyIGtleTogYWZ0ZXIgcm90YXRpbmcgdGhhdCBrZXksIGtlZXAgdGhlCiAqIHNlc3Npb24gYWxpdmUgb24gdGhlIHJlcGxhY2VtZW50LiBOZXcgc2Vzc2lvbnMgYmluZCB0byBraW5kPSdzZXNzaW9uJwogKiByb3dzLCB3aGljaCBrZXkgZW5kcG9pbnRzIGNhbiBuZXZlciByb3RhdGUsIHNvIHRoaXMgaXMgbGVnYWN5LW9ubHkuICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiByZWJpbmRXZWJTZXNzaW9uKGVudjogRW52LCBzZXNzaW9uSWQ6IHN0cmluZywgbmV3QXBpS2V5SWQ6IHN0cmluZyk6IFByb21pc2U8dm9pZD4gewogIGF3YWl0IGVudi5EQi5wcmVwYXJlKAogICAgIlVQREFURSB3ZWJfc2Vzc2lvbnMgU0VUIGFwaV9rZXlfaWQgPSA/LCBhdXRoZW50aWNhdGVkX2F0ID0gPywgbGFzdF9zZWVuX2F0ID0gPyBXSEVSRSBpZCA9ID8gQU5EIHJldm9rZWRfYXQgSVMgTlVMTCIsCiAgKS5iaW5kKG5ld0FwaUtleUlkLCBub3coKSwgbm93KCksIHNlc3Npb25JZCkucnVuKCk7Cn0KCi8qKgogKiBTZW5zaXRpdmUgYWN0aW9ucyAocm90YXRlL3Jldm9rZSBBUEkga2V5cywgYWNjb3VudCBkZWxldGlvbikgcmVxdWlyZSBhCiAqIHNpZ25hdHVyZSBubyBvbGRlciB0aGFuIHRoZSBzdGVwLXVwIHdpbmRvdyB3aGVuIGF1dGhlbnRpY2F0ZWQgYnkgY29va2llCiAqIHNlc3Npb24uIEJlYXJlciBBUEkta2V5IHBvc3Nlc3Npb24gaXMgaXRzIG93biBjcmVkZW50aWFsIGFuZCBpcyBleGVtcHQuCiAqLwpleHBvcnQgZnVuY3Rpb24gcmVxdWlyZUZyZXNoU2lnbmF0dXJlKGF1dGg6IEF1dGhDb250ZXh0KTogdm9pZCB7CiAgaWYgKGF1dGguYXV0aE1ldGhvZCAhPT0gInNlc3Npb24iKSByZXR1cm47CiAgaWYgKG5vdygpIC0gTnVtYmVyKGF1dGguc2Vzc2lvbkF1dGhlbnRpY2F0ZWRBdCA/PyAwKSA8PSBTVEVQX1VQX1dJTkRPV19TRUNPTkRTKSByZXR1cm47CiAgdGhyb3cgbmV3IE93bmVyekVycm9yKAogICAgInN0ZXBfdXBfcmVxdWlyZWQiLAogICAgIlRoaXMgc2Vuc2l0aXZlIGFjdGlvbiBuZWVkcyBhIGZyZXNoIHdhbGxldCBzaWduYXR1cmUuIFNpZ24gdGhlIE93bmVyeiBjaGFsbGVuZ2UgYWdhaW4sIHRoZW4gcmV0cnkuIiwKICAgIDQwMywKICApOwp9Cg==
+import { randomToken, tokenHashCandidates, tokenHashHex } from "./crypto";
+import { OwnerzError, type AuthContext, type Env } from "./types";
+
+/**
+ * Persistent web sessions, following the Sign-In with Ethereum pattern
+ * adapted to Starknet SNIP-12: the wallet signs a single-use, server-side
+ * nonce challenge once; the server then issues a revocable session behind
+ * an httpOnly cookie. Reconnecting restores the account without signing.
+ * Signing again is required only when the session expires, is revoked
+ * (disconnect, key revoke/rotate, account deletion), on a new device, or
+ * for sensitive actions after the step-up window (see requireFreshSignature).
+ *
+ * The raw token exists only in the cookie. D1 stores its SHA-512 hash
+ * (legacy SHA-256 hashes are still accepted on lookup until they expire).
+ * The session is bound to an internal kind='session' credential row
+ * created at sign-in (random unusable key material, never issued as a
+ * bearer key, hidden from key lists and limits), so it inherits that
+ * row's scopes and spending cap. Sign-in returns no API-key plaintext;
+ * users create real API keys explicitly from the key panel.
+ */
+export const SESSION_COOKIE = "ownerz_session";
+export const SESSION_TTL_SECONDS = 7 * 24 * 3600;
+export const STEP_UP_WINDOW_SECONDS = 15 * 60;
+const RENEW_AFTER_SECONDS = 3600;
+
+const now = () => Math.floor(Date.now() / 1000);
+const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
+
+export function sessionCookieHeader(token: string, request: Request, maxAge = SESSION_TTL_SECONDS): string {
+  const secure = new URL(request.url).protocol === "https:";
+  return [
+    `${SESSION_COOKIE}=${token}`,
+    "Path=/",
+    `Max-Age=${maxAge}`,
+    "HttpOnly",
+    "SameSite=Lax",
+    ...(secure ? ["Secure"] : []),
+  ].join("; ");
+}
+
+export function clearSessionCookieHeader(request: Request): string {
+  return sessionCookieHeader("", request, 0);
+}
+
+export function sessionTokenFromRequest(request: Request): string {
+  const cookie = request.headers.get("cookie") ?? "";
+  for (const part of cookie.split(";")) {
+    const [name, ...rest] = part.trim().split("=");
+    if (name === SESSION_COOKIE) return rest.join("=").trim();
+  }
+  return "";
+}
+
+/**
+ * Cookie-authenticated mutations require a custom header a cross-site form
+ * cannot set (CSRF defense on top of SameSite=Lax), and a same-origin
+ * Origin when the browser sends one. Bearer API-key requests are exempt:
+ * they carry no ambient credential.
+ */
+function csrfOk(request: Request): boolean {
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return true;
+  if (request.headers.get("x-ownerz-csrf") !== "1") return false;
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      if (new URL(origin).host !== new URL(request.url).host) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+export async function createWebSession(
+  env: Env,
+  accountId: string,
+  apiKeyId: string,
+  walletAddress: string,
+): Promise<{ token: string; sessionId: string; expiresAt: number }> {
+  const token = `ownerz_sess_${randomToken(32)}`;
+  const sessionId = id("sess");
+  const timestamp = now();
+  const expiresAt = timestamp + SESSION_TTL_SECONDS;
+  await env.DB.prepare(
+    `INSERT INTO web_sessions
+       (id, account_id, api_key_id, wallet_address, token_hash, authenticated_at, expires_at, last_seen_at, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(sessionId, accountId, apiKeyId, walletAddress, await tokenHashHex(token), timestamp, expiresAt, timestamp, timestamp).run();
+  return { token, sessionId, expiresAt };
+}
+
+export async function authenticateSession(env: Env, request: Request): Promise<AuthContext | null> {
+  const token = sessionTokenFromRequest(request);
+  if (!token || !csrfOk(request)) return null;
+  const row = await env.DB.prepare(
+    `SELECT s.id AS session_id, s.account_id, s.api_key_id, s.wallet_address,
+            s.authenticated_at, s.expires_at AS session_expires_at, s.revoked_at AS session_revoked_at,
+            k.scopes, k.spending_cap_credits, k.kind AS key_kind, k.expires_at AS key_expires_at, k.revoked_at AS key_revoked_at,
+            a.deleted_at
+       FROM web_sessions s
+       JOIN api_keys k ON k.id = s.api_key_id
+       JOIN accounts a ON a.id = s.account_id
+      WHERE s.token_hash IN (?, ?)`,
+  ).bind(...await tokenHashCandidates(token)).first<Record<string, unknown>>();
+  if (
+    !row || row.deleted_at || row.session_revoked_at || row.key_revoked_at ||
+    Number(row.session_expires_at) <= now() || Number(row.key_expires_at) <= now()
+  ) return null;
+  return {
+    accountId: String(row.account_id),
+    apiKeyId: String(row.api_key_id),
+    walletAddress: String(row.wallet_address),
+    scopes: JSON.parse(String(row.scopes)) as string[],
+    spendingCapCredits: Number(row.spending_cap_credits),
+    authMethod: "session",
+    apiKeyKind: (String(row.key_kind ?? "session") === "api_key" ? "user" : String(row.key_kind ?? "session")) as AuthContext["apiKeyKind"],
+    sessionId: String(row.session_id),
+    sessionAuthenticatedAt: Number(row.authenticated_at),
+    sessionExpiresAt: Number(row.session_expires_at),
+  };
+}
+
+/**
+ * Sliding renewal: at most once an hour, extend a live session to a full
+ * TTL from now and return the Set-Cookie value to send back. Returns null
+ * when there is no live session or renewal is not due yet.
+ */
+export async function touchWebSession(env: Env, request: Request): Promise<string | null> {
+  const token = sessionTokenFromRequest(request);
+  if (!token) return null;
+  const row = await env.DB.prepare(
+    "SELECT id, expires_at, last_seen_at, revoked_at FROM web_sessions WHERE token_hash IN (?, ?)",
+  ).bind(...await tokenHashCandidates(token)).first<Record<string, unknown>>();
+  if (!row || row.revoked_at || Number(row.expires_at) <= now()) return null;
+  if (now() - Number(row.last_seen_at) < RENEW_AFTER_SECONDS) return null;
+  const expiresAt = now() + SESSION_TTL_SECONDS;
+  await env.DB.prepare("UPDATE web_sessions SET expires_at = ?, last_seen_at = ? WHERE id = ? AND revoked_at IS NULL")
+    .bind(expiresAt, now(), String(row.id)).run();
+  return sessionCookieHeader(token, request);
+}
+
+export async function revokeWebSession(env: Env, request: Request): Promise<boolean> {
+  const token = sessionTokenFromRequest(request);
+  if (!token) return false;
+  const result = await env.DB.prepare(
+    "UPDATE web_sessions SET revoked_at = ? WHERE token_hash IN (?, ?) AND revoked_at IS NULL",
+  ).bind(now(), ...await tokenHashCandidates(token)).run();
+  return Boolean(result.meta.changes);
+}
+
+/** Legacy sessions bound to a user key: after rotating that key, keep the
+ * session alive on the replacement. New sessions bind to kind='session'
+ * rows, which key endpoints can never rotate, so this is legacy-only. */
+export async function rebindWebSession(env: Env, sessionId: string, newApiKeyId: string): Promise<void> {
+  await env.DB.prepare(
+    "UPDATE web_sessions SET api_key_id = ?, authenticated_at = ?, last_seen_at = ? WHERE id = ? AND revoked_at IS NULL",
+  ).bind(newApiKeyId, now(), now(), sessionId).run();
+}
+
+/**
+ * Sensitive actions (rotate/revoke API keys, account deletion) require a
+ * signature no older than the step-up window when authenticated by cookie
+ * session. Bearer API-key possession is its own credential and is exempt.
+ */
+export function requireFreshSignature(auth: AuthContext): void {
+  if (auth.authMethod !== "session") return;
+  if (now() - Number(auth.sessionAuthenticatedAt ?? 0) <= STEP_UP_WINDOW_SECONDS) return;
+  throw new OwnerzError(
+    "step_up_required",
+    "This sensitive action needs a fresh wallet signature. Sign the Ownerz challenge again, then retry.",
+    403,
+  );
+}

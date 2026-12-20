@@ -1,1 +1,106 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyB3ZWJDYXRhbG9nIH0gZnJvbSAiLi4vc3JjL2FwcC1jYXRhbG9nIjsKaW1wb3J0IHsgYXBwUGFnZSB9IGZyb20gIi4uL3NyYy9hcHAtcGFnZSI7CmltcG9ydCB7IHRvcHVwUXVvdGUgfSBmcm9tICIuLi9zcmMvY29yZSI7CmltcG9ydCB7IHF1b3RlSG9zdGVkTWVtb3J5IH0gZnJvbSAiLi4vc3JjL2hvc3RlZC1tZW1vcnkiOwppbXBvcnQgeyBwYWlkRmlsZVVubG9ja0NyZWRpdHMsIHF1b3RlUGFpZEZpbGVVbmxvY2sgfSBmcm9tICIuLi9zcmMvcGFpZC1maWxlLXVubG9jayI7CmltcG9ydCB7IGNyZWF0ZVBheW1lbnRMaW5rLCBwYXJzZURlY2ltYWxUb0F0b21pYywgcGFyc2VVc2RBbW91bnRUb0NlbnRzIH0gZnJvbSAiLi4vc3JjL3BheW1lbnQtbGlua3MiOwppbXBvcnQgeyBjaGFubmVsQ3JlZGl0cywgY2hhbm5lbEZpbGVDcmVkaXRzLCBjcmVhdGVQcml2YXRlQ2hhbm5lbCB9IGZyb20gIi4uL3NyYy9wcml2YXRlLWNoYW5uZWxzIjsKaW1wb3J0IHsgY3JlYXRlU291bGJvdW5kQmFkZ2UgfSBmcm9tICIuLi9zcmMvc291bGJvdW5kIjsKaW1wb3J0IHsgdmFsaWRhdGVUb29sSW5wdXQgfSBmcm9tICIuLi9zcmMvdG9rZW5vbWljcyI7CmltcG9ydCB7IHpvclBhY2sgfSBmcm9tICIuLi9zcmMvem9yLXNlc3Npb25zIjsKaW1wb3J0IHR5cGUgeyBBdXRoQ29udGV4dCwgRW52IH0gZnJvbSAiLi4vc3JjL3R5cGVzIjsKCi8vIE5lZ2F0aXZlIG51bWJlcnMgYXJlIHJlamVjdGVkIGV2ZXJ5d2hlcmU6IGV2ZXJ5IG51bWVyaWMgaW5wdXQgaXMKLy8gYm91bmRlZCBjbGllbnQtc2lkZSAobWluL21heC9zdGVwIG9uIHRoZSBmaWVsZCwgdmFsaWRhdGVkIGJlZm9yZQovLyBzdWJtaXQpIGFuZCBzZXJ2ZXItc2lkZSAodGhlIHNlcnZlciBuZXZlciB0cnVzdHMgdGhlIGNsaWVudCkuCmNvbnN0IFdBTExFVCA9IGAweCR7ImFiIi5yZXBlYXQoMzIpfWA7CmNvbnN0IGF1dGg6IEF1dGhDb250ZXh0ID0gewogIGFjY291bnRJZDogImFjY3RfMSIsIGFwaUtleUlkOiAia2V5XzEiLCB3YWxsZXRBZGRyZXNzOiBXQUxMRVQsCiAgc2NvcGVzOiBbInRvb2xzOnJ1biIsICJ0b3B1cDpjcmVhdGUiXSwgc3BlbmRpbmdDYXBDcmVkaXRzOiAxMF8wMDAsCn07CmNvbnN0IGVudiA9IHsKICBEQjogeyBwcmVwYXJlOiAoKSA9PiB7IHRocm93IG5ldyBFcnJvcigiREIgbXVzdCBub3QgYmUgcmVhY2hlZCBmb3IgaW52YWxpZCBudW1iZXJzIik7IH0gfSwKICBTT1VMQk9VTkRfQkFER0VfQ09OVFJBQ1RfQUREUkVTUzogYDB4JHsiY2QiLnJlcGVhdCgzMil9YCwKfSBhcyB1bmtub3duIGFzIEVudjsKY29uc3QgT1JJR0lOID0gImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUiOwoKZGVzY3JpYmUoIm5lZ2F0aXZlIG51bWVyaWMgaW5wdXRzIGFyZSByZWplY3RlZCBzZXJ2ZXItc2lkZSIsICgpID0+IHsKICBpdCgicGFpZCBmaWxlIHVubG9jayBzaXplIGFuZCB0dGwiLCBhc3luYyAoKSA9PiB7CiAgICBleHBlY3QoKCkgPT4gcGFpZEZpbGVVbmxvY2tDcmVkaXRzKC0xLCA2MDRfODAwKSkudG9UaHJvdygvRmlsZSBzaXplIG11c3QgYmUgMS0vKTsKICAgIGV4cGVjdCgoKSA9PiBwYWlkRmlsZVVubG9ja0NyZWRpdHMoMTAyNCwgLTYwNF84MDApKS50b1Rocm93KC9leHBpcmVzX2luX3NlY29uZHMgbXVzdCBiZS8pOwogICAgYXdhaXQgZXhwZWN0KHF1b3RlUGFpZEZpbGVVbmxvY2soeyBwbGFpbnRleHRfc2l6ZTogLTUgfSkpLnJlamVjdHMudG9UaHJvdygvRmlsZSBzaXplLyk7CiAgICBhd2FpdCBleHBlY3QocXVvdGVQYWlkRmlsZVVubG9jayh7IHBsYWludGV4dF9zaXplOiAxMDI0LCBleHBpcmVzX2luX3NlY29uZHM6IC0xIH0pKQogICAgICAucmVqZWN0cy50b1Rocm93KC9leHBpcmVzX2luX3NlY29uZHMvKTsKICB9KTsKCiAgaXQoInBheW1lbnQgbGluayBhbW91bnQsIHRva2VuIGFtb3VudCwgYW5kIHR0bCIsIGFzeW5jICgpID0+IHsKICAgIGF3YWl0IGV4cGVjdChjcmVhdGVQYXltZW50TGluayhlbnYsIGF1dGgsIHsgYW1vdW50X3VzZDogLTUgfSwgT1JJR0lOKSkucmVqZWN0cy50b1Rocm93KC9wb3NpdGl2ZSBkZWNpbWFsLyk7CiAgICBhd2FpdCBleHBlY3QoY3JlYXRlUGF5bWVudExpbmsoZW52LCBhdXRoLCB7IGFtb3VudF91c2Q6IDAgfSwgT1JJR0lOKSkucmVqZWN0cy50b1Rocm93KC9wb3NpdGl2ZSBkZWNpbWFsLyk7CiAgICBhd2FpdCBleHBlY3QoY3JlYXRlUGF5bWVudExpbmsoZW52LCBhdXRoLCB7IGFtb3VudF90b2tlbjogLTEsIGN1cnJlbmN5OiAiVVNEQyIgfSwgT1JJR0lOKSkucmVqZWN0cy50b1Rocm93KC9wb3NpdGl2ZS8pOwogICAgYXdhaXQgZXhwZWN0KGNyZWF0ZVBheW1lbnRMaW5rKGVudiwgYXV0aCwgeyBhbW91bnRfdXNkOiA1LCBleHBpcmVzX2luX3NlY29uZHM6IC0zNjAwIH0sIE9SSUdJTikpLnJlamVjdHMudG9UaHJvdygvZXhwaXJlc19pbl9zZWNvbmRzLyk7CiAgICBhd2FpdCBleHBlY3QoY3JlYXRlUGF5bWVudExpbmsoZW52LCBhdXRoLCB7IGFtb3VudF91c2Q6IDEwXzAwMCB9LCBPUklHSU4pKS5yZWplY3RzLnRvVGhyb3coL2JldHdlZW4gVVNEIDAuMDEgYW5kIFVTRCAxMDAvKTsKICB9KTsKCiAgaXQoImRlY2ltYWwgcHJpY2VzIGZyb20gVVNEIDAuMDEgY29udmVydCBleGFjdGx5LCBubyBmbG9hdCBlcnJvcnMiLCBhc3luYyAoKSA9PiB7CiAgICBleHBlY3QocGFyc2VVc2RBbW91bnRUb0NlbnRzKCIwLjAxIikpLnRvQmUoMSk7CiAgICBleHBlY3QocGFyc2VVc2RBbW91bnRUb0NlbnRzKDAuMjkpKS50b0JlKDI5KTsKICAgIGV4cGVjdChwYXJzZVVzZEFtb3VudFRvQ2VudHMoIjE5Ljk5IikpLnRvQmUoMTk5OSk7CiAgICBleHBlY3QocGFyc2VVc2RBbW91bnRUb0NlbnRzKCIxMDAiKSkudG9CZSgxMF8wMDApOwogICAgZXhwZWN0KCgpID0+IHBhcnNlVXNkQW1vdW50VG9DZW50cygiMC4wMDEiKSkudG9UaHJvdygvYXQgbW9zdCAyIGRlY2ltYWwgcGxhY2VzLyk7CiAgICBleHBlY3QoKCkgPT4gcGFyc2VVc2RBbW91bnRUb0NlbnRzKCItMC4wMSIpKS50b1Rocm93KC9wb3NpdGl2ZSBkZWNpbWFsLyk7CiAgICBleHBlY3QoKCkgPT4gcGFyc2VVc2RBbW91bnRUb0NlbnRzKCIxMDAuMDEiKSkudG9UaHJvdygvYmV0d2VlbiBVU0QgMC4wMSBhbmQgVVNEIDEwMC8pOwogICAgZXhwZWN0KHBhcnNlRGVjaW1hbFRvQXRvbWljKCIwLjI5IiwgNiwgImFtb3VudF90b2tlbiIpKS50b0JlKDI5MF8wMDBuKTsKICAgIGV4cGVjdChwYXJzZURlY2ltYWxUb0F0b21pYygwLjEsIDE4LCAiYW1vdW50X3Rva2VuIikpLnRvQmUoMTAwXzAwMF8wMDBfMDAwXzAwMF8wMDBuKTsKICAgIGV4cGVjdChwYXJzZURlY2ltYWxUb0F0b21pYygiNiIsIDE4LCAiYW1vdW50X3Rva2VuIikpLnRvQmUoNl8wMDBfMDAwXzAwMF8wMDBfMDAwXzAwMG4pOwogICAgZXhwZWN0KCgpID0+IHBhcnNlRGVjaW1hbFRvQXRvbWljKCIwLjAwMDAwMDEiLCA2LCAiYW1vdW50X3Rva2VuIikpLnRvVGhyb3coL2F0IG1vc3QgNiBkZWNpbWFsIHBsYWNlcy8pOwogICAgLy8gQSAxLWNlbnQgbGluayBwYXNzZXMgYW1vdW50IHZhbGlkYXRpb24gKGZhaWxzIGxhdGVyIG9ubHkgb24gREIpLgogICAgYXdhaXQgZXhwZWN0KGNyZWF0ZVBheW1lbnRMaW5rKGVudiwgYXV0aCwgeyBhbW91bnRfdXNkOiAiMC4wMSIsIGV4cGlyZXNfaW5fc2Vjb25kczogLTEgfSwgT1JJR0lOKSkKICAgICAgLnJlamVjdHMudG9UaHJvdygvZXhwaXJlc19pbl9zZWNvbmRzLyk7CiAgfSk7CgogIGl0KCJjaGFubmVscywgYmFkZ2VzLCB6b3IsIG1lbW9yeSwgdG9wdXAiLCBhc3luYyAoKSA9PiB7CiAgICBleHBlY3QoKCkgPT4gY2hhbm5lbENyZWRpdHMoLTM2MDApKS50b1Rocm93KC9leHBpcmVzX2luX3NlY29uZHMgbXVzdCBiZSBvbmUgb2YvKTsKICAgIGV4cGVjdCgoKSA9PiBjaGFubmVsRmlsZUNyZWRpdHMoLTEsIDM2MDApKS50b1Rocm93KC9GaWxlIHNpemUgbXVzdCBiZSAxLS8pOwogICAgYXdhaXQgZXhwZWN0KGNyZWF0ZVByaXZhdGVDaGFubmVsKGVudiwgYXV0aCwgeyBleHBpcmVzX2luX3NlY29uZHM6IDM2MDAsIG1heF9tZW1iZXJzOiAtNSB9LCBPUklHSU4pKQogICAgICAucmVqZWN0cy50b1Rocm93KC9tYXhfbWVtYmVycyBtdXN0IGJlIDItNTAvKTsKICAgIGF3YWl0IGV4cGVjdChjcmVhdGVTb3VsYm91bmRCYWRnZShlbnYsIGF1dGgsIHsgbmFtZTogIngiLCBtYXhfY2xhaW1zOiAtMSB9LCBPUklHSU4pKQogICAgICAucmVqZWN0cy50b1Rocm93KC9tYXhfY2xhaW1zIG11c3QgYmUgYmV0d2VlbiAxIGFuZC8pOwogICAgYXdhaXQgZXhwZWN0KGNyZWF0ZVNvdWxib3VuZEJhZGdlKGVudiwgYXV0aCwgeyBuYW1lOiAieCIsIGV4cGlyZXNfaW5fc2Vjb25kczogLTEgfSwgT1JJR0lOKSkKICAgICAgLnJlamVjdHMudG9UaHJvdygvZXhwaXJlc19pbl9zZWNvbmRzIG11c3QgYmUgYmV0d2Vlbi8pOwogICAgZXhwZWN0KCgpID0+IHpvclBhY2soLTEwKSkudG9UaHJvdygvbWludXRlcyBtdXN0IGJlIDEwLCAzMCwgb3IgNjAvKTsKICAgIGV4cGVjdCgoKSA9PiBxdW90ZUhvc3RlZE1lbW9yeSh7IHRleHQ6ICJoaSIsIHJldGVudGlvbl9kYXlzOiAtMzAgfSkpLnRvVGhyb3coL3JldGVudGlvbl9kYXlzIG11c3QgYmUgb25lIG9mLyk7CiAgICBhd2FpdCBleHBlY3QodG9wdXBRdW90ZShlbnYsIC0xMDAsICJVU0RDIikpLnJlamVjdHMudG9UaHJvdygvY3JlZGl0cyBtdXN0IGJlIGFuIGludGVnZXIgYmV0d2VlbiAxMDAvKTsKICB9KTsKCiAgaXQoImhvc3RlZCB0b29sIG51bWVyaWMgcGFyYW1zIiwgKCkgPT4gewogICAgY29uc3QgbWFuaWZlc3QgPSAoaWQ6IHN0cmluZykgPT4gKHsgaWQgfSkgYXMgbmV2ZXI7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQobWFuaWZlc3QoImltYWdlX3Jlc2l6ZSIpLCB7IGltYWdlX2Jhc2U2NDogIngiLCB3aWR0aDogLTUgfSkpLnRvVGhyb3coKTsKICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dChtYW5pZmVzdCgiY2VydF9zZWFyY2giKSwgeyBkb21haW46ICJleGFtcGxlLmNvbSIsIGxpbWl0OiAtMSB9KSkudG9UaHJvdygvbGltaXQgbXVzdCBiZSAxLTIwMC8pOwogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KG1hbmlmZXN0KCJ6b3JfcHJveHkiKSwgeyB1cmw6ICJodHRwczovL2V4YW1wbGUuY29tIiwgbWF4X2NoYXJzOiAtMSB9KSkudG9UaHJvdygvbWF4X2NoYXJzIG11c3QgYmUgMTAwMC0yMDAwMC8pOwogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KG1hbmlmZXN0KCJxcl9nZW5lcmF0ZSIpLCB7IHRleHQ6ICJoaSIsIHNpemU6IC01MTIgfSkpLnRvVGhyb3coL3NpemUgbXVzdCBiZSAxMjgtLyk7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoIm5lZ2F0aXZlIG51bWVyaWMgaW5wdXRzIGFyZSBib3VuZGVkIGNsaWVudC1zaWRlIiwgKCkgPT4gewogIGl0KCJldmVyeSBjYXRhbG9nIG51bWJlciBwYXJhbSBkZWNsYXJlcyBtaW4vbWF4L3N0ZXAgd2l0aCBtaW4gPiAwIiwgKCkgPT4gewogICAgY29uc3QgbnVtYmVyUGFyYW1zID0gd2ViQ2F0YWxvZygpLmZsYXRNYXAoKHRvb2wpID0+CiAgICAgICh0b29sLnBhcmFtcyA/PyBbXSkuZmlsdGVyKChwYXJhbSkgPT4gcGFyYW0udHlwZSA9PT0gIm51bWJlciIpCiAgICAgICAgLm1hcCgocGFyYW0pID0+ICh7IHRvb2w6IHRvb2wuaWQsIC4uLnBhcmFtIH0pKSk7CiAgICBleHBlY3QobnVtYmVyUGFyYW1zLmxlbmd0aCkudG9CZUdyZWF0ZXJUaGFuT3JFcXVhbCgxMCk7CiAgICBmb3IgKGNvbnN0IHBhcmFtIG9mIG51bWJlclBhcmFtcykgewogICAgICBleHBlY3QocGFyYW0ubWluLCBgJHtwYXJhbS50b29sfS4ke3BhcmFtLm5hbWV9IG1pbmApLnRvQmVHcmVhdGVyVGhhbigwKTsKICAgICAgZXhwZWN0KHBhcmFtLm1heCwgYCR7cGFyYW0udG9vbH0uJHtwYXJhbS5uYW1lfSBtYXhgKS50b0JlR3JlYXRlclRoYW4ocGFyYW0ubWluISk7CiAgICAgIGV4cGVjdChwYXJhbS5zdGVwLCBgJHtwYXJhbS50b29sfS4ke3BhcmFtLm5hbWV9IHN0ZXBgKS50b0JlR3JlYXRlclRoYW4oMCk7CiAgICB9CiAgICBjb25zdCB1bmxvY2tQcmljZSA9IG51bWJlclBhcmFtcy5maW5kKChwKSA9PiBwLnRvb2wgPT09ICJwYWlkX2ZpbGVfdW5sb2NrIiAmJiBwLm5hbWUgPT09ICJhbW91bnRfdXNkIik7CiAgICBleHBlY3QodW5sb2NrUHJpY2UpLnRvTWF0Y2hPYmplY3QoeyBtaW46IDAuMDEsIG1heDogMTAwLCBzdGVwOiAwLjAxIH0pOwogIH0pOwoKICBpdCgiYXBwIHBhZ2UgcmVuZGVycyBib3VuZHMgYW5kIHZhbGlkYXRlcyBiZWZvcmUgcnVuIGFuZCBxdW90ZSIsICgpID0+IHsKICAgIGNvbnN0IGh0bWwgPSBhcHBQYWdlKE9SSUdJTik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJ2YWxpZGF0ZU51bWJlclBhcmFtcyIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiTmVnYXRpdmUgYW1vdW50cyBhcmUgbm90IGFjY2VwdGVkIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCdpbnB1dG1vZGU9ImRlY2ltYWwiJyk7CiAgfSk7Cn0pOwo=
+import { describe, expect, it } from "vitest";
+import { webCatalog } from "../src/app-catalog";
+import { appPage } from "../src/app-page";
+import { topupQuote } from "../src/core";
+import { quoteHostedMemory } from "../src/hosted-memory";
+import { paidFileUnlockCredits, quotePaidFileUnlock } from "../src/paid-file-unlock";
+import { createPaymentLink, parseDecimalToAtomic, parseUsdAmountToCents } from "../src/payment-links";
+import { channelCredits, channelFileCredits, createPrivateChannel } from "../src/private-channels";
+import { createSoulboundBadge } from "../src/soulbound";
+import { validateToolInput } from "../src/tokenomics";
+import { zorPack } from "../src/zor-sessions";
+import type { AuthContext, Env } from "../src/types";
+
+// Negative numbers are rejected everywhere: every numeric input is
+// bounded client-side (min/max/step on the field, validated before
+// submit) and server-side (the server never trusts the client).
+const WALLET = `0x${"ab".repeat(32)}`;
+const auth: AuthContext = {
+  accountId: "acct_1", apiKeyId: "key_1", walletAddress: WALLET,
+  scopes: ["tools:run", "topup:create"], spendingCapCredits: 10_000,
+};
+const env = {
+  DB: { prepare: () => { throw new Error("DB must not be reached for invalid numbers"); } },
+  SOULBOUND_BADGE_CONTRACT_ADDRESS: `0x${"cd".repeat(32)}`,
+} as unknown as Env;
+const ORIGIN = "https://ownerz.example";
+
+describe("negative numeric inputs are rejected server-side", () => {
+  it("paid file unlock size and ttl", async () => {
+    expect(() => paidFileUnlockCredits(-1, 604_800)).toThrow(/File size must be 1-/);
+    expect(() => paidFileUnlockCredits(1024, -604_800)).toThrow(/expires_in_seconds must be/);
+    await expect(quotePaidFileUnlock({ plaintext_size: -5 })).rejects.toThrow(/File size/);
+    await expect(quotePaidFileUnlock({ plaintext_size: 1024, expires_in_seconds: -1 }))
+      .rejects.toThrow(/expires_in_seconds/);
+  });
+
+  it("payment link amount, token amount, and ttl", async () => {
+    await expect(createPaymentLink(env, auth, { amount_usd: -5 }, ORIGIN)).rejects.toThrow(/positive decimal/);
+    await expect(createPaymentLink(env, auth, { amount_usd: 0 }, ORIGIN)).rejects.toThrow(/positive decimal/);
+    await expect(createPaymentLink(env, auth, { amount_token: -1, currency: "USDC" }, ORIGIN)).rejects.toThrow(/positive/);
+    await expect(createPaymentLink(env, auth, { amount_usd: 5, expires_in_seconds: -3600 }, ORIGIN)).rejects.toThrow(/expires_in_seconds/);
+    await expect(createPaymentLink(env, auth, { amount_usd: 10_000 }, ORIGIN)).rejects.toThrow(/between USD 0.01 and USD 100/);
+  });
+
+  it("decimal prices from USD 0.01 convert exactly, no float errors", async () => {
+    expect(parseUsdAmountToCents("0.01")).toBe(1);
+    expect(parseUsdAmountToCents(0.29)).toBe(29);
+    expect(parseUsdAmountToCents("19.99")).toBe(1999);
+    expect(parseUsdAmountToCents("100")).toBe(10_000);
+    expect(() => parseUsdAmountToCents("0.001")).toThrow(/at most 2 decimal places/);
+    expect(() => parseUsdAmountToCents("-0.01")).toThrow(/positive decimal/);
+    expect(() => parseUsdAmountToCents("100.01")).toThrow(/between USD 0.01 and USD 100/);
+    expect(parseDecimalToAtomic("0.29", 6, "amount_token")).toBe(290_000n);
+    expect(parseDecimalToAtomic(0.1, 18, "amount_token")).toBe(100_000_000_000_000_000n);
+    expect(parseDecimalToAtomic("6", 18, "amount_token")).toBe(6_000_000_000_000_000_000n);
+    expect(() => parseDecimalToAtomic("0.0000001", 6, "amount_token")).toThrow(/at most 6 decimal places/);
+    // A 1-cent link passes amount validation (fails later only on DB).
+    await expect(createPaymentLink(env, auth, { amount_usd: "0.01", expires_in_seconds: -1 }, ORIGIN))
+      .rejects.toThrow(/expires_in_seconds/);
+  });
+
+  it("channels, badges, zor, memory, topup", async () => {
+    expect(() => channelCredits(-3600)).toThrow(/expires_in_seconds must be one of/);
+    expect(() => channelFileCredits(-1, 3600)).toThrow(/File size must be 1-/);
+    await expect(createPrivateChannel(env, auth, { expires_in_seconds: 3600, max_members: -5 }, ORIGIN))
+      .rejects.toThrow(/max_members must be 2-50/);
+    await expect(createSoulboundBadge(env, auth, { name: "x", max_claims: -1 }, ORIGIN))
+      .rejects.toThrow(/max_claims must be between 1 and/);
+    await expect(createSoulboundBadge(env, auth, { name: "x", expires_in_seconds: -1 }, ORIGIN))
+      .rejects.toThrow(/expires_in_seconds must be between/);
+    expect(() => zorPack(-10)).toThrow(/minutes must be 10, 30, or 60/);
+    expect(() => quoteHostedMemory({ text: "hi", retention_days: -30 })).toThrow(/retention_days must be one of/);
+    await expect(topupQuote(env, -100, "USDC")).rejects.toThrow(/credits must be an integer between 100/);
+  });
+
+  it("hosted tool numeric params", () => {
+    const manifest = (id: string) => ({ id }) as never;
+    expect(() => validateToolInput(manifest("image_resize"), { image_base64: "x", width: -5 })).toThrow();
+    expect(() => validateToolInput(manifest("cert_search"), { domain: "example.com", limit: -1 })).toThrow(/limit must be 1-200/);
+    expect(() => validateToolInput(manifest("zor_proxy"), { url: "https://example.com", max_chars: -1 })).toThrow(/max_chars must be 1000-20000/);
+    expect(() => validateToolInput(manifest("qr_generate"), { text: "hi", size: -512 })).toThrow(/size must be 128-/);
+  });
+});
+
+describe("negative numeric inputs are bounded client-side", () => {
+  it("every catalog number param declares min/max/step with min > 0", () => {
+    const numberParams = webCatalog().flatMap((tool) =>
+      (tool.params ?? []).filter((param) => param.type === "number")
+        .map((param) => ({ tool: tool.id, ...param })));
+    expect(numberParams.length).toBeGreaterThanOrEqual(10);
+    for (const param of numberParams) {
+      expect(param.min, `${param.tool}.${param.name} min`).toBeGreaterThan(0);
+      expect(param.max, `${param.tool}.${param.name} max`).toBeGreaterThan(param.min!);
+      expect(param.step, `${param.tool}.${param.name} step`).toBeGreaterThan(0);
+    }
+    const unlockPrice = numberParams.find((p) => p.tool === "paid_file_unlock" && p.name === "amount_usd");
+    expect(unlockPrice).toMatchObject({ min: 0.01, max: 100, step: 0.01 });
+  });
+
+  it("app page renders bounds and validates before run and quote", () => {
+    const html = appPage(ORIGIN);
+    expect(html).toContain("validateNumberParams");
+    expect(html).toContain("Negative amounts are not accepted");
+    expect(html).toContain('inputmode="decimal"');
+  });
+});

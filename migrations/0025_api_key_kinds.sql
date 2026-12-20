@@ -1,1 +1,22 @@
-LS0gQVBJLWtleSBraW5kIGRpc2NpcGxpbmU6IGV2ZXJ5IGNyZWRlbnRpYWwgcm93IGlzIGV4YWN0bHkgb25lIG9mCi0tICd1c2VyJyAoaXNzdWVkIEFQSSBrZXkpLCAndHJpYWwnLCAnc2Vzc2lvbicgKGludGVybmFsIHdlYi1zZXNzaW9uCi0tIGJhY2tpbmcgcm93LCBuZXZlciBpc3N1ZWQgYXMgYSBiZWFyZXIga2V5KSBvciAnb2F1dGgnIChncmFudCBiYWNraW5nCi0tIHJvdykuIEtpbmQsIG5ldmVyIHRoZSBrZXkgcHJlZml4LCBkZWNpZGVzIGxpc3RpbmcsIGxpbWl0cyBhbmQgd2hldGhlcgotLSB0aGUga2V5LW1hbmFnZW1lbnQgZW5kcG9pbnRzIG1heSB0b3VjaCBhIHJvdy4KVVBEQVRFIGFwaV9rZXlzIFNFVCBraW5kID0gJ3RyaWFsJyBXSEVSRSBrZXlfcHJlZml4IExJS0UgJ293bmVyel90cmlhbCUnOwpVUERBVEUgYXBpX2tleXMgU0VUIGtpbmQgPSAnb2F1dGgnIFdIRVJFIGtleV9wcmVmaXggPSAnb2F1dGgnOwpVUERBVEUgYXBpX2tleXMgU0VUIGtpbmQgPSAndXNlcicgV0hFUkUga2luZCA9ICdhcGlfa2V5JzsKCkNSRUFURSBJTkRFWCBJRiBOT1QgRVhJU1RTIGlkeF9hcGlfa2V5c19hY2NvdW50X2tpbmQKICBPTiBhcGlfa2V5cyhhY2NvdW50X2lkLCBraW5kLCByZXZva2VkX2F0LCBleHBpcmVzX2F0KTsKCi0tIElkZW1wb3RlbmN5IGNsYWltcyBmb3IgQVBJLWtleSBjcmVhdGUvcm90YXRlOiBhIHJlcGxheWVkIHJlcXVlc3QgZ2V0cwotLSA0MDkgYW5kIHRoZSBvbmUtdGltZSBwbGFpbnRleHQgaXMgbmV2ZXIgc2hvd24gYWdhaW4uCkNSRUFURSBUQUJMRSBJRiBOT1QgRVhJU1RTIGFwaV9rZXlfaWRlbXBvdGVuY3kgKAogIGFjY291bnRfaWQgVEVYVCBOT1QgTlVMTCBSRUZFUkVOQ0VTIGFjY291bnRzKGlkKSwKICBpZGVtcG90ZW5jeV9rZXkgVEVYVCBOT1QgTlVMTCwKICBvcGVyYXRpb24gVEVYVCBOT1QgTlVMTCwKICBrZXlfaWQgVEVYVCBOT1QgTlVMTCwKICBjcmVhdGVkX2F0IElOVEVHRVIgTk9UIE5VTEwsCiAgUFJJTUFSWSBLRVkgKGFjY291bnRfaWQsIGlkZW1wb3RlbmN5X2tleSkKKTsK
+-- API-key kind discipline: every credential row is exactly one of
+-- 'user' (issued API key), 'trial', 'session' (internal web-session
+-- backing row, never issued as a bearer key) or 'oauth' (grant backing
+-- row). Kind, never the key prefix, decides listing, limits and whether
+-- the key-management endpoints may touch a row.
+UPDATE api_keys SET kind = 'trial' WHERE key_prefix LIKE 'ownerz_trial%';
+UPDATE api_keys SET kind = 'oauth' WHERE key_prefix = 'oauth';
+UPDATE api_keys SET kind = 'user' WHERE kind = 'api_key';
+
+CREATE INDEX IF NOT EXISTS idx_api_keys_account_kind
+  ON api_keys(account_id, kind, revoked_at, expires_at);
+
+-- Idempotency claims for API-key create/rotate: a replayed request gets
+-- 409 and the one-time plaintext is never shown again.
+CREATE TABLE IF NOT EXISTS api_key_idempotency (
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  idempotency_key TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  key_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (account_id, idempotency_key)
+);

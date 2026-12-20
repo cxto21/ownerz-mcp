@@ -1,1 +1,128 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyBwYXlQYWdlLCBQUklWQVRFX1BBWV9KUyB9IGZyb20gIi4uL3NyYy9wYXltZW50LWxpbmtzIjsKaW1wb3J0IHsgdW5sb2NrUGFnZSB9IGZyb20gIi4uL3NyYy9wYWlkLWZpbGUtdW5sb2NrIjsKCi8vIFRoZSBwcml2YXRlLXBheSBjbGllbnQgZmxvdyBzaGFyZWQgYnkgL3BheS88aWQ+IGFuZCAvdW5sb2NrLzxpZD4gbXVzdAovLyBwcmVmbGlnaHQgc2hpZWxkZWQgYmFsYW5jZSArIHBvb2wgZmVlIGFuZCB0dXJuIHJhdyB3YWxsZXQgY29kZXMgc3VjaCBhcwovLyBJTlNVRkZJQ0lFTlRfUFJJVkFURV9CQUxBTkNFIGludG8gaHVtYW4gc2hpZWxkIGd1aWRhbmNlLCBleGFjdGx5IGxpa2UKLy8gdGhlIHRvcC11cCBmbG93LiBUaGVzZSB0ZXN0cyBleGVjdXRlIHRoZSBzaGlwcGVkIGNsaWVudCBKUyB3aXRoIGEgZmFrZQovLyB3YWxsZXQgYWNjb3VudDsgbm8gUlBDLCBubyBmdW5kcy4KY29uc3QgVVNEQyA9ICIweDA1MTJmZWFjNjMzOWZmNzg4OTgyMmNiNWFhMmE4NmM4NDhlOWQzOTJiYjBlM2UyMzdjMDA4Njc0ZmVlZDgzNDMiOwpjb25zdCBTVFJLID0gIjB4MDQ3MThmNWEwZmMzNGNjMWFmMTZhMWNkZWU5OGZmYjIwYzMxZjVjZDYxZDZhYjA3MjAxODU4ZjQyODdjOTM4ZCI7CgpmdW5jdGlvbiBsb2FkQ2xpZW50KCkgewogIGNvbnN0IGZhY3RvcnkgPSBuZXcgRnVuY3Rpb24oCiAgICBgJHtQUklWQVRFX1BBWV9KU307IHJldHVybiB7IHByZWZsaWdodFByaXZhdGVQYXltZW50LCBpbnZva2VQcml2YXRlUGF5bWVudCwgaHVtYW5Qcml2YXRlUGF5RXJyb3IgfTtgLAogICk7CiAgcmV0dXJuIGZhY3RvcnkoKSBhcyB7CiAgICBwcmVmbGlnaHRQcml2YXRlUGF5bWVudDogKGFjY3Q6IHVua25vd24sIGludGVudDogdW5rbm93biwgc2F5OiAodDogc3RyaW5nKSA9PiB2b2lkKSA9PiBQcm9taXNlPHZvaWQ+OwogICAgaW52b2tlUHJpdmF0ZVBheW1lbnQ6IChhY2N0OiB1bmtub3duLCBpbnRlbnQ6IHVua25vd24sIHNheTogKHQ6IHN0cmluZykgPT4gdm9pZCkgPT4gUHJvbWlzZTxzdHJpbmc+OwogICAgaHVtYW5Qcml2YXRlUGF5RXJyb3I6IChlOiB1bmtub3duLCBpbnRlbnQ/OiB1bmtub3duKSA9PiBzdHJpbmc7CiAgfTsKfQoKZnVuY3Rpb24gaW50ZW50KGN1cnJlbmN5OiAiVVNEQyIgfCAiU1RSSyIgPSAiVVNEQyIpIHsKICByZXR1cm4gewogICAgY3VycmVuY3ksCiAgICBhbW91bnRfZGlzcGxheTogY3VycmVuY3kgPT09ICJVU0RDIiA/ICI1IFVTREMiIDogIjEwMCBTVFJLIiwKICAgIGFtb3VudF9hdG9taWM6IGN1cnJlbmN5ID09PSAiVVNEQyIgPyAiNTAwMDAwMCIgOiAiMTAwMDAwMDAwMDAwMDAwMDAwMDAwIiwKICAgIHNoaWVsZGVkX3JlcXVpcmVkX2F0b21pYzogY3VycmVuY3kgPT09ICJVU0RDIiA/ICI1MDAwMDAxIiA6ICIxMDAwMDAwMDAwMDAwMDAwMDAwMDEiLAogICAgcG9vbF9mZWVfc3Rya19hdG9taWM6ICIyMDAwMDAwMDAwMDAwMDAwMDAwIiwKICAgIHdhbGxldF9hcGlfYWN0aW9uczogW3sgdHlwZTogIndpdGhkcmF3IiB9XSwKICAgIGV4cGlyZXNfYXQ6IE1hdGguZmxvb3IoRGF0ZS5ub3coKSAvIDEwMDApICsgMzYwMCwKICB9Owp9CgpmdW5jdGlvbiBmYWtlQWNjb3VudChzaGllbGRlZFVzZGM6IGJpZ2ludCwgc2hpZWxkZWRTdHJrOiBiaWdpbnQsIGludm9rZT86ICgpID0+IFByb21pc2U8dW5rbm93bj4pIHsKICBjb25zdCBjYWxsczogc3RyaW5nW10gPSBbXTsKICByZXR1cm4gewogICAgY2FsbHMsCiAgICBhc3luYyBzdHJrMjBCYWxhbmNlcyh0b2tlbnM6IHN0cmluZ1tdKSB7CiAgICAgIGNhbGxzLnB1c2goImJhbGFuY2VzIik7CiAgICAgIHJldHVybiB0b2tlbnMubWFwKCh0b2tlbikgPT4gKHsKICAgICAgICB0b2tlbiwKICAgICAgICBiYWxhbmNlOiAoQmlnSW50KHRva2VuKSA9PT0gQmlnSW50KFVTREMpID8gc2hpZWxkZWRVc2RjIDogc2hpZWxkZWRTdHJrKS50b1N0cmluZygpLAogICAgICB9KSk7CiAgICB9LAogICAgYXN5bmMgc3RyazIwSW52b2tlVHJhbnNhY3Rpb24oYWN0aW9uczogdW5rbm93bikgewogICAgICBjYWxscy5wdXNoKGBpbnZva2U6JHtKU09OLnN0cmluZ2lmeShhY3Rpb25zKX1gKTsKICAgICAgaWYgKGludm9rZSkgcmV0dXJuIGludm9rZSgpOwogICAgICByZXR1cm4geyB0cmFuc2FjdGlvbl9oYXNoOiAiMHhhYmMiIH07CiAgICB9LAogIH07Cn0KCmRlc2NyaWJlKCJwcml2YXRlIHBheSBwcmVmbGlnaHQgKHBheSBsaW5rICsgcGFpZCBmaWxlIHVubG9jaykiLCAoKSA9PiB7CiAgaXQoInN0b3BzIGJlZm9yZSBpbnZva2Ugd2hlbiBzaGllbGRlZCBhbW91bnQgaXMgaW5zdWZmaWNpZW50LCB3aXRoIHNoaWVsZCBndWlkYW5jZSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgaW52b2tlUHJpdmF0ZVBheW1lbnQgfSA9IGxvYWRDbGllbnQoKTsKICAgIGNvbnN0IGFjY3QgPSBmYWtlQWNjb3VudCgwbiwgNDhuICogMTBuICoqIDE4bik7CiAgICBjb25zdCBzYWlkOiBzdHJpbmdbXSA9IFtdOwogICAgYXdhaXQgZXhwZWN0KGludm9rZVByaXZhdGVQYXltZW50KGFjY3QsIGludGVudCgpLCAodCkgPT4gc2FpZC5wdXNoKHQpKSkKICAgICAgLnJlamVjdHMudG9UaHJvdygvTm90IGVub3VnaCBzaGllbGRlZCBVU0RDOiB5b3UgaGF2ZSAwIFVTREMgc2hpZWxkZWQsIG5lZWQgNSBVU0RDLyk7CiAgICBhd2FpdCBleHBlY3QoaW52b2tlUHJpdmF0ZVBheW1lbnQoYWNjdCwgaW50ZW50KCksICgpID0+IHt9KSkKICAgICAgLnJlamVjdHMudG9UaHJvdygvU2hpZWxkIFVTREMgU2Vwb2xpYSBpbiBSZWFkeS4qd2FpdCBhYm91dCAxMCBibG9ja3MuKlB1YmxpYyBiYWxhbmNlIGRvZXMgbm90IGNvdW50LipObyBmdW5kcyBtb3ZlZC8pOwogICAgZXhwZWN0KGFjY3QuY2FsbHMuZmlsdGVyKChjKSA9PiBjLnN0YXJ0c1dpdGgoImludm9rZSIpKSkudG9FcXVhbChbXSk7CiAgfSk7CgogIGl0KCJzdG9wcyBiZWZvcmUgaW52b2tlIHdoZW4gc2hpZWxkZWQgU1RSSyBjYW5ub3QgY292ZXIgdGhlIDIgU1RSSyBwb29sIGZlZSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgaW52b2tlUHJpdmF0ZVBheW1lbnQgfSA9IGxvYWRDbGllbnQoKTsKICAgIGNvbnN0IGFjY3QgPSBmYWtlQWNjb3VudCgxMF8wMDBfMDAwbiwgMW4gKiAxMG4gKiogMThuKTsKICAgIGF3YWl0IGV4cGVjdChpbnZva2VQcml2YXRlUGF5bWVudChhY2N0LCBpbnRlbnQoKSwgKCkgPT4ge30pKQogICAgICAucmVqZWN0cy50b1Rocm93KC9wb29sIGZlZS4qMiBTVFJLIGZyb20gc2hpZWxkZWQgU1RSSy4qU2hpZWxkIGF0IGxlYXN0IDIgU1RSSy8pOwogICAgZXhwZWN0KGFjY3QuY2FsbHMuZmlsdGVyKChjKSA9PiBjLnN0YXJ0c1dpdGgoImludm9rZSIpKSkudG9FcXVhbChbXSk7CiAgfSk7CgogIGl0KCJTVFJLIHBheW1lbnQgbmVlZHMgYW1vdW50IHBsdXMgcG9vbCBmZWUgc2hpZWxkZWQiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGludm9rZVByaXZhdGVQYXltZW50IH0gPSBsb2FkQ2xpZW50KCk7CiAgICBjb25zdCBhY2N0ID0gZmFrZUFjY291bnQoMG4sIDEwMW4gKiAxMG4gKiogMThuKTsKICAgIGF3YWl0IGV4cGVjdChpbnZva2VQcml2YXRlUGF5bWVudChhY2N0LCBpbnRlbnQoIlNUUksiKSwgKCkgPT4ge30pKQogICAgICAucmVqZWN0cy50b1Rocm93KC9uZWVkcyB0aGF0IGFtb3VudCBwbHVzIHRoZSAyIFNUUksgcG9vbCBmZWUgc2hpZWxkZWQvKTsKICAgIGV4cGVjdChhY2N0LmNhbGxzLmZpbHRlcigoYykgPT4gYy5zdGFydHNXaXRoKCJpbnZva2UiKSkpLnRvRXF1YWwoW10pOwogIH0pOwoKICBpdCgiaW52b2tlcyBvbmx5IGFmdGVyIHByZWZsaWdodCBwYXNzZXMgYW5kIHJldHVybnMgdGhlIHR4IGhhc2giLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGludm9rZVByaXZhdGVQYXltZW50IH0gPSBsb2FkQ2xpZW50KCk7CiAgICBjb25zdCBhY2N0ID0gZmFrZUFjY291bnQoMTBfMDAwXzAwMG4sIDQ4biAqIDEwbiAqKiAxOG4pOwogICAgY29uc3Qgc2FpZDogc3RyaW5nW10gPSBbXTsKICAgIGNvbnN0IHR4ID0gYXdhaXQgaW52b2tlUHJpdmF0ZVBheW1lbnQoYWNjdCwgaW50ZW50KCksICh0KSA9PiBzYWlkLnB1c2godCkpOwogICAgZXhwZWN0KHR4KS50b0JlKCIweGFiYyIpOwogICAgZXhwZWN0KGFjY3QuY2FsbHNbMF0pLnRvQmUoImJhbGFuY2VzIik7CiAgICBleHBlY3QoYWNjdC5jYWxscy5zb21lKChjKSA9PiBjLnN0YXJ0c1dpdGgoImludm9rZSIpKSkudG9CZSh0cnVlKTsKICAgIGV4cGVjdChzYWlkLmpvaW4oIiAiKSkudG9Db250YWluKCJTaGllbGRlZCBiYWxhbmNlIE9LIik7CiAgfSk7CgogIGl0KCJodW1hbml6ZXMgYSByYXcgSU5TVUZGSUNJRU5UX1BSSVZBVEVfQkFMQU5DRSB3YWxsZXQgZXJyb3IiLCAoKSA9PiB7CiAgICBjb25zdCB7IGh1bWFuUHJpdmF0ZVBheUVycm9yIH0gPSBsb2FkQ2xpZW50KCk7CiAgICBjb25zdCB0ZXh0ID0gaHVtYW5Qcml2YXRlUGF5RXJyb3IoCiAgICAgIHsgY29kZTogIklOU1VGRklDSUVOVF9QUklWQVRFX0JBTEFOQ0UiLCBtZXNzYWdlOiAiQW4gZXJyb3Igb2NjdXJyZWQgKElOU1VGRklDSUVOVF9QUklWQVRFX0JBTEFOQ0UpIiB9LAogICAgICBpbnRlbnQoKSwKICAgICk7CiAgICBleHBlY3QodGV4dCkudG9Db250YWluKCJOb3QgZW5vdWdoIHNoaWVsZGVkIFVTREMiKTsKICAgIGV4cGVjdCh0ZXh0KS50b0NvbnRhaW4oIlNoaWVsZCBVU0RDIFNlcG9saWEgaW4gUmVhZHkiKTsKICAgIGV4cGVjdCh0ZXh0KS50b0NvbnRhaW4oIk5vIGZ1bmRzIG1vdmVkIik7CiAgICBleHBlY3QodGV4dCkubm90LnRvQ29udGFpbigiQW4gZXJyb3Igb2NjdXJyZWQiKTsKICB9KTsKCiAgaXQoImJvdGggcGFnZXMgc2hpcCB0aGUgc2hhcmVkIHByZWZsaWdodCBhbmQgcmV1c2UgYSBwZW5kaW5nIGludGVudCBvbiByZXRyeSIsICgpID0+IHsKICAgIGNvbnN0IGxpbmsgPSB7CiAgICAgIHBheW1lbnRfbGlua19pZDogYHBsaW5rXyR7ImEiLnJlcGVhdCgzMil9YCwgdXJsOiAiaHR0cHM6Ly9vd25lcnouZXhhbXBsZS9wYXkveCIsCiAgICAgIGFtb3VudF9kaXNwbGF5OiAiNSBVU0RDIiwgYWxsb3dlZF9tb2RlczogImJvdGgiLCBub3RlOiBudWxsLCBzdGF0dXM6ICJhY3RpdmUiLAogICAgICByZWNpcGllbnQ6ICIweDEyMzQuLi5hYmNkIiwgZXhwaXJlc19hdDogTWF0aC5mbG9vcihEYXRlLm5vdygpIC8gMTAwMCkgKyAzNjAwLAogICAgICBlc2Nyb3dfbm90ZTogImVzY3JvdyIsCiAgICB9OwogICAgY29uc3QgcGF5ID0gcGF5UGFnZShsaW5rIGFzIG5ldmVyLCAiaHR0cHM6Ly9vd25lcnouZXhhbXBsZSIpOwogICAgZXhwZWN0KHBheSkudG9Db250YWluKCJwcmVmbGlnaHRQcml2YXRlUGF5bWVudCIpOwogICAgZXhwZWN0KHBheSkudG9Db250YWluKCJpbnZva2VQcml2YXRlUGF5bWVudCIpOwogICAgZXhwZWN0KHBheSkudG9Db250YWluKCJSZXVzaW5nIHlvdXIgcGVuZGluZyIpOwogICAgY29uc3QgdW5sb2NrID0gdW5sb2NrUGFnZSh7CiAgICAgIHVubG9ja19pZDogYHVubG9ja18keyJiIi5yZXBlYXQoMzIpfWAsIHVybDogImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUvdW5sb2NrL3giLAogICAgICB0aXRsZTogIkZpbGUiLCBkZXNjcmlwdGlvbjogbnVsbCwgYW1vdW50X2Rpc3BsYXk6ICI1IFVTREMiLCBhbGxvd2VkX21vZGVzOiAiYm90aCIsCiAgICAgIHN0YXR1czogImFjdGl2ZSIsIHBsYWludGV4dF9zaXplOiAxMDI0LCByZWNpcGllbnQ6ICIweDEyMzQuLi5hYmNkIiwKICAgICAgZXhwaXJlc19hdDogTWF0aC5mbG9vcihEYXRlLm5vdygpIC8gMTAwMCkgKyAzNjAwLCBjcnlwdG86ICJjcnlwdG8iLCBlc2Nyb3dfbm90ZTogImVzY3JvdyIsCiAgICB9IGFzIG5ldmVyKTsKICAgIGV4cGVjdCh1bmxvY2spLnRvQ29udGFpbigicHJlZmxpZ2h0UHJpdmF0ZVBheW1lbnQiKTsKICAgIGV4cGVjdCh1bmxvY2spLnRvQ29udGFpbigiaW52b2tlUHJpdmF0ZVBheW1lbnQiKTsKICAgIGV4cGVjdCh1bmxvY2spLnRvQ29udGFpbigiUmV1c2luZyB5b3VyIHBlbmRpbmciKTsKICAgIGV4cGVjdChTVFJLKS50b0NvbnRhaW4oIjQ3MThmNWEiKTsKICB9KTsKfSk7Cg==
+import { describe, expect, it } from "vitest";
+import { payPage, PRIVATE_PAY_JS } from "../src/payment-links";
+import { unlockPage } from "../src/paid-file-unlock";
+
+// The private-pay client flow shared by /pay/<id> and /unlock/<id> must
+// preflight shielded balance + pool fee and turn raw wallet codes such as
+// INSUFFICIENT_PRIVATE_BALANCE into human shield guidance, exactly like
+// the top-up flow. These tests execute the shipped client JS with a fake
+// wallet account; no RPC, no funds.
+const USDC = "0x0512feac6339ff7889822cb5aa2a86c848e9d392bb0e3e237c008674feed8343";
+const STRK = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
+
+function loadClient() {
+  const factory = new Function(
+    `${PRIVATE_PAY_JS}; return { preflightPrivatePayment, invokePrivatePayment, humanPrivatePayError };`,
+  );
+  return factory() as {
+    preflightPrivatePayment: (acct: unknown, intent: unknown, say: (t: string) => void) => Promise<void>;
+    invokePrivatePayment: (acct: unknown, intent: unknown, say: (t: string) => void) => Promise<string>;
+    humanPrivatePayError: (e: unknown, intent?: unknown) => string;
+  };
+}
+
+function intent(currency: "USDC" | "STRK" = "USDC") {
+  return {
+    currency,
+    amount_display: currency === "USDC" ? "5 USDC" : "100 STRK",
+    amount_atomic: currency === "USDC" ? "5000000" : "100000000000000000000",
+    shielded_required_atomic: currency === "USDC" ? "5000001" : "100000000000000000001",
+    pool_fee_strk_atomic: "2000000000000000000",
+    wallet_api_actions: [{ type: "withdraw" }],
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+  };
+}
+
+function fakeAccount(shieldedUsdc: bigint, shieldedStrk: bigint, invoke?: () => Promise<unknown>) {
+  const calls: string[] = [];
+  return {
+    calls,
+    async strk20Balances(tokens: string[]) {
+      calls.push("balances");
+      return tokens.map((token) => ({
+        token,
+        balance: (BigInt(token) === BigInt(USDC) ? shieldedUsdc : shieldedStrk).toString(),
+      }));
+    },
+    async strk20InvokeTransaction(actions: unknown) {
+      calls.push(`invoke:${JSON.stringify(actions)}`);
+      if (invoke) return invoke();
+      return { transaction_hash: "0xabc" };
+    },
+  };
+}
+
+describe("private pay preflight (pay link + paid file unlock)", () => {
+  it("stops before invoke when shielded amount is insufficient, with shield guidance", async () => {
+    const { invokePrivatePayment } = loadClient();
+    const acct = fakeAccount(0n, 48n * 10n ** 18n);
+    const said: string[] = [];
+    await expect(invokePrivatePayment(acct, intent(), (t) => said.push(t)))
+      .rejects.toThrow(/Not enough shielded USDC: you have 0 USDC shielded, need 5 USDC/);
+    await expect(invokePrivatePayment(acct, intent(), () => {}))
+      .rejects.toThrow(/Shield USDC Sepolia in Ready.*wait about 10 blocks.*Public balance does not count.*No funds moved/);
+    expect(acct.calls.filter((c) => c.startsWith("invoke"))).toEqual([]);
+  });
+
+  it("stops before invoke when shielded STRK cannot cover the 2 STRK pool fee", async () => {
+    const { invokePrivatePayment } = loadClient();
+    const acct = fakeAccount(10_000_000n, 1n * 10n ** 18n);
+    await expect(invokePrivatePayment(acct, intent(), () => {}))
+      .rejects.toThrow(/pool fee.*2 STRK from shielded STRK.*Shield at least 2 STRK/);
+    expect(acct.calls.filter((c) => c.startsWith("invoke"))).toEqual([]);
+  });
+
+  it("STRK payment needs amount plus pool fee shielded", async () => {
+    const { invokePrivatePayment } = loadClient();
+    const acct = fakeAccount(0n, 101n * 10n ** 18n);
+    await expect(invokePrivatePayment(acct, intent("STRK"), () => {}))
+      .rejects.toThrow(/needs that amount plus the 2 STRK pool fee shielded/);
+    expect(acct.calls.filter((c) => c.startsWith("invoke"))).toEqual([]);
+  });
+
+  it("invokes only after preflight passes and returns the tx hash", async () => {
+    const { invokePrivatePayment } = loadClient();
+    const acct = fakeAccount(10_000_000n, 48n * 10n ** 18n);
+    const said: string[] = [];
+    const tx = await invokePrivatePayment(acct, intent(), (t) => said.push(t));
+    expect(tx).toBe("0xabc");
+    expect(acct.calls[0]).toBe("balances");
+    expect(acct.calls.some((c) => c.startsWith("invoke"))).toBe(true);
+    expect(said.join(" ")).toContain("Shielded balance OK");
+  });
+
+  it("humanizes a raw INSUFFICIENT_PRIVATE_BALANCE wallet error", () => {
+    const { humanPrivatePayError } = loadClient();
+    const text = humanPrivatePayError(
+      { code: "INSUFFICIENT_PRIVATE_BALANCE", message: "An error occurred (INSUFFICIENT_PRIVATE_BALANCE)" },
+      intent(),
+    );
+    expect(text).toContain("Not enough shielded USDC");
+    expect(text).toContain("Shield USDC Sepolia in Ready");
+    expect(text).toContain("No funds moved");
+    expect(text).not.toContain("An error occurred");
+  });
+
+  it("both pages ship the shared preflight and reuse a pending intent on retry", () => {
+    const link = {
+      payment_link_id: `plink_${"a".repeat(32)}`, url: "https://ownerz.example/pay/x",
+      amount_display: "5 USDC", allowed_modes: "both", note: null, status: "active",
+      recipient: "0x1234...abcd", expires_at: Math.floor(Date.now() / 1000) + 3600,
+      escrow_note: "escrow",
+    };
+    const pay = payPage(link as never, "https://ownerz.example");
+    expect(pay).toContain("preflightPrivatePayment");
+    expect(pay).toContain("invokePrivatePayment");
+    expect(pay).toContain("Reusing your pending");
+    const unlock = unlockPage({
+      unlock_id: `unlock_${"b".repeat(32)}`, url: "https://ownerz.example/unlock/x",
+      title: "File", description: null, amount_display: "5 USDC", allowed_modes: "both",
+      status: "active", plaintext_size: 1024, recipient: "0x1234...abcd",
+      expires_at: Math.floor(Date.now() / 1000) + 3600, crypto: "crypto", escrow_note: "escrow",
+    } as never);
+    expect(unlock).toContain("preflightPrivatePayment");
+    expect(unlock).toContain("invokePrivatePayment");
+    expect(unlock).toContain("Reusing your pending");
+    expect(STRK).toContain("4718f5a");
+  });
+});

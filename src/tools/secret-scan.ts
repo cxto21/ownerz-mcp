@@ -1,1 +1,99 @@
-aW1wb3J0IHsKICBkZWR1cGVTcGFucywKICBmcmVlTWFuaWZlc3QsCiAgZnJlZVF1b3RlLAogIG1ha2VGcmVlVG9vbCwKICByZXF1aXJlRnJlZVRleHQsCiAgc3VtbWFyaXplRmluZGluZ3MsCiAgdHlwZSBTcGFuTWF0Y2gsCn0gZnJvbSAiLi9mcmVlLXNoYXJlZCI7CmltcG9ydCB0eXBlIHsgVG9vbE1hbmlmZXN0IH0gZnJvbSAiLi90eXBlcyI7CgovLyBEZXRlY3RzIGNvbW1vbiBjcmVkZW50aWFsIHNoYXBlcyBpbiB0ZXh0LiBGaW5kaW5ncyBjYXJyeSBvbmx5IHRoZSB0eXBlLAovLyBsaW5lLCBjb2x1bW4sIGFuZCBsZW5ndGggb2YgZWFjaCBtYXRjaDogc2VjcmV0IHZhbHVlcyBhcmUgbmV2ZXIgZWNob2VkLAovLyBsb2dnZWQsIG9yIGluY2x1ZGVkIGluIGVycm9ycy4KCmV4cG9ydCBjb25zdCBzZWNyZXRTY2FuTWFuaWZlc3Q6IFRvb2xNYW5pZmVzdCA9IGZyZWVNYW5pZmVzdCh7CiAgaWQ6ICJzZWNyZXRfc2NhbiIsCiAgZmFtaWx5OiAiZG9jdW1lbnRzIiwKICB0aXRsZTogIlNlY3JldCBzY2FuIiwKICBkZXNjcmlwdGlvbjoKICAgICJGcmVlIHNjYW4gZm9yIGNvbW1vbiBsZWFrZWQgY3JlZGVudGlhbHMgKHByaXZhdGUga2V5cywgY2xvdWQgYW5kIHByb3ZpZGVyIEFQSSBrZXlzLCB0b2tlbnMsIEpXVHMsIGJlYXJlci9iYXNpYyBhdXRoLCBhbmQgc2VjcmV0LWxvb2tpbmcgYXNzaWdubWVudHMpLiBSZXBvcnRzIHR5cGUgYW5kIGxvY2F0aW9uIG9ubHk7IHZhbHVlcyBhcmUgbmV2ZXIgcmV0dXJuZWQuIiwKICB0YXNrS2V5d29yZHM6IFsic2VjcmV0IiwgInNjYW4iLCAiYXBpIGtleSIsICJ0b2tlbiIsICJjcmVkZW50aWFsIiwgImxlYWsiLCAicGFzc3dvcmQiXSwKICBpbnB1dDogeyB0ZXh0OiAiUGxhaW4gdGV4dCwgbWF4aW11bSA1MCwwMDAgY2hhcmFjdGVycyIgfSwKICBvdXRwdXQ6IHsKICAgIGNsZWFuOiAiQm9vbGVhbjogbm8gc2VjcmV0cyBkZXRlY3RlZCIsCiAgICB0b3RhbDogIlRvdGFsIGZpbmRpbmdzIiwKICAgIGNvdW50czogIkZpbmRpbmdzIGJ5IHR5cGUiLAogICAgZmluZGluZ3M6ICJUeXBlLCBsaW5lLCBjb2x1bW4sIGFuZCBsZW5ndGggcGVyIGZpbmRpbmcgKG5vIHZhbHVlcykiLAogICAgdHJ1bmNhdGVkOiAiQm9vbGVhbjogZmluZGluZ3MgbGlzdCBjYXBwZWQgYXQgMjAwIiwKICB9LAp9KTsKCmludGVyZmFjZSBTZWNyZXRQYXR0ZXJuIHsKICB0eXBlOiBzdHJpbmc7CiAgcGF0dGVybjogUmVnRXhwOwogIHByaW9yaXR5OiBudW1iZXI7CiAgLyoqIENhcHR1cmUgZ3JvdXAgaG9sZGluZyB0aGUgc2VjcmV0IHNwYW47IGRlZmF1bHRzIHRvIHRoZSB3aG9sZSBtYXRjaC4gKi8KICBncm91cD86IG51bWJlcjsKICAvKiogUmVqZWN0IGEgbWF0Y2ggd2hvc2Ugc2VjcmV0IHZhbHVlIGxvb2tzIGxpa2UgYSBwbGFjZWhvbGRlci4gKi8KICByZWplY3RQbGFjZWhvbGRlcj86IGJvb2xlYW47Cn0KCmNvbnN0IFBBVFRFUk5TOiBTZWNyZXRQYXR0ZXJuW10gPSBbCiAgeyB0eXBlOiAicHJpdmF0ZV9rZXlfYmxvY2siLCBwYXR0ZXJuOiAvLS0tLS1CRUdJTiAoPzpbQS1aMC05IF0rICk/UFJJVkFURSBLRVktLS0tLS9nLCBwcmlvcml0eTogMTAwIH0sCiAgeyB0eXBlOiAib3duZXJ6X2tleSIsIHBhdHRlcm46IC9cYm93bmVyeig/Ol9bYS16XSspKl9bQS1aYS16MC05Xy1dezE2LH1cYi9nLCBwcmlvcml0eTogOTUgfSwKICB7IHR5cGU6ICJnaXRodWJfdG9rZW4iLCBwYXR0ZXJuOiAvXGIoPzpnaFtwb3Vzcl1fW0EtWmEtejAtOV17MzYsMjU1fXxnaXRodWJfcGF0X1tBLVphLXowLTlfXXsyMiwyNTV9KVxiL2csIHByaW9yaXR5OiA5MCB9LAogIHsgdHlwZTogImdpdGxhYl90b2tlbiIsIHBhdHRlcm46IC9cYmdscGF0LVtBLVphLXowLTlfLV17MjAsfVxiL2csIHByaW9yaXR5OiA5MCB9LAogIHsgdHlwZTogInNsYWNrX3Rva2VuIiwgcGF0dGVybjogL1xieG94W2JhcHJzXS1bQS1aYS16MC05LV17MTAsfVxiL2csIHByaW9yaXR5OiA5MCB9LAogIHsgdHlwZTogInN0cmlwZV9rZXkiLCBwYXR0ZXJuOiAvXGIoPzpza3xyaylfKD86bGl2ZXx0ZXN0KV9bQS1aYS16MC05XXsxNix9XGIvZywgcHJpb3JpdHk6IDkwIH0sCiAgeyB0eXBlOiAiYW50aHJvcGljX2tleSIsIHBhdHRlcm46IC9cYnNrLWFudC1bQS1aYS16MC05Xy1dezIwLH1cYi9nLCBwcmlvcml0eTogOTAgfSwKICB7IHR5cGU6ICJvcGVuYWlfc3R5bGVfa2V5IiwgcGF0dGVybjogL1xic2stKD86cHJvai0pP1tBLVphLXowLTlfLV17MjAsfVxiL2csIHByaW9yaXR5OiA4MCB9LAogIHsgdHlwZTogImdvb2dsZV9hcGlfa2V5IiwgcGF0dGVybjogL1xiQUl6YVtBLVphLXowLTlfLV17MzV9XGIvZywgcHJpb3JpdHk6IDkwIH0sCiAgeyB0eXBlOiAiYXdzX2FjY2Vzc19rZXlfaWQiLCBwYXR0ZXJuOiAvXGIoPzpBS0lBfEFTSUF8QUJJQXxBQ0NBKVswLTlBLVpdezE2fVxiL2csIHByaW9yaXR5OiA5MCB9LAogIHsgdHlwZTogImp3dCIsIHBhdHRlcm46IC9cYmV5SltBLVphLXowLTlfLV17OCx9XC5leUpbQS1aYS16MC05Xy1dezgsfVwuW0EtWmEtejAtOV8tXXs4LH1cYi9nLCBwcmlvcml0eTogODUgfSwKICB7IHR5cGU6ICJiZWFyZXJfdG9rZW4iLCBwYXR0ZXJuOiAvXGJCZWFyZXJccysoW0EtWmEtejAtOS5ffisvPS1dezE2LH0pL2dpLCBwcmlvcml0eTogNzAsIGdyb3VwOiAxLCByZWplY3RQbGFjZWhvbGRlcjogdHJ1ZSB9LAogIHsgdHlwZTogInVybF9wYXNzd29yZCIsIHBhdHRlcm46IC9cYlthLXpdW2EtejAtOSsuLV0qOlwvXC9bXlxzLzpAXSs6KFteXHMvQF17Myx9KUAvZ2ksIHByaW9yaXR5OiA3MCwgZ3JvdXA6IDEsIHJlamVjdFBsYWNlaG9sZGVyOiB0cnVlIH0sCiAgewogICAgdHlwZTogInNlY3JldF9hc3NpZ25tZW50IiwKICAgIHBhdHRlcm46CiAgICAgIC9cYig/OmFwaVtfLV0/a2V5fHNlY3JldCg/OltfLV0/a2V5KT98YWNjZXNzW18tXT90b2tlbnxhdXRoW18tXT90b2tlbnxwcml2YXRlW18tXT9rZXl8Y2xpZW50W18tXT9zZWNyZXR8cGFzc3dvcmR8cGFzc3dkfHB3ZClcYlxzKls6PV1ccypbIiddPyhbXlxzIiddezgsMTI4fSlbIiddPy9naSwKICAgIHByaW9yaXR5OiA1MCwKICAgIGdyb3VwOiAxLAogICAgcmVqZWN0UGxhY2Vob2xkZXI6IHRydWUsCiAgfSwKXTsKCmNvbnN0IFBMQUNFSE9MREVSID0KICAvXig/OngrfFwqK3xcLit8ZXhhbXBsZXxzYW1wbGV8cGxhY2Vob2xkZXJ8Y2hhbmdlbWV8Y2hhbmdlLW1lfHlvdXJbLV9dLip8PFtePl0qPnxcJFx7W159XSpcfXxudWxsfHVuZGVmaW5lZHx0cnVlfGZhbHNlfG5vbmV8cmVkYWN0ZWR8dGVzdHxkZW1vfGR1bW15fGZha2V8dG9kbykkL2k7CgpmdW5jdGlvbiBpc1BsYWNlaG9sZGVyKHZhbHVlOiBzdHJpbmcpOiBib29sZWFuIHsKICBjb25zdCB2ID0gdmFsdWUudHJpbSgpLnJlcGxhY2UoL1siJyw7XSskLywgIiIpOwogIHJldHVybiBQTEFDRUhPTERFUi50ZXN0KHYpIHx8IC9leGFtcGxlfHBsYWNlaG9sZGVyfGNoYW5nZW1lL2kudGVzdCh2KTsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGV4ZWN1dGVTZWNyZXRTY2FuKGlucHV0OiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPik6IFByb21pc2U8dW5rbm93bj4gewogIGNvbnN0IHRleHQgPSByZXF1aXJlRnJlZVRleHQoaW5wdXQpOwogIGNvbnN0IHNwYW5zOiBTcGFuTWF0Y2hbXSA9IFtdOwogIGZvciAoY29uc3QgeyB0eXBlLCBwYXR0ZXJuLCBwcmlvcml0eSwgZ3JvdXAsIHJlamVjdFBsYWNlaG9sZGVyIH0gb2YgUEFUVEVSTlMpIHsKICAgIHBhdHRlcm4ubGFzdEluZGV4ID0gMDsKICAgIGxldCBtYXRjaDogUmVnRXhwRXhlY0FycmF5IHwgbnVsbDsKICAgIHdoaWxlICgobWF0Y2ggPSBwYXR0ZXJuLmV4ZWModGV4dCkpICE9PSBudWxsKSB7CiAgICAgIGNvbnN0IHZhbHVlID0gZ3JvdXAgPyBtYXRjaFtncm91cF0gOiBtYXRjaFswXTsKICAgICAgaWYgKCF2YWx1ZSkgY29udGludWU7CiAgICAgIGlmIChyZWplY3RQbGFjZWhvbGRlciAmJiBpc1BsYWNlaG9sZGVyKHZhbHVlKSkgY29udGludWU7CiAgICAgIGNvbnN0IGluZGV4ID0gZ3JvdXAgPyBtYXRjaC5pbmRleCArIG1hdGNoWzBdLmluZGV4T2YodmFsdWUpIDogbWF0Y2guaW5kZXg7CiAgICAgIHNwYW5zLnB1c2goeyB0eXBlLCBpbmRleCwgbGVuZ3RoOiB2YWx1ZS5sZW5ndGgsIHByaW9yaXR5IH0pOwogICAgICBpZiAobWF0Y2hbMF0ubGVuZ3RoID09PSAwKSBwYXR0ZXJuLmxhc3RJbmRleCArPSAxOwogICAgfQogIH0KICBjb25zdCBzdW1tYXJ5ID0gc3VtbWFyaXplRmluZGluZ3ModGV4dCwgZGVkdXBlU3BhbnMoc3BhbnMpLCAoc3BhbiwgbG9jYXRpb24pID0+ICh7CiAgICB0eXBlOiBzcGFuLnR5cGUsCiAgICAuLi5sb2NhdGlvbiwKICB9KSk7CiAgcmV0dXJuIHsgY2xlYW46IHN1bW1hcnkudG90YWwgPT09IDAsIC4uLnN1bW1hcnkgfTsKfQoKZXhwb3J0IGNvbnN0IHF1b3RlU2VjcmV0U2NhbiA9IGZyZWVRdW90ZTsKZXhwb3J0IGNvbnN0IHNlY3JldFNjYW5Ub29sID0gbWFrZUZyZWVUb29sKHNlY3JldFNjYW5NYW5pZmVzdCwgZXhlY3V0ZVNlY3JldFNjYW4pOwpleHBvcnQgeyBzZWNyZXRTY2FuTWFuaWZlc3QgYXMgbWFuaWZlc3QsIGV4ZWN1dGVTZWNyZXRTY2FuIGFzIGV4ZWN1dGUsIHF1b3RlU2VjcmV0U2NhbiBhcyBxdW90ZSB9Owo=
+import {
+  dedupeSpans,
+  freeManifest,
+  freeQuote,
+  makeFreeTool,
+  requireFreeText,
+  summarizeFindings,
+  type SpanMatch,
+} from "./free-shared";
+import type { ToolManifest } from "./types";
+
+// Detects common credential shapes in text. Findings carry only the type,
+// line, column, and length of each match: secret values are never echoed,
+// logged, or included in errors.
+
+export const secretScanManifest: ToolManifest = freeManifest({
+  id: "secret_scan",
+  family: "documents",
+  title: "Secret scan",
+  description:
+    "Free scan for common leaked credentials (private keys, cloud and provider API keys, tokens, JWTs, bearer/basic auth, and secret-looking assignments). Reports type and location only; values are never returned.",
+  taskKeywords: ["secret", "scan", "api key", "token", "credential", "leak", "password"],
+  input: { text: "Plain text, maximum 50,000 characters" },
+  output: {
+    clean: "Boolean: no secrets detected",
+    total: "Total findings",
+    counts: "Findings by type",
+    findings: "Type, line, column, and length per finding (no values)",
+    truncated: "Boolean: findings list capped at 200",
+  },
+});
+
+interface SecretPattern {
+  type: string;
+  pattern: RegExp;
+  priority: number;
+  /** Capture group holding the secret span; defaults to the whole match. */
+  group?: number;
+  /** Reject a match whose secret value looks like a placeholder. */
+  rejectPlaceholder?: boolean;
+}
+
+const PATTERNS: SecretPattern[] = [
+  { type: "private_key_block", pattern: /-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----/g, priority: 100 },
+  { type: "ownerz_key", pattern: /\bownerz(?:_[a-z]+)*_[A-Za-z0-9_-]{16,}\b/g, priority: 95 },
+  { type: "github_token", pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{22,255})\b/g, priority: 90 },
+  { type: "gitlab_token", pattern: /\bglpat-[A-Za-z0-9_-]{20,}\b/g, priority: 90 },
+  { type: "slack_token", pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, priority: 90 },
+  { type: "stripe_key", pattern: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g, priority: 90 },
+  { type: "anthropic_key", pattern: /\bsk-ant-[A-Za-z0-9_-]{20,}\b/g, priority: 90 },
+  { type: "openai_style_key", pattern: /\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\b/g, priority: 80 },
+  { type: "google_api_key", pattern: /\bAIza[A-Za-z0-9_-]{35}\b/g, priority: 90 },
+  { type: "aws_access_key_id", pattern: /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/g, priority: 90 },
+  { type: "jwt", pattern: /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, priority: 85 },
+  { type: "bearer_token", pattern: /\bBearer\s+([A-Za-z0-9._~+/=-]{16,})/gi, priority: 70, group: 1, rejectPlaceholder: true },
+  { type: "url_password", pattern: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:([^\s/@]{3,})@/gi, priority: 70, group: 1, rejectPlaceholder: true },
+  {
+    type: "secret_assignment",
+    pattern:
+      /\b(?:api[_-]?key|secret(?:[_-]?key)?|access[_-]?token|auth[_-]?token|private[_-]?key|client[_-]?secret|password|passwd|pwd)\b\s*[:=]\s*["']?([^\s"']{8,128})["']?/gi,
+    priority: 50,
+    group: 1,
+    rejectPlaceholder: true,
+  },
+];
+
+const PLACEHOLDER =
+  /^(?:x+|\*+|\.+|example|sample|placeholder|changeme|change-me|your[-_].*|<[^>]*>|\$\{[^}]*\}|null|undefined|true|false|none|redacted|test|demo|dummy|fake|todo)$/i;
+
+function isPlaceholder(value: string): boolean {
+  const v = value.trim().replace(/["',;]+$/, "");
+  return PLACEHOLDER.test(v) || /example|placeholder|changeme/i.test(v);
+}
+
+export async function executeSecretScan(input: Record<string, unknown>): Promise<unknown> {
+  const text = requireFreeText(input);
+  const spans: SpanMatch[] = [];
+  for (const { type, pattern, priority, group, rejectPlaceholder } of PATTERNS) {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      const value = group ? match[group] : match[0];
+      if (!value) continue;
+      if (rejectPlaceholder && isPlaceholder(value)) continue;
+      const index = group ? match.index + match[0].indexOf(value) : match.index;
+      spans.push({ type, index, length: value.length, priority });
+      if (match[0].length === 0) pattern.lastIndex += 1;
+    }
+  }
+  const summary = summarizeFindings(text, dedupeSpans(spans), (span, location) => ({
+    type: span.type,
+    ...location,
+  }));
+  return { clean: summary.total === 0, ...summary };
+}
+
+export const quoteSecretScan = freeQuote;
+export const secretScanTool = makeFreeTool(secretScanManifest, executeSecretScan);
+export { secretScanManifest as manifest, executeSecretScan as execute, quoteSecretScan as quote };
