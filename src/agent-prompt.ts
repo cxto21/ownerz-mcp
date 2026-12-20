@@ -23,10 +23,10 @@ export const AGENT_PROMPT_CSS = `
 .agent-key-list{display:grid;gap:8px;margin-top:10px}
 .agent-key-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid rgba(143,216,255,.24);border-radius:12px;padding:9px 12px;background:rgba(3,5,18,.42);font-size:12px;color:var(--muted,#cbd6f5)}
 .agent-key-row code{color:#d9f4ff;overflow-wrap:anywhere}
-.agent-key-row button{padding:8px 14px;font-size:11px}
-.agent-key-modal{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:18px;background:rgba(2,4,16,.72);backdrop-filter:blur(8px)}
+.agent-key-row button{padding:8px 14px;font-size:11px}.agent-key-row .agent-key-row-actions{display:flex;flex-wrap:wrap;gap:8px}.agent-key-row button.danger{border-color:rgba(255,150,150,.65);color:#ffd7d7}.agent-key-latest{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(125,240,194,.18);color:#8ff5c8;font-weight:700}
+.agent-key-modal{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:rgba(2,4,16,.72);backdrop-filter:blur(8px)}
 .agent-key-modal[hidden]{display:none!important}
-.agent-key-dialog{width:min(560px,100%);border:1px solid rgba(125,240,194,.65);border-radius:18px;padding:22px;background:linear-gradient(145deg,rgba(10,34,52,.97),rgba(5,10,34,.97));box-shadow:0 28px 80px rgba(0,0,0,.55)}
+.agent-key-dialog{width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;border:1px solid rgba(125,240,194,.65);border-radius:18px;padding:22px;background:linear-gradient(145deg,rgba(10,34,52,.97),rgba(5,10,34,.97));box-shadow:0 28px 80px rgba(0,0,0,.55)}
 .agent-key-dialog h3{margin:0 0 8px;font-size:18px}
 .agent-key-dialog p{margin:0 0 12px;font-size:13px;line-height:1.55;color:var(--muted,#cbd6f5)}
 .agent-key-dialog input{width:100%;box-sizing:border-box;margin:0 0 14px;padding:14px;border-radius:12px;border:1px solid rgba(125,240,194,.45);background:rgba(3,5,18,.85);color:#eafff5;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px}
@@ -50,7 +50,7 @@ export function agentPromptHtml(idSuffix: string): string {
         <p class="agent-key-state" id="agentKeyState-${idSuffix}" role="status" aria-live="polite">Checking wallet session…</p>
         <div class="agent-key-list" id="agentKeyList-${idSuffix}"></div>
         <div class="agent-key-actions">
-          <button id="agentKeyCreate-${idSuffix}" class="secondary" type="button" hidden>Create new API key</button>
+          <button id="agentKeyCreate-${idSuffix}" type="button" hidden>Create API key</button>
           <a id="agentKeyConnect-${idSuffix}" href="/#walletPanel" hidden>Connect wallet</a>
         </div>
         <div class="agent-key-modal" id="agentKeyModal-${idSuffix}" hidden>
@@ -84,6 +84,11 @@ export function agentPromptJs(idSuffix: string): string {
   var copyKeyButton = document.querySelector("#agentKeyCopy-${idSuffix}");
   var hideKeyButton = document.querySelector("#agentKeyHide-${idSuffix}");
   if (!button) return;
+  // Portal the popup to <body>: the prompt panel uses backdrop-filter,
+  // which makes it the containing block for position:fixed descendants,
+  // so an in-place modal renders over the panel (often off-screen when
+  // the user clicked Rotate far below it) instead of over the viewport.
+  if (reveal && document.body && document.body.appendChild) document.body.appendChild(reveal);
   var revealedKey = "";
   function setStatus(message) { if (statusEl) statusEl.textContent = message; }
   function setKeyState(message) { if (keyState) keyState.textContent = message; }
@@ -127,6 +132,7 @@ export function agentPromptJs(idSuffix: string): string {
     revealValue.value = revealedKey;
     if (copyStatus) copyStatus.textContent = "";
     if (copyKeyButton) copyKeyButton.textContent = "Copy API key";
+    if (document.body && document.body.appendChild) document.body.appendChild(reveal);
     reveal.hidden = false;
     window.__ownerzKeyRevealOpen = true;
     setKeyState(message);
@@ -164,7 +170,8 @@ export function agentPromptJs(idSuffix: string): string {
       var keysResult = await api("/api/keys", { method: "GET" });
       if (!keysResult.response.ok || !keyList) return;
       keyList.innerHTML = "";
-      var allKeys = (keysResult.data.api_keys || []).slice().sort(function (a, b) { return (b.current ? 1 : 0) - (a.current ? 1 : 0) || (a.status === "active" ? 0 : 1) - (b.status === "active" ? 0 : 1) || (b.created_at || 0) - (a.created_at || 0); });
+      // Newest first, always: the key just created must be the first row.
+      var allKeys = (keysResult.data.api_keys || []).slice().sort(function (a, b) { return (b.created_at || 0) - (a.created_at || 0); });
       var keys = allKeys.slice(0, 5);
       if (!keys.length) {
         var empty = document.createElement("p");
@@ -173,22 +180,38 @@ export function agentPromptJs(idSuffix: string): string {
         keyList.appendChild(empty);
         return;
       }
-      keys.forEach(function (key) {
+      keys.forEach(function (key, index) {
         var row = document.createElement("div");
         row.className = "agent-key-row";
         var label = document.createElement("span");
         var code = document.createElement("code");
         code.textContent = String(key.key_prefix || "ownerz_") + "…";
         label.appendChild(code);
-        label.appendChild(document.createTextNode(" · " + key.status + " · cap " + key.spending_cap_credits + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString() + (key.current ? " · current session" : "")));
+        if (index === 0) { var latest = document.createElement("span"); latest.className = "agent-key-latest"; latest.textContent = "Latest"; label.appendChild(latest); label.appendChild(document.createTextNode(" ")); }
+        label.appendChild(document.createTextNode(" · " + key.status + " · created " + new Date(key.created_at * 1000).toLocaleString() + " · cap " + key.spending_cap_credits + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString() + (key.current ? " · current session" : "")));
         row.appendChild(label);
         if (key.status === "active") {
+          var actions = document.createElement("span");
+          actions.className = "agent-key-row-actions";
           var rotate = document.createElement("button");
           rotate.type = "button";
           rotate.className = "secondary";
           rotate.textContent = "Rotate";
-          rotate.addEventListener("click", function () { rotateKey(key.key_id, rotate, false); });
-          row.appendChild(rotate);
+          rotate.addEventListener("click", function () {
+            if (rotate.dataset.armed !== "1") { rotate.dataset.armed = "1"; rotate.textContent = "Confirm rotate?"; setKeyState("Click Confirm rotate to replace " + (key.key_prefix || "this key") + "… The old key stops working and the new key appears in a popup to copy."); setTimeout(function () { if (rotate.dataset.armed === "1") { rotate.dataset.armed = ""; rotate.textContent = "Rotate"; } }, 8000); return; }
+            rotate.dataset.armed = ""; rotateKey(key.key_id, rotate, false);
+          });
+          actions.appendChild(rotate);
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "secondary danger";
+          del.textContent = "Delete";
+          del.addEventListener("click", function () {
+            if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = key.current ? "Confirm delete? Disconnects you" : "Confirm delete?"; setKeyState("Click again to delete " + (key.key_prefix || "this key") + "… It stops working immediately." + (key.current ? " This is your current session key, so you will be disconnected." : "")); setTimeout(function () { if (del.dataset.armed === "1") { del.dataset.armed = ""; del.textContent = "Delete"; } }, 8000); return; }
+            del.dataset.armed = ""; deleteKey(key.key_id, del, key.current);
+          });
+          actions.appendChild(del);
+          row.appendChild(actions);
         }
         keyList.appendChild(row);
       });
@@ -223,35 +246,60 @@ export function agentPromptJs(idSuffix: string): string {
   async function createKey() {
     if (!createButton) return;
     createButton.disabled = true;
+    createButton.textContent = "Creating…";
+    setKeyState("Creating your API key…");
     try {
       var result = await withStepUp(function () {
         return api("/api/keys", { method: "POST", body: "{}" });
       }, false);
       if (!result.response.ok) throw new Error(result.data.detail || result.data.title || "Could not create API key");
-      await refreshKeys();
       if (!result.data.api_key) throw new Error("Server created no key in the response. Refresh the key list before retrying.");
-      showRevealedKey(result.data.api_key, "New API key created. Copy it into your agent secret store as OWNERZ_API_KEY.");
+      // Popup first: the plaintext exists only in this response, so never
+      // let a slow list refresh delay or swallow it.
+      showRevealedKey(result.data.api_key, "New API key created — it is the Latest row below. Copy it into your agent secret store as OWNERZ_API_KEY.");
+      refreshKeys().then(function () { if (revealedKey) setKeyState("New API key created — it is the Latest row below. Copy it from the popup now."); });
     } catch (error) {
       setKeyState(error.message || String(error));
     } finally {
       createButton.disabled = false;
+      createButton.textContent = "Create API key";
+    }
+  }
+  async function deleteKey(keyId, deleteButton, wasCurrent) {
+    deleteButton.disabled = true;
+    deleteButton.textContent = "Deleting…";
+    try {
+      var result = await withStepUp(function () {
+        return api("/api/keys/" + encodeURIComponent(keyId) + "/revoke", { method: "POST", body: JSON.stringify({ confirm_current: true }) });
+      }, false);
+      if (!result.response.ok) throw new Error(result.data.detail || result.data.title || "Could not delete API key");
+      setKeyState(wasCurrent ? "API key deleted. You are disconnected; connect your wallet again to continue." : "API key deleted. It no longer works.");
+      window.dispatchEvent(new Event("ownerz:session"));
+      await refreshKeys();
+      if (!wasCurrent) setKeyState("API key deleted. It no longer works.");
+    } catch (error) {
+      setKeyState(error.message || String(error));
+      deleteButton.disabled = false;
+      deleteButton.textContent = "Delete";
     }
   }
   async function rotateKey(keyId, rotateButton, retried) {
-    if (!window.confirm("Rotate this API key? The old key stops working immediately and the new key is shown once.")) return;
     rotateButton.disabled = true;
+    rotateButton.textContent = "Rotating…";
+    setKeyState("Rotating your API key…");
     try {
       var result = await withStepUp(function () {
         return api("/api/keys/" + encodeURIComponent(keyId) + "/rotate", { method: "POST", body: JSON.stringify({ grace_seconds: 0 }) });
       }, retried);
       if (!result.response.ok) throw new Error(result.data.detail || result.data.title || "Could not rotate API key");
-      window.dispatchEvent(new Event("ownerz:balance"));
-      await refreshKeys();
       if (!result.data.api_key) throw new Error("Rotation response carried no new key. Refresh the key list; do not assume the old key still works.");
-      showRevealedKey(result.data.api_key, "API key rotated. The old key is revoked; update OWNERZ_API_KEY in your agent secret store.");
+      window.dispatchEvent(new Event("ownerz:balance"));
+      showRevealedKey(result.data.api_key, "API key rotated — the new key is the Latest row below. Copy it from the popup and update OWNERZ_API_KEY.");
+      refreshKeys().then(function () { if (revealedKey) setKeyState("API key rotated — the new key is the Latest row below. Copy it from the popup now."); });
     } catch (error) {
       setKeyState(error.message || String(error));
       rotateButton.disabled = false;
+      rotateButton.textContent = "Rotate";
     }
   }
   var originalLabel = button.textContent;

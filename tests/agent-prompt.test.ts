@@ -32,7 +32,10 @@ describe("copy prompt to connect agent", () => {
       developersPage({ origin: "https://ownerz.naiamstudio.com" }),
     ]) {
       expect(html).toContain("API key access");
-      expect(html).toContain("Create new API key");
+      expect(html).toContain("Create API key");
+      expect(html).toContain("Delete");
+      expect(html).toContain("Latest");
+      expect(html).not.toContain("window.confirm");
       expect(html).toContain("Existing keys stay masked");
       expect(html).toContain('api("/api/keys", { method: "POST"');
       expect(html).toContain("/rotate");
@@ -59,7 +62,7 @@ describe("copy prompt to connect agent", () => {
 
 describe("one-time API key popup clipboard", () => {
   class FakeEl {
-    hidden = false; textContent = ""; value = ""; disabled = false;
+    hidden = false; textContent = ""; value = ""; disabled = false; dataset: Record<string,string> = {}; className = "";
     selected = false; focused = false; children: unknown[] = [];
     handlers: Record<string, Function> = {};
     addEventListener(name: string, fn: Function) { this.handlers[name] = fn; }
@@ -73,7 +76,7 @@ describe("one-time API key popup clipboard", () => {
     remove() {}
     style: Record<string,string> = {};
   }
-  function harness(clipboardImpl: (text: string) => Promise<void>) {
+  function harness(clipboardImpl: (text: string) => Promise<void>, fetchImpl?: (url: string, opts?: any) => Promise<any>) {
     const els: Record<string, FakeEl> = {};
     const ids = ["copyAgentPrompt-t","copyAgentPromptStatus-t","agentKeyState-t","agentKeyList-t","agentKeyCreate-t","agentKeyConnect-t","agentKeyModal-t","agentKeyValue-t","agentKeyCopy-t","agentKeyHide-t","agentKeyCopyStatus-t"];
     for (const id of ids) els["#" + id] = new FakeEl();
@@ -88,10 +91,10 @@ describe("one-time API key popup clipboard", () => {
     };
     const windowFake: any = { isSecureContext: true, addEventListener: () => {}, dispatchEvent: () => true, confirm: () => true };
     const navigatorFake = { clipboard: { writeText: clipboardImpl } };
-    const fetchFake = async () => ({ ok: true, json: async () => ({ authenticated: false }) });
+    const fetchFake = fetchImpl ?? (async () => ({ ok: true, json: async () => ({ authenticated: false }) }));
     const run = new Function("document", "window", "navigator", "fetch", "location", "Event", agentPromptJs("t"));
     run(documentFake, windowFake, navigatorFake, fetchFake, { pathname: "/" }, class {});
-    return { els, windowFake };
+    return { els, windowFake, documentFake };
   }
 
   it("shows key selected in popup, copies exact key, close clears it", async () => {
@@ -129,5 +132,57 @@ describe("one-time API key popup clipboard", () => {
     expect(html).toContain("cannot be copied again");
     expect(html).toContain("Showing latest 5 of");
     expect(html).not.toContain('<pre id="apiKey">');
+  });
+  it("portals the popup to body so backdrop-filter cannot trap it off-screen", async () => {
+    let copied = "";
+    const { els, windowFake, documentFake } = harness(async (t) => { copied = t; });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(documentFake.body.children).toContain(els["#agentKeyModal-t"]);
+    windowFake.ownerzShowApiKeyOnce("ownerz_portal_value", "created");
+    expect(els["#agentKeyModal-t"].hidden).toBe(false);
+    await els["#agentKeyCopy-t"].click();
+    expect(copied).toBe("ownerz_portal_value");
+  });
+
+  it("lists newest first with Latest, two-step rotate shows popup, delete revokes", async () => {
+    const calls: string[] = [];
+    const keys = [
+      { key_id: "k_old", key_prefix: "ownerz_old1234", status: "active", spending_cap_credits: 100, expires_at: 2000000000, created_at: 1000, current: true },
+      { key_id: "k_new", key_prefix: "ownerz_new1234", status: "active", spending_cap_credits: 100, expires_at: 2000000000, created_at: 2000, current: false },
+    ];
+    const fetchImpl = async (url: string, opts?: any) => {
+      calls.push((opts?.method || "GET") + " " + url);
+      const json = async () => url === "/api/session" ? { authenticated: true, wallet_address: "0x1234567890abcdef", available_credits: 10 }
+        : url.endsWith("/rotate") ? { api_key: "ownerz_rotated_value" }
+        : url.endsWith("/revoke") ? { status: "revoked" }
+        : { api_keys: keys };
+      return { ok: true, json };
+    };
+    const { els } = harness(async () => {}, fetchImpl);
+    await new Promise((r) => setTimeout(r, 10));
+    const rows = els["#agentKeyList-t"].children as any[];
+    expect(rows).toHaveLength(2);
+    const firstText = JSON.stringify(rows[0]);
+    expect(firstText).toContain("ownerz_new1234");
+    // rotate needs two clicks, no confirm dialog
+    const actions = rows[0].children[1];
+    const rotateBtn = actions.children[0];
+    const deleteBtn = actions.children[1];
+    expect(deleteBtn.textContent).toBe("Delete");
+    await rotateBtn.click();
+    expect(calls.some((c) => c.includes("/rotate"))).toBe(false);
+    expect(rotateBtn.textContent).toContain("Confirm rotate");
+    await rotateBtn.click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls.some((c) => c === "POST /api/keys/k_new/rotate")).toBe(true);
+    expect(els["#agentKeyModal-t"].hidden).toBe(false);
+    expect(els["#agentKeyValue-t"].value).toBe("ownerz_rotated_value");
+    expect(els["#agentKeyValue-t"].selected).toBe(true);
+    // delete also two-step
+    await deleteBtn.click();
+    expect(calls.some((c) => c.includes("/revoke"))).toBe(false);
+    await deleteBtn.click();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(calls.some((c) => c === "POST /api/keys/k_new/revoke")).toBe(true);
   });
 });

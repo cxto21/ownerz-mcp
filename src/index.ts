@@ -34,7 +34,7 @@ import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revo
 import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./tool-revenue";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.31.0";
+const VERSION = "0.31.1";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {

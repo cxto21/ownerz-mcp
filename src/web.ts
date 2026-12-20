@@ -428,28 +428,35 @@ async function loadApiKeys() {
   if (!response.ok) throw new Error(problem(data, "Could not list API keys"));
   const list = document.querySelector("#keyList");
   list.innerHTML = "";
-  const allKeys = [...(data.api_keys || [])].sort((a, b) => Number(Boolean(b.current)) - Number(Boolean(a.current)) || Number(a.status !== "active") - Number(b.status !== "active") || (b.created_at || 0) - (a.created_at || 0));
-  for (const key of allKeys.slice(0, 5)) {
+  const allKeys = [...(data.api_keys || [])].sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+  let keyIndex = 0;
+  for (const key of allKeys.slice(0, 5)) { keyIndex++;
     if (key.current) currentKeyId = key.key_id;
     const row = document.createElement("p");
     const isTrial = String(key.key_prefix || "").startsWith("ownerz_trial");
-    row.textContent = (isTrial ? "Trial key" : "Wallet key") + " · " + key.key_prefix + "… · " + key.status + " · cap " + key.spending_cap_credits + " · spent " + key.spent_credits + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString() + (key.current ? " · current" : "") + " ";
+    row.textContent = (keyIndex === 1 ? "Latest · " : "") + (isTrial ? "Trial key" : "Wallet key") + " · " + key.key_prefix + "… · " + key.status + " · created " + new Date(key.created_at * 1000).toLocaleString() + " · cap " + key.spending_cap_credits + " · spent " + key.spent_credits + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString() + (key.current ? " · current session" : "") + " ";
     if (key.status === "active" || (isTrial && key.status === "revoked")) {
       const rotate = document.createElement("button");
       rotate.className = "secondary"; rotate.type = "button";
       rotate.textContent = key.status === "revoked" ? "Replace revoked trial key" : "Rotate";
-      rotate.addEventListener("click", () => rotateApiKeyById(key.key_id, key.status === "revoked"));
+      rotate.addEventListener("click", () => {
+        if (rotate.dataset.armed !== "1") { rotate.dataset.armed = "1"; rotate.textContent = "Confirm rotate?"; setKeyStatus("Click Confirm rotate to replace this key. The old key stops working and the new key appears in a popup to copy."); setTimeout(() => { if (rotate.dataset.armed === "1") { rotate.dataset.armed = ""; rotate.textContent = key.status === "revoked" ? "Replace revoked trial key" : "Rotate"; } }, 8000); return; }
+        rotate.dataset.armed = ""; rotateApiKeyById(key.key_id, key.status === "revoked", false, true);
+      });
       row.append(rotate);
     }
-    if (key.status === "active" && !key.current) {
+    if (key.status === "active") {
       const revoke = document.createElement("button");
-      revoke.className = "secondary"; revoke.type = "button"; revoke.textContent = "Revoke";
+      revoke.className = "secondary"; revoke.type = "button"; revoke.textContent = "Delete";
       revoke.addEventListener("click", async () => {
-        if (!confirm("Revoke this API key immediately?")) return;
-        let result = await fetchJson("/api/keys/" + encodeURIComponent(key.key_id) + "/revoke", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: "{}" });
-        if (result.data.code === "step_up_required") { status.textContent = "Sensitive action: sign once more to confirm, then the revoke retries automatically."; await verifyWalletFlow({ forceSign: true }); result = await fetchJson("/api/keys/" + encodeURIComponent(key.key_id) + "/revoke", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: "{}" }); }
-        if (!result.response.ok) { status.textContent = problem(result.data, "Revoke failed"); return; }
-        status.textContent = "API key revoked.";
+        if (revoke.dataset.armed !== "1") { revoke.dataset.armed = "1"; revoke.textContent = key.current ? "Confirm delete? Disconnects you" : "Confirm delete?"; setKeyStatus("Click again to delete this key. It stops working immediately." + (key.current ? " This is your current session key, so you will be disconnected." : "")); setTimeout(() => { if (revoke.dataset.armed === "1") { revoke.dataset.armed = ""; revoke.textContent = "Delete"; } }, 8000); return; }
+        revoke.dataset.armed = ""; revoke.disabled = true; revoke.textContent = "Deleting…";
+        const body = JSON.stringify({ confirm_current: true });
+        let result = await fetchJson("/api/keys/" + encodeURIComponent(key.key_id) + "/revoke", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body });
+        if (result.data.code === "step_up_required") { status.textContent = "Sensitive action: sign once more to confirm, then the delete retries automatically."; window.__ownerzSuppressKeyPopup = true; try { await verifyWalletFlow({ forceSign: true }); } finally { window.__ownerzSuppressKeyPopup = false; } result = await fetchJson("/api/keys/" + encodeURIComponent(key.key_id) + "/revoke", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body }); }
+        if (!result.response.ok) { setKeyStatus("Delete failed: " + problem(result.data, "unknown error")); revoke.disabled = false; revoke.textContent = "Delete"; return; }
+        if (key.current) { issuedKey = ""; clearSessionKey(); document.querySelector("#keyBox").hidden = true; disconnectButton.hidden = true; setKeyStatus("API key deleted. You are disconnected; connect your wallet again to continue."); window.dispatchEvent(new Event("ownerz:session")); return; }
+        setKeyStatus("API key deleted. It no longer works.");
         await loadApiKeys();
       });
       row.append(revoke);
@@ -464,10 +471,12 @@ async function loadApiKeys() {
 }
 function setKeyStatus(message) { status.textContent = message; const el = document.querySelector("#keyStatus"); if (el) el.textContent = message; }
 let rotateBusy = false;
-async function rotateApiKeyById(keyId, replacingRevoked, retried) {
+let rotateArmedFor = "";
+async function rotateApiKeyById(keyId, replacingRevoked, retried, confirmed) {
   if (rotateBusy) return;
   if ((!issuedKey && !sessionActive) || !keyId) { setKeyStatus("Verify your wallet first, then rotate the key."); return; }
-  if (!retried && !confirm(replacingRevoked ? "Issue a replacement trial key? The revoked key stays revoked and no credits are granted again. The new key appears once in a popup." : "Rotate this API key? The old key stops working immediately and the new key appears once in a popup to copy.")) return;
+  if (!retried && !confirmed && rotateArmedFor !== keyId) { rotateArmedFor = keyId; const btn = document.querySelector("#rotateKey"); if (btn) btn.textContent = "Confirm rotate?"; setKeyStatus(replacingRevoked ? "Click Confirm rotate to issue a replacement trial key. No credits are granted again; the new key appears once in a popup." : "Click Confirm rotate to replace this key. The old key stops working and the new key appears in a popup to copy."); setTimeout(() => { if (rotateArmedFor === keyId) { rotateArmedFor = ""; const b = document.querySelector("#rotateKey"); if (b) b.textContent = "Rotate API key"; } }, 8000); return; }
+  rotateArmedFor = ""; const rotateBtn = document.querySelector("#rotateKey"); if (rotateBtn) rotateBtn.textContent = "Rotate API key";
   rotateBusy = true;
   try {
     setKeyStatus("Rotating API key...");
@@ -479,7 +488,7 @@ async function rotateApiKeyById(keyId, replacingRevoked, retried) {
       // rotated key gets the one-time popup, not both.
       window.__ownerzSuppressKeyPopup = true;
       try { await verifyWalletFlow({ forceSign: true }); } finally { window.__ownerzSuppressKeyPopup = false; }
-      return rotateApiKeyById(keyId, replacingRevoked, true);
+      return rotateApiKeyById(keyId, replacingRevoked, true, true);
     }
     if (!response.ok) { setKeyStatus("Rotation failed: " + problem(data, "unknown error") + " Your current key was not replaced by this attempt."); return; }
     if (!data.api_key) { setKeyStatus("Rotation response carried no new key. Refresh the key list; do not assume the old key still works."); return; }
