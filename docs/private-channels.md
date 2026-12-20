@@ -107,3 +107,36 @@ Minimal organization, no new surfaces:
   are never deanonymized. The creator's channel list in `/app`
   (List my channels) shows members, messages, files/payments config,
   paid/total payment requests, ephemeral setting, and expiry.
+
+## Optional signed @username identity
+
+Anonymous is the default: members post under a free-text alias inside
+the ciphertext, labelled anonymous (an alias that looks like a
+`@username` is labelled unverified, never rendered as verified).
+
+A member may opt in to a verified identity by proving ownership of a
+registered Ownerz `@username`:
+
+1. `POST /api/channels/<id>/identity/challenge` with the member seat
+   credentials and `username` returns a single-use, 5-minute
+   `sign_this` bound to channel + member + username + nonce.
+2. The browser signs it locally with the username private key backup
+   (ECDSA P-256; dual credentials also sign ML-DSA-44). The private
+   key is never sent to Ownerz and is cleared from the page right
+   after signing.
+3. `POST /api/channels/<id>/identity/verify` checks the proof against
+   the registered public keys (fail-closed for ML-DSA-44) and binds
+   the name to that seat. One live seat per `@username` per channel.
+4. The verified name is snapshotted onto each message posted from
+   that seat (`sender_username`, `sender_pqc_signed`). Dual
+   ML-DSA-44 names render with the original Ownerz butterfly +
+   **PQC-signed** badge; ECDSA-only names render a **verified** badge.
+5. `POST /api/channels/<id>/identity/clear` returns the seat to
+   anonymous for future messages; already-posted messages keep the
+   name they were sent with.
+
+Honest metadata cost, disclosed in the UI before opting in: the
+Ownerz server then sees that this `@username` joined this channel.
+No wallet address is involved or shown, and message content stays
+end-to-end encrypted ciphertext. Identity rows and challenges are
+deleted with the channel at expiry.

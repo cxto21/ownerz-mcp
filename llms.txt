@@ -49,6 +49,11 @@ soulbound, not delivered via STRK20).
 Private channels (E2E, key in URL fragment): create_private_channel,
 list_private_channels. Files/payments/ephemeral TTL are creator-enabled
 at creation and immutable; who paid is visible only to the link creator.
+Channel identity is anonymous by default; a member may optionally prove
+a registered @username by signing a channel+member-bound challenge
+(ECDSA P-256, plus ML-DSA-44 for dual names, badged butterfly
+PQC-signed; no wallet shown). HTTP: POST /api/channels/<id>/identity/
+challenge|verify|clear.
 ZOR: buy_zor_session, zor_fetch, zor_browse, zor_session_status,
 extend_zor_session.
 Hosted memory (paid by size x retention, ML-KEM-768 hybrid envelope):

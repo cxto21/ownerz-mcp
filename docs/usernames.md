@@ -53,3 +53,10 @@ A private bearer username credential:
   `POST /api/usernames/<name>/verify`.
 - MCP: `check_username`, `register_username`, `resolve_username`,
   `list_usernames`.
+- Private channels: a member may optionally prove this `@username`
+  inside a channel by signing a channel+member-bound challenge;
+  dual ML-DSA-44 names render with the butterfly **PQC-signed**
+  badge, ECDSA-only names with a **verified** badge. Anonymous is
+  the channel default; opting in lets the server see that the name
+  joined that channel, never a wallet. See
+  `docs/private-channels.md`.

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  channelConfigHash, channelCredits, channelCryptoVersion, channelFileCredits, channelPage,
-  cleanupPrivateChannels, createChannelPaymentLink,
+  channelConfigHash, channelCredits, channelCryptoVersion, channelFileCredits,
+  channelIdentityChallenge, channelPage, cleanupPrivateChannels, clearChannelIdentity,
+  createChannelPaymentLink,
   createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages,
-  listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, uploadChannelFile,
+  listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile,
+  uploadChannelFile, verifyChannelIdentity,
 } from "../src/private-channels";
 import { webCatalog } from "../src/app-catalog";
 import { appPage } from "../src/app-page";
@@ -47,7 +49,7 @@ const auth: AuthContext = {
 function makeEnv(balance = 200) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0018_private_channel_feature_config.sql", "0007_private_strk20_topups.sql", "0019_private_channel_threads_ephemeral.sql"]) {
+  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0018_private_channel_feature_config.sql", "0007_private_strk20_topups.sql", "0019_private_channel_threads_ephemeral.sql", "0021_usernames.sql", "0022_username_pqc.sql", "0027_channel_username_identity.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   db.exec("ALTER TABLE payment_intents ADD COLUMN payer_address TEXT");
@@ -561,5 +563,128 @@ describe("private E2E channels", () => {
     expect(page).toContain("pendingPaymentCard");
     expect(page).toContain("Retry in about");
     expect(page).not.toContain("Falcon encrypt");
+  });
+
+  it("optional signed @username identity: anonymous default, verified + PQC badge snapshot, clear", async () => {
+    const { env, db, ts } = makeEnv();
+    const secret = "cd".repeat(32);
+    const { accessToken, verifier } = await clientAccess(secret, 2);
+    const created = await createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 86400, max_members: 5, idempotency_key: "id1",
+    }, "https://ownerz.example") as any;
+    const channelId = created.channel_id;
+    const cryptoClient = await clientCrypto(secret, channelId, 2);
+    const alice = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
+    const bob = await joinPrivateChannel(env, channelId, { access_token: accessToken }, "https://ownerz.example") as any;
+    expect(alice.identity.mode).toBe("anonymous");
+
+    // Anonymous message: no sender identity, even with a spoofy alias.
+    const anon = await cryptoClient.encrypt({ alias: "@dualfox", text: "anon hi", ts: Date.now() });
+    await postChannelMessage(env, channelId, { access_token: accessToken, member_id: bob.member_id, member_token: bob.member_token, ...anon });
+
+    // Register a dual ECDSA + ML-DSA-44 username row directly.
+    const ecdsa = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const pub = await crypto.subtle.exportKey("jwk", ecdsa.publicKey);
+    let pqcPair: CryptoKeyPair | null = null;
+    let pqcSpkiB64: string | null = null;
+    try {
+      pqcPair = await (crypto.subtle.generateKey as (...a: unknown[]) => Promise<CryptoKeyPair>)(
+        { name: "ML-DSA-44" }, true, ["sign", "verify"]);
+      pqcSpkiB64 = Buffer.from(await crypto.subtle.exportKey("spki", pqcPair.publicKey)).toString("base64");
+    } catch { /* runtime without ML-DSA: ECDSA-only path below */ }
+    db.prepare(`INSERT INTO usernames (username, account_id, public_key_jwk, pqc_public_key_spki, display_name, payout_address, status, credits_charged, idempotency_key, created_at, updated_at)
+                VALUES (?, ?, ?, ?, NULL, NULL, 'active', 500, NULL, ?, ?)`)
+      .run("dualfox", "acct_other", JSON.stringify({ kty: "EC", crv: "P-256", x: pub.x, y: pub.y }), pqcSpkiB64, ts, ts);
+    const signEcdsa = async (message: string) => Buffer.from(await crypto.subtle.sign(
+      { name: "ECDSA", hash: "SHA-256" }, ecdsa.privateKey, new TextEncoder().encode(message))).toString("base64");
+    const signPqc = async (message: string) => Buffer.from(await crypto.subtle.sign(
+      { name: "ML-DSA-44" } as unknown as AlgorithmIdentifier, pqcPair!.privateKey,
+      new TextEncoder().encode(message) as BufferSource)).toString("base64");
+
+    const challenge = await channelIdentityChallenge(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token, username: "@dualfox",
+    }) as any;
+    expect(challenge.sign_this).toContain(`OWNERZ_CHANNEL_IDENTITY_V1:${channelId}:${alice.member_id}:dualfox:`);
+    expect(challenge.pqc_required).toBe(Boolean(pqcPair));
+
+    // Wrong signature and (for dual) missing ML-DSA are rejected, and
+    // the challenge survives for retry.
+    await expect(verifyChannelIdentity(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token,
+      username: "dualfox", challenge_id: challenge.challenge_id,
+      signature_base64: await signEcdsa("not the challenge"),
+    })).rejects.toMatchObject({ code: "invalid_signature" });
+    if (pqcPair) {
+      await expect(verifyChannelIdentity(env, channelId, {
+        access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token,
+        username: "dualfox", challenge_id: challenge.challenge_id,
+        signature_base64: await signEcdsa(challenge.sign_this),
+      })).rejects.toMatchObject({ code: "pqc_signature_required" });
+    }
+    const verified = await verifyChannelIdentity(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token,
+      username: "dualfox", challenge_id: challenge.challenge_id,
+      signature_base64: await signEcdsa(challenge.sign_this),
+      ...(pqcPair ? { pqc_signature_base64: await signPqc(challenge.sign_this) } : {}),
+    }) as any;
+    expect(verified.identity).toMatchObject({ mode: "username", username: "@dualfox", pqc_signed: Boolean(pqcPair) });
+
+    // Replay of the consumed challenge is rejected.
+    await expect(verifyChannelIdentity(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token,
+      username: "dualfox", challenge_id: challenge.challenge_id,
+      signature_base64: await signEcdsa(challenge.sign_this),
+      ...(pqcPair ? { pqc_signature_base64: await signPqc(challenge.sign_this) } : {}),
+    })).rejects.toMatchObject({ code: "challenge_expired" });
+
+    // A second live seat cannot claim the same name.
+    const bobChallenge = await channelIdentityChallenge(env, channelId, {
+      access_token: accessToken, member_id: bob.member_id, member_token: bob.member_token, username: "dualfox",
+    }) as any;
+    await expect(verifyChannelIdentity(env, channelId, {
+      access_token: accessToken, member_id: bob.member_id, member_token: bob.member_token,
+      username: "dualfox", challenge_id: bobChallenge.challenge_id,
+      signature_base64: await signEcdsa(bobChallenge.sign_this),
+      ...(pqcPair ? { pqc_signature_base64: await signPqc(bobChallenge.sign_this) } : {}),
+    })).rejects.toMatchObject({ code: "username_already_in_channel" });
+
+    // Verified message carries the identity snapshot; alias is ignored.
+    const sealed = await cryptoClient.encrypt({ alias: "whoever", text: "verified hi", ts: Date.now() });
+    const posted = await postChannelMessage(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token, ...sealed,
+    }) as any;
+    expect(posted.identity).toMatchObject({ username: "@dualfox", pqc_signed: Boolean(pqcPair) });
+
+    // Clear: future messages anonymous again, history keeps the name.
+    const cleared = await clearChannelIdentity(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token,
+    }) as any;
+    expect(cleared.identity.mode).toBe("anonymous");
+    const sealed2 = await cryptoClient.encrypt({ alias: "guest", text: "anon again", ts: Date.now() });
+    await postChannelMessage(env, channelId, {
+      access_token: accessToken, member_id: alice.member_id, member_token: alice.member_token, ...sealed2,
+    });
+
+    const listed = await listChannelMessages(env, channelId, {
+      access_token: accessToken, member_id: bob.member_id, member_token: bob.member_token, after: 0,
+    }, "https://ownerz.example") as any;
+    expect(listed.messages).toHaveLength(3);
+    expect(listed.messages[0].sender_username).toBeNull();
+    expect(listed.messages[1].sender_username).toBe("@dualfox");
+    expect(listed.messages[1].sender_pqc_signed).toBe(Boolean(pqcPair));
+    expect(listed.messages[2].sender_username).toBeNull();
+    expect(listed.identities).toHaveLength(0);
+    // No wallet anywhere in identity surfaces.
+    expect(JSON.stringify(listed)).not.toContain(auth.walletAddress);
+
+    // Page: anonymous default, opt-in UI, butterfly badge, anti-spoof.
+    const page = channelPage(channelId);
+    expect(page).toContain("You are anonymous in this channel");
+    expect(page).toContain("Use @username");
+    expect(page).toContain("PQC-signed");
+    expect(page).toContain("ownerz-butterfly-favicon-32.png");
+    expect(page).toContain("(unverified)");
+    expect(page).toContain("never sent to Ownerz, and is cleared right after signing");
+    expect(page).toContain("/identity/challenge");
   });
 });
