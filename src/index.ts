@@ -31,8 +31,9 @@ import { channelPage, cleanupPrivateChannels, createChannelPaymentLink, createPr
 import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock, getPublicPaidFileUnlock, listPaidFileUnlocks, quotePaidFileUnlock, unlockPage, verifyPaidFileUnlock } from "./paid-file-unlock";
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
+import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.29.6";
+const VERSION = "0.30.0";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -114,6 +115,11 @@ app.use("*", async (c, next) => {
   c.header("x-request-id", requestId);
   await next();
   applySecurityHeaders(c.res.headers);
+  if (c.req.path === "/oauth/authorize") {
+    const csp = c.res.headers.get("content-security-policy") ?? "";
+    c.res.headers.set("content-security-policy",
+      csp.replace("form-action 'self'", "form-action 'self' https: http://localhost:* http://127.0.0.1:*"));
+  }
 });
 
 app.get("/", (c) => {
@@ -513,7 +519,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral", paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: "live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral", paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", oauth: "mcp_oauth_2_1_pkce_dcr_cimd_plus_legacy_api_key", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -530,7 +536,7 @@ app.get("/.well-known/ownerz.json", (c) => {
     catalog: `${origin}/api/catalog`,
     llms_txt: `${origin}/llms.txt`,
     agent_install: `${origin}/agent-install.md`,
-    auth: { type: "bearer", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", auth_md: `${origin}/auth.md` },
+    auth: { type: "oauth2", preferred: "MCP OAuth 2.1 authorization-code + PKCE, URL-only client setup", protected_resource_metadata: `${origin}/.well-known/oauth-protected-resource`, authorization_server_metadata: `${origin}/.well-known/oauth-authorization-server`, fallback: "legacy Bearer API key via OWNERZ_API_KEY env var / secret store, never in repo config", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", auth_md: `${origin}/auth.md` },
     agent_skills: `${origin}/.well-known/agent-skills/index.json`,
     tool_manifests: TOOLS.map((tool) => `${origin}/.well-known/ai-tool/${tool.id.replaceAll("_", "-")}.json`),
     billing: { unit: "OWNERZ_CREDIT", quote_before_charge: true, idempotency: "required_for_run", pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) },
@@ -555,7 +561,7 @@ app.get("/.well-known/agent-skills/index.json", (c) => {
       type: "skill-md",
       description: "Run private sensitive-file tools through Ownerz with quote-before-charge, prepaid credits, encrypted results, and signed receipts.",
       url: `${origin}/skills/ownerz/SKILL.md`,
-      digest: "sha256:aeb0a2a7a4f88533de5c9c725ef57e454a28d33b77a4462057453de80182b365",
+      digest: "sha256:526ec46f7500277bcaef22e12cb93c0431098d141376d446aa87b0d8d6a2b96e",
     }],
   });
 });
@@ -581,6 +587,73 @@ app.get("/.well-known/ai-tool/:slug", (c) => {
   // may be added or replaced here after hashing.
   return c.json(built.manifest, 200, { "x-ownerz-manifest-preview-hash": built.previewHash });
 });
+
+// --- MCP OAuth 2.1 (RFC 9728 / 8414 / 7591 / 7009, PKCE S256) ---
+function oauthJsonError(error: unknown) {
+  if (error instanceof OAuthError) {
+    return Response.json(
+      { error: error.error, error_description: error.description },
+      { status: error.status, headers: { "cache-control": "no-store" } },
+    );
+  }
+  console.error(error);
+  return Response.json({ error: "server_error", error_description: "Internal error" }, { status: 500 });
+}
+app.get("/.well-known/oauth-protected-resource", (c) =>
+  c.json(protectedResourceMetadata(new URL(c.req.url).origin)));
+app.get("/.well-known/oauth-protected-resource/mcp", (c) =>
+  c.json(protectedResourceMetadata(new URL(c.req.url).origin)));
+app.get("/.well-known/oauth-authorization-server", (c) =>
+  c.json(authorizationServerMetadata(new URL(c.req.url).origin)));
+app.post("/oauth/register", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "oauth_register_per_ip", clientIp(c.req.raw));
+    const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+    return c.json(await registerClient(c.env, body), 201, { "cache-control": "no-store" });
+  } catch (error) { return oauthJsonError(error); }
+});
+app.get("/oauth/authorize", async (c) => {
+  const origin = new URL(c.req.url).origin;
+  const raw = new URL(c.req.url).searchParams;
+  try {
+    const params = await validateAuthorize(c.env, raw, origin);
+    return c.html(await authorizePage(c.env, c.req.raw, params, raw));
+  } catch (error) {
+    if (error instanceof OAuthError && !["invalid_client", "invalid_request"].includes(error.error)) {
+      const redirect = authorizeErrorRedirect(raw, origin, error);
+      if (redirect) return c.redirect(redirect, 302);
+    }
+    return c.html(oauthErrorPage(origin, error instanceof OAuthError
+      ? error : new OAuthError("server_error", "Internal error", 500)), error instanceof OAuthError ? 400 : 500);
+  }
+});
+app.post("/oauth/authorize", async (c) => {
+  const origin = new URL(c.req.url).origin;
+  try {
+    await enforceRateLimitPolicy(c.env, "oauth_authorize_per_ip", clientIp(c.req.raw));
+    const form = new URLSearchParams(await c.req.text());
+    return c.redirect(await approveAuthorize(c.env, c.req.raw, form), 302);
+  } catch (error) {
+    const oauthError = error instanceof OAuthError ? error : new OAuthError("server_error", "Internal error", 500);
+    return new Response(oauthErrorPage(origin, oauthError),
+      { status: oauthError.status, headers: { "content-type": "text/html; charset=utf-8" } });
+  }
+});
+app.post("/oauth/token", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "oauth_token_per_ip", clientIp(c.req.raw));
+    const form = new URLSearchParams(await c.req.text());
+    return c.json(await tokenEndpoint(c.env, c.req.raw, form), 200, { "cache-control": "no-store" });
+  } catch (error) { return oauthJsonError(error); }
+});
+app.post("/oauth/revoke", async (c) => {
+  try {
+    const form = new URLSearchParams(await c.req.text());
+    await revokeEndpoint(c.env, c.req.raw, form);
+    return c.json({}, 200, { "cache-control": "no-store" });
+  } catch (error) { return oauthJsonError(error); }
+});
+
 app.post("/api/trial-key", async (c) => {
   try {
     const auth = await authenticate(c.env, c.req.raw);
@@ -916,10 +989,16 @@ function openApi(origin: string) {
       "/api/proton/mail/orders/{id}/approve": { post: { summary: "Approve and execute a mail order exactly once", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Delivered job and result draft state" }, "401": problem, "402": problem, "409": problem } } },
       "/api/keys": { post: { summary: "Create an API key from a fresh wallet web session; plaintext is returned once and only its hash is stored", responses: { "201": { description: "New API key shown once" }, "401": problem, "403": problem, "409": problem } }, get: { summary: "List API-key lifecycle metadata", security: bearer, responses: { "200": { description: "API keys" }, "401": problem } } },
       "/api/account/export-manifest": { get: { summary: "Account export manifest without content or credentials", security: bearer, responses: { "200": { description: "Export manifest" }, "401": problem } } },
-      "/mcp": { post: { summary: "Model Context Protocol Streamable HTTP endpoint", security: bearer, responses: { "200": { description: "MCP response" } } } },
+      "/mcp": { post: { summary: "Model Context Protocol Streamable HTTP endpoint (MCP OAuth 2.1 bearer preferred, legacy API key accepted)", security: [{ oauth2: ["tools:run"] }, ...bearer], responses: { "200": { description: "MCP response" }, "401": { description: "WWW-Authenticate challenge with RFC 9728 resource_metadata" } } } },
+      "/.well-known/oauth-protected-resource": { get: { summary: "RFC 9728 protected resource metadata", responses: { "200": { description: "Metadata" } } } },
+      "/.well-known/oauth-authorization-server": { get: { summary: "RFC 8414 authorization server metadata", responses: { "200": { description: "Metadata" } } } },
+      "/oauth/authorize": { get: { summary: "OAuth 2.1 authorization endpoint (wallet session consent, PKCE S256)", responses: { "200": { description: "Consent page" }, "302": { description: "Redirect with code" } } } },
+      "/oauth/token": { post: { summary: "OAuth 2.1 token endpoint (authorization_code, rotating refresh_token)", responses: { "200": { description: "Tokens" }, "400": problem } } },
+      "/oauth/register": { post: { summary: "RFC 7591 dynamic client registration", responses: { "201": { description: "Registered client" }, "400": problem } } },
+      "/oauth/revoke": { post: { summary: "RFC 7009 token revocation", responses: { "200": { description: "Revoked" } } } },
     },
     components: {
-      securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", description: "Ownerz API key issued after Starknet wallet verification" } },
+      securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", description: "Legacy Ownerz API key (OWNERZ_API_KEY env var / secret store, never in repo config)" }, oauth2: { type: "oauth2", description: "MCP OAuth 2.1 authorization-code + PKCE; wallet session consent with scopes and spending cap", flows: { authorizationCode: { authorizationUrl: `${origin}/oauth/authorize`, tokenUrl: `${origin}/oauth/token`, scopes: { "catalog:read": "Read catalog", "tools:run": "Run tools within cap", "balance:read": "Read balance/history", "topup:create": "Create top-up/payment intents" } } } } },
       schemas: {
         Problem: {
           type: "object",
@@ -1405,6 +1484,18 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
 
 app.all("/mcp", async (c) => {
   const auth = await authenticate(c.env, c.req.raw);
+  if (!auth) {
+    // MCP authorization: challenge unauthenticated clients so they run
+    // OAuth discovery (RFC 9728) instead of needing a pasted API key.
+    const origin = new URL(c.req.url).origin;
+    return Response.json(
+      { jsonrpc: "2.0", error: { code: -32001, message: "Unauthorized: connect via MCP OAuth 2.1 (see resource_metadata) or send a legacy Ownerz API key as Bearer." }, id: null },
+      { status: 401, headers: {
+        "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource", scope="tools:run"`,
+        "cache-control": "no-store",
+      } },
+    );
+  }
   const clientIp = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const handler = createMcpHandler(() => createServer(c.env, auth, clientIp), {
     route: "/mcp",
@@ -1417,6 +1508,6 @@ app.all("/mcp", async (c) => {
 export default {
   fetch: app.fetch,
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env), cleanupPrivateChannels(env), cleanupPaidFileUnlocks(env)]));
+    ctx.waitUntil(Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env), cleanupPrivateChannels(env), cleanupPaidFileUnlocks(env), cleanupOAuth(env)]));
   },
 };

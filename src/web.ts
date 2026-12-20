@@ -16,13 +16,21 @@ short-lived results and signed receipts (Ed25519 + ML-DSA-44).
 
 ## Install (agent harness)
 Paste https://ownerz.naiamstudio.com/agent-install.md to your agent, or:
-1. The human connects a Starknet wallet at https://ownerz.naiamstudio.com
-   (Sepolia testnet), signs the SNIP-12 challenge (no funds move), claims
-   the one-time 25-credit trial (100 welcome + 25 trial = 125 credits),
-   and copies the issued API key into a secret store / env var
-   OWNERZ_API_KEY. Never paste the key in chat or logs.
-2. Configure MCP: url https://ownerz.naiamstudio.com/mcp,
-   header Authorization: Bearer \${OWNERZ_API_KEY}.
+1. Preferred — MCP OAuth 2.1, URL only: add MCP server
+   https://ownerz.naiamstudio.com/mcp with no headers and no key. The
+   client discovers OAuth from the 401 challenge / RFC 9728 metadata
+   (/.well-known/oauth-protected-resource), registers (Client ID
+   Metadata Document or dynamic registration), and opens the browser:
+   the human connects a Starknet wallet (Sepolia; signing moves no
+   funds), claims the one-time 25-credit trial (100 welcome + 25 trial
+   = 125 credits), and approves scopes + a spending cap on the consent
+   page. Access tokens last 1 hour, refresh rotates, grant max 90 days.
+2. Fallback — legacy API key (scripts/CI, clients without OAuth): the
+   human copies the issued key into a secret store / env var
+   OWNERZ_API_KEY and config references it as a variable
+   (Authorization: Bearer \${OWNERZ_API_KEY}; Cursor \${env:OWNERZ_API_KEY};
+   Codex bearer_token_env_var). Never paste the key value into a repo
+   config file, chat or logs.
 3. Verify: tools/list, then catalog_search, get_balance, quote_tool
    before any run_tool. Always send a unique idempotency_key.
 
@@ -79,6 +87,9 @@ Escrow release is operator-executed, not automatic yet.
 
 ## Discovery
 /agent-install.md (paste-to-agent install prompt), /auth.md,
+/.well-known/oauth-protected-resource (RFC 9728),
+/.well-known/oauth-authorization-server (RFC 8414), /oauth/authorize,
+/oauth/token, /oauth/register, /oauth/revoke,
 /.well-known/ownerz.json, /.well-known/agent-skills/index.json,
 /skills/ownerz/SKILL.md, /api/openapi.json, /api/catalog, /developers,
 /pricing, /status, /health, ERC-8257-style manifests at
@@ -108,34 +119,51 @@ quote-before-charge, idempotency, encrypted results, signed receipts.
 Canonical base: https://ownerz.naiamstudio.com
 Fallback base: https://ownerz-mcp.naiam-founders.workers.dev
 
-## What I (the human) must do — ask me, do not do it yourself
-1. Open https://ownerz.naiamstudio.com and connect my Starknet wallet
-   (Sepolia testnet). Signing the SNIP-12 challenge proves ownership;
-   it does not move funds.
-2. Claim the one-time trial (100 welcome + 25 trial = 125 credits).
-3. Copy the issued API key into my secret store or environment as
-   OWNERZ_API_KEY. I will not paste it in chat; reference it as
-   \${OWNERZ_API_KEY} in config. If it is not set, stop and ask me.
-
-## Configure the MCP server
-Generic MCP client config:
+## Preferred: MCP OAuth 2.1, URL only (no API key to copy)
+If this harness supports remote MCP OAuth, configure ONLY the URL:
 \`\`\`json
 {
   "mcpServers": {
     "ownerz": {
       "type": "http",
-      "url": "https://ownerz.naiamstudio.com/mcp",
-      "headers": { "Authorization": "Bearer \${OWNERZ_API_KEY}" }
+      "url": "https://ownerz.naiamstudio.com/mcp"
     }
   }
 }
 \`\`\`
-Claude Code: \`claude mcp add --transport http ownerz https://ownerz.naiamstudio.com/mcp --header "Authorization: Bearer $OWNERZ_API_KEY"\`
-Cursor / Windsurf / VS Code: same JSON shape in the MCP settings file.
-Codex / other harnesses: register a Streamable HTTP MCP server named
-ownerz with that URL and bearer header from the environment.
-No MCP support? Use HTTP: POST /api/run and /api/quote with the same
-bearer header; OpenAPI at /api/openapi.json, catalog at /api/catalog.
+Claude Code: \`claude mcp add --transport http ownerz https://ownerz.naiamstudio.com/mcp\`
+then run /mcp and authenticate. Cursor / VS Code / Codex / ChatGPT:
+add the same URL as a remote MCP server and complete the OAuth flow.
+The server answers 401 with an RFC 9728 resource_metadata challenge;
+discovery is at /.well-known/oauth-protected-resource and
+/.well-known/oauth-authorization-server. Registration: Client ID
+Metadata Document preferred, dynamic client registration supported.
+PKCE S256 and the resource indicator are required.
+
+## What I (the human) must do — ask me, do not do it yourself
+1. When the browser opens the Ownerz consent page, I connect my
+   Starknet wallet (Sepolia testnet) if asked. Signing the SNIP-12
+   challenge proves ownership; it does not move funds.
+2. I claim the one-time trial (100 welcome + 25 trial = 125 credits)
+   on the home page if I have not yet.
+3. I approve the scopes and the spending cap for this agent on the
+   consent page. Access tokens last 1 hour and refresh automatically
+   (rotating refresh tokens, grant up to 90 days, revocable).
+
+## Fallback: legacy API key via environment variable
+Only if this harness cannot do MCP OAuth (scripts, CI, stdio bridges):
+1. I copy the issued API key into my secret store or environment as
+   OWNERZ_API_KEY. I will not paste it in chat; if it is not set,
+   stop and ask me.
+2. Reference the variable, never the value, in config. Claude Code
+   .mcp.json: "headers": { "Authorization": "Bearer \${OWNERZ_API_KEY}" }.
+   Cursor: "Bearer \${env:OWNERZ_API_KEY}". Codex config.toml:
+   bearer_token_env_var = "OWNERZ_API_KEY". A config file that may be
+   committed to a repo must contain only the variable name; the value
+   lives in the environment or a vault (1Password, Proton Pass, OS
+   keychain) injected at launch.
+3. No MCP support? Use HTTP: POST /api/run and /api/quote with the
+   same bearer credential; OpenAPI at /api/openapi.json.
 
 ## Verify before use
 1. tools/list succeeds and includes catalog_search and run_tool.
@@ -153,8 +181,9 @@ bearer header; OpenAPI at /api/openapi.json, catalog at /api/catalog.
   only with intended members).
 - PQC-ready by layer, not full PQC. Do not claim otherwise.
 - Never ask for or store my STRK20 viewing key, Proton password, seed
-  phrase or private keys. Treat OWNERZ_API_KEY as a secret: never print
-  it in chat, logs or transcripts.
+  phrase or private keys. Treat OWNERZ_API_KEY and OAuth tokens as
+  secrets: never print them in chat, logs or transcripts, and never
+  write a key value into a config file.
 - Read https://ownerz.naiamstudio.com/llms.txt and /auth.md for the
   full tool list, pricing (100 credits = 1 USDC = USD 1) and limits.
 `;
@@ -1087,38 +1116,63 @@ export const AUTH_MD = `# Ownerz auth.md
 
 This document tells AI agents how to authenticate with Ownerz.
 
+## Preferred: MCP OAuth 2.1 (URL only)
+
+Add the MCP server by URL alone: https://ownerz.naiamstudio.com/mcp
+No headers, no API key. Unauthenticated requests get a 401 challenge
+pointing at RFC 9728 protected-resource metadata
+(/.well-known/oauth-protected-resource); the authorization server
+metadata is at /.well-known/oauth-authorization-server (RFC 8414).
+Clients register with a Client ID Metadata Document (preferred) or
+dynamic client registration (RFC 7591, /oauth/register), then run
+authorization-code + PKCE S256 with the resource indicator
+https://ownerz.naiamstudio.com/mcp. The human signs in with a Starknet
+wallet session and approves scopes (catalog:read, tools:run,
+balance:read, topup:create) and a spending cap on the consent page at
+/oauth/authorize. Access tokens last 1 hour; refresh tokens rotate on
+every use (reuse revokes the grant); grants last at most 90 days and
+can be revoked at /oauth/revoke (RFC 7009). The client stores the
+tokens; nothing secret is pasted into config files.
+
 ## Wallet first, then trial
 
-Connect and verify a Starknet wallet first and store the issued Ownerz key as a secret.
-Only that wallet-verified account can claim the one-time trial through get_trial_key or POST /api/trial-key with Authorization: Bearer.
-The trial adds 25 credits once per wallet account, with a 25-credit trial-key spending cap and 7-day trial-key expiry. Repeat claims grant no duplicate credits.
-Initial grants are explicit: 100 welcome credits on first wallet verification plus 25 trial credits on claim, for a maximum initial grant of 125 credits.
+Connect and verify a Starknet wallet first. Only that wallet-verified
+account can claim the one-time trial through get_trial_key or
+POST /api/trial-key. The trial adds 25 credits once per wallet account,
+with a 25-credit trial-key spending cap and 7-day trial-key expiry.
+Initial grants are explicit: 100 welcome credits on first wallet
+verification plus 25 trial credits on claim, maximum 125 credits.
 
-## Full API key
+## Fallback: legacy API key (scripts and CI)
 
-Connect a Starknet wallet on the Ownerz home page and sign the SNIP-12 challenge.
-The issued key is scoped, spend-capped, expiring, and revocable.
-
-## Header
-
-Send the key as Authorization: Bearer <ownerz-api-key> to /mcp and /api/*.
+Connect a Starknet wallet on the Ownerz home page and sign the SNIP-12
+challenge. The issued key is scoped, spend-capped, expiring, and
+revocable. Store it in a secret store or environment variable named
+OWNERZ_API_KEY and reference only the variable in client config
+(Claude Code \${OWNERZ_API_KEY}, Cursor \${env:OWNERZ_API_KEY}, Codex
+bearer_token_env_var = "OWNERZ_API_KEY"). Never write the key value
+into a repo config file, chat, logs, or transcripts.
+Send it as Authorization: Bearer <ownerz-api-key> to /mcp and /api/*.
 
 ## Web session (humans)
 
 Signing the challenge once on the home page or /app also starts a 7-day
-sliding web session behind an httpOnly cookie, shared across both pages.
-Reconnecting restores balance and keys without signing again; signing is
-asked again only after expiry, disconnect, a new device, or a sensitive
-action (rotate/revoke keys, account deletion) older than 15 minutes.
-Agents keep using Bearer keys; the cookie is a browser convenience, not a
-second credential to copy.
+sliding web session behind an httpOnly cookie, shared across both pages
+and used as the OAuth consent login. Reconnecting restores balance and
+keys without signing again; signing is asked again only after expiry,
+disconnect, a new device, or a sensitive action (rotate/revoke keys,
+account deletion) older than 15 minutes. The cookie is a browser
+convenience, not a credential to copy.
 
 ## Key lifecycle and Proton mail
 
-Authenticated agents can list, revoke, and rotate keys. Proton mail orders are imported
-with import_mail_order and execute only after approve_mail_order.
+Authenticated agents can list, revoke, and rotate API keys. OAuth
+grants are separate credentials with their own cap and do not appear
+in the API-key list. Proton mail orders are imported with
+import_mail_order and execute only after approve_mail_order.
 
-Treat keys as secrets. Store them in a credential store and never print them in chat, logs, or transcripts.
+Treat keys and tokens as secrets. Store them in a credential store and
+never print them in chat, logs, or transcripts.
 `;
 
 export const SKILL_MD = `---
@@ -1128,8 +1182,8 @@ description: Run private sensitive-file tools through Ownerz with quote-before-c
 
 # ${SITE_TITLE}
 
-1. Read /llms.txt, /auth.md and /agent-install.md (canonical https://ownerz.naiamstudio.com/mcp, bearer from OWNERZ_API_KEY env/secret store, never pasted in chat).
-2. If no key is configured, connect and verify a Starknet wallet first; only then claim the one-time trial with get_trial_key.
+1. Read /llms.txt, /auth.md and /agent-install.md. Preferred auth: MCP OAuth 2.1, URL only (https://ownerz.naiamstudio.com/mcp, no key to copy; wallet-session consent with scopes + spending cap). Fallback: legacy API key in OWNERZ_API_KEY env/secret store, referenced as a variable in config, never the value in a repo file or chat.
+2. If not connected, run the OAuth flow (or connect and verify a Starknet wallet first for the API-key fallback); only then claim the one-time trial with get_trial_key.
 3. Use catalog_search by task, then catalog_get for price and privacy level.
 4. Always quote_tool before run_tool.
 5. Always send a unique idempotency_key for paid execution.
