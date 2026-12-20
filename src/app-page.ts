@@ -385,7 +385,7 @@ function renderWorkspace() {
   $("#panelList").hidden = tool.runMode !== "panel";
   $("#zorExtend").hidden = !(tool.id === "zor_proxy" && zorSession.token);
   $("#zorBrowser").hidden = tool.id !== "zor_proxy";
-  $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : tool.id === "private_channels" ? "List my channels" : tool.id === "paid_file_unlock" ? "List my file unlocks" : tool.id === "usernames" ? "List my usernames" : "List my badges";
+  $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : tool.id === "private_channels" ? "List my channels" : tool.id === "paid_file_unlock" ? "List my file unlocks" : tool.id === "usernames" ? "List my usernames" : tool.id === "privacy_bridge" ? "Bridge status" : "List my badges";
   $("#memoryExtend").hidden = tool.id !== "hosted_memory";
   $("#quoteButton").textContent = tool.runMode === "hosted" ? "See quote" : "Quote: free";
   $("#runButton").textContent = tool.runLabel || "Run tool";
@@ -1003,7 +1003,7 @@ $("#zorReload").addEventListener("click", () => {
 
 async function runPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. This tool is tied to your account.");
-  setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : tool.id === "private_channels" ? "Creating private channel..." : tool.id === "paid_file_unlock" ? "Encrypting file and creating unlock..." : tool.id === "usernames" ? "Generating your key in this tab and registering..." : "Creating badge claim link...", scope);
+  setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : tool.id === "private_channels" ? "Creating private channel..." : tool.id === "paid_file_unlock" ? "Encrypting file and creating unlock..." : tool.id === "usernames" ? "Generating your key in this tab and registering..." : tool.id === "privacy_bridge" ? "Building gated bridge plan (no funds move)..." : "Creating badge claim link...", scope);
   let data, url, headline;
   if (tool.id === "payment_links") {
     data = await fetchJson("/api/payment-links", { method: "POST", headers: { "content-type": "application/json" },
@@ -1131,6 +1131,14 @@ async function runPanel(tool, scope) {
       "\\n\\nBACK UP YOUR PRIVATE KEY NOW (shown once, never sent to Ownerz). Losing it loses the name; anyone holding it controls the name:\\n" +
       JSON.stringify(privateJwk) + (pqcPrivatePkcs8 ? "\\nML-DSA-44 private key (PKCS8 base64, also back up; both signatures required):\\n" + pqcPrivatePkcs8 : "\\n(This browser has no native ML-DSA-44, so this name is classical ECDSA-only.)") + "\\n\\n" + data.note;
     refreshBalance();
+  } else if (tool.id === "privacy_bridge") {
+    data = await fetchJson("/api/privacy-bridge/plan", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ direction: paramValue("direction", tool.id), evm_chain: paramValue("evm_chain", tool.id),
+        amount_usd: paramValue("amount_usd", tool.id).trim() }) });
+    headline = "Privacy Bridge plan (gated, nothing moved): " + data.plan.amount_usd + " USDC · " +
+      data.plan.direction + " · " + data.plan.evm_chain + " <-> Starknet " + data.plan.starknet_network +
+      "\\n\\n" + data.plan.steps.map((step, i) => (i + 1) + ". " + step).join("\\n") +
+      "\\n\\n" + data.plan.next_action + "\\n" + data.honest_limits.join("\\n");
   } else {
     if (!paramValue("name", tool.id).trim()) throw new Error("Give the badge a name first.");
     data = await fetchJson("/api/soulbound-badges", { method: "POST", headers: { "content-type": "application/json" },
@@ -1150,9 +1158,14 @@ async function runPanel(tool, scope) {
 async function listPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
   setStatus("Loading...", scope);
-  const data = await fetchJson(tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : tool.id === "private_channels" ? "/api/private-channels" : tool.id === "paid_file_unlock" ? "/api/paid-file-unlocks" : tool.id === "usernames" ? "/api/usernames" : "/api/soulbound-badges", {});
-  const items = tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : tool.id === "private_channels" ? (data.private_channels || []) : tool.id === "paid_file_unlock" ? (data.paid_file_unlocks || []) : tool.id === "usernames" ? (data.usernames || []) : (data.soulbound_badges || []);
-  const lines = items.slice(0, 20).map((item) => tool.id === "hosted_memory"
+  const data = await fetchJson(tool.id === "privacy_bridge" ? "/api/privacy-bridge/status" : tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : tool.id === "private_channels" ? "/api/private-channels" : tool.id === "paid_file_unlock" ? "/api/paid-file-unlocks" : tool.id === "usernames" ? "/api/usernames" : "/api/soulbound-badges", {});
+  const items = tool.id === "privacy_bridge" ? [{ status: data.status }] : tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : tool.id === "private_channels" ? (data.private_channels || []) : tool.id === "paid_file_unlock" ? (data.paid_file_unlocks || []) : tool.id === "usernames" ? (data.usernames || []) : (data.soulbound_badges || []);
+  const lines = items.slice(0, 20).map((item) => tool.id === "privacy_bridge"
+    ? "Status: " + data.status + " · execution " + (data.execution_enabled ? "on" : "off") +
+      " · mainnet " + (data.mainnet_enabled ? "on" : "off") + "\\nUpstream: " + data.upstream.repo +
+      " (" + data.upstream.license + ", " + data.upstream.maturity + ")\\n\\n" +
+      data.honest_limits.join("\\n") + "\\n\\nGates:\\n" + data.gates_before_execution.join("\\n")
+    : tool.id === "hosted_memory"
     ? item.memory_id + " · " + item.status + " · " + item.byte_size + " bytes · expires " +
       new Date(item.expires_at * 1000).toISOString() + " (" + item.days_remaining + " days left)" +
       (item.warning_message ? "\\nWarning: " + item.warning_message + " Extend +30 days for " + item.extend.credits + " credits." : "")

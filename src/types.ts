@@ -48,6 +48,10 @@ export interface Env {
   X402_MAINNET_APPROVED?: string;
   /** Third-party tool revenue sharing; gated until explicitly enabled. */
   TOOL_CONTRIBUTIONS_ENABLED?: string;
+  /** Privacy Bridge plan surface; execution stays gated regardless. */
+  PRIVACY_BRIDGE_ENABLED?: string;
+  /** Explicit mainnet approval gate for Privacy Bridge; default off. */
+  PRIVACY_BRIDGE_MAINNET_APPROVED?: string;
   /** Turnstile is opt-in: only enforced when TURNSTILE_ENABLED is "true"/"1". */
   TURNSTILE_ENABLED?: string;
   TURNSTILE_SITE_KEY?: string;
