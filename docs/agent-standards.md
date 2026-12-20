@@ -1,8 +1,9 @@
-# Agent standards: x402, ERC-8004, ERC-8257, ERC-8137
+# Agent standards: decisions and roadmap
 
-Status checked 2026-12-20. This document studies four agent-economy
-standards and states how each one fits Ownerz, what is already built,
-and what gates must clear before any of it goes live.
+Status checked 2026-12-20. This document is the decision record
+for agent-economy standards: what Ownerz adopts, what it defers,
+and what gates must clear before any of it goes live. Research
+notes stay internal; only decisions and roadmap land here.
 
 **Nothing in this document authorizes registration, settlement,
 mainnet use, gas spend, or a public listing.** Ownerz today is a
@@ -16,15 +17,39 @@ a roadmap fantasy.
 
 | Standard | Layer | Fit for Ownerz | State today |
 | --- | --- | --- | --- |
-| x402 v2 | Per-request payment over HTTP 402 | Second payment rail for fixed-price tools; never replaces prepaid credits for variable-size work | Challenge/verify adapter built, disabled, no settlement |
-| ERC-8004 | Agent identity, reputation, validation registries | Discovery/trust surface for Ownerz as an agent service; reputation later, validation only with a real validator | Not registered; registration file can be prepared offchain |
-| ERC-8257 | Onchain registry of agent tools | Per-tool discovery where agents already shop for tools | Manifests served pre-registration; builder + hash verification live |
-| ERC-8137 (WeissChannels) | Crosschain execution for ERC-4337 accounts | Watch only; relevant if Ownerz ever accepts EVM smart-account payment across chains in one signature | Not applicable today; no EVM account surface |
+| MCP OAuth 2.1 | Agent authorization | Preferred human/hosted path; API keys stay the headless fallback | In implementation |
+| x402 v2 | Per-request payment over HTTP 402 | Accountless second rail for stateless tools only; credits stay the canonical ledger | Adapter gated, no settlement |
+| ERC-8004 | Agent identity, reputation, validation registries | Offchain registration file now; no registration, reputation off, no validation claims | Not registered |
+| ERC-8257 | Onchain registry of agent tools | Discovery only until pricing is truthful; one-tool pilot later | Manifests pre-registration |
+| ERC-8137 | — | Not a standard; do not cite or build on it. Watch EIL instead | Closed |
 
-The ordering matters: ERC-8257 is closest (manifests already
-served), x402 is next (adapter already built, settlement is the
-missing piece), ERC-8004 is a positioning move with weak current
-signal quality, and ERC-8137 is a research watch item.
+Decisions in one line each: OAuth for people, keys for machines;
+x402 for strangers, credits for accounts; ERC-8004/8257 for
+discovery, never as trust or pricing truth; ERC-8137 dropped.
+
+## MCP OAuth 2.1 — authorization decision
+
+- OAuth is the human/hosted path (URL-only setup, wallet sign-in,
+  consent); API keys remain the headless path for scripts and CI.
+  Both map to one principal and one policy engine: scopes, spend
+  cap, expiry, revocation, audit.
+- Client ID Metadata Documents first, Dynamic Client Registration
+  as a rate-limited fallback while major clients still need it,
+  pre-registration as escape hatch.
+- Opaque reference tokens hashed with SHA-512 at rest, not JWTs:
+  instant revocation and cap changes, and no public-key signature
+  to forge. Access tokens short-lived; refresh tokens rotate with
+  reuse detection; revocation endpoint required.
+- Scopes name capabilities; the spend cap lives in a server-side
+  grant set on the consent screen (presets, never unlimited by
+  default, per-call maximum, expiry, plain-language scopes, client
+  domain and redirect host shown against phishing).
+- API keys are referenced as `OWNERZ_API_KEY` from an environment
+  variable or secret store, with per-client snippets — variable
+  syntax differs per client and copy-paste breaks silently. Never
+  a literal key in a committed config or in chat.
+- One canonical resource URL and one issuer, exact strings;
+  changing them later forces re-registration and re-consent.
 
 ## x402 v2 — payment inside the HTTP exchange
 
@@ -60,15 +85,21 @@ complexity.
 
 The honest fit is a **second rail, not a replacement**:
 
-- Fixed-price tools (for example `website_screenshot`,
-  `zor_proxy` per fetch, a flat `redact_pii` tier) can be offered
-  x402-payable so an agent with USDC on Base and no Ownerz account
-  can buy one call with zero onboarding.
-- Variable-size tools stay on credits, where quote-before-charge
-  and exactly-once settlement already work.
-- x402 is also the pricing language ERC-8257 manifests speak, so
-  enabling it is what makes a registry listing truthful instead of
-  decorative.
+- Stateless tools only. Anything needing identity, state, or
+  escrow — payment links, private channels, paid file unlock,
+  hosted memory, badges, ZOR sessions — stays on credits.
+- `exact` for fixed prices; `upto` is the central fit for
+  size-priced tools (authorize the quoted maximum, settle the
+  measured amount). `batch-settlement` only if repeat volume
+  justifies operating channels.
+- Coexistence rule: an authenticated request (OAuth or API key)
+  pays with credits; x402 applies only unauthenticated. Never
+  double-charge.
+- Execution precedes settlement, so a durable state machine
+  (verified / executed / settled / pending / failed), idempotency
+  by payment identifier, and no settlement on tool failure are
+  required before any live rail. Price floor: facilitator fees
+  make sub-2-credit calls uneconomic.
 
 Privacy honesty: an x402 payment is a public EVM transfer. It does
 not have STRK20's shielded payer. Ownerz copy must never imply
@@ -157,6 +188,18 @@ cleanly onto surfaces Ownerz already serves: MCP endpoint,
 privacy declarations. Preparing that file offchain is cheap and
 useful even before any registration.
 
+Decision: prepare the registration file offchain
+(`/.well-known/agent-registration.json`, no invented `agentId`,
+`supportedTrust: []`, payment support declared false until x402
+settles, only real services listed), register nothing yet.
+Reputation stays off; if it ever turns on, feedback must bind to
+a signed-receipt hash with an allowlist of reviewers, and no
+unfiltered summary score is ever displayed. Validation: do not
+build on it while the spec is under revision. ERC-8004 identity
+is never mapped to private usernames or soulbound badges — the
+properties are opposite (public transferable EVM token vs private
+bearer credential / non-transferable Starknet badge).
+
 Where it does not fit yet:
 
 - **Identity as a transferable ERC-721** is a branding and
@@ -233,13 +276,18 @@ distribution layer was built for this shape:
   route. No fake `creatorAddress` is emitted while the EVM
   creator wallet is unapproved; that absence is an explicit
   registration blocker, not a gap to paper over.
-- The one structural mismatch is pricing: Ownerz prices variable
-  work in prepaid credits, and encoding that as fake fixed CAIP
-  pricing would lie to every consumer. Registration stays
-  blocked until either fixed x402 pricing is approved for the
-  listed tools, or the target registry/indexer is verified to
-  accept the prepaid-credit model without implying the tool is
-  free.
+- The one structural mismatch is pricing: the spec deliberately
+  encodes only fixed per-invocation amounts; variable pricing is
+  an endpoint concern. Never fake it (no invented credit asset,
+  no zero amount, no base price dressed as fixed). Decision:
+  omit `pricing` and carry the full model under `io.ownerz.*`
+  now; fixed bounded tiers for a one-tool pilot later; an
+  `x402-upto` ceiling only with written semantics confirmation
+  plus real settlement at or below the ceiling.
+- An access predicate cannot see the credit ledger, OAuth scopes,
+  or Starknet identity, and its account parameter is advisory.
+  Open predicate plus endpoint-enforced auth is defensible only
+  as declared discovery-only.
 
 That mismatch is also the strategic point: ERC-8257 is where
 agents discover tools, and x402 is how they pay for one call
@@ -266,91 +314,47 @@ bounded.
    verified onchain after registration; public copy stays
    "pre-registration" until that verification passes.
 
-## ERC-8137 — WeissChannels crosschain execution for ERC-4337
+## ERC-8137 — closed, not a standard
 
-### What it is
-
-ERC-8137, discussed as WeissChannels, proposes trustless
-crosschain execution for ERC-4337 smart accounts: a single
-signature authorizes a package of operations across multiple EVM
-chains, executed atomically and non-custodially, with the user's
-own smart account validating intent instead of a bridge contract
-taking custody. Cross-chain liquidity providers front execution
-on destination chains against stake, and Ethereum L1 acts as the
-final arbiter through fraud proofs if a provider misbehaves. The
-goal is that multi-chain operations feel like one chain without
-giving up L1 security guarantees. It is an early draft-stage
-proposal (Ethereum Magicians discussion from January 2026);
-secondary coverage has also referenced the WeissChannels name
-under a different ERC number, so the number, status, and
-reference implementation must be re-verified against the
-canonical ERCs repository before Ownerz cites it anywhere public.
-
-### How it fits Ownerz
-
-Today: it does not, and pretending otherwise would be marketing.
-Ownerz accounts are Starknet wallets; payments settle through a
-Starknet escrow or, in the x402 future, a Base USDC transfer.
-There is no ERC-4337 account surface, no crosschain EVM execution
-need, and no user asking to pay from three chains in one
-signature.
-
-The watch-item value is real, though:
-
-- If x402 goes live and buyers hold USDC scattered across EVM
-  L2s, a WeissChannels-style single-signature flow is how an
-  agent's smart account could pay Ownerz from wherever its funds
-  are, without a bridge step the agent must orchestrate.
-- It is the same design instinct Ownerz already applies on
-  Starknet: the account validates intent, escrow enforces terms,
-  settlement is exactly once, and no intermediary custodies funds
-  on trust. If Ownerz ever offers an EVM smart-account path, this
-  is the standard to build against rather than inventing a
-  crosschain intent format.
-- PQC honesty: ERC-4337 validation is signature-scheme agile in
-  principle, which is the right shape for a future ML-DSA
-  validator module, but no deployed WeissChannels flow is
-  post-quantum today. Watch, do not claim.
-
-### Gates before ERC-8137 matters
-
-1. The ERC reaches a stable draft with a reference implementation
-   and test suite; number and status verified canonically.
-2. Ownerz has a live EVM payment rail (x402) with real crosschain
-   buyer demand — demand first, standard second.
-3. A security review of the liquidity-provider/stake/fraud-proof
-   model proportionate to moving user funds.
-4. Explicit approval before any mainnet value moves through it,
-   same as every other rail.
+ERC-8137 is not a standard and must not be cited or built on:
+the number was assigned in a pull request that was closed after
+the named authors disavowed authorship. The real work behind the
+name is EIL (Ethereum Interoperability Layer): multichain
+ERC-4337 operations under one signature, liquidity providers
+fronting execution against stake, L1 fraud-proof arbitration.
+Ownerz watches EIL only; it becomes relevant if an EVM/x402 rail
+exists and buyers hold funds across chains. Its cryptography is
+classical; never market it as PQC.
 
 ## Roadmap
 
 Sequenced by closeness and honesty, not by hype. Each step is
 independently gated; none implies the next.
 
-1. **Now (no approval needed):** keep ERC-8257 manifests served
-   and hash-verified pre-registration; keep the x402 adapter
-   gated and tested; prepare an ERC-8004 registration file
-   offchain from existing discovery surfaces; watch ERC-8137.
-2. **Testnet proofs:** register one fixed-price tool on an
-   ERC-8257 testnet registry and settle one x402 payment on Base
-   Sepolia end to end, with replay storage and receipt binding.
-   Register the ERC-8004 identity on testnet only if the holder
-   wallet decision is made.
-3. **Decision point:** creator/holder EVM wallet, fixed prices,
-   facilitator, terms, support, images, legal review. This is a
-   product and legal decision, not an engineering one.
-4. **Mainnet, only with explicit approval:** a small set of
-   fixed-price tools listed via ERC-8257 and payable via x402;
-   credits remain the rail for variable, repeat, and private
-   (STRK20) work; ERC-8004 identity published, reputation only
-   if bound to receipt evidence.
-5. **Later, if demand exists:** `upto`/`batch-settlement` x402
-   schemes for variable work, validation-registry attestations
-   for deterministic tools, and ERC-8137 crosschain payment if
-   buyers actually hold funds across EVM chains.
+1. **Now:** ship MCP OAuth 2.1 with consent caps and the
+   connected-agents surface; keep ERC-8257 manifests served
+   pre-registration; prepare the ERC-8004 registration file
+   offchain; keep the x402 adapter gated.
+2. **Testnet proofs (zero spend):** x402 spike on Base Sepolia
+   (`exact` fixed tools + `upto` one variable tool, HTTP then
+   MCP, rejection checklist, flag off); ERC-8257 conformance
+   dry-run (validate, verify, hash) and indexer questions;
+   ERC-8004 testnet registration only after the holder-wallet
+   decision.
+3. **Decision point:** EVM wallet set (creator / holder / payTo,
+   decided together), chain, fixed prices, facilitator, consent
+   cap presets, scope taxonomy, terms, support, images, legal
+   review. Product and legal decisions, not engineering ones.
+4. **Mainnet, only with explicit approval naming chain, registry,
+   tool, wallet, and budget:** one-tool ERC-8257 pilot, x402
+   pilot with small caps, ERC-8004 identity. Credits remain the
+   rail for variable, repeat, stateful, and private (STRK20)
+   work.
+5. **Later, only with evidence:** x402 `batch-settlement`,
+   receipt-bound reputation, validation attestations for
+   deterministic tools, EIL crosschain payment.
 
-## Non-negotiables across all four
+## Non-negotiables
 
 - No registration, settlement, or mainnet use without explicit
   approval of wallet, chain, price, and gas, plus legal review
@@ -384,8 +388,8 @@ on any of this, as all four are moving targets.
 - ERC-8257 Agent Tool Registry:
   https://docs.opensea.io/docs/agent-tool-registry and
   https://docs.opensea.io/docs/tool-manifest
-- ERC-8137 WeissChannels discussion:
-  https://ethereum-magicians.org/tag/erc-4337/665
+- EIL (watch item replacing ERC-8137):
+  https://blog.ethereum.org/2025/11/18/eil
 - Ownerz implementation state: `src/distribution.ts`,
   `docs/context/payments-distribution.md`, `docs/pqc.md`,
   `AGENTS.md`.
