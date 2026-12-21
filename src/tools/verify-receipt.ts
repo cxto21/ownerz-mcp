@@ -14,7 +14,7 @@ export const verifyReceiptManifest: ToolManifest = freeManifest({
   family: "account",
   title: "Verify receipt",
   description:
-    "Free check of an Ownerz receipt: validates the ownerz.receipt.v1 payload shape, verifies its Ed25519 signature, and verifies the optional ML-DSA-44 post-quantum co-signature when present.",
+    "Free check of an Ownerz receipt: validates the ownerz.receipt.v2 payload shape (network-bound; legacy v1 Sepolia receipts still verify), verifies its Ed25519 signature, and verifies the optional ML-DSA-44 post-quantum co-signature when present.",
   taskKeywords: ["verify", "receipt", "signature", "ed25519", "proof", "audit"],
   input: {
     receipt: "Receipt object {payload, signature, algorithm, public_key_jwk}, or the same fields at top level; payload_json string accepted instead of payload. Maximum 32,768 characters total",
@@ -76,9 +76,16 @@ export async function executeVerifyReceipt(input: Record<string, unknown>): Prom
   const algorithm = typeof receipt.algorithm === "string" ? receipt.algorithm.trim() : "";
   if (!algorithm) errors.push("algorithm is required");
 
+  const isV2 = payload?.schema_version === "ownerz.receipt.v2";
   const checks: Record<string, boolean> = {
     payload_is_object: payload !== null,
-    schema_version: payload?.schema_version === "ownerz.receipt.v1",
+    schema_version: payload?.schema_version === "ownerz.receipt.v1" || isV2,
+    // v2 binds the network inside the signed payload; v1 predates the
+    // network field and is Sepolia by construction.
+    network: isV2
+      ? (payload?.network === "starknet-sepolia" || payload?.network === "starknet-mainnet")
+        && payload?.chain_id === (payload?.network === "starknet-mainnet" ? "SN_MAIN" : "SN_SEPOLIA")
+      : payload?.network === undefined,
     receipt_id: typeof payload?.receipt_id === "string" && payload.receipt_id.length > 0,
     kind: typeof payload?.kind === "string" && payload.kind.length > 0,
     reference_id: typeof payload?.reference_id === "string" && payload.reference_id.length > 0,
@@ -88,7 +95,12 @@ export async function executeVerifyReceipt(input: Record<string, unknown>): Prom
     algorithm_known: algorithm === "Ed25519" || algorithm === "sha512-hash-only" || algorithm === "sha256-hash-only",
   };
   if (payload && !checks.schema_version) {
-    errors.push("payload.schema_version is not ownerz.receipt.v1");
+    errors.push("payload.schema_version is not ownerz.receipt.v1 or ownerz.receipt.v2");
+  }
+  if (payload && !checks.network) {
+    errors.push(isV2
+      ? "payload.network/chain_id are missing or inconsistent"
+      : "legacy v1 receipt must not carry a network field");
   }
   for (const field of ["receipt_id", "kind", "reference_id", "issued_at", "billing_status"] as const) {
     if (payload && !checks[field]) errors.push(`payload.${field} is missing or has the wrong type`);
@@ -166,6 +178,9 @@ export async function executeVerifyReceipt(input: Record<string, unknown>): Prom
     reference_id: checks.reference_id ? payload?.reference_id : null,
     issued_at: checks.issued_at ? payload?.issued_at : null,
     billing_status: checks.billing_status ? payload?.billing_status : null,
+    network: checks.network
+      ? (isV2 ? payload?.network : "starknet-sepolia")
+      : null,
     checks,
     errors,
     warnings,

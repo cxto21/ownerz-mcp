@@ -4,6 +4,7 @@ import { authenticateSession, sessionTokenFromRequest, STEP_UP_WINDOW_SECONDS } 
 import { siteHeadHtml } from "./site-meta";
 import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { authNetwork, credentialNetwork, NETWORKS, type Network } from "./network";
 
 /**
  * MCP OAuth 2.1 authorization server + protected-resource metadata.
@@ -702,6 +703,10 @@ export async function authorizePage(
   return oauthPage(origin, "Connect agent", `
     <p class="tag">// OAuth 2.1 · MCP</p>
     <h1>Connect ${clientName}</h1>
+    <p>Network: <strong>${escapeHtml(NETWORKS[authNetwork(auth)].label)}</strong>
+    (<code>${escapeHtml(authNetwork(auth))}</code>). This grant can only spend
+    ${escapeHtml(authNetwork(auth))} credits, up to the spending cap you choose
+    below; it cannot spend credits on any other network. Mainnet is not enabled.</p>
     <p>Signed in with wallet <code>${escapeHtml(wallet)}</code>. Approving gives this agent
     its own revocable credential — no API key to copy, and it can never manage
     your API keys. Access tokens last 1 hour and refresh automatically for up to
@@ -789,21 +794,21 @@ export async function approveAuthorize(
   // Backing credential row: random unusable key material, never issued.
   await env.DB.prepare(
     `INSERT INTO api_keys
-       (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at, kind)
-     VALUES (?, ?, ?, 'oauth', ?, ?, 0, ?, ?, 'oauth')`,
+       (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at, kind, network)
+     VALUES (?, ?, ?, 'oauth', ?, ?, 0, ?, ?, 'oauth', ?)`,
   ).bind(
     grantKeyId, auth.accountId, await tokenHashHex(`ownerz_oauth_grant_${randomToken(32)}`),
-    JSON.stringify(granted), cap, timestamp + GRANT_TTL_SECONDS, timestamp,
+    JSON.stringify(granted), cap, timestamp + GRANT_TTL_SECONDS, timestamp, authNetwork(auth),
   ).run();
   const code = `ownerz_code_${randomToken(32)}`;
   await env.DB.prepare(
     `INSERT INTO oauth_authorization_codes
-       (code_hash, client_id, account_id, api_key_id, redirect_uri, code_challenge, scopes, resource, expires_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (code_hash, client_id, account_id, api_key_id, redirect_uri, code_challenge, scopes, resource, expires_at, created_at, network)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     await tokenHashHex(code), params.client.clientId, auth.accountId, grantKeyId,
     params.redirectUri, params.codeChallenge, JSON.stringify(granted), params.resource,
-    timestamp + CODE_TTL_SECONDS, timestamp,
+    timestamp + CODE_TTL_SECONDS, timestamp, authNetwork(auth),
   ).run();
   await recordAuditEvent(env, {
     accountId: auth.accountId,
@@ -830,6 +835,8 @@ async function issueTokens(
     resource: string;
     familyId: string;
     grantExpiresAt: number;
+    /** Inherited from the backing grant key; refresh preserves it. */
+    network: Network;
     /** Only clients that registered refresh_token receive one. */
     includeRefresh: boolean;
   },
@@ -841,17 +848,17 @@ async function issueTokens(
   const refreshExpires = Math.min(timestamp + REFRESH_TTL_SECONDS, input.grantExpiresAt);
   const statements = [
     env.DB.prepare(
-      `INSERT INTO oauth_tokens (id, token_hash, kind, client_id, account_id, api_key_id, family_id, scopes, resource, expires_at, created_at)
-       VALUES (?, ?, 'access', ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO oauth_tokens (id, token_hash, kind, client_id, account_id, api_key_id, family_id, scopes, resource, expires_at, created_at, network)
+       VALUES (?, ?, 'access', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id("oat"), await tokenHashHex(accessToken), input.clientId, input.accountId, input.apiKeyId,
-      input.familyId, JSON.stringify(input.scopes), input.resource, accessExpires, timestamp),
+      input.familyId, JSON.stringify(input.scopes), input.resource, accessExpires, timestamp, input.network),
   ];
   if (input.includeRefresh) {
     statements.push(env.DB.prepare(
-      `INSERT INTO oauth_tokens (id, token_hash, kind, client_id, account_id, api_key_id, family_id, scopes, resource, expires_at, created_at)
-       VALUES (?, ?, 'refresh', ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO oauth_tokens (id, token_hash, kind, client_id, account_id, api_key_id, family_id, scopes, resource, expires_at, created_at, network)
+       VALUES (?, ?, 'refresh', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id("ort"), await tokenHashHex(refreshToken), input.clientId, input.accountId, input.apiKeyId,
-      input.familyId, JSON.stringify(input.scopes), input.resource, refreshExpires, timestamp));
+      input.familyId, JSON.stringify(input.scopes), input.resource, refreshExpires, timestamp, input.network));
   }
   await env.DB.batch(statements);
   // refresh_token is absent at runtime when the client did not
@@ -964,9 +971,14 @@ export async function tokenEndpoint(env: Env, request: Request, form: URLSearchP
     if (!used.meta.changes) {
       throw new OAuthError("invalid_grant", "Authorization code was already used.");
     }
-    const grant = await env.DB.prepare("SELECT expires_at, revoked_at FROM api_keys WHERE id = ?")
+    const grant = await env.DB.prepare("SELECT expires_at, revoked_at, network FROM api_keys WHERE id = ?")
       .bind(String(row.api_key_id)).first<Record<string, unknown>>();
     if (!grant || grant.revoked_at) throw new OAuthError("invalid_grant", "Grant was revoked.");
+    const grantNetwork = credentialNetwork(grant.network ?? "starknet-sepolia");
+    const codeNetwork = credentialNetwork(row.network ?? "starknet-sepolia");
+    if (!grantNetwork || !codeNetwork || grantNetwork !== codeNetwork) {
+      throw new OAuthError("invalid_grant", "Grant network mismatch. Reconnect the agent.");
+    }
     return issueTokens(env, {
       clientId: client.clientId,
       accountId: String(row.account_id),
@@ -975,6 +987,7 @@ export async function tokenEndpoint(env: Env, request: Request, form: URLSearchP
       resource: String(row.resource),
       familyId: id("fam"),
       grantExpiresAt: Number(grant.expires_at),
+      network: grantNetwork,
       includeRefresh: client.grantTypes.includes("refresh_token"),
     });
   }
@@ -1001,9 +1014,16 @@ export async function tokenEndpoint(env: Env, request: Request, form: URLSearchP
     // Scope may only narrow, and is validated before rotation so a
     // rejected request neither burns nor revokes the refresh token.
     const scopes = narrowTokenScopes(form.get("scope"), grantedScopes, client.scopes);
-    const grant = await env.DB.prepare("SELECT expires_at, revoked_at FROM api_keys WHERE id = ?")
+    const grant = await env.DB.prepare("SELECT expires_at, revoked_at, network FROM api_keys WHERE id = ?")
       .bind(String(row.api_key_id)).first<Record<string, unknown>>();
     if (!grant || grant.revoked_at) throw new OAuthError("invalid_grant", "Grant was revoked.");
+    // Refresh rotation preserves the grant network exactly; a token row
+    // that disagrees with its backing grant fails closed.
+    const grantNetwork = credentialNetwork(grant.network ?? "starknet-sepolia");
+    const tokenNetwork = credentialNetwork(row.network ?? "starknet-sepolia");
+    if (!grantNetwork || !tokenNetwork || grantNetwork !== tokenNetwork) {
+      throw new OAuthError("invalid_grant", "Grant network mismatch. Reconnect the agent.");
+    }
     // Rotate: the presented refresh token dies with this exchange.
     const rotated = await env.DB.prepare(
       "UPDATE oauth_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
@@ -1020,6 +1040,7 @@ export async function tokenEndpoint(env: Env, request: Request, form: URLSearchP
       resource: String(row.resource),
       familyId: String(row.family_id),
       grantExpiresAt: Number(grant.expires_at),
+      network: grantNetwork,
       includeRefresh: true,
     });
   }
@@ -1081,18 +1102,19 @@ export async function listOAuthGrants(env: Env, auth: AuthContext) {
     throw new OwnerzError("wallet_session_required", "Agent grants are managed from the connected wallet session on the website.", 403);
   }
   const rows = await env.DB.prepare(
-    `SELECT k.id, k.scopes, k.spending_cap_credits, k.spent_credits, k.expires_at, k.revoked_at, k.created_at,
+    `SELECT k.id, k.scopes, k.spending_cap_credits, k.spent_credits, k.expires_at, k.revoked_at, k.created_at, k.network,
             (SELECT t.client_id FROM oauth_tokens t WHERE t.api_key_id = k.id ORDER BY t.created_at DESC LIMIT 1) AS client_id,
             (SELECT c.client_name FROM oauth_clients c WHERE c.client_id =
               (SELECT t.client_id FROM oauth_tokens t WHERE t.api_key_id = k.id ORDER BY t.created_at DESC LIMIT 1)) AS client_name
        FROM api_keys k
-      WHERE k.account_id = ? AND k.kind = 'oauth'
+      WHERE k.account_id = ? AND k.kind = 'oauth' AND k.network = ?
       ORDER BY k.created_at DESC LIMIT 50`,
-  ).bind(auth.accountId).all<Record<string, unknown>>();
+  ).bind(auth.accountId, authNetwork(auth)).all<Record<string, unknown>>();
   const timestamp = now();
   return {
     grants: rows.results.map((row) => ({
       grant_id: String(row.id),
+      network: credentialNetwork(row.network) ?? authNetwork(auth),
       client_id: row.client_id ? String(row.client_id) : null,
       client_name: row.client_name ? String(row.client_name) : (row.client_id ? String(row.client_id) : "MCP client"),
       scopes: parseStoredScopes(row.scopes) ?? [],
@@ -1111,8 +1133,8 @@ export async function revokeOAuthGrant(env: Env, auth: AuthContext, grantId: str
   }
   if (!grantId || grantId.length > 128) throw new OwnerzError("grant_not_found", "Agent grant not found", 404);
   const row = await env.DB.prepare(
-    "SELECT id, revoked_at FROM api_keys WHERE id = ? AND account_id = ? AND kind = 'oauth'",
-  ).bind(grantId, auth.accountId).first<Record<string, unknown>>();
+    "SELECT id, revoked_at FROM api_keys WHERE id = ? AND account_id = ? AND kind = 'oauth' AND network = ?",
+  ).bind(grantId, auth.accountId, authNetwork(auth)).first<Record<string, unknown>>();
   if (!row) throw new OwnerzError("grant_not_found", "Agent grant not found", 404);
   if (row.revoked_at) return { grant_id: grantId, status: "already_revoked" };
   await env.DB.batch([
@@ -1136,8 +1158,8 @@ export async function revokeOAuthGrant(env: Env, auth: AuthContext, grantId: str
 export async function authenticateOAuthToken(env: Env, token: string, expectedResource?: string): Promise<AuthContext | null> {
   if (!token.startsWith("ownerz_oat_") || token.length > MAX_TOKEN_LENGTH) return null;
   const row = await env.DB.prepare(
-    `SELECT t.account_id, t.api_key_id, t.client_id, t.scopes, t.resource, t.expires_at AS token_expires_at,
-            t.revoked_at AS token_revoked_at, k.spending_cap_credits, k.expires_at AS key_expires_at,
+    `SELECT t.account_id, t.api_key_id, t.client_id, t.scopes, t.resource, t.network AS token_network, t.expires_at AS token_expires_at,
+            t.revoked_at AS token_revoked_at, k.spending_cap_credits, k.network AS key_network, k.expires_at AS key_expires_at,
             k.revoked_at AS key_revoked_at, a.wallet_address, a.deleted_at
        FROM oauth_tokens t
        JOIN api_keys k ON k.id = t.api_key_id
@@ -1151,6 +1173,9 @@ export async function authenticateOAuthToken(env: Env, token: string, expectedRe
   ) return null;
   const scopes = parseStoredScopes(row.scopes);
   if (!scopes) return null;
+  const network = credentialNetwork(row.token_network ?? "starknet-sepolia");
+  const keyNetwork = credentialNetwork(row.key_network ?? "starknet-sepolia");
+  if (!network || !keyNetwork || network !== keyNetwork) return null;
   return {
     accountId: String(row.account_id),
     apiKeyId: String(row.api_key_id),
@@ -1160,7 +1185,7 @@ export async function authenticateOAuthToken(env: Env, token: string, expectedRe
     authMethod: "oauth",
     apiKeyKind: "oauth",
     oauthClientId: String(row.client_id),
-    network: "starknet-sepolia",
+    network,
   };
 }
 

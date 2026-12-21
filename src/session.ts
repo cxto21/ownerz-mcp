@@ -1,5 +1,6 @@
 import { randomToken, tokenHashCandidates, tokenHashHex } from "./crypto";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { credentialNetwork, type Network } from "./network";
 
 /**
  * Persistent web sessions, following the Sign-In with Ethereum pattern
@@ -94,6 +95,7 @@ export async function createWebSession(
   accountId: string,
   apiKeyId: string,
   walletAddress: string,
+  network: Network = "starknet-sepolia",
 ): Promise<{ token: string; sessionId: string; expiresAt: number }> {
   const token = `ownerz_sess_${randomToken(32)}`;
   const sessionId = id("sess");
@@ -101,9 +103,9 @@ export async function createWebSession(
   const expiresAt = timestamp + SESSION_TTL_SECONDS;
   await env.DB.prepare(
     `INSERT INTO web_sessions
-       (id, account_id, api_key_id, wallet_address, token_hash, authenticated_at, expires_at, last_seen_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(sessionId, accountId, apiKeyId, walletAddress, await tokenHashHex(token), timestamp, expiresAt, timestamp, timestamp).run();
+       (id, account_id, api_key_id, wallet_address, token_hash, authenticated_at, expires_at, last_seen_at, created_at, network)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(sessionId, accountId, apiKeyId, walletAddress, await tokenHashHex(token), timestamp, expiresAt, timestamp, timestamp, network).run();
   return { token, sessionId, expiresAt };
 }
 
@@ -111,9 +113,9 @@ export async function authenticateSession(env: Env, request: Request): Promise<A
   const token = sessionTokenFromRequest(request);
   if (!token || !csrfOk(request)) return null;
   const row = await env.DB.prepare(
-    `SELECT s.id AS session_id, s.account_id, s.api_key_id, s.wallet_address,
+    `SELECT s.id AS session_id, s.account_id, s.api_key_id, s.wallet_address, s.network AS session_network,
             s.authenticated_at, s.expires_at AS session_expires_at, s.revoked_at AS session_revoked_at,
-            k.scopes, k.spending_cap_credits, k.kind AS key_kind, k.expires_at AS key_expires_at, k.revoked_at AS key_revoked_at,
+            k.scopes, k.spending_cap_credits, k.kind AS key_kind, k.network AS key_network, k.expires_at AS key_expires_at, k.revoked_at AS key_revoked_at,
             a.deleted_at
        FROM web_sessions s
        JOIN api_keys k ON k.id = s.api_key_id
@@ -138,6 +140,12 @@ export async function authenticateSession(env: Env, request: Request): Promise<A
     return null;
   }
   if (!Array.isArray(scopes) || !scopes.every((scope) => typeof scope === "string")) return null;
+  // Session and its backing credential must agree on network (slice
+  // 0.4): a Sepolia session never authenticates as mainnet, and a
+  // corrupt/mismatched pair fails closed.
+  const network = credentialNetwork(row.session_network ?? "starknet-sepolia");
+  const keyNetwork = credentialNetwork(row.key_network ?? "starknet-sepolia");
+  if (!network || !keyNetwork || network !== keyNetwork) return null;
   return {
     accountId: String(row.account_id),
     apiKeyId: String(row.api_key_id),
@@ -146,7 +154,7 @@ export async function authenticateSession(env: Env, request: Request): Promise<A
     spendingCapCredits,
     authMethod: "session",
     apiKeyKind: (String(row.key_kind ?? "session") === "api_key" ? "user" : String(row.key_kind ?? "session")) as AuthContext["apiKeyKind"],
-    network: "starknet-sepolia",
+    network,
     sessionId: String(row.session_id),
     sessionAuthenticatedAt: authenticatedAt,
     sessionExpiresAt,
@@ -192,9 +200,14 @@ export async function revokeWebSession(env: Env, request: Request): Promise<bool
  * session alive on the replacement. New sessions bind to kind='session'
  * rows, which key endpoints can never rotate, so this is legacy-only. */
 export async function rebindWebSession(env: Env, sessionId: string, newApiKeyId: string): Promise<void> {
+  // Rebinding never crosses networks: the replacement key must carry
+  // the session's network.
   await env.DB.prepare(
-    "UPDATE web_sessions SET api_key_id = ?, authenticated_at = ?, last_seen_at = ? WHERE id = ? AND revoked_at IS NULL",
-  ).bind(newApiKeyId, now(), now(), sessionId).run();
+    `UPDATE web_sessions SET api_key_id = ?, authenticated_at = ?, last_seen_at = ?
+      WHERE id = ? AND revoked_at IS NULL
+        AND EXISTS (SELECT 1 FROM api_keys
+                     WHERE api_keys.id = ? AND api_keys.network = web_sessions.network)`,
+  ).bind(newApiKeyId, now(), now(), sessionId, newApiKeyId).run();
 }
 
 /**

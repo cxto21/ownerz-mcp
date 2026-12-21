@@ -1,5 +1,5 @@
 import { OwnerzError, type AuthContext, type Env } from "./types";
-import { authNetwork, requireNetworkEnabled } from "./network";
+import { authNetwork, credentialNetwork, requireNetworkEnabled, type Network } from "./network";
 // Direct balances import (not via core): core imports this module for
 // job-settlement splits, so importing core here would be a cycle.
 import { ensureBalanceRow, syncMirrorStatement } from "./balances";
@@ -78,7 +78,7 @@ export interface RevenueSplitPlan {
  */
 export async function planToolRevenueSplit(
   env: Env,
-  args: { toolId: string; payerAccountId: string; grossCredits: number },
+  args: { toolId: string; payerAccountId: string; grossCredits: number; network?: Network },
 ): Promise<RevenueSplitPlan | null> {
   // This runs inside paid-job settlement: any malformed input or
   // contributor row resolves to "no accrual", never an exception that
@@ -113,10 +113,10 @@ export async function planToolRevenueSplit(
     backing = await env.DB.prepare(
       `SELECT
          (SELECT COALESCE(SUM(amount_credits), 0) FROM ledger_entries
-           WHERE account_id = ? AND kind = 'topup' AND amount_credits > 0) AS paid,
+           WHERE account_id = ? AND kind = 'topup' AND amount_credits > 0 AND network = ?) AS paid,
          (SELECT COALESCE(SUM(gross_credits), 0) FROM tool_revenue_splits
            WHERE payer_account_id = ? AND status != 'reversed') AS backed`,
-    ).bind(args.payerAccountId, args.payerAccountId).first<Record<string, number>>();
+    ).bind(args.payerAccountId, args.network ?? "starknet-sepolia", args.payerAccountId).first<Record<string, number>>();
   } catch {
     return null;
   }
@@ -144,7 +144,7 @@ export async function planToolRevenueSplit(
 export function insertSplitStatement(
   env: Env,
   plan: RevenueSplitPlan,
-  args: { jobId: string; toolId: string; payerAccountId: string; grossCredits: number },
+  args: { jobId: string; toolId: string; payerAccountId: string; grossCredits: number; network?: Network },
 ) {
   // A plan object is not trusted just because it type-checks: every
   // field is re-validated and the split-sum invariant re-derived.
@@ -178,7 +178,7 @@ export function insertSplitStatement(
      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'accrued', ?
       WHERE (
         (SELECT COALESCE(SUM(amount_credits), 0) FROM ledger_entries
-          WHERE account_id = ? AND kind = 'topup' AND amount_credits > 0)
+          WHERE account_id = ? AND kind = 'topup' AND amount_credits > 0 AND network = ?)
         - (SELECT COALESCE(SUM(gross_credits), 0) FROM tool_revenue_splits
             WHERE payer_account_id = ? AND status != 'reversed')
       ) >= ?
@@ -191,7 +191,8 @@ export function insertSplitStatement(
     plan.splitId, args.jobId, args.toolId, args.payerAccountId, plan.creatorAccountId,
     plan.eligibleCredits, plan.creatorShareBps, plan.creatorMicrocredits,
     plan.platformMicrocredits, plan.payoutMode, now(),
-    args.payerAccountId, args.payerAccountId, plan.eligibleCredits,
+    args.payerAccountId, credentialNetwork(args.network) ?? "starknet-sepolia",
+    args.payerAccountId, plan.eligibleCredits,
     args.toolId, plan.creatorAccountId, plan.creatorShareBps, plan.payoutMode,
   );
 }
@@ -280,7 +281,7 @@ export async function claimCreatorCredits(env: Env, auth: AuthContext) {
        WHERE creator_account_id = ? AND status = 'accrued' AND payout_mode = 'credits'
     )`;
   const ledgerGuard =
-    "EXISTS (SELECT 1 FROM ledger_entries WHERE kind = 'tool_revenue' AND reference_id = ?)";
+    "EXISTS (SELECT 1 FROM ledger_entries WHERE kind = 'tool_revenue' AND reference_id = ? AND network = ?)";
   // Race-safe claim in one batch: the balance update only fires while
   // enough microcredits are still accrued, the ledger entry only fires
   // if the balance moved (changes()), and consumption only fires if
@@ -303,9 +304,9 @@ export async function claimCreatorCredits(env: Env, auth: AuthContext) {
         ) >= ?`,
     ).bind(wholeCredits, auth.accountId, network, auth.accountId, targetMicro),
     env.DB.prepare(
-      `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-       SELECT ?, ?, 'tool_revenue', ?, ?, ? WHERE changes() > 0`,
-    ).bind(id("led"), auth.accountId, wholeCredits, claimId, now()),
+      `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+       SELECT ?, ?, 'tool_revenue', ?, ?, ?, ? WHERE changes() > 0`,
+    ).bind(id("led"), auth.accountId, wholeCredits, claimId, now(), network),
     env.DB.prepare(
       `${orderedCte}
        UPDATE tool_revenue_splits SET
@@ -320,7 +321,7 @@ export async function claimCreatorCredits(env: Env, auth: AuthContext) {
                      ORDER BY cum ASC LIMIT 1)
           AND status = 'accrued' AND ${ledgerGuard}`,
     ).bind(auth.accountId, targetMicro, targetMicro, boundaryMarker,
-      targetMicro, targetMicro, claimId),
+      targetMicro, targetMicro, claimId, network),
     env.DB.prepare(
       `${orderedCte}
        UPDATE tool_revenue_splits SET status = 'claimed', settled_at = ?
@@ -338,12 +339,12 @@ export async function claimCreatorCredits(env: Env, auth: AuthContext) {
                       WHERE cum <= ? AND cum - creator_microcredits < ?)
           AND ${ledgerGuard}`,
     ).bind(auth.accountId, now(), auth.accountId, boundaryMarker,
-      auth.accountId, boundaryMarker, targetMicro, targetMicro, claimId),
+      auth.accountId, boundaryMarker, targetMicro, targetMicro, claimId, network),
     env.DB.prepare(
       `UPDATE tool_revenue_splits SET settled_at = NULL
         WHERE creator_account_id = ? AND status = 'accrued' AND settled_at = ?
           AND ${ledgerGuard}`,
-    ).bind(auth.accountId, boundaryMarker, claimId),
+    ).bind(auth.accountId, boundaryMarker, claimId, network),
   ];
   if (network === "starknet-sepolia") statements.push(syncMirrorStatement(env, auth.accountId));
   const results = await env.DB.batch(statements);

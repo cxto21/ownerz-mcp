@@ -5,6 +5,15 @@ import { createWebSession } from "./session";
 import { decryptResult, sha256Hex, timingSafeEqual } from "./crypto";
 import { OwnerzError, type Env } from "./types";
 import {
+  assertNetworkMatchesChainId,
+  chainIdForNetwork,
+  credentialNetwork,
+  parseNetwork,
+  requireNetworkEnabled,
+  resolveNetworkConfig,
+  type Network,
+} from "./network";
+import {
   computePrivateIntentCommitment,
   computeTopupIntentHash,
   normalizeIntentHash,
@@ -27,7 +36,10 @@ export function normalizeAddress(address: string): string {
   return `0x${value.slice(2).padStart(64, "0")}`;
 }
 
-export function challengeTypedData(env: Env, nonce: string, expiresAt: number) {
+export function challengeTypedData(env: Env, nonce: string, expiresAt: number, network: Network = "starknet-sepolia") {
+  // The signed SNIP-12 challenge binds the network twice (slice 0.4):
+  // the domain chainId and an explicit network field in the message, so
+  // a signature for one network can never open a session on another.
   return {
     types: {
       StarknetDomain: [
@@ -38,20 +50,25 @@ export function challengeTypedData(env: Env, nonce: string, expiresAt: number) {
       ],
       OwnerzChallenge: [
         { name: "purpose", type: "shortstring" },
+        { name: "network", type: "shortstring" },
         { name: "nonce", type: "felt" },
         { name: "expires", type: "felt" },
       ],
     },
     primaryType: "OwnerzChallenge",
-    domain: { name: "Ownerz", version: "1", chainId: env.STARKNET_CHAIN_ID, revision: "1" },
-    message: { purpose: "mcp_key", nonce, expires: expiresAt },
+    domain: { name: "Ownerz", version: "1", chainId: chainIdForNetwork(network), revision: "1" },
+    message: { purpose: "mcp_key", network, nonce, expires: expiresAt },
   };
 }
 
-async function rpc(env: Env, method: string, params: unknown): Promise<any> {
+async function rpc(env: Env, method: string, params: unknown, network: Network = "starknet-sepolia"): Promise<any> {
+  const rpcUrl = resolveNetworkConfig(env, network).rpcUrl;
+  if (!rpcUrl) {
+    throw new OwnerzError("starknet_rpc_error", `No Starknet RPC is configured for ${network}`, 502);
+  }
   let response: Response;
   try {
-    response = await fetch(env.STARKNET_RPC_URL, {
+    response = await fetch(rpcUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -77,7 +94,13 @@ async function rpc(env: Env, method: string, params: unknown): Promise<any> {
   return body.result;
 }
 
-export async function createChallenge(env: Env, walletAddress: string) {
+export async function createChallenge(env: Env, walletAddress: string, networkInput?: unknown) {
+  // Mainnet sign-in is impossible while mainnet is hard-disabled.
+  const network = requireNetworkEnabled(
+    networkInput === undefined || networkInput === null
+      ? "starknet-sepolia"
+      : parseNetwork(networkInput),
+  );
   const address = normalizeAddress(walletAddress);
   const challengeId = id("chal");
   // Nonce from raw random bytes (120 bits, safely below the Stark prime),
@@ -90,19 +113,21 @@ export async function createChallenge(env: Env, walletAddress: string) {
   await env.DB.prepare("DELETE FROM wallet_challenges WHERE wallet_address = ? AND expires_at <= ?")
     .bind(address, now()).run();
   const issued = await env.DB.prepare(
-    `INSERT INTO wallet_challenges (id, wallet_address, nonce, expires_at, created_at)
-     SELECT ?, ?, ?, ?, ?
+    `INSERT INTO wallet_challenges (id, wallet_address, nonce, expires_at, created_at, network)
+     SELECT ?, ?, ?, ?, ?, ?
       WHERE (SELECT COUNT(*) FROM wallet_challenges
               WHERE wallet_address = ? AND used_at IS NULL AND expires_at > ?) < 20`,
-  ).bind(challengeId, address, nonce, expiresAt, now(), address, now()).run();
+  ).bind(challengeId, address, nonce, expiresAt, now(), network, address, now()).run();
   if (!issued.meta.changes) {
     throw new OwnerzError("rate_limited", "Too many wallet challenges requested; wait and retry", 429);
   }
   return {
     challenge_id: challengeId,
+    network,
+    chain_id: chainIdForNetwork(network),
     wallet_address: address,
     expires_at: expiresAt,
-    typed_data: challengeTypedData(env, nonce, expiresAt),
+    typed_data: challengeTypedData(env, nonce, expiresAt, network),
   };
 }
 
@@ -191,8 +216,13 @@ export async function verifyChallenge(env: Env, challengeId: string, walletAddre
       || typeof challenge.nonce !== "string" || !/^0x[0-9a-f]{1,64}$/i.test(challenge.nonce)) {
     throw new OwnerzError("challenge_expired", "Wallet challenge is missing, used, or expired", 401);
   }
+  const network = credentialNetwork(challenge.network ?? "starknet-sepolia");
+  if (!network) {
+    throw new OwnerzError("challenge_expired", "Wallet challenge is missing, used, or expired", 401);
+  }
+  requireNetworkEnabled(network);
   const messageHash = typedData.getMessageHash(
-    challengeTypedData(env, String(challenge.nonce), Number(challenge.expires_at)) as any,
+    challengeTypedData(env, String(challenge.nonce), Number(challenge.expires_at), network) as any,
     address,
   );
   const result = await rpc(env, "starknet_call", {
@@ -202,7 +232,7 @@ export async function verifyChallenge(env: Env, challengeId: string, walletAddre
       calldata: [messageHash, `0x${signature.length.toString(16)}`, ...signature],
     },
     block_id: "latest",
-  });
+  }, network);
   // Parse the RPC result defensively: a malformed or oversize first
   // element is an invalid signature, never an unhandled throw.
   let valid = false;
@@ -219,12 +249,12 @@ export async function verifyChallenge(env: Env, challengeId: string, walletAddre
     "UPDATE wallet_challenges SET used_at = ? WHERE id = ? AND used_at IS NULL",
   ).bind(now(), challengeId).run();
   if (!used.meta.changes) throw new OwnerzError("challenge_used", "Wallet challenge was already used", 409);
-  const issued = await issueSessionCredential(env, address);
+  const issued = await issueSessionCredential(env, address, network);
   // Sign once, then reconnect with the session cookie. The raw session
   // token travels only in the Set-Cookie header the route adds; the route
   // strips _session_token from the JSON body. No API-key plaintext is
   // minted or returned by sign-in.
-  const session = await createWebSession(env, String(issued.account_id), issued.key_id, address);
+  const session = await createWebSession(env, String(issued.account_id), issued.key_id, address, network);
   await recordAuditEvent(env, {
     accountId: String(issued.account_id),
     actorType: "account",
@@ -245,6 +275,8 @@ export async function verifyTopup(
   intentId: string,
   txHash: string,
   deps: {
+    /** Credential network of the caller; intent must belong to it. */
+    expectedNetwork?: Network;
     fetchReceipt?: (txHash: string) => Promise<StarknetTransactionReceipt>;
     /** Escrow status on-chain: 0 none, 1 held, 2 released, 3 refunded. */
     fetchEscrowStatus?: (checkout: string, intentHash: string) => Promise<number>;
@@ -261,7 +293,23 @@ export async function verifyTopup(
   const intent = await env.DB.prepare("SELECT * FROM payment_intents WHERE id = ? AND account_id = ?")
     .bind(intentId, accountId).first<Record<string, unknown>>();
   if (!intent) throw new OwnerzError("intent_not_found", "Payment intent not found", 404);
-  if (intent.status === "credited") return creditTopup(env, accountId, intentId, String(intent.tx_hash));
+  // Intent network/chain consistency + caller network, before any RPC
+  // work (slice 0.5). A mainnet or mismatched intent fails closed here.
+  const network = requireNetworkEnabled(
+    assertNetworkMatchesChainId(intent.network ?? "starknet-sepolia", intent.chain_id),
+  );
+  if (deps.expectedNetwork && deps.expectedNetwork !== network) {
+    throw new OwnerzError("network_mismatch", "This payment intent belongs to a different network than your credential and cannot be credited here. No credits were charged.", 403, { network, requested_network: deps.expectedNetwork });
+  }
+  // Tx replay: a hash already bound to another intent (any network)
+  // can never credit this one.
+  const txOwner = await env.DB.prepare(
+    "SELECT id FROM payment_intents WHERE tx_hash = ? AND id <> ? LIMIT 1",
+  ).bind(txHash.toLowerCase(), intentId).first<Record<string, unknown>>().catch(() => null);
+  if (txOwner) {
+    throw new OwnerzError("tx_replay", "This transaction hash already credited a different payment intent and cannot be replayed. No credits were charged.", 409, { network });
+  }
+  if (intent.status === "credited") return creditTopup(env, accountId, intentId, String(intent.tx_hash), network);
   if (intent.status !== "pending") {
     throw new OwnerzError("intent_not_creditable", `Payment intent in status ${String(intent.status).slice(0, 32)} cannot be credited`, 409);
   }
@@ -292,10 +340,7 @@ export async function verifyTopup(
       || (currency !== "USDC" && currency !== "STRK")) {
     throw new OwnerzError("intent_not_checkout_bound", "Stored payment intent is corrupt and cannot be credited", 409);
   }
-  // Mainnet is rejected before any escrow RPC, not after it.
-  if (String(intent.chain_id) !== "SN_SEPOLIA") {
-    throw new OwnerzError("mainnet_disabled", "Only Starknet Sepolia checkout intents can be verified; mainnet payments are disabled", 409);
-  }
+  // Mainnet/mismatched intents were rejected above, before any escrow RPC.
   // A payment made before expiry stays creditable after expiry while the
   // escrow still holds it (status HELD). Only a refunded/released escrow
   // closes the intent; the receipt check below still binds amount, payer,
@@ -335,7 +380,7 @@ export async function verifyTopup(
           calldata: [hash_],
         },
         block_id: "latest",
-      }) as string[];
+      }, network) as string[];
       // PaymentView: payer, token, amount_low, amount_high, expiry, status, is_private
       const status = Array.isArray(result) ? result[5] : undefined;
       if (typeof status !== "string" || status.length > 80 || !/^0x[0-9a-f]+$/i.test(status)) {
@@ -354,7 +399,7 @@ export async function verifyTopup(
     if (!helperAddress || !intentCommitment || !timingSafeEqual(intentCommitment, intentHash)) {
       throw new OwnerzError("intent_not_checkout_bound", "Private intent is missing its helper or commitment binding", 409);
     }
-    if (helperAddress !== normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS)) {
+    if (helperAddress !== normalizeStarknetAddressOrNull(resolveNetworkConfig(env, network).strk20HelperAddress)) {
       throw new OwnerzError("helper_mismatch", "Private intent helper does not match the configured Ownerz STRK20 helper", 409);
     }
     // Server-side secret integrity: decrypt only here, never log or return it.
@@ -380,11 +425,11 @@ export async function verifyTopup(
     }
     const beneficiaryAddress =
       normalizeStarknetAddressOrNull(storedField(intent.beneficiary_address)) ??
-      resolvePaymentConfig(env).beneficiaryAddress;
+      resolvePaymentConfig(env, network).beneficiaryAddress;
     if (!beneficiaryAddress) throw new OwnerzError("topup_not_configured", "Escrow beneficiary is not configured server-side", 503);
     const receipt = deps.fetchReceipt
       ? await deps.fetchReceipt(txHash)
-      : (await rpc(env, "starknet_getTransactionReceipt", { transaction_hash: txHash })) as StarknetTransactionReceipt;
+      : (await rpc(env, "starknet_getTransactionReceipt", { transaction_hash: txHash }, network)) as StarknetTransactionReceipt;
     const result = verifyPrivatePaymentReceipt(receipt, {
       checkoutContractAddress,
       helperAddress,
@@ -400,7 +445,7 @@ export async function verifyTopup(
       const status = result.code === "payment_not_final" ? 409 : result.code.includes("expired") ? 410 : 402;
       throw new OwnerzError(result.code, result.message, status);
     }
-    return creditTopup(env, accountId, intentId, txHash);
+    return creditTopup(env, accountId, intentId, txHash, network);
   }
   // Recompute the commitment from stored fields: a tampered amount, token,
   // checkout, payer, credits, or expiry cannot verify against the hash the
@@ -425,14 +470,14 @@ export async function verifyTopup(
   // current server configuration. It is checked in the event, never returned.
   const beneficiaryAddress =
     normalizeStarknetAddressOrNull(storedField(intent.beneficiary_address)) ??
-    resolvePaymentConfig(env).beneficiaryAddress;
+    resolvePaymentConfig(env, network).beneficiaryAddress;
   if (!beneficiaryAddress) {
     throw new OwnerzError("topup_not_configured", "Escrow beneficiary is not configured server-side", 503);
   }
 
   const receipt = deps.fetchReceipt
     ? await deps.fetchReceipt(txHash)
-    : (await rpc(env, "starknet_getTransactionReceipt", { transaction_hash: txHash })) as StarknetTransactionReceipt;
+    : (await rpc(env, "starknet_getTransactionReceipt", { transaction_hash: txHash }, network)) as StarknetTransactionReceipt;
   const result = verifyPaymentReceivedReceipt(receipt, {
     checkoutContractAddress,
     intentHash,
@@ -448,5 +493,5 @@ export async function verifyTopup(
     const status = result.code === "payment_not_final" ? 409 : result.code === "intent_expired" ? 410 : 402;
     throw new OwnerzError(result.code, result.message, status);
   }
-  return creditTopup(env, accountId, intentId, txHash);
+  return creditTopup(env, accountId, intentId, txHash, network);
 }

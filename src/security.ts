@@ -1,6 +1,7 @@
 import { fromBase64, randomToken, sha256Hex, tokenHashCandidates, tokenHashHex } from "./crypto";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { resolvePaymentConfig } from "./payments";
+import { authNetwork, credentialNetwork, parseNetwork, requireNetworkEnabled } from "./network";
 
 /**
  * Security and operations primitives for the coordinator to wire into HTTP/MCP.
@@ -624,12 +625,12 @@ export async function listApiKeys(env: SecurityEnv, auth: AuthContext) {
   // session/oauth rows are never listed.
   const rows = method === "session"
     ? await env.DB.prepare(
-        `SELECT id, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind
+        `SELECT id, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind, network
            FROM api_keys WHERE account_id = ? AND kind IN ('user', 'trial', 'api_key')
           ORDER BY created_at DESC LIMIT 100`,
       ).bind(auth.accountId).all<Record<string, unknown>>()
     : await env.DB.prepare(
-        `SELECT id, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind
+        `SELECT id, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind, network
            FROM api_keys WHERE account_id = ? AND id = ? AND kind IN ('user', 'trial', 'api_key')
           ORDER BY created_at DESC LIMIT 100`,
       ).bind(auth.accountId, auth.apiKeyId).all<Record<string, unknown>>();
@@ -638,6 +639,7 @@ export async function listApiKeys(env: SecurityEnv, auth: AuthContext) {
       const kind = normalizeKeyKind(row.kind);
       return {
         key_id: String(row.id),
+        network: credentialNetwork(row.network) ?? "starknet-sepolia",
         kind,
         key_prefix: displayKeyPrefix(String(row.key_prefix), kind),
         scopes: parseScopes(row.scopes),
@@ -662,6 +664,8 @@ export async function createApiKey(
     expiresInSeconds?: number;
     requestId?: string;
     idempotencyKey?: string;
+    /** Requested network; must equal the session network and be enabled. */
+    network?: unknown;
   } = {},
 ) {
   // Minting a new credential is a wallet-session action, never something a
@@ -670,6 +674,17 @@ export async function createApiKey(
   if (auth.authMethod !== "session") {
     throw new OwnerzError("wallet_session_required", "Create API keys from the connected wallet session on the website.", 403);
   }
+  // A key is born on its session's network (slice 0.4). Creating a
+  // mainnet key is impossible while mainnet is hard-disabled, and a
+  // body naming another network is rejected, never honored.
+  const network = authNetwork(auth);
+  if (options.network !== undefined && options.network !== null) {
+    const requested = parseNetwork(options.network);
+    if (requested !== network) {
+      throw new OwnerzError("network_mismatch", `This wallet session operates on ${network}; it cannot create a ${requested} API key. No key was created.`, 403, { network, requested_network: requested });
+    }
+  }
+  requireNetworkEnabled(network);
   const scopes = validateScopesOption(options.scopes, auth.scopes);
   if (!scopes.length || scopes.some((scope) => !auth.scopes.includes(scope))) {
     throw new OwnerzError("scope_broadening_not_allowed", "A new API key cannot broaden the wallet session scopes.", 403);
@@ -693,8 +708,8 @@ export async function createApiKey(
   try {
     inserted = await env.DB.prepare(
       `INSERT INTO api_keys
-         (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at, kind)
-       SELECT ?, ?, ?, ?, ?, ?, 0, ?, ?, 'user'
+         (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at, kind, network)
+       SELECT ?, ?, ?, ?, ?, ?, 0, ?, ?, 'user', ?
         WHERE (SELECT COUNT(*) FROM api_keys
                 WHERE account_id = ? AND revoked_at IS NULL AND expires_at > ?
                   AND kind IN ('user', 'api_key')) < 10`,
@@ -707,6 +722,7 @@ export async function createApiKey(
       spendingCapCredits,
       expiresAt,
       timestamp,
+      network,
       auth.accountId,
       timestamp,
     ).run();
@@ -729,6 +745,7 @@ export async function createApiKey(
   }).catch(() => undefined);
   return {
     key_id: keyId,
+    network,
     kind: "user" as const,
     api_key: apiKey,
     key_prefix: apiKey.slice(0, 11),
@@ -749,14 +766,14 @@ export async function revokeApiKey(
   const method = assertKeyManagementAuth(auth);
   const safeKeyId = assertSafeIdentifier(keyId, "API key ID", 128);
   const existing = await env.DB.prepare(
-    "SELECT id, kind, revoked_at FROM api_keys WHERE id = ? AND account_id = ?",
+    "SELECT id, kind, revoked_at, network FROM api_keys WHERE id = ? AND account_id = ?",
   ).bind(safeKeyId, auth.accountId).first<Record<string, unknown>>();
   const kind = assertManageableRow(auth, method, existing);
   if (safeKeyId === auth.apiKeyId && !options.confirmCurrent) {
     throw new OwnerzError("current_key_confirmation_required", "Confirm before revoking the API key used for this request.", 409);
   }
   if (existing!.revoked_at) {
-    return { key_id: safeKeyId, kind, status: "already_revoked", revoked_at: Number(existing!.revoked_at) };
+    return { key_id: safeKeyId, kind, network: credentialNetwork(existing!.network) ?? "starknet-sepolia", status: "already_revoked", revoked_at: Number(existing!.revoked_at) };
   }
   const timestamp = nowSeconds();
   const update = await env.DB.prepare(
@@ -777,7 +794,7 @@ export async function revokeApiKey(
     subject: safeKeyId,
     metadata: { key_id: safeKeyId, kind, auth_method: method },
   }).catch(() => undefined);
-  return { key_id: safeKeyId, kind, status: "revoked", revoked_at: timestamp };
+  return { key_id: safeKeyId, kind, network: credentialNetwork(existing!.network) ?? "starknet-sepolia", status: "revoked", revoked_at: timestamp };
 }
 
 export async function rotateApiKey(
@@ -797,10 +814,17 @@ export async function rotateApiKey(
   const safeKeyId = assertSafeIdentifier(keyId, "API key ID", 128);
   const timestamp = nowSeconds();
   const old = await env.DB.prepare(
-    `SELECT id, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, kind
+    `SELECT id, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, kind, network
        FROM api_keys WHERE id = ? AND account_id = ?`,
   ).bind(safeKeyId, auth.accountId).first<Record<string, unknown>>();
   const kind = assertManageableRow(auth, method, old);
+  // Rotation preserves the key's network exactly (slice 0.4) and a
+  // credential from another network cannot rotate it.
+  const network = credentialNetwork(old!.network ?? "starknet-sepolia");
+  if (!network || network !== authNetwork(auth)) {
+    throw new OwnerzError("network_mismatch", "This API key belongs to a different network than your credential and cannot be rotated from here. No key was created.", 403, { network: authNetwork(auth) });
+  }
+  requireNetworkEnabled(network);
   const isTrial = kind === "trial";
   const status = keyStatus(old!, timestamp);
   // A revoked trial key may be replaced once after exposure, from the
@@ -859,8 +883,8 @@ export async function rotateApiKey(
     results = await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO api_keys
-           (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at, kind)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+           (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at, kind, network)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
           WHERE EXISTS (
             SELECT 1 FROM api_keys
              WHERE id = ? AND account_id = ? AND expires_at > ?
@@ -883,6 +907,7 @@ export async function rotateApiKey(
         expiresAt,
         timestamp,
         kind,
+        network,
         safeKeyId,
         auth.accountId,
         timestamp,
@@ -924,6 +949,7 @@ export async function rotateApiKey(
   return {
     balance_credits: account ? Number(account.balance_credits) : null,
     key_id: replacementId,
+    network,
     kind,
     replaced_key_id: safeKeyId,
     api_key: apiKey,
