@@ -27,7 +27,7 @@ export const EXTERNAL_CHAINS: Record<ExternalChain, { chainId: number; label: st
 export const EXTERNAL_LIMITS = {
   pageSize: 12,
   maxScan: 2_000, // newest tool IDs whose configs are scanned per chain
-  rpcBatch: 100,
+  rpcBatch: 50,
   rpcMaxBytes: 2_000_000,
   manifestMaxBytes: 65_536,
   manifestTimeoutMs: 4_000,
@@ -242,7 +242,9 @@ export async function externalConfigs(
   for (let i = 0; i < ids.length; i += EXTERNAL_LIMITS.rpcBatch) {
     chunks.push(ids.slice(i, i + EXTERNAL_LIMITS.rpcBatch));
   }
-  const perChunk = await Promise.all(chunks.map(async (slice) => {
+  const perChunk: ExternalToolConfig[][] = [];
+  for (let i = 0; i < chunks.length; i += 4) {
+    perChunk.push(...await Promise.all(chunks.slice(i, i + 4).map(async (slice) => {
     const results = await rpcMulticall(chain, slice.map((id) =>
       SEL.getToolConfig + id.toString(16).padStart(64, "0")), fetchImpl);
     const out: ExternalToolConfig[] = [];
@@ -251,7 +253,8 @@ export async function externalConfigs(
       if (cfg) out.push(cfg); // deregistered IDs revert -> skipped, honestly absent
     });
     return out;
-  }));
+    })));
+  }
   const configs = perChunk.flat();
   chainCache.set(chain, { at: Date.now(), total, configs });
   return { total, configs, truncated: total > scan, rpcOk: true };
