@@ -18,11 +18,12 @@ import { redactPiiTool } from "./redact-pii";
 import { removeBackgroundTool } from "./remove-background";
 import { secretScanTool } from "./secret-scan";
 import { summarizeTool } from "./summarize";
+import { transcribeVideoTool } from "./transcribe-video";
 import { verifyReceiptTool } from "./verify-receipt";
 import { textToPdfTool } from "./text-to-pdf";
 import type { ToolManifest, ToolModule } from "./types";
 import { creditsToUsd, formatUsd } from "../pricing";
-import { validateToolInput, validatedImage } from "../tokenomics";
+import { validateToolInput, validatedImage, validatedMedia } from "../tokenomics";
 
 export type { ToolManifest, ToolModule } from "./types";
 
@@ -31,7 +32,7 @@ export type { ToolManifest, ToolModule } from "./types";
 export const TOOL_MODULES: ToolModule[] = [
   pdfToTextTool, pdfToMarkdownTool, textToPdfTool, markdownToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
   verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, extractPaletteTool, removeBackgroundTool,
-  imageResizeTool, qrGenerateTool, ocrImageTool, websiteScreenshotTool, certSearchTool, zorProxyTool,
+  imageResizeTool, qrGenerateTool, ocrImageTool, transcribeVideoTool, websiteScreenshotTool, certSearchTool, zorProxyTool,
   ...privateBrainTools,
 ];
 
@@ -59,6 +60,10 @@ export function quoteCredits(tool: ToolManifest, input: Record<string, unknown>)
     const megapixels = Math.ceil(validatedImage(input).info.pixels / 1_000_000);
     const included = tool.id === "image_resize" ? 2 : 4;
     return tool.baseCredits + Math.max(0, megapixels - included) * tool.variableCredits;
+  }
+  if (tool.id === "transcribe_video") {
+    // Base covers the first billed minute; each extra started minute adds.
+    return tool.baseCredits + (validatedMedia(input).billedMinutes - 1) * tool.variableCredits;
   }
   if (tool.id === "get_balance" || tool.execution === "local") return 0;
   if (tool.id === "pdf_to_text" || tool.id === "pdf_to_markdown") {

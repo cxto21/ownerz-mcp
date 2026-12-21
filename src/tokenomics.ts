@@ -18,6 +18,8 @@ export const LIMITS = {
   providerOutputBytes: 10_000_000,
   screenshotOutputBytes: 5_000_000,
   ocrMaxTokens: 1_024,
+  transcribeBytes: 10_000_000,
+  transcribeSeconds: 600,
   screenshotTimeoutMs: 15_000,
   resizeOutputWidth: 2_048,
   qrTextChars: 2_000,
@@ -37,6 +39,9 @@ export const DAILY_CAPS: Record<string, DailyCap> = {
   // 100 OCR/day at <=1,024 output tokens stays far below the price even if
   // the whole 10,000-Neuron daily free allocation is exhausted.
   ocr_image: { account: 20, global: 100 },
+  // 30 runs/day x 10 min max = 300 audio-minutes (~14k Neurons); price
+  // per minute covers paid overage far beyond the free daily allocation.
+  transcribe_video: { account: 10, global: 30 },
   // 40 x 15s timeout = 10 browser-minutes/day worst case, the free tier.
   website_screenshot: { account: 10, global: 40 },
   // crt.sh is free upstream; caps are courtesy + abuse bounds, KV cache 1h.
@@ -90,6 +95,39 @@ export function imageInfo(bytes: Uint8Array): ImageInfo {
   }
   return { format, width, height, pixels: width * height, bytes: bytes.length };
 }
+export interface MediaInfo { bytes: Uint8Array | null; url: string | null; durationSeconds: number; billedMinutes: number }
+const MEDIA_MAGIC: [number[], string][] = [
+  [[0x49,0x44,0x33],"mp3"], [[0xff,0xfb],"mp3"], [[0xff,0xf3],"mp3"], [[0xff,0xf2],"mp3"],
+  [[0x52,0x49,0x46,0x46],"wav"], [[0x4f,0x67,0x67,0x53],"ogg"], [[0x66,0x4c,0x61,0x43],"flac"],
+  [[0x1a,0x45,0xdf,0xa3],"webm"],
+];
+export function mediaFormat(bytes: Uint8Array): string | null {
+  for (const [magic, name] of MEDIA_MAGIC) if (magic.every((b,i)=>bytes[i]===b)) return name;
+  // ISO-BMFF (mp4/m4a/mov): ftyp box at offset 4.
+  if (bytes.length>12 && String.fromCharCode(...bytes.subarray(4,8))==="ftyp") return "mp4";
+  return null;
+}
+/** Exactly one source: uploaded media_base64 or a direct media url.
+ *  Billed minutes are the greater of declared duration and a size floor
+ *  (1 minute per started 2 MB), so neither can be understated alone. */
+export function validatedMedia(input: Record<string, unknown>): MediaInfo {
+  const hasFile = Boolean(String(input.media_base64 ?? "").trim());
+  const url = String(input.url ?? "").trim();
+  if (hasFile === Boolean(url)) throw new OwnerzError("invalid_input", "Provide exactly one of media_base64 or url");
+  const duration = Number(input.duration_seconds ?? 0);
+  if (!Number.isFinite(duration) || duration < 0 || duration > LIMITS.transcribeSeconds)
+    throw tooLarge(`duration_seconds must be 0-${LIMITS.transcribeSeconds}`);
+  const lang = String(input.language ?? "").trim();
+  if (lang && !/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(lang)) throw new OwnerzError("invalid_input", "language must be an ISO code like en or es");
+  let bytes: Uint8Array | null = null;
+  if (hasFile) {
+    bytes = base64Bytes(input.media_base64, "media_base64", LIMITS.transcribeBytes);
+    if (!mediaFormat(bytes)) throw new OwnerzError("invalid_input", "media_base64 must be MP3, WAV, OGG, FLAC, WebM, MP4, M4A, or MOV");
+  } else if (url.length > LIMITS.urlChars) throw tooLarge("url is too long");
+  const sizeMinutes = bytes ? Math.ceil(bytes.length / 2_000_000) : 1;
+  const billedMinutes = Math.min(10, Math.max(1, Math.ceil(duration / 60), sizeMinutes));
+  return { bytes, url: url || null, durationSeconds: duration, billedMinutes };
+}
 export function validatedImage(input: Record<string, unknown>, max: number = LIMITS.providerImageBytes): { bytes: Uint8Array; info: ImageInfo } {
   const bytes = base64Bytes(input.image_base64, "image_base64", max);
   return { bytes, info: imageInfo(bytes) };
@@ -113,6 +151,7 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       text(input.text, LIMITS.paidTextChars); text(input.title, LIMITS.titleChars, "title", false); return;
     case "redact_pii": case "summarize": text(input.text, LIMITS.paidTextChars); return;
     case "remove_background": case "ocr_image": validatedImage(input); return;
+    case "transcribe_video": validatedMedia(input); return;
     case "image_resize": {
       validatedImage(input);
       const width = Number(input.width ?? 1024);

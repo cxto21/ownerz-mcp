@@ -14,6 +14,8 @@ export interface Env {
   AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
   OCR_ENABLED?: string;
   OCR_MODEL?: string;
+  TRANSCRIBE_ENABLED?: string;
+  TRANSCRIBE_MODEL?: string;
   /** Browser Rendering binding; absent until screenshot mode is approved. */
   BROWSER?: unknown;
   SCREENSHOT_ENABLED?: string;
