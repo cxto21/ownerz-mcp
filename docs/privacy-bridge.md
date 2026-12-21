@@ -37,8 +37,9 @@ engine with optional React hooks), and a demo app.
 ## Current state: live testnet, mainnet off
 
 - Web: `/app` catalog card **Privacy Bridge** (live), popup workspace,
-  direction / testnet EVM chain / amount. Starting creates a recovery
-  intent.
+  direction / testnet EVM chain / amount / destination EVM address /
+  resume intent ID. Running executes in the user's own wallets (below);
+  "My bridge intents" lists recovery intents with resume instructions.
 - HTTP: `GET /api/privacy-bridge/status`,
   `POST /api/privacy-bridge/plan`,
   `POST /api/privacy-bridge/intents`,
@@ -51,12 +52,38 @@ engine with optional React hooks), and a demo app.
   (`base`, `ethereum`) are rejected in code regardless of flags; mainnet
   additionally requires `PRIVACY_BRIDGE_MAINNET_APPROVED`, explicit
   approval naming chain/wallet/budget, and legal review.
-- Execution signs in the user's own EVM and Starknet wallets through the
-  pinned upstream engine (`moveIntoPool` / `returnToPool` inbound,
-  `cashOut` / outbound anonymizer outbound). Ownerz charges 0 credits and
-  never custodies funds or keys. The upstream derived-account deploy uses
-  its prover/paymaster path in the user's browser; that is an upstream
-  requirement, not an Ownerz credential.
+- Execution signs in the user's own wallets in the popup
+  (`src/privacy-bridge-client.ts`), Ownerz charges 0 credits and never
+  custodies funds or keys:
+  - Inbound: recovery intent, connect Starknet + EVM wallets, USDC
+    balance/allowance preflight, approve if needed, CCTP V2
+    `depositForBurn` (standard finality 2000, zero max fee) to the
+    Starknet address, burn recorded on the intent immediately, bounded
+    attestation polling, Starknet `receive_message` claim, then shield
+    into the STRK20 pool via the Wallet API deposit action. If shielding
+    fails after the mint, funds stay public in the user's wallet to
+    shield manually in Ready.
+  - Outbound: recovery intent, shielded USDC + 2 STRK pool-fee preflight,
+    unshield to the user's Starknet address (skipped when public USDC
+    already covers the amount, so a resume never unshields twice),
+    approve + Starknet `deposit_for_burn` multicall, burn recorded,
+    attestation polling, EVM `receiveMessage` claim.
+  - Resume: paste an intent ID; a recorded burn is never re-paid, polling
+    continues to the claim, a completed intent reports its claim tx.
+  - Mainnet chain IDs are refused in the popup before any wallet prompt.
+- The upstream anonymizer engine (`moveIntoPool` / `cashOut` with a
+  signature-derived pool identity) is **not bundled yet**. Verified
+  blockers at the pinned commit: the package and its privacy SDK resolve
+  from GitHub Packages and need auth; bridge-core hardcodes same-origin
+  `/rpc`, `/prover`, `/indexer` with no public Sepolia prover/indexer
+  upstreams in the repo; deploy/proven legs need an AVNU paymaster key
+  with the Sepolia pool whitelisted; `OZ_ACCOUNT_CLASS_HASH_TESTNET` has
+  no baked default; it peers `starknet@10.0.0-beta.6` exactly plus `viem`.
+  Hand-rolling the anonymizer legs is unsafe (wrong commitment or a
+  direct anonymizer transfer strands funds; both anonymizers are
+  pool-caller-only), so the popup legs are publicly linked until those
+  inputs exist. The derived bridge identity would also be separate from
+  the user's Ready shielded balance.
 
 ## Recovery
 
@@ -74,8 +101,9 @@ recorded one.
 
 - Ownerz never asks for or stores a wallet private key, seed, or STRK20
   viewing key.
-- Amounts and timing on the EVM and CCTP legs are public. The pool note
-  is private; this is not absolute anonymity.
+- The popup legs are publicly linked: EVM address, Starknet address,
+  amount, and timing are public. Only the STRK20 pool note is private;
+  this is not absolute anonymity and not the anonymizer unlinkability.
 - STRK20 wallet signatures and viewing keys remain classical, not PQC.
 - Upstream bridge-core is early (0.1.x, GitHub Packages, privacy SDK RC);
   the pinned version above is the reviewed surface. A real end-to-end
