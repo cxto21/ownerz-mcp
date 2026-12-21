@@ -1044,7 +1044,8 @@ async function runPanel(tool, scope) {
         allow_payments: paramValue("allow_payments", tool.id) === "true",
         message_ttl_seconds: Number(paramValue("message_ttl_seconds", tool.id) || 0),
         token_gate_mode: paramValue("token_gate_mode", tool.id) || "off",
-        token_gate_threshold_strk: Number(paramValue("token_gate_threshold_strk", tool.id) || 0),
+        token_gate_token: paramValue("token_gate_token", tool.id) || "STRK",
+        token_gate_threshold: paramValue("token_gate_threshold", tool.id) || "0",
         token_gate_recheck_seconds: Number(paramValue("token_gate_recheck_seconds", tool.id) || 86400),
         idempotency_key: "web-chan-" + crypto.randomUUID() }) });
     url = data.channel_url + "#k=" + secret;
