@@ -203,7 +203,7 @@ export async function protonTranslate(env: Env, auth: AuthContext, input: Proton
       headers: { "content-type": "application/json", accept: "application/json", authorization: `Bearer ${key}` },
       body: JSON.stringify({ texts, target, ...(source ? { source } : {}),
         ...(context ? { context } : {}), ...(formality ? { formality } : {}) }),
-      redirect: "error",
+      redirect: "manual", // Workers rejects "error" without a compat flag; 3xx is rejected by the !ok check below
       credentials: "omit",
       signal: AbortSignal.timeout(TRANSLATE_LIMITS.timeoutMs),
     });

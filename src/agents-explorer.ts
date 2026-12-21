@@ -162,7 +162,7 @@ async function rpcBatchOnce(network: AgentNetwork, rpc: string, identity: string
       // providers reject or stall on one-element batches.
       body: JSON.stringify(calls.length === 1 ? payload[0] : payload),
       signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
-      redirect: "error",
+      redirect: "manual", // Workers rejects "error" without a compat flag; 3xx is rejected by the !ok check below
       credentials: "omit",
     });
     if (!res.ok) { note(`http_${res.status}`); await res.body?.cancel().catch(() => {}); return { ok: false, results: none() }; }
