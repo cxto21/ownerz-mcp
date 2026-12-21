@@ -1,4 +1,4 @@
-# Ownerz PQC-ready posture (v0.32.31)
+# Ownerz PQC-ready posture (v0.32.32)
 
 Ownerz is **PQC-ready by layer, not full PQC**. Every layer that can
 prefer post-quantum today does; layers that cannot are named honestly.
@@ -33,7 +33,7 @@ chars); hosted-memory input commitments are SHA-512 for new rows
 Privacy Bridge state transitions are compare-and-swap; receipt
 verification fails closed when a bound transaction hash is absent.
 
-Bounded-input posture (v0.32.31): every HTTP body is read through a
+Bounded-input posture (v0.32.32): every HTTP body is read through a
 capped streaming reader (256 KiB default, 1 MiB text, 16 MiB large
 tool/MCP payloads; 413 before charge); tool inputs are allowlisted
 against the manifest and size/depth/node capped before hashing, DB
