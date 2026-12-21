@@ -11,6 +11,7 @@ import { applySecurityHeaders, assertExportSafe, assertOperationEnabled, cleanup
 import { buildErc8257Manifest } from "./distribution";
 import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
 import { appPage } from "./app-page";
+import { altLandingPage } from "./alt-landings";
 import { checkFraming, RESPONSIVE_DEVICES, screenshotMode } from "./responsive";
 import { paymentDestination, pricingEquivalence } from "./pricing";
 import { OWNERZ_BACKGROUND_JPEG_BASE64 } from "./background";
@@ -34,7 +35,7 @@ import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./to
 import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridgeIntent, listPrivacyBridgeIntents, planPrivacyBridge, privacyBridgeStatus, recordPrivacyBridgeBurn } from "./privacy-bridge";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.8";
+const VERSION = "0.32.9";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -175,6 +176,9 @@ app.get("/preview-butterfly", (c) => c.redirect("/", 302));
 app.get("/preview-orbital", (c) => c.redirect("/", 302));
 app.get("/preview-scroll", (c) => c.redirect("/", 302));
 app.get("/app", (c) => c.html(appPage(new URL(c.req.url).origin)));
+for (let alt = 1; alt <= 6; alt++) {
+  app.get(`/alt${alt}`, (c) => c.html(altLandingPage(alt, new URL(c.req.url).origin)));
+}
 app.get("/links", (c) => c.html(paymentLinksPage()));
 app.get("/pay/:id", async (c) => {
   try {

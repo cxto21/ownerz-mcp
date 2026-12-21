@@ -3,6 +3,7 @@ import { formatUsd, TOPUP_PACKS } from "./pricing";
 import { COPY_SCRIPT, NAVBAR_CSS, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
+import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
 
 export const OWNERZ_LOGO_URL = "/assets/ownerz_logotype.webp";
 export const OWNERZ_BACKGROUND_PATH = "/assets/ownerz_cosmic_background.png";
@@ -215,6 +216,7 @@ footer{background:rgba(5,7,22,.52);backdrop-filter:blur(14px)}
 @media(max-width:760px){header{position:sticky}.header-inner{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:12px}.brand img{width:118px}nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;margin-left:auto}nav::-webkit-scrollbar{display:none}nav a{white-space:nowrap;padding:8px 9px;font-size:10px}main{padding-top:40px}}
 ${NAVBAR_CSS}
 ${AGENT_PROMPT_CSS}
+${["/pricing","/developers","/status","/support"].includes(activePath) ? INTRO_CSS : ""}
 </style>
 </head>
 <body>
@@ -232,6 +234,7 @@ ${AGENT_PROMPT_CSS}
 <script>${TRIAL_CTA_JS}</script>
 ${body.includes("copyAgentPrompt-") ? `<script>${agentPromptJs("developers")}</script>` : ""}
 ${COPY_SCRIPT}
+${["/pricing","/developers","/status","/support"].includes(activePath) ? `${introHtml()}<script>${INTRO_JS}</script>` : ""}
 </body>
 </html>`;
 }

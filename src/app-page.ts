@@ -11,6 +11,7 @@ import { NAVBAR_CSS, navbarHtml } from "./navbar";
 import { APP_WALLET_CLIENT_JS } from "./app-wallet-client";
 import { siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
+import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
 
 export function appPage(origin: string): string {
   const catalogJson = JSON.stringify(webCatalog()).replaceAll("<", "\\u003c");
@@ -124,6 +125,7 @@ body.modal-open{overflow:hidden}
 @media(max-width:640px){#workspace{top:0;left:0;transform:none;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:18px 16px 40px}}
 ${NAVBAR_CSS}
 ${AGENT_PROMPT_CSS}
+${INTRO_CSS}
 </style>
 </head>
 <body>
@@ -1412,6 +1414,8 @@ window.addEventListener("resize", () => { if (modalOpen && selectedId === "respo
 const initialTool = new URLSearchParams(window.location.search).get("tool");
 selectTool(toolById(initialTool) ? initialTool : TOOLS[0].id, Boolean(toolById(initialTool)), false);
 </script>
+${introHtml()}
+<script>${INTRO_JS}</script>
 </body>
 </html>`;
 }
