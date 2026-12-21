@@ -84,18 +84,6 @@ const LICENSE_EXCEPTIONS = [
       "CC-BY-4.0 browser-support data table, unmodified, attribution in THIRD_PARTY_NOTICES.md",
   },
   {
-    pattern: /^@(walletconnect|reown)\//,
-    devOnly: false,
-    reason:
-      "WalletConnect Community License (Reown): royalty-free below 2.5M RPC/month and MAU thresholds, commercial license required above; browser bundle only for Ready mobile linking, unmodified upstream",
-  },
-  {
-    pattern: /^@cartridge\/controller$/,
-    devOnly: false,
-    reason:
-      "Proprietary license, transitive dependency of starknetkit only; never imported by Ownerz and verified absent from the ready-mobile bundle (tree-shaken)",
-  },
-  {
     pattern: /^@speed-highlight\/core$/,
     devOnly: true,
     reason: "CC0-1.0 dev-only syntax highlighter",
@@ -119,8 +107,6 @@ const INSTALL_SCRIPT_EXCEPTIONS = new Map([
   ["esbuild", "links the platform binary shipped in the package"],
   ["fsevents", "optional macOS native watcher, dev-only"],
   ["workerd", "links the platform binary shipped in the package"],
-  ["@reown/appkit", "postinstall version-check notice only, transitive via starknetkit WalletConnect"],
-  ["cbor-extract", "node-gyp-build-optional-packages links prebuilt native binary, transitive via WalletConnect"],
 ]);
 
 for (const [path, entry] of Object.entries(lock.packages ?? {})) {

@@ -1,46 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { gunzipSync } from "node:zlib";
+import { readFileSync } from "node:fs";
 import { homePage } from "../src/web";
 import { appPage } from "../src/app-page";
 import {
   READY_MOBILE_CLIENT_JS,
+  READY_MOBILE_GUIDANCE,
   READY_MOBILE_STRK20_LABEL,
   READY_MOBILE_WALLET_NAME,
 } from "../src/ready-mobile-client";
-import { OWNERZ_READY_MOBILE_JS_GZIP_BASE64 } from "../src/ready-mobile-bundle";
 
-describe("Ready mobile linking", () => {
-  it("offers Ready mobile on home and /app, keeping desktop injected", () => {
+describe("Ready mobile linking (no WalletConnect)", () => {
+  it("offers Ready mobile in-app on home and /app, keeping desktop injected", () => {
     const home = homePage("https://ownerz.example");
     expect(home).toContain(READY_MOBILE_WALLET_NAME);
     expect(home).toContain("ownerzConnectReadyMobile");
     expect(home).toContain("Desktop: Ready/Xverse extension");
+    expect(home).toContain("inside the Ready app browser");
     const app = appPage("https://ownerz.example");
     expect(app).toContain(READY_MOBILE_WALLET_NAME);
     expect(app).toContain("ownerzConnectReadyMobile");
   });
 
-  it("lazy-loads the connector bundle only on mobile connect, Sepolia pinned", () => {
-    expect(READY_MOBILE_CLIENT_JS).toContain('import("/assets/ready-mobile.js?v=');
-    expect(READY_MOBILE_CLIENT_JS).toContain('chainId: "SN_SEPOLIA"');
-    expect(READY_MOBILE_CLIENT_JS).toContain("ArgentMobileConnector.init");
-    expect(READY_MOBILE_CLIENT_JS).toContain("isInArgentMobileAppBrowser");
-    // The heavy bundle is not inlined into the page HTML.
-    expect(homePage("https://ownerz.example").length).toBeLessThan(400_000);
+  it("wraps the injected in-app provider and guides honestly outside it", () => {
+    expect(READY_MOBILE_CLIENT_JS).toContain("window.starknet_argentX");
+    expect(READY_MOBILE_CLIENT_JS).toContain("ownerzIsReadyInAppBrowser");
+    expect(READY_MOBILE_GUIDANCE).toContain("inside the Ready app browser");
+    expect(READY_MOBILE_GUIDANCE).toContain("QR pairing is not offered");
   });
 
   it("labels the STRK20 boundary honestly and guards the private path", () => {
-    expect(READY_MOBILE_STRK20_LABEL).toContain("desktop Ready/Xverse extension");
-    expect(READY_MOBILE_STRK20_LABEL).toContain("does not expose the STRK20 Wallet API");
+    expect(READY_MOBILE_STRK20_LABEL).toContain("STRK20 Wallet API");
+    expect(READY_MOBILE_STRK20_LABEL).toContain("No QR pairing is offered");
     const home = homePage("https://ownerz.example");
     expect(home).toContain("__ownerzMobileInApp");
     expect(home).toContain("STRK20_UNSUPPORTED");
   });
 
-  it("ships a real StarknetKit WalletConnect bundle without Cartridge", () => {
-    const js = gunzipSync(Buffer.from(OWNERZ_READY_MOBILE_JS_GZIP_BASE64, "base64")).toString("utf8");
-    expect(js.length).toBeGreaterThan(500_000);
-    expect(js).toContain("starknet_signTypedData");
-    expect(js.toLowerCase()).not.toContain("cartridge");
+  it("ships no starknetkit/Reown/WalletConnect/Cartridge dependency", () => {
+    const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+    for (const name of Object.keys(deps)) {
+      expect(name).not.toMatch(/starknetkit|walletconnect|reown|cartridge/i);
+    }
+    const lock = readFileSync("package-lock.json", "utf8");
+    expect(lock).not.toMatch(/node_modules\/(starknetkit|@walletconnect|@reown|@cartridge)\//);
+    expect(READY_MOBILE_CLIENT_JS).not.toMatch(/walletconnect|starknetkit/i);
   });
 });

@@ -17,7 +17,6 @@
   "scripts": {
     "dev": "wrangler dev",
     "build:wallet": "esbuild src/browser/wallet-entry.ts --bundle --minify --format=esm --platform=browser --target=es2022 --outfile=/tmp/ownerz-wallet.js && python3 scripts/embed-wallet-bundle.py",
-    "build:ready-mobile": "esbuild src/browser/ready-mobile-entry.ts --bundle --minify --format=esm --platform=browser --target=es2022 --outfile=/tmp/ownerz-ready-mobile.js && python3 scripts/embed-ready-mobile-bundle.py",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -35,7 +34,6 @@
     "pdf-lib": "1.17.1",
     "qrcode": "1.5.4",
     "starknet": "11.14.2",
-    "starknetkit": "3.4.3",
     "unpdf": "3.1.0",
     "zod": "4.6.7"
   },
