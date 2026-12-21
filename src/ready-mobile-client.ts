@@ -24,7 +24,11 @@
 // verifies the SNIP-12 signature on Sepolia, which is what decides);
 // chain switch reports false instead of throwing. Signing and invoke
 // cannot be faked: if the mobile provider does not implement them, the
-// error says so plainly and points at the desktop extension.
+// error says so plainly and points at the desktop extension. Invoke
+// (any fund-moving call) additionally fails closed unless Sepolia is
+// positively verified from the provider: the connect-shape placeholder
+// above must never authorize a transaction on an unknown chain, where
+// token contract addresses can match mainnet.
 //
 // STRK20 on mobile therefore depends on the injected provider exposing
 // the Wallet API; the existing capability check decides and fails closed
@@ -55,33 +59,72 @@ function ownerzIsReadyInAppBrowser() {
   return /argent|ready/i.test(ua) || (/android|iphone|ipad|ipod/i.test(ua) && Boolean(window.starknet_argentX || window.starknet_ready));
 }
 function ownerzWalletNotImplemented(error) {
-  const text = String(error?.message || error?.error?.message || error?.data || error || "");
+  const text = String(error?.message || error?.error?.message || error?.data || error || "").slice(0, 512);
   return /not implemented|unsupported|not supported|method not found|unknown method/i.test(text);
 }
 function ownerzNormalizeChainId(value) {
   if (value == null || value === "") return "";
   const text = String(value).trim();
+  if (text.length > 80) return "";
   if (/^SN_SEPOLIA$/i.test(text)) return OWNERZ_SEPOLIA_CHAIN_ID;
   if (/^SN_MAIN$/i.test(text)) return OWNERZ_MAINNET_CHAIN_ID;
-  if (/^0x[0-9a-f]+$/i.test(text)) return text.toLowerCase();
-  if (/^[0-9]+$/.test(text)) return "0x" + BigInt(text).toString(16);
+  if (/^0x[0-9a-f]{1,64}$/i.test(text)) return text.toLowerCase();
+  if (/^[0-9]{1,78}$/.test(text)) return "0x" + BigInt(text).toString(16);
   return "";
 }
+function ownerzProviderChainId(provider) {
+  return ownerzNormalizeChainId(provider.chainId || provider.network?.chainId);
+}
+// Providers whose chain id could not be verified (placeholder used for
+// connect shape only). Fund-moving calls from these fail closed.
+const ownerzChainUnverified = new WeakSet();
+async function ownerzAssertSepoliaForInvoke(provider) {
+  let chain = ownerzProviderChainId(provider);
+  if (!chain && !ownerzChainUnverified.has(provider)) {
+    try {
+      chain = ownerzNormalizeChainId(await provider.request({ type: "wallet_requestChainId" }));
+    } catch (error) {
+      if (!ownerzWalletNotImplemented(error)) throw error;
+    }
+  }
+  if (chain !== OWNERZ_SEPOLIA_CHAIN_ID) {
+    throw new Error("Ownerz cannot verify this wallet is on Starknet Sepolia (" +
+      (chain ? "it reports a different chain" : "it does not report its chain") +
+      "), so no transaction was sent. Switch the wallet to Starknet Sepolia, or use the Ready/Xverse desktop extension. No funds moved.");
+  }
+}
 function ownerzNormalizeAccounts(result, provider) {
-  if (Array.isArray(result)) return result.map((entry) => typeof entry === "string" ? entry : entry?.address).filter(Boolean);
-  if (typeof result === "string" && result) return [result];
+  const valid = (value) => typeof value === "string" && /^0x[0-9a-fA-F]{1,64}$/.test(value) ? [value] : [];
+  if (Array.isArray(result)) {
+    return result.slice(0, 16)
+      .flatMap((entry) => valid(typeof entry === "string" ? entry : entry?.address))
+      .slice(0, 16);
+  }
+  if (typeof result === "string" && result) return valid(result);
   if (Array.isArray(result?.accounts)) return ownerzNormalizeAccounts(result.accounts, provider);
-  if (result?.address) return [result.address];
-  const known = provider.selectedAddress || provider.account?.address || provider.address || "";
-  return known ? [known] : [];
+  if (result?.address) return valid(result.address);
+  return valid(provider.selectedAddress || provider.account?.address || provider.address || "");
 }
 async function ownerzReadyMobileRequest(provider, call) {
+  // Fund-moving calls fail closed on an unverified or non-Sepolia chain;
+  // the connect placeholder never authorizes a transaction.
+  if (call?.type && /invoke/i.test(String(call.type))) {
+    await ownerzAssertSepoliaForInvoke(provider);
+  }
+  // The shim only ever switches toward Sepolia, never away from it.
+  if (call?.type === "wallet_switchStarknetChain") {
+    const target = ownerzNormalizeChainId(call?.params?.chainId);
+    if (target && target !== OWNERZ_SEPOLIA_CHAIN_ID) return false;
+  }
   try {
     const result = await provider.request(call);
     if (call?.type === "wallet_requestChainId") {
       // A partial mobile provider may answer with a shortstring name or
       // nothing at all; the wallet-standard wrapper requires hex.
-      return ownerzNormalizeChainId(result) || ownerzNormalizeChainId(provider.chainId || provider.network?.chainId) || OWNERZ_SEPOLIA_CHAIN_ID;
+      const reported = ownerzNormalizeChainId(result) || ownerzProviderChainId(provider);
+      if (reported) { ownerzChainUnverified.delete(provider); return reported; }
+      ownerzChainUnverified.add(provider);
+      return OWNERZ_SEPOLIA_CHAIN_ID;
     }
     if (call?.type === "wallet_requestAccounts") return ownerzNormalizeAccounts(result, provider);
     if (call?.type === "wallet_switchStarknetChain") return result !== false;
@@ -94,7 +137,10 @@ async function ownerzReadyMobileRequest(provider, call) {
         // challenge on Sepolia, so a wallet that cannot report or switch
         // chains still has to prove ownership there. A provider-reported
         // mainnet chain is preserved above and blocks sign-in honestly.
-        return ownerzNormalizeChainId(provider.chainId || provider.network?.chainId) || OWNERZ_SEPOLIA_CHAIN_ID;
+        const reported = ownerzProviderChainId(provider);
+        if (reported) { ownerzChainUnverified.delete(provider); return reported; }
+        ownerzChainUnverified.add(provider);
+        return OWNERZ_SEPOLIA_CHAIN_ID;
       case "wallet_switchStarknetChain":
         return false;
       case "wallet_requestAccounts":
@@ -120,8 +166,13 @@ async function ownerzConnectReadyMobile(mod, setStatusText) {
   const wallet = new mod.StarknetInjectedWallet({
     id: "ready-mobile",
     name: OWNERZ_READY_MOBILE_NAME,
-    version: provider.version || "1.0.0",
-    icon: provider.icon || "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+    version: typeof provider.version === "string" && provider.version.length <= 32 ? provider.version : "1.0.0",
+    // Provider-supplied icon: only a bounded inline image, never a remote
+    // URL (tracking / unbounded payload) or another scheme.
+    icon: typeof provider.icon === "string" && provider.icon.length <= 65536 &&
+      /^data:image\\/(png|jpeg|webp|svg\\+xml);base64,[a-zA-Z0-9+/=]+$/.test(provider.icon)
+      ? provider.icon
+      : "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
     request: (call) => ownerzReadyMobileRequest(provider, call),
     on: safeOn,
     off: safeOff,
@@ -129,7 +180,7 @@ async function ownerzConnectReadyMobile(mod, setStatusText) {
   wallet.__ownerzRaw = provider;
   wallet.__ownerzMobile = true;
   wallet.__ownerzMobileInApp = ownerzIsReadyInAppBrowser();
-  wallet.__ownerzAddress = provider.selectedAddress || provider.account?.address || "";
+  wallet.__ownerzAddress = ownerzNormalizeAccounts(null, provider)[0] || "";
   return wallet;
 }
 `;
