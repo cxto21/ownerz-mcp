@@ -1,1 +1,29 @@
-ZXhwb3J0IGludGVyZmFjZSBUb29sTWFuaWZlc3QgewogIGlkOiBzdHJpbmc7CiAgZmFtaWx5OiAiZG9jdW1lbnRzIiB8ICJtZWRpYSIgfCAiYWNjb3VudCIgfCAicHJpdmF0ZS1icmFpbiIgfCAic2VjdXJpdHkiOwogIHRpdGxlOiBzdHJpbmc7CiAgZGVzY3JpcHRpb246IHN0cmluZzsKICB0YXNrS2V5d29yZHM6IHN0cmluZ1tdOwogIGJhc2VDcmVkaXRzOiBudW1iZXI7CiAgdmFyaWFibGVVbml0OiBzdHJpbmc7CiAgdmFyaWFibGVDcmVkaXRzOiBudW1iZXI7CiAgYmFzZVVzZFJlZmVyZW5jZT86IG51bWJlcjsKICB2YXJpYWJsZVVzZFJlZmVyZW5jZT86IG51bWJlcjsKICBwcmljZUxhYmVsPzogc3RyaW5nOwogIGV4ZWN1dGlvbj86ICJob3N0ZWQiIHwgImxvY2FsIjsKICBhdmFpbGFiaWxpdHk/OiAibGl2ZSIgfCAiZ2F0ZWQiOwogIHByaXZhY3lMZXZlbDogInNhbmRib3giIHwgImFjY291bnQiIHwgImxvY2FsIiB8ICJwcm9jZXNzb3IiOwogIGNvbnRlbnRBY2Nlc3M6ICJlcGhlbWVyYWxfcGxhaW50ZXh0IiB8ICJub25lIiB8ICJsb2NhbF9wbGFpbnRleHQiOwogIHJldGVudGlvbjogImVuY3J5cHRlZF91bnRpbF9leHBpcnkiIHwgIm5vbmUiIHwgInVzZXJfb3duZWQiOwogIHRyYW5zcG9ydDogImh5YnJpZF90bHNfd2hlcmVfbmVnb3RpYXRlZCIgfCAibG9jYWxfb25seSI7CiAgcHJvdmlkZXI6ICJvd25lcnoiIHwgIm93bmVyei1sb2NhbC1hZ2VudCIgfCAiY2xvdWRmbGFyZS1pbWFnZXMiIHwgImNsb3VkZmxhcmUtd29ya2Vycy1haSIgfCAiY2xvdWRmbGFyZS1icm93c2VyLXJlbmRlcmluZyIgfCAiY3J0LnNoIiB8ICJwcm90b24tbHVtbyI7CiAgLyoqIFRoaXJkLXBhcnR5IGNyZWF0b3IsIHByZXNlbnQgb25seSBmb3IgYXBwcm92ZWQgY29udHJpYnV0ZWQgdG9vbHMuICovCiAgY29udHJpYnV0b3I/OiB7IG5hbWU6IHN0cmluZzsgcmV2ZW51ZVNoYXJlQnBzOiBudW1iZXIgfTsKICBpbnB1dDogUmVjb3JkPHN0cmluZywgc3RyaW5nPjsKICBvdXRwdXQ6IFJlY29yZDxzdHJpbmcsIHN0cmluZz47Cn0KCmV4cG9ydCBpbnRlcmZhY2UgVG9vbE1vZHVsZSB7CiAgbWFuaWZlc3Q6IFRvb2xNYW5pZmVzdDsKICBydW4/OiAoaW5wdXQ6IFJlY29yZDxzdHJpbmcsIHVua25vd24+LCBlbnY/OiBpbXBvcnQoIi4uL3R5cGVzIikuRW52KSA9PiBQcm9taXNlPHVua25vd24+Owp9Cg==
+export interface ToolManifest {
+  id: string;
+  family: "documents" | "media" | "account" | "private-brain" | "security" | "agents";
+  title: string;
+  description: string;
+  taskKeywords: string[];
+  baseCredits: number;
+  variableUnit: string;
+  variableCredits: number;
+  baseUsdReference?: number;
+  variableUsdReference?: number;
+  priceLabel?: string;
+  execution?: "hosted" | "local";
+  availability?: "live" | "gated";
+  privacyLevel: "sandbox" | "account" | "local" | "processor";
+  contentAccess: "ephemeral_plaintext" | "none" | "local_plaintext";
+  retention: "encrypted_until_expiry" | "none" | "user_owned";
+  transport: "hybrid_tls_where_negotiated" | "local_only";
+  provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images" | "cloudflare-workers-ai" | "cloudflare-browser-rendering" | "crt.sh" | "proton-lumo" | "proton-translate" | "starknet-erc8004-registry";
+  /** Third-party creator, present only for approved contributed tools. */
+  contributor?: { name: string; revenueShareBps: number };
+  input: Record<string, string>;
+  output: Record<string, string>;
+}
+
+export interface ToolModule {
+  manifest: ToolManifest;
+  run?: (input: Record<string, unknown>, env?: import("../types").Env) => Promise<unknown>;
+}
