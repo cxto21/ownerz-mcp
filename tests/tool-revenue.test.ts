@@ -45,7 +45,7 @@ const ts = () => Math.floor(Date.now() / 1000);
 function makeEnv(enabled = true) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0024_tool_contributions.sql"]) {
+  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0005_security_ops.sql", "0024_tool_contributions.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   for (const [id, wallet, balance] of [

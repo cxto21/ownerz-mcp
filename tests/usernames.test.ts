@@ -44,8 +44,8 @@ function makeEnv(balance = 1000, withPqcMigration = true) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
   const migrations = withPqcMigration
-    ? ["0001_init.sql", "0021_usernames.sql", "0022_username_pqc.sql"]
-    : ["0001_init.sql", "0021_usernames.sql"];
+    ? ["0001_init.sql", "0032_account_balances_by_network.sql", "0021_usernames.sql", "0022_username_pqc.sql"]
+    : ["0001_init.sql", "0032_account_balances_by_network.sql", "0021_usernames.sql"];
   for (const migration of migrations) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }

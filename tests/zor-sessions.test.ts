@@ -44,7 +44,7 @@ const auth: AuthContext = {
 function makeEnv(balance = 200) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0014_zor_sessions.sql"]) {
+  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0005_security_ops.sql", "0014_zor_sessions.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   const ts = Math.floor(Date.now() / 1000);
