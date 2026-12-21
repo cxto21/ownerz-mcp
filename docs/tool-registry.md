@@ -28,3 +28,26 @@ bought publicly or privately via STRK20 on Sepolia), free tools by
 daily caps, local tools run on the user's device. x402 settlement
 is not live. Mainnet registration, creator wallet/custody and legal
 review stay gated on explicit approval; nothing was spent.
+
+## External tools (not verified by Ownerz)
+
+`/tools` also indexes third-party tools from the live ERC-8257 EVM
+ToolRegistry `0x265BB2DBFC0A8165C9A1941Eb1372F349baD2cf1` (same
+CREATE2 address on Ethereum mainnet and Base), read via public RPC
+(`toolCount`, `getToolConfig`) with bounded batching, a 2,000 newest-ID
+scan cap per chain, and a 5-minute cache. Surfaces:
+`/tools?source=external&chain=base|ethereum`,
+`/api/tools?source=external&chain=base|ethereum` (plus `&id=` detail),
+`/api/tools?source=all`, and `tool_discovery` with
+`source=external|all` and `chain=base|ethereum`.
+
+Every external entry carries `verifiedByOwnerz: false` /
+`not_verified_by_ownerz`. Ownerz never invokes or proxies external
+tools. Manifests are fetched only over public https with the agents
+explorer SSRF gate (no private/local hosts, per-hop redirect
+revalidation, 64 KB / 4 s caps, no credentials); the JCS keccak256
+manifest hash is checked against the onchain commitment and origin
+binding (manifest vs endpoint origin) is labeled. Query search matches
+tool ID, creator, and manifest URI across scanned records; names and
+descriptions load per page. Deregistered IDs revert onchain and are
+absent. No mainnet spend: reads only.

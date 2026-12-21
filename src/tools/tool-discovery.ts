@@ -3,12 +3,13 @@
 // Honest label: no Starknet ERC-8257 registry exists yet, so results
 // are manifest discovery, never onchain registration.
 import { searchToolManifests } from "../tool-discovery-core";
+import { listExternalTools } from "../external-tools";
 import type { ToolModule } from "./types";
 
 export const toolDiscoveryTool: ToolModule = {
   manifest: {
     id: "tool_discovery", family: "agents", title: "Discover agent tools",
-    description: "Search Ownerz agent tools ERC-8257-style: manifest URL, endpoint, price, access and privacy label per tool. No Starknet ERC-8257 registry exists yet, so tools are not registered onchain; this is manifest discovery, free with daily caps. Explorer: /tools.",
+    description: "Search agent tools: Ownerz tools ERC-8257-style (manifest, endpoint, price, privacy) and, with source=external, third-party tools from the live ERC-8257 EVM registry on Base/Ethereum, explicitly NOT verified by Ownerz. No Starknet ERC-8257 registry exists yet. Free with daily caps. Explorer: /tools.",
     taskKeywords: ["tool", "discovery", "erc-8257", "8257", "registry", "search", "manifest", "catalog", "explorer", "starknet"],
     baseCredits: 0, variableUnit: "call", variableCredits: 0,
     execution: "hosted", availability: "live",
@@ -18,8 +19,10 @@ export const toolDiscoveryTool: ToolModule = {
     input: {
       query: "Task keywords, e.g. ocr or redact (max 512 chars)",
       family: "Optional family filter: documents, media, security, agents, private-brain, account",
-      price: "Optional: free or paid",
-      page: "Page, 1-10000 (24 tools per page)",
+      price: "Optional: free or paid (Ownerz tools)",
+      source: "Optional: ownerz (default), external (ERC-8257 EVM registry, not verified by Ownerz), or all",
+      chain: "Optional external chain: base (default) or ethereum",
+      page: "Page, 1-10000",
     },
     output: {
       total: "Tools matching the search",
@@ -29,10 +32,26 @@ export const toolDiscoveryTool: ToolModule = {
   },
   async run(input) {
     // Dynamic import avoids a registry <-> tool module cycle.
+    const origin = "https://ownerz.naiamstudio.com";
+    const source = String(input.source ?? "ownerz");
+    if (source === "external") {
+      return listExternalTools(origin, {
+        query: String(input.query ?? ""), chain: String(input.chain ?? "base"),
+        page: Number(input.page ?? 1), limit: 12,
+      });
+    }
     const { TOOLS } = await import("./registry");
-    return searchToolManifests(TOOLS, "https://ownerz.naiamstudio.com", {
+    const ownerz = searchToolManifests(TOOLS, origin, {
       query: String(input.query ?? ""), family: String(input.family ?? ""),
       price: String(input.price ?? ""), page: Number(input.page ?? 1), limit: 24,
     });
+    if (source === "all") {
+      const external = await listExternalTools(origin, {
+        query: String(input.query ?? ""), chain: String(input.chain ?? "base"),
+        page: Number(input.page ?? 1), limit: 12,
+      });
+      return { source: "all", ownerz, external };
+    }
+    return ownerz;
   },
 };

@@ -33,9 +33,10 @@ import { protonTranslate, protonTranslateStatus } from "./proton-translate";
 import { redactSecrets } from "./secret-redaction";
 import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, ownerzRegistrationFile, type AgentNetwork } from "./agents-explorer";
 import { listTools, toolDetail, toolsPage } from "./tools-explorer";
+import { externalToolDetail, listExternalTools } from "./external-tools";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.35";
+const VERSION = "0.32.36";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -309,20 +310,37 @@ const toolQuery = (url: URL) => ({
   price: (url.searchParams.get("price") ?? "").slice(0, 8),
   page: Number(url.searchParams.get("page") ?? "1"),
   limit: Number(url.searchParams.get("limit") ?? "24"),
+  source: (url.searchParams.get("source") ?? "").slice(0, 16),
+  chain: (url.searchParams.get("chain") ?? "").slice(0, 16),
 });
-app.get("/tools", (c) => {
+app.get("/tools", async (c) => {
   const url = new URL(c.req.url);
-  return c.html(toolsPage(url.origin, { ...toolQuery(url), id: (url.searchParams.get("id") ?? "").slice(0, 64) }, VERSION));
+  return c.html(await toolsPage(url.origin, { ...toolQuery(url), id: (url.searchParams.get("id") ?? "").slice(0, 64) }, VERSION));
 });
 app.get("/8257", (c) => c.redirect("/tools", 302));
-app.get("/api/tools", (c) => {
+app.get("/api/tools", async (c) => {
   const url = new URL(c.req.url);
+  const q = toolQuery(url);
   const id = (url.searchParams.get("id") ?? "").slice(0, 64);
+  if (q.source === "external") {
+    if (id) {
+      const detail = await externalToolDetail(url.origin, q.chain, Number(id));
+      return detail ? c.json(detail) : jsonError(new OwnerzError("tool_not_found", `Unknown external tool: ${id}`, 404));
+    }
+    return c.json(await listExternalTools(url.origin, q));
+  }
   if (id) {
     const detail = toolDetail(url.origin, id, VERSION);
     return detail ? c.json(detail) : jsonError(new OwnerzError("tool_not_found", `Unknown tool: ${id}`, 404));
   }
-  return c.json(listTools(url.origin, toolQuery(url)));
+  if (q.source === "all") {
+    const [ownerz, external] = await Promise.all([
+      Promise.resolve(listTools(url.origin, q)),
+      listExternalTools(url.origin, q),
+    ]);
+    return c.json({ source: "all", ownerz, external });
+  }
+  return c.json(listTools(url.origin, q));
 });
 app.get("/api/agents", async (c) => {
   const url = new URL(c.req.url);
@@ -829,7 +847,7 @@ app.get("/.well-known/ownerz.json", (c) => {
     agent_install: `${origin}/agent-install.md`,
     auth: { type: "oauth2", preferred: "MCP OAuth 2.1 authorization-code + PKCE, URL-only client setup", protected_resource_metadata: `${origin}/.well-known/oauth-protected-resource`, authorization_server_metadata: `${origin}/.well-known/oauth-authorization-server`, fallback: "legacy Bearer API key via OWNERZ_API_KEY env var / secret store, never in repo config", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", initial_grants: "100 welcome + 25 trial = 125 initial credits", auth_md: `${origin}/auth.md` },
     agent_skills: `${origin}/.well-known/agent-skills/index.json`,
-    tool_discovery: { explorer: `${origin}/tools`, api: `${origin}/api/tools`, standard: "ERC-8257-style manifests; no Starknet ERC-8257 registry found as of 2026-12-21", registration_status: "not_registered_onchain" },
+    tool_discovery: { explorer: `${origin}/tools`, api: `${origin}/api/tools`, external_api: `${origin}/api/tools?source=external&chain=base`, standard: "ERC-8257-style Ownerz manifests plus external ERC-8257 EVM registry (Ethereum/Base) listed unverified; no Starknet ERC-8257 registry found as of 2026-12-21", registration_status: "ownerz_not_registered_onchain_external_not_verified_by_ownerz" },
     tool_manifests: TOOLS.map((tool) => `${origin}/.well-known/ai-tool/${tool.id.replaceAll("_", "-")}.json`),
     billing: { unit: "OWNERZ_CREDIT", quote_before_charge: true, idempotency: "required_for_run", pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) },
     privacy: { claim: "PQC-ready by layer", sandbox_plaintext: "ephemeral", result_retention_seconds: 3600 },

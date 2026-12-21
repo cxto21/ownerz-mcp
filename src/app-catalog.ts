@@ -91,6 +91,22 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
     { name: "page", type: "number", label: "Page (12 per page, newest first)", optional: true, defaultValue: "1", min: 1, max: 10000, step: 1 },
     { name: "agent_id", type: "number", label: "Or single agent ID", optional: true, min: 1, max: 1000000, step: 1 },
   ],
+  tool_discovery: [
+    { name: "query", type: "input", label: "Search tools", optional: true, placeholder: "ocr, redact, metadata…",
+      hint: "Ownerz manifests plus external ERC-8257 registry tools (not verified by Ownerz). Free, read-only. Explorer: /tools." },
+    { name: "source", type: "select", label: "Source", defaultValue: "ownerz", options: [
+      { value: "ownerz", label: "Ownerz tools" }, { value: "external", label: "External (not verified)" },
+      { value: "all", label: "All" }] },
+    { name: "chain", type: "select", label: "External chain", defaultValue: "base", options: [
+      { value: "base", label: "Base" }, { value: "ethereum", label: "Ethereum" }] },
+    { name: "family", type: "select", label: "Family", defaultValue: "", optional: true, options: [
+      { value: "", label: "All families" }, { value: "documents", label: "Documents" },
+      { value: "media", label: "Media" }, { value: "security", label: "Security" },
+      { value: "agents", label: "Agents" }, { value: "private-brain", label: "Private Brain" }] },
+    { name: "price", type: "select", label: "Price", defaultValue: "", optional: true, options: [
+      { value: "", label: "Free + paid" }, { value: "free", label: "Free" }, { value: "paid", label: "Paid" }] },
+    { name: "page", type: "number", label: "Page (24 per page)", optional: true, defaultValue: "1", min: 1, max: 10000, step: 1 },
+  ],
   zor_proxy: [
     { name: "billing", type: "select", label: "Billing", defaultValue: "session", options: [
       { value: "session", label: "Time pack (session)" }, { value: "per_request", label: "Per request · 2 credits" }] },

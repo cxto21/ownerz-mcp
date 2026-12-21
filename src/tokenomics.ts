@@ -223,7 +223,7 @@ const FALLBACK_INPUT_KEYS: Record<string, string[]> = {
   qr_generate: ["text", "size"],
   transcribe_video: ["media_base64", "url", "duration_seconds", "language"],
   website_screenshot: ["url", "width"],
-  cert_search: ["domain", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page"], zor_proxy: ["url", "max_chars"],
+  cert_search: ["domain", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page", "source", "chain"], zor_proxy: ["url", "max_chars"],
 };
 
 function serializedInputCap(toolId: string): number {
@@ -383,6 +383,14 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       if (input.price !== undefined && input.price !== null && input.price !== ""
         && !["free", "paid"].includes(String(input.price))) {
         throw new OwnerzError("invalid_input", "price must be free or paid");
+      }
+      if (input.source !== undefined && input.source !== null && input.source !== ""
+        && !["ownerz", "external", "all"].includes(String(input.source))) {
+        throw new OwnerzError("invalid_input", "source must be ownerz, external, or all");
+      }
+      if (input.chain !== undefined && input.chain !== null && input.chain !== ""
+        && !["base", "ethereum"].includes(String(input.chain))) {
+        throw new OwnerzError("invalid_input", "chain must be base or ethereum");
       }
       boundedNumber(input.page, "page", 1, 10_000);
       return;

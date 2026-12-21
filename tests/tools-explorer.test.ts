@@ -31,8 +31,8 @@ describe("tool discovery explorer", () => {
     expect(d?.tool.manifestPreviewHash).toMatch(/^0x[0-9a-f]{64}$/);
     expect(toolDetail(ORIGIN, "nope", "0.32.35")).toBeNull();
   });
-  it("page renders search, cards and honest note without XSS", () => {
-    const html = toolsPage(ORIGIN, { query: "<script>alert(1)</script>" }, "0.32.35");
+  it("page renders search, cards and honest note without XSS", async () => {
+    const html = await toolsPage(ORIGIN, { query: "<script>alert(1)</script>", source: "ownerz" }, "0.32.35");
     expect(html).toContain("not registered onchain");
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("/api/tools");
@@ -43,5 +43,8 @@ describe("tool discovery explorer", () => {
     expect(quoteCredits(tool!, { query: "ocr" })).toBe(0);
     expect(() => quoteCredits(tool!, { query: "x".repeat(513) })).toThrow();
     expect(() => quoteCredits(tool!, { price: "cheap" })).toThrow();
+    expect(() => quoteCredits(tool!, { source: "mars" })).toThrow();
+    expect(() => quoteCredits(tool!, { chain: "solana" })).toThrow();
+    expect(quoteCredits(tool!, { source: "external", chain: "base" })).toBe(0);
   });
 });
