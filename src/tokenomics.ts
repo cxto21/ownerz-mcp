@@ -47,6 +47,8 @@ export const DAILY_CAPS: Record<string, DailyCap> = {
   website_screenshot: { account: 10, global: 40 },
   // crt.sh is free upstream; caps are courtesy + abuse bounds, KV cache 1h.
   cert_search: { account: 30, global: 500 },
+  // Registry reads are cached 5 min in-Worker; caps bound RPC abuse.
+  agent_discovery: { account: 60, global: 1_000 },
   // ZOR proxy egress: paid per fetch, caps bound abuse of Ownerz egress IP.
   zor_proxy: { account: 50, global: 1_000 },
   // Free but up to 10 MB in/out per run: bound bandwidth abuse.
@@ -219,7 +221,7 @@ const FALLBACK_INPUT_KEYS: Record<string, string[]> = {
   qr_generate: ["text", "size"],
   transcribe_video: ["media_base64", "url", "duration_seconds", "language"],
   website_screenshot: ["url", "width"],
-  cert_search: ["domain", "limit"], zor_proxy: ["url", "max_chars"],
+  cert_search: ["domain", "limit"], agent_discovery: ["network", "page", "agent_id"], zor_proxy: ["url", "max_chars"],
 };
 
 function serializedInputCap(toolId: string): number {
@@ -237,6 +239,7 @@ function serializedInputCap(toolId: string): number {
     case "qr_generate": return LIMITS.qrTextChars + 1_024;
     case "website_screenshot": case "zor_proxy": return LIMITS.urlChars + 1_024;
     case "cert_search": return 253 + 1_024;
+    case "agent_discovery": return 1_024;
     default: return LIMITS.paidTextChars + LIMITS.titleChars + 8_192;
   }
 }
@@ -360,6 +363,15 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       text(input.domain, 253, "domain");
       const limit = Number(input.limit ?? 50);
       if (!Number.isFinite(limit) || limit < 1 || limit > 200) throw new OwnerzError("invalid_input", "limit must be 1-200");
+      return;
+    }
+    case "agent_discovery": {
+      if (input.network !== undefined && input.network !== null
+        && !["sepolia", "mainnet"].includes(String(input.network))) {
+        throw new OwnerzError("invalid_input", "network must be sepolia or mainnet");
+      }
+      boundedNumber(input.page, "page", 1, 10_000);
+      boundedNumber(input.agent_id, "agent_id", 1, 1_000_000);
       return;
     }
     case "zor_proxy": {
