@@ -1,4 +1,4 @@
-// Ownerz Starknet ERC-8004 explorer (preview, read-only).
+// Ownerz Starknet ERC-8004 explorer (read-only).
 // Reads the Cairo IdentityRegistry via public RPC: total_agents,
 // token_uri, owner_of, get_agent_wallet. No registration, no signing,
 // no spend. Payment mode badges come from the agent registration file
@@ -53,7 +53,7 @@ export const OWNERZ_AGENT = {
   name: "Ownerz Private Tools",
   description: "Private tools for agents: OCR, PII redaction, metadata cleaning, private channels and payment links over MCP, paid with prepaid credits bought publicly or privately via the STRK20 pool (both modes). PQC-ready by layer. Starknet Sepolia testnet.",
   network: "sepolia" as AgentNetwork,
-  agentId: null as number | null,
+  agentId: 209 as number | null,
   skills: [
     { id: "discover_agents", name: "Discover Starknet agents", description: "List ERC-8004 agents registered on Starknet (Sepolia/mainnet) with their declared payment mode: strict STRK20, both, or public.", tags: ["erc-8004", "discovery", "starknet"] },
     { id: "private_tools", name: "Private tools (MCP)", description: "Run sensitive-file tools (OCR, redact PII, clean metadata, summarize, PDF) with quote-before-charge and signed receipts.", tags: ["mcp", "privacy", "tools"] },
@@ -107,7 +107,7 @@ export function ownerzAgentCard(origin: string): Record<string, unknown> {
     preferredTransport: "JSONRPC",
     additionalInterfaces: [{ url: `${o}/mcp`, transport: "MCP" }],
     provider: { organization: "Ownerz", url: o },
-    version: "0.32.31",
+    version: "0.32.32",
     documentationUrl: `${o}/developers`,
     capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false },
     defaultInputModes: ["text/plain", "application/json"],
@@ -480,7 +480,15 @@ export async function registrationFile(
     return { file: null, status: "placeholder_uri" };
   }
   if (!isFetchable(url)) return { file: null, status: "unsupported_scheme" };
-  return fetchBounded(url, fetchImpl);
+  const result = await fetchBounded(url, fetchImpl);
+  // A Worker cannot fetch its own zone reliably (same-zone subrequest
+  // loop); our own registration file is also served on the workers.dev
+  // fallback origin, same Worker, same content.
+  if (result.status === "unreachable" && url.hostname === "ownerz.naiamstudio.com") {
+    const fallback = new URL(url.pathname + url.search, "https://ownerz-mcp.naiam-founders.workers.dev");
+    return fetchBounded(fallback, fetchImpl);
+  }
+  return result;
 }
 
 export const FILE_STATUS_TEXT: Record<FileStatus, string> = {
@@ -765,11 +773,11 @@ ERC-8004 defines identity, not payments — the mode lives in the registration f
 <div class="stats"><div class="stat"><b>${total}</b><span>agents registered · ${AGENT_REGISTRIES[network].label}</span></div>
 <div class="stat"><b>${page} / ${pages}</b><span>page · ${AGENTS_PAGE_SIZE} per page, newest first</span></div></div>
 ${detailHtml}
-<section class="detail"><div class="eyebrow">// Ownerz agents · preview</div>
-<h2>Ownerz Private Tools <span class="badge mode-both">STRK20 + public</span> <span class="badge mode-none">Not registered yet</span></h2>
-<p>Our own agent profile, shown exactly as it will appear once registration is approved. Skills are the live catalog capabilities; payment mode is configurable per listing: strict STRK20 only, or both.</p>
+<section class="detail"><div class="eyebrow">// Ownerz agent · registered on Sepolia</div>
+<h2>Ownerz Private Tools <span class="badge mode-both">STRK20 + public</span> <span class="badge mode-private">Sepolia #209</span></h2>
+<p>Our own agent, registered on Starknet Sepolia as #209 with a live registration file, MCP and A2A endpoints. Skills are the live catalog capabilities; payment mode both: public or private STRK20, strict private-only configurable per payment link.</p>
 <div class="services"><span>Private tools (MCP)</span><span>OCR</span><span>Redact PII</span><span>Clean metadata</span><span>Private channels</span><span>Payment links</span><span>Private agent (Lumo)</span><span>Translate (Proton)</span></div>
-<p class="note">Registration is gated: holder wallet, chain, gas budget and terms are owner decisions. Nothing is registered or paid from this preview.</p></section>
+<p class="note">Registration file: <a class="agent-link" href="/.well-known/agent-registration.json">/.well-known/agent-registration.json</a> · A2A card: <a class="agent-link" href="/.well-known/agent-card.json">/.well-known/agent-card.json</a> · Detail: <a class="agent-link" href="/agents?network=sepolia&id=209">agent #209</a>. Mainnet registration stays gated.</p></section>
 <div class="grid">${agents.map((a) => cardHtml(a, network)).join("") || "<p>No agents readable right now. The registry RPC may be unavailable; nothing was charged or changed.</p>"}</div>
 <nav class="pager">${page > 1 ? `<a href="/agents?network=${network}&page=${page - 1}">← Newer</a>` : ""}<span>Page ${page} of ${pages}</span>${page < pages ? `<a href="/agents?network=${network}&page=${page + 1}">Older →</a>` : ""}</nav>
 <p class="note">Read-only preview. IdentityRegistry <code>${esc(String(data.registry ?? "").slice(0, 80))}</code> read via public RPC at ${esc(String(data.fetchedAt ?? "").slice(0, 40))}.
