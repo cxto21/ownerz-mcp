@@ -4,9 +4,17 @@ Ownerz sign-in is a SNIP-12 challenge on Starknet Sepolia; signing moves
 no funds and starts a 7-day browser session. Two linking paths:
 
 - **Desktop injected**: Ready/Xverse browser extension, detected via
-  get-starknet discovery and direct injected providers. This path
-  exposes the STRK20 Wallet API today (shielded balances, private
-  top-up, token-gate clearing).
+  get-starknet discovery and direct injected providers. Ready is the
+  proven primary wallet. This path exposes the STRK20 Wallet API today
+  (shielded balances, private top-up, token-gate clearing).
+- **Bramble (desktop)**: the Starknet Foundation extension, detected
+  explicitly via `window.starknet_bramble` (id `bramble`), including
+  late injection announced by `starknet#initialized`, and labeled
+  "Bramble (desktop)" in the selector after Ready. Desktop only; it
+  does not replace Ready on mobile. Compatibility is implemented and
+  covered by mocked-provider tests, but a real Bramble Sepolia run
+  (install, sign-in, private payment, token-gate clearing) is still
+  pending, so Bramble is supported, not yet proven.
 - **Ready mobile (in-app browser)**: open Ownerz inside the Ready app
   browser and pick "Ready mobile (in-app browser)" in the wallet
   selector on home or `/app`. Ready injects its Starknet provider there;
@@ -49,3 +57,22 @@ capability check (`wallet_supportedWalletApi` >= 0.10.3 plus shielded
 balance preflight) decides and fails closed with the
 desktop-extension label when it is not exposed. No mobile STRK20
 support is claimed until verified on a real device.
+
+## Bramble strictness, handled in the client
+
+Bramble prompts only from a user click (Ownerz discovery never calls
+`provider.request`), allows at most 5 pending requests per site and one
+account per site, wants exact params, requires the typed-data chainId
+to match the wallet chain, has no `wallet_disconnect`, rejects
+paymaster/fee params, caps invoke batches at 16 calls, wants lowercase
+hex addresses, and breaks on `CallData.compile` output carrying a
+`__compiled__` property. The shared client wrapper
+(`src/bramble-client.ts`) enforces that shape before any request reaches
+Bramble: fee/paymaster fields are stripped, calldata is flattened to a
+plain felt array, addresses are lowercased, oversize batches and
+chain-mismatched signing requests fail locally with a human next step,
+pending requests are capped at 5, and `wallet_disconnect` is a local
+no-op (Ownerz disconnect revokes the server session). SNIP-12 signature
+normalization accepts Bramble/OpenZeppelin `[r, s]` and Argent-prefixed
+smart-account shapes server-side. The STRK20 capability check stays
+fail-closed per wallet, and its errors name Ready and Bramble.
