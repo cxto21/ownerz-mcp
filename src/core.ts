@@ -24,7 +24,9 @@ import { runDeterministicTool } from "./tools";
 import { authenticateSession } from "./session";
 import { authenticateOAuthToken } from "./oauth";
 import { OwnerzError, type AuthContext, type Env } from "./types";
-import { dailyCapFor, validateToolInput } from "./tokenomics";
+import { dailyCapFor, validateToolInput, validatedMedia, validatedMediaBytes } from "./tokenomics";
+import { fetchTranscribeMedia } from "./tools/transcribe-video";
+import { toBase64 } from "./crypto";
 import { consumeRateLimit, recordAuditEvent } from "./security";
 import { insertSplitStatement, planToolRevenueSplit } from "./tool-revenue";
 
@@ -94,10 +96,20 @@ export async function getBalance(env: Env, auth: AuthContext) {
 export function quote(toolId: string, input: Record<string, unknown>) {
   const tool = findTool(toolId);
   if (!tool) throw new OwnerzError("tool_not_found", `Unknown tool: ${toolId}`, 404);
+  const credits = quoteCredits(tool, input);
+  // A transcribe URL is not fetched at quote time (that would make the
+  // quote endpoint an unauthenticated fetcher), so its quote is the
+  // 10-minute maximum. The run path pre-analyzes the fetched media
+  // before reserving credits and charges the exact detected minutes.
+  const urlTranscribe = tool.id === "transcribe_video" && Boolean(String(input.url ?? "").trim());
   return {
     tool_id: tool.id,
-    credits: quoteCredits(tool, input),
-    usd_reference: creditsToUsd(quoteCredits(tool, input)),
+    credits,
+    ...(urlTranscribe ? {
+      credits_is_maximum: true,
+      quote_note: "Maximum for the 10-minute cap. Duration is auto-detected from the media before charging; the exact charge is 5 credits for the first minute + 2 per extra started minute, and media over 10 minutes is rejected with no charge.",
+    } : {}),
+    usd_reference: creditsToUsd(credits),
     equivalence: "100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01",
     currency: "OWNERZ_CREDIT",
     privacy_level: tool.privacyLevel,
@@ -153,8 +165,26 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   if (tool.availability === "gated" && !gatedEnabled) {
     throw new OwnerzError("provider_not_enabled", `${toolId} is gated and not enabled yet. No credits were charged.`, 503);
   }
-  validateToolInput(tool, input);
-  const credits = quoteCredits(tool, input);
+  // transcribe_video pre-analysis: URL media is fetched and its duration
+  // proven from container structure before balance checks, daily caps,
+  // credit reservation, or any provider call. Overlong or unverifiable
+  // media is rejected here with no charge and no provider spend, and the
+  // exact detected minutes are what gets reserved. The fetched bytes are
+  // passed to the tool so it never refetches; inputHash above still binds
+  // idempotency and the receipt to the caller's original input.
+  let runInput = input;
+  if (tool.id === "transcribe_video") {
+    if (!env.AI || env.TRANSCRIBE_ENABLED !== "true") {
+      throw new OwnerzError("provider_not_enabled", "transcribe_video is gated: the Workers AI provider is not enabled yet. No credits were charged.", 503);
+    }
+    const declared = validatedMedia(input);
+    if (!declared.bytes) {
+      const fetched = validatedMediaBytes(await fetchTranscribeMedia(declared.url!), declared.durationSeconds);
+      runInput = { ...input, url: undefined, media_base64: toBase64(fetched.bytes!) };
+    }
+  }
+  validateToolInput(tool, runInput);
+  const credits = quoteCredits(tool, runInput);
   const preBalance = await getBalance(env, auth);
   if (preBalance.available_credits < credits) {
     throw new OwnerzError("insufficient_balance", "Insufficient Ownerz credits", 402, {
@@ -207,7 +237,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     .bind(now(), jobId).run();
 
   try {
-    const result = await runDeterministicTool(toolId, input, env);
+    const result = await runDeterministicTool(toolId, runInput, env);
     const outputHash = await sha256Hex(JSON.stringify(result));
     const encrypted = await encryptResult(env, result);
     const expiresAt = now() + 3600;
