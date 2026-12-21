@@ -1,1 +1,138 @@
-Ly8gU2luZ2xlIHNvdXJjZSBvZiB0cnV0aCBmb3IgdGhlIHB1YmxpYyBzaXRlIGlkZW50aXR5LiBUaGUgcHJvZHVjdCBpcwovLyBPd25lcno7IE1DUCBpcyBvbmUgc3VyZmFjZSBvZiBpdCwgbm90IHRoZSBzaXRlIHRpdGxlLgpleHBvcnQgY29uc3QgU0lURV9USVRMRSA9ICJPd25lcnogLSBQb3N0IFF1YW50dW0gU292ZXJlaWduIjsKZXhwb3J0IGNvbnN0IFNJVEVfREVTQ1JJUFRJT04gPQogICJQcml2YXRlIHRvb2xzIGZvciBhZ2VudHMgYW5kIHBlb3BsZTogUFFDLXJlYWR5IGJ5IGxheWVyLCBhZ2VudC1uYXRpdmUsIHdpdGggcHJpdmF0ZSBwYXltZW50cywgZW5jcnlwdGVkIGNoYW5uZWxzIGFuZCBzaWduZWQgcmVjZWlwdHMuIjsKZXhwb3J0IGNvbnN0IFNJVEVfVEhFTUVfQ09MT1IgPSAiIzA1MDcxNiI7CmV4cG9ydCBjb25zdCBGQVZJQ09OX1ZFUlNJT04gPSAiMC4yOS4xIjsKZXhwb3J0IGNvbnN0IE9HX0lNQUdFX1BBVEggPSAiL2Fzc2V0cy9vd25lcnotb2cuanBnIjsKZXhwb3J0IGNvbnN0IE9HX0lNQUdFX1ZFUlNJT04gPSAiMC4zMi4xIjsKZXhwb3J0IGNvbnN0IE9HX0lNQUdFX1dJRFRIID0gMTIwMDsKZXhwb3J0IGNvbnN0IE9HX0lNQUdFX0hFSUdIVCA9IDYzMDsKLyoqIEtWIGtleSBob2xkaW5nIHRoZSBjYXJkIEpQRUc7IGtlcHQgb3V0IG9mIHRoZSBXb3JrZXIgYnVuZGxlLiAqLwpleHBvcnQgY29uc3QgT0dfSU1BR0VfS1ZfS0VZID0gIm93bmVyei1vZy12MC4zMi4xLmpwZyI7CmV4cG9ydCBjb25zdCBGQVZJQ09OX1NJWkVTID0gWzE2LCAzMiwgNDgsIDE4MCwgMTkyLCA1MTJdIGFzIGNvbnN0OwoKLy8gQm91bmRlZCBoZWFkIG91dHB1dDogcGFnZSBsYWJlbHMgYW5kIGRlc2NyaXB0aW9ucyBjYW4gY2FycnkKLy8gdXNlci1jb250cm9sbGVkIHRleHQgKGZvciBleGFtcGxlIGFuIE9BdXRoIGNsaWVudCBuYW1lKSwgc28gbWV0YWRhdGEgaXMKLy8gdHJ1bmNhdGVkIHRvIGZpeGVkIGNhcHMgYmVmb3JlIGVzY2FwaW5nIGluc3RlYWQgb2YgYW1wbGlmeWluZyBpbnRvIHRoZQovLyBkb2N1bWVudCBoZWFkLiBPdmVybG9uZyBvcmlnaW5zL3BhdGhzIGZhbGwgYmFjayB0byByZWxhdGl2ZSBVUkxzIHJhdGhlcgovLyB0aGFuIGVtaXR0aW5nIGEgdHJ1bmNhdGVkLCB3cm9uZyBjYW5vbmljYWwuCmV4cG9ydCBjb25zdCBTSVRFX0hFQURfTUFYX1BBR0VfQ0hBUlMgPSAxMjA7CmV4cG9ydCBjb25zdCBTSVRFX0hFQURfTUFYX0RFU0NSSVBUSU9OX0NIQVJTID0gNTEyOwpleHBvcnQgY29uc3QgU0lURV9IRUFEX01BWF9VUkxfQ0hBUlMgPSAyXzA0ODsKCmZ1bmN0aW9uIGJvdW5kZWRNZXRhVGV4dCh2YWx1ZTogc3RyaW5nIHwgdW5kZWZpbmVkLCBtYXhDaGFyczogbnVtYmVyKTogc3RyaW5nIHsKICBpZiAodHlwZW9mIHZhbHVlICE9PSAic3RyaW5nIikgcmV0dXJuICIiOwogIC8vIFNsaWNlIGJlZm9yZSB0cmltbWluZyBzbyBhIGh1Z2UgcGFkZGVkIHN0cmluZyBpcyBuZXZlciBmdWxseSBzY2FubmVkCiAgLy8gbW9yZSB0aGFuIG9uY2U7IGNvbnRyb2wgY2hhcmFjdGVycyBoYXZlIG5vIHBsYWNlIGluIGhlYWQgbWV0YWRhdGEuCiAgcmV0dXJuIHZhbHVlCiAgICAuc2xpY2UoMCwgbWF4Q2hhcnMgKiA0KQogICAgLnJlcGxhY2UoL1tcdTAwMDAtXHUwMDFmXHUwMDdmXS9nLCAiICIpCiAgICAudHJpbSgpCiAgICAuc2xpY2UoMCwgbWF4Q2hhcnMpOwp9CgpmdW5jdGlvbiBib3VuZGVkVXJsUGFydCh2YWx1ZTogc3RyaW5nIHwgdW5kZWZpbmVkLCBmYWxsYmFjazogc3RyaW5nKTogc3RyaW5nIHsKICBpZiAodHlwZW9mIHZhbHVlICE9PSAic3RyaW5nIiB8fCB2YWx1ZS5sZW5ndGggPiBTSVRFX0hFQURfTUFYX1VSTF9DSEFSUykgcmV0dXJuIGZhbGxiYWNrOwogIHJldHVybiB2YWx1ZTsKfQoKZnVuY3Rpb24gZXNjYXBlQXR0cih2YWx1ZTogc3RyaW5nKTogc3RyaW5nIHsKICByZXR1cm4gdmFsdWUKICAgIC5zbGljZSgwLCBTSVRFX0hFQURfTUFYX1VSTF9DSEFSUyAqIDQpCiAgICAucmVwbGFjZUFsbCgiJiIsICImYW1wOyIpCiAgICAucmVwbGFjZUFsbCgiPCIsICImbHQ7IikKICAgIC5yZXBsYWNlQWxsKCI+IiwgIiZndDsiKQogICAgLnJlcGxhY2VBbGwoJyInLCAiJnF1b3Q7Iik7Cn0KCi8qKiBEb2N1bWVudCB0aXRsZTogZXhhY3Qgc2l0ZSB0aXRsZSwgb3IgIjxwYWdlPiDCtyA8c2l0ZSB0aXRsZT4iLiAqLwpleHBvcnQgZnVuY3Rpb24gcGFnZVRpdGxlKHBhZ2U/OiBzdHJpbmcpOiBzdHJpbmcgewogIGNvbnN0IGxhYmVsID0gYm91bmRlZE1ldGFUZXh0KHBhZ2UsIFNJVEVfSEVBRF9NQVhfUEFHRV9DSEFSUyk7CiAgcmV0dXJuIGxhYmVsID8gYCR7bGFiZWx9IMK3ICR7U0lURV9USVRMRX1gIDogU0lURV9USVRMRTsKfQoKZXhwb3J0IGludGVyZmFjZSBTaXRlSGVhZE9wdGlvbnMgewogIC8qKiBQYWdlIGxhYmVsLCBlLmcuICJQcmljaW5nIi4gT21pdCBmb3IgdGhlIGhvbWUgcGFnZS4gKi8KICBwYWdlPzogc3RyaW5nOwogIGRlc2NyaXB0aW9uPzogc3RyaW5nOwogIC8qKiBBYnNvbHV0ZSBvcmlnaW4gZm9yIGNhbm9uaWNhbC9PRyBVUkxzOyByZWxhdGl2ZSBwYXRocyB3aGVuIG9taXR0ZWQuICovCiAgb3JpZ2luPzogc3RyaW5nOwogIC8qKiBQYXRoIG9mIHRoaXMgcGFnZSwgZS5nLiAiL3ByaWNpbmciLiAqLwogIHBhdGg/OiBzdHJpbmc7CiAgLyoqIEtlZXAgcHJpdmF0ZS90b2tlbiBwYWdlcyBvdXQgb2YgaW5kZXhlcyBhbmQgc29jaWFsIGNhcmRzLiAqLwogIG5vaW5kZXg/OiBib29sZWFuOwp9CgovKioKICogVGl0bGUsIGRlc2NyaXB0aW9uLCBPcGVuIEdyYXBoLCBUd2l0dGVyIGNhcmQsIHdlYiBtYW5pZmVzdCBhbmQgdGhlCiAqIHRyYW5zcGFyZW50IGJ1dHRlcmZseSBmYXZpY29uIHNldCAoY3Jpc3AgUE5HIHBlciBzaXplLCBzb2Z0IHNoYWRvdywKICogbm8gYmFja2dyb3VuZCkuIFRoZSB2ZXJzaW9uIHF1ZXJ5IGJ1c3RzIHN0YWxlIGZhdmljb24gY2FjaGVzLgogKi8KZXhwb3J0IGZ1bmN0aW9uIHNpdGVIZWFkSHRtbChvcHRpb25zOiBTaXRlSGVhZE9wdGlvbnMgPSB7fSk6IHN0cmluZyB7CiAgY29uc3QgdGl0bGUgPSBwYWdlVGl0bGUob3B0aW9ucy5wYWdlKTsKICBjb25zdCBkZXNjcmlwdGlvbiA9IGJvdW5kZWRNZXRhVGV4dChvcHRpb25zLmRlc2NyaXB0aW9uLCBTSVRFX0hFQURfTUFYX0RFU0NSSVBUSU9OX0NIQVJTKSB8fCBTSVRFX0RFU0NSSVBUSU9OOwogIGNvbnN0IG9yaWdpbiA9IGJvdW5kZWRVcmxQYXJ0KG9wdGlvbnMub3JpZ2luLCAiIikucmVwbGFjZSgvXC8rJC8sICIiKTsKICBjb25zdCB1cmwgPSBgJHtvcmlnaW59JHtib3VuZGVkVXJsUGFydChvcHRpb25zLnBhdGgsICIvIil9YDsKICBjb25zdCBpbWFnZSA9IGAke29yaWdpbn0ke09HX0lNQUdFX1BBVEh9P3Y9JHtPR19JTUFHRV9WRVJTSU9OfWA7CiAgY29uc3QgaWNvbiA9IChzaXplOiBudW1iZXIpID0+CiAgICBgL2Fzc2V0cy9vd25lcnotYnV0dGVyZmx5LWZhdmljb24tJHtzaXplfS5wbmc/dj0ke0ZBVklDT05fVkVSU0lPTn1gOwogIGNvbnN0IGxpbmVzID0gWwogICAgYDx0aXRsZT4ke2VzY2FwZUF0dHIodGl0bGUpfTwvdGl0bGU+YCwKICAgIGA8bWV0YSBuYW1lPSJkZXNjcmlwdGlvbiIgY29udGVudD0iJHtlc2NhcGVBdHRyKGRlc2NyaXB0aW9uKX0iPmAsCiAgICBgPG1ldGEgbmFtZT0iYXBwbGljYXRpb24tbmFtZSIgY29udGVudD0iJHtlc2NhcGVBdHRyKFNJVEVfVElUTEUpfSI+YCwKICAgIGA8bWV0YSBuYW1lPSJ0aGVtZS1jb2xvciIgY29udGVudD0iJHtTSVRFX1RIRU1FX0NPTE9SfSI+YCwKICAgIGA8bGluayByZWw9Imljb24iIHR5cGU9ImltYWdlL3BuZyIgc2l6ZXM9IjMyeDMyIiBocmVmPSIke2ljb24oMzIpfSI+YCwKICAgIGA8bGluayByZWw9Imljb24iIHR5cGU9ImltYWdlL3BuZyIgc2l6ZXM9IjE2eDE2IiBocmVmPSIke2ljb24oMTYpfSI+YCwKICAgIGA8bGluayByZWw9Imljb24iIHR5cGU9ImltYWdlL3BuZyIgc2l6ZXM9IjQ4eDQ4IiBocmVmPSIke2ljb24oNDgpfSI+YCwKICAgIGA8bGluayByZWw9ImFwcGxlLXRvdWNoLWljb24iIHNpemVzPSIxODB4MTgwIiBocmVmPSIke2ljb24oMTgwKX0iPmAsCiAgICBgPGxpbmsgcmVsPSJtYW5pZmVzdCIgaHJlZj0iL21hbmlmZXN0LndlYm1hbmlmZXN0Ij5gLAogIF07CiAgaWYgKG9wdGlvbnMubm9pbmRleCkgewogICAgbGluZXMucHVzaChgPG1ldGEgbmFtZT0icm9ib3RzIiBjb250ZW50PSJub2luZGV4Ij5gKTsKICB9IGVsc2UgewogICAgbGluZXMucHVzaCgKICAgICAgYDxsaW5rIHJlbD0iY2Fub25pY2FsIiBocmVmPSIke2VzY2FwZUF0dHIodXJsKX0iPmAsCiAgICAgIGA8bWV0YSBwcm9wZXJ0eT0ib2c6dHlwZSIgY29udGVudD0id2Vic2l0ZSI+YCwKICAgICAgYDxtZXRhIHByb3BlcnR5PSJvZzpzaXRlX25hbWUiIGNvbnRlbnQ9IiR7ZXNjYXBlQXR0cihTSVRFX1RJVExFKX0iPmAsCiAgICAgIGA8bWV0YSBwcm9wZXJ0eT0ib2c6dGl0bGUiIGNvbnRlbnQ9IiR7ZXNjYXBlQXR0cih0aXRsZSl9Ij5gLAogICAgICBgPG1ldGEgcHJvcGVydHk9Im9nOmRlc2NyaXB0aW9uIiBjb250ZW50PSIke2VzY2FwZUF0dHIoZGVzY3JpcHRpb24pfSI+YCwKICAgICAgYDxtZXRhIHByb3BlcnR5PSJvZzp1cmwiIGNvbnRlbnQ9IiR7ZXNjYXBlQXR0cih1cmwpfSI+YCwKICAgICAgYDxtZXRhIHByb3BlcnR5PSJvZzppbWFnZSIgY29udGVudD0iJHtlc2NhcGVBdHRyKGltYWdlKX0iPmAsCiAgICAgIGA8bWV0YSBwcm9wZXJ0eT0ib2c6aW1hZ2U6c2VjdXJlX3VybCIgY29udGVudD0iJHtlc2NhcGVBdHRyKGltYWdlKX0iPmAsCiAgICAgIGA8bWV0YSBwcm9wZXJ0eT0ib2c6aW1hZ2U6dHlwZSIgY29udGVudD0iaW1hZ2UvanBlZyI+YCwKICAgICAgYDxtZXRhIHByb3BlcnR5PSJvZzppbWFnZTp3aWR0aCIgY29udGVudD0iJHtPR19JTUFHRV9XSURUSH0iPmAsCiAgICAgIGA8bWV0YSBwcm9wZXJ0eT0ib2c6aW1hZ2U6aGVpZ2h0IiBjb250ZW50PSIke09HX0lNQUdFX0hFSUdIVH0iPmAsCiAgICAgIGA8bWV0YSBwcm9wZXJ0eT0ib2c6aW1hZ2U6YWx0IiBjb250ZW50PSJPd25lcnogLSBQb3N0IFF1YW50dW0gU292ZXJlaWduLiBQcml2YXRlIHRvb2xzIGZvciBhZ2VudHMuIj5gLAogICAgICBgPG1ldGEgbmFtZT0idHdpdHRlcjpjYXJkIiBjb250ZW50PSJzdW1tYXJ5X2xhcmdlX2ltYWdlIj5gLAogICAgICBgPG1ldGEgbmFtZT0idHdpdHRlcjp0aXRsZSIgY29udGVudD0iJHtlc2NhcGVBdHRyKHRpdGxlKX0iPmAsCiAgICAgIGA8bWV0YSBuYW1lPSJ0d2l0dGVyOmRlc2NyaXB0aW9uIiBjb250ZW50PSIke2VzY2FwZUF0dHIoZGVzY3JpcHRpb24pfSI+YCwKICAgICAgYDxtZXRhIG5hbWU9InR3aXR0ZXI6aW1hZ2UiIGNvbnRlbnQ9IiR7ZXNjYXBlQXR0cihpbWFnZSl9Ij5gLAogICAgICBgPG1ldGEgbmFtZT0idHdpdHRlcjppbWFnZTphbHQiIGNvbnRlbnQ9Ik93bmVyeiAtIFBvc3QgUXVhbnR1bSBTb3ZlcmVpZ24uIFByaXZhdGUgdG9vbHMgZm9yIGFnZW50cy4iPmAsCiAgICApOwogIH0KICByZXR1cm4gbGluZXMuam9pbigiXG4iKTsKfQoKLyoqIFdlYiBhcHAgbWFuaWZlc3Qgc2VydmVkIGF0IC9tYW5pZmVzdC53ZWJtYW5pZmVzdC4gKi8KZXhwb3J0IGZ1bmN0aW9uIHdlYk1hbmlmZXN0KG9yaWdpbiA9ICIiKTogUmVjb3JkPHN0cmluZywgdW5rbm93bj4gewogIGNvbnN0IGJhc2UgPSBib3VuZGVkVXJsUGFydChvcmlnaW4sICIiKS5yZXBsYWNlKC9cLyskLywgIiIpOwogIHJldHVybiB7CiAgICBuYW1lOiBTSVRFX1RJVExFLAogICAgc2hvcnRfbmFtZTogIk93bmVyeiIsCiAgICBkZXNjcmlwdGlvbjogU0lURV9ERVNDUklQVElPTiwKICAgIGlkOiBgJHtiYXNlfS9gLAogICAgc3RhcnRfdXJsOiBgJHtiYXNlfS9hcHBgLAogICAgc2NvcGU6IGAke2Jhc2V9L2AsCiAgICBkaXNwbGF5OiAic3RhbmRhbG9uZSIsCiAgICBiYWNrZ3JvdW5kX2NvbG9yOiBTSVRFX1RIRU1FX0NPTE9SLAogICAgdGhlbWVfY29sb3I6IFNJVEVfVEhFTUVfQ09MT1IsCiAgICBpY29uczogWzE5MiwgNTEyXS5tYXAoKHNpemUpID0+ICh7CiAgICAgIHNyYzogYCR7YmFzZX0vYXNzZXRzL293bmVyei1idXR0ZXJmbHktZmF2aWNvbi0ke3NpemV9LnBuZz92PSR7RkFWSUNPTl9WRVJTSU9OfWAsCiAgICAgIHNpemVzOiBgJHtzaXplfXgke3NpemV9YCwKICAgICAgdHlwZTogImltYWdlL3BuZyIsCiAgICAgIHB1cnBvc2U6ICJhbnkiLAogICAgfSkpLAogIH07Cn0K
+// Single source of truth for the public site identity. The product is
+// Ownerz; MCP is one surface of it, not the site title.
+export const SITE_TITLE = "Ownerz - Post Quantum Sovereign";
+export const SITE_DESCRIPTION =
+  "Private tools for agents and people: PQC-ready by layer, agent-native, with private payments, encrypted channels and signed receipts.";
+export const SITE_THEME_COLOR = "#050716";
+export const FAVICON_VERSION = "0.29.1";
+export const OG_IMAGE_PATH = "/assets/ownerz-og.jpg";
+export const OG_IMAGE_VERSION = "0.32.1";
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
+/** KV key holding the card JPEG; kept out of the Worker bundle. */
+export const OG_IMAGE_KV_KEY = "ownerz-og-v0.32.1.jpg";
+export const FAVICON_SIZES = [16, 32, 48, 180, 192, 512] as const;
+
+// Bounded head output: page labels and descriptions can carry
+// user-controlled text (for example an OAuth client name), so metadata is
+// truncated to fixed caps before escaping instead of amplifying into the
+// document head. Overlong origins/paths fall back to relative URLs rather
+// than emitting a truncated, wrong canonical.
+export const SITE_HEAD_MAX_PAGE_CHARS = 120;
+export const SITE_HEAD_MAX_DESCRIPTION_CHARS = 512;
+export const SITE_HEAD_MAX_URL_CHARS = 2_048;
+
+function boundedMetaText(value: string | undefined, maxChars: number): string {
+  if (typeof value !== "string") return "";
+  // Slice before trimming so a huge padded string is never fully scanned
+  // more than once; control characters have no place in head metadata.
+  return value
+    .slice(0, maxChars * 4)
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .trim()
+    .slice(0, maxChars);
+}
+
+function boundedUrlPart(value: string | undefined, fallback: string): string {
+  if (typeof value !== "string" || value.length > SITE_HEAD_MAX_URL_CHARS) return fallback;
+  return value;
+}
+
+function escapeAttr(value: string): string {
+  return value
+    .slice(0, SITE_HEAD_MAX_URL_CHARS * 4)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+/** Document title: exact site title, or "<page> · <site title>". */
+export function pageTitle(page?: string): string {
+  const label = boundedMetaText(page, SITE_HEAD_MAX_PAGE_CHARS);
+  return label ? `${label} · ${SITE_TITLE}` : SITE_TITLE;
+}
+
+export interface SiteHeadOptions {
+  /** Page label, e.g. "Pricing". Omit for the home page. */
+  page?: string;
+  description?: string;
+  /** Absolute origin for canonical/OG URLs; relative paths when omitted. */
+  origin?: string;
+  /** Path of this page, e.g. "/pricing". */
+  path?: string;
+  /** Keep private/token pages out of indexes and social cards. */
+  noindex?: boolean;
+}
+
+/**
+ * Title, description, Open Graph, Twitter card, web manifest and the
+ * transparent butterfly favicon set (crisp PNG per size, soft shadow,
+ * no background). The version query busts stale favicon caches.
+ */
+export function siteHeadHtml(options: SiteHeadOptions = {}): string {
+  const title = pageTitle(options.page);
+  const description = boundedMetaText(options.description, SITE_HEAD_MAX_DESCRIPTION_CHARS) || SITE_DESCRIPTION;
+  const origin = boundedUrlPart(options.origin, "").replace(/\/+$/, "");
+  const url = `${origin}${boundedUrlPart(options.path, "/")}`;
+  const image = `${origin}${OG_IMAGE_PATH}?v=${OG_IMAGE_VERSION}`;
+  const icon = (size: number) =>
+    `/assets/ownerz-butterfly-favicon-${size}.png?v=${FAVICON_VERSION}`;
+  const lines = [
+    `<title>${escapeAttr(title)}</title>`,
+    `<meta name="description" content="${escapeAttr(description)}">`,
+    `<meta name="application-name" content="${escapeAttr(SITE_TITLE)}">`,
+    `<meta name="theme-color" content="${SITE_THEME_COLOR}">`,
+    `<link rel="icon" type="image/png" sizes="32x32" href="${icon(32)}">`,
+    `<link rel="icon" type="image/png" sizes="16x16" href="${icon(16)}">`,
+    `<link rel="icon" type="image/png" sizes="48x48" href="${icon(48)}">`,
+    `<link rel="apple-touch-icon" sizes="180x180" href="${icon(180)}">`,
+    `<link rel="manifest" href="/manifest.webmanifest">`,
+  ];
+  if (options.noindex) {
+    lines.push(`<meta name="robots" content="noindex">`);
+  } else {
+    lines.push(
+      `<link rel="canonical" href="${escapeAttr(url)}">`,
+      `<meta property="og:type" content="website">`,
+      `<meta property="og:site_name" content="${escapeAttr(SITE_TITLE)}">`,
+      `<meta property="og:title" content="${escapeAttr(title)}">`,
+      `<meta property="og:description" content="${escapeAttr(description)}">`,
+      `<meta property="og:url" content="${escapeAttr(url)}">`,
+      `<meta property="og:image" content="${escapeAttr(image)}">`,
+      `<meta property="og:image:secure_url" content="${escapeAttr(image)}">`,
+      `<meta property="og:image:type" content="image/jpeg">`,
+      `<meta property="og:image:width" content="${OG_IMAGE_WIDTH}">`,
+      `<meta property="og:image:height" content="${OG_IMAGE_HEIGHT}">`,
+      `<meta property="og:image:alt" content="Ownerz - Post Quantum Sovereign. Private tools for agents.">`,
+      `<meta name="twitter:card" content="summary_large_image">`,
+      `<meta name="twitter:title" content="${escapeAttr(title)}">`,
+      `<meta name="twitter:description" content="${escapeAttr(description)}">`,
+      `<meta name="twitter:image" content="${escapeAttr(image)}">`,
+      `<meta name="twitter:image:alt" content="Ownerz - Post Quantum Sovereign. Private tools for agents.">`,
+    );
+  }
+  return lines.join("\n");
+}
+
+/** Web app manifest served at /manifest.webmanifest. */
+export function webManifest(origin = ""): Record<string, unknown> {
+  const base = boundedUrlPart(origin, "").replace(/\/+$/, "");
+  return {
+    name: SITE_TITLE,
+    short_name: "Ownerz",
+    description: SITE_DESCRIPTION,
+    id: `${base}/`,
+    start_url: `${base}/app`,
+    scope: `${base}/`,
+    display: "standalone",
+    background_color: SITE_THEME_COLOR,
+    theme_color: SITE_THEME_COLOR,
+    icons: [192, 512].map((size) => ({
+      src: `${base}/assets/ownerz-butterfly-favicon-${size}.png?v=${FAVICON_VERSION}`,
+      sizes: `${size}x${size}`,
+      type: "image/png",
+      purpose: "any",
+    })),
+  };
+}

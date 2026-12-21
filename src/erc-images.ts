@@ -1,1 +1,6 @@
-Ly8gRVJDIGNhbmRpZGF0ZSBpbWFnZXMgbW92ZWQgdG8gS1YgKG93bmVyei1lcmMtaWNvbi12MS5qcGcuYjY0LAovLyBvd25lcnotZXJjLWZlYXR1cmVkLXYxLmpwZy5iNjQpIHRvIGtlZXAgdGhlIFdvcmtlciBidW5kbGUgdW5kZXIKLy8gdGhlIGRlcGxveSBsaW1pdC4gT3JpZ2luYWwgYXNzZXRzLCByZWNvbXByZXNzZWQgb25seTsgc2VydmVkIGJ5Ci8vIHNyYy9pbmRleC50cyBhdCAvcHVibGljL293bmVyei1lcmMtaWNvbi5wbmcgYW5kCi8vIC9wdWJsaWMvb3duZXJ6LWVyYy1mZWF0dXJlZC5wbmcuCmV4cG9ydCB7fTsK
+// ERC candidate images moved to KV (ownerz-erc-icon-v1.jpg.b64,
+// ownerz-erc-featured-v1.jpg.b64) to keep the Worker bundle under
+// the deploy limit. Original assets, recompressed only; served by
+// src/index.ts at /public/ownerz-erc-icon.png and
+// /public/ownerz-erc-featured.png.
+export {};
