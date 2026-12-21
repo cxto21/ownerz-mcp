@@ -38,7 +38,7 @@ import { externalToolDetail, listExternalTools } from "./external-tools";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.46";
+const VERSION = "0.32.47";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -834,7 +834,7 @@ app.get("/health", async (c) => {
   try {
     await c.env.DB.prepare("SELECT 1 AS ok").first();
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "live", zor_packs: ZOR_PACKS, private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: `live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral_optional_signed_username_pqc_badge_token_gate_${tokenGateStatus(c.env)}`, token_gate: tokenGateStatus(c.env), paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", privacy_bridge: privacyBridgeStatus(c.env).status, oauth: "mcp_oauth_2_1_pkce_dcr_cimd_plus_legacy_api_key", tool_contributions: contributionsEnabled(c.env) ? "enabled_approved_tools_only" : "gated_policy_published", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "mainnet_only_new_packs_existing_paid_sessions_honored", zor_packs: ZOR_PACKS, tool_cost_classification: "phase0_0.6_metered_provider_mainnet_only_storage_testnet_capped", objects_by_network: "phase0_0.7_migration_0036", private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: `live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral_optional_signed_username_pqc_badge_token_gate_${tokenGateStatus(c.env)}`, token_gate: tokenGateStatus(c.env), paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", privacy_bridge: privacyBridgeStatus(c.env).status, oauth: "mcp_oauth_2_1_pkce_dcr_cimd_plus_legacy_api_key", tool_contributions: contributionsEnabled(c.env) ? "enabled_approved_tools_only" : "gated_policy_published", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -1103,7 +1103,12 @@ app.post("/api/quote", async (c) => {
   try {
     const body = await readBoundedJson(c.req.raw, BODY_CAP_LARGE_BYTES) as Record<string, any>;
     await guard(c.env, "quote", c.req.raw);
-    return c.json(quote(String(body.tool_id ?? ""), body.input ?? {}));
+    // Quote network comes from the credential when present, else the
+    // Sepolia default; a body network field is never a selector and a
+    // mismatch is rejected. Metered tools reject on Sepolia (0.6).
+    const auth = await authenticate(c.env, c.req.raw).catch(() => null);
+    if (auth) assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(quote(String(body.tool_id ?? ""), body.input ?? {}, auth ? authNetwork(auth) : undefined));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.get("/api/private-agent/status", (c) => c.json(privateAgentStatus(c.env)));
@@ -1454,7 +1459,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
       description: "Quote exact Ownerz credits for a tool input before running it.",
       inputSchema: { tool_id: z.string(), input: z.record(z.string(), z.unknown()).default({}) },
     },
-    async ({ tool_id, input }) => textResult(quote(tool_id, input)),
+    async ({ tool_id, input }) => textResult(quote(tool_id, input, auth ? authNetwork(auth) : undefined)),
   );
 
   server.registerTool(

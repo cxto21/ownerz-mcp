@@ -68,7 +68,8 @@ sequentially reused capital satisfies it; threshold and timing are
 public, wallet and total balance are not shown; Ownerz never asks
 for a viewing key). HTTP: POST /api/channels/<id>/gate/challenge|verify.
 ZOR: buy_zor_session, zor_fetch, zor_browse, zor_session_status,
-extend_zor_session.
+extend_zor_session. New packs/extensions are mainnet-only (metered);
+a pack paid before that is honored until expiry.
 Hosted memory (paid by size x retention, ML-KEM-768 hybrid envelope):
 quote_hosted_memory, remember_hosted, recall_hosted,
 list_hosted_memories, extend_hosted_memory, forget_hosted.
@@ -83,12 +84,11 @@ Private agent (Lumo): private_agent is a browser chat session
 (POST /api/private-agent/chat, status at /api/private-agent/status) running
 in the Worker with Ownerz tools preconnected. Session-key mode: user's own
 Lumo key in tab memory only, sent per message, never stored or logged; user
-pays Proton per token, Ownerz charges no credits for inference. Ownerz-key
-mode is gated on a server secret that is not configured (spend decision).
+pays Proton per token, Ownerz charges no credits for inference. Ownerz-key mode is mainnet-only and mainnet is not open yet.
 Local agent remains the zero-custody path. Connect: https://proton.me/lumo/api . Lumo Code private
 repositories guide: https://developer.proton.me/lumo-code/guides/private-repositories
 
-Translate (Proton): proton_translate uses the same Lumo API key and credit balance via POST /api/proton-translate (session key tab-memory only, never stored or logged, or gated Ownerz-key mode at 1 credit per started 5,000 characters). Bounded 32 texts / 20,000 characters. Text is plaintext at Proton (declared processor).
+Translate (Proton): proton_translate uses the same Lumo API key and credit balance via POST /api/proton-translate (session key tab-memory only, never stored or logged, or Ownerz-key mode at 1 credit per started 5,000 characters, mainnet-only). Bounded 32 texts / 20,000 characters. Text is plaintext at Proton (declared processor).
 
 ## Hosted catalog tools (run_tool)
 Paid: pdf_to_text, pdf_to_markdown, text_to_pdf, markdown_to_pdf,
@@ -100,6 +100,26 @@ cert_search (crt.sh via Ownerz proxy), wikipedia_search (Wikipedia via Ownerz pr
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
+
+## Networks and marginal cost (Phase 0 complete)
+Every catalog manifest carries marginal_cost (none | metered_provider |
+storage | external_free_capped) and networks. Metered-provider tools
+(ocr_image, remove_background, website_screenshot, transcribe_video,
+zor_proxy incl. ZOR packs/extensions, hosted image_resize) are
+Mainnet only: on Sepolia, quote and run reject with
+tool_unavailable_on_network before any reserve or provider call, no
+charge. Mainnet is not open yet. private_agent and proton_translate
+in bring-your-own-key (session key) mode stay on Sepolia (you pay
+Proton); their Ownerz-key mode is mainnet-only. Deterministic paid
+tools and capped free external tools (cert_search, wikipedia_search,
+discovery) stay on Sepolia. Storage tools (hosted memory, private
+channels/files, paid file unlock) stay on Sepolia inside declared
+small testnet caps, priced by size x time. Payment links, paid file
+unlocks, soulbound badges/claims, private channels (payments and
+token-gate challenges) and Privacy Bridge intents each carry their
+own network; creation binds the credential network and cross-network
+pay/claim/clear/complete is rejected. Mainnet creation is rejected
+while mainnet is disabled.
 
 ## Pricing
 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01.

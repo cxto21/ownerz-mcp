@@ -254,21 +254,23 @@ describe("proton translate provider bounds", () => {
     return { db, calls };
   }
 
-  it("refunds Ownerz-key credits on corrupt provider data", async () => {
+  it("Ownerz-key mode is mainnet-only: Sepolia rejects before debit or provider", async () => {
     const { db, calls } = fakeDb();
-    const env = { LUMO_API_KEY: "central-test-key-123456", DB: db } as any;
-    await expect(call(async () => jsonRes({ translations: [] }),
-      { text: "Hola", target: "en" }, env)).rejects.toThrow(/mismatched/);
-    expect(calls.some((s) => s.includes("available_credits = available_credits - ?"))).toBe(true);
-    expect(calls.some((s) => s.startsWith("batch:") && s.includes("available_credits = available_credits + ?"))).toBe(true);
+    const env = { LUMO_API_KEY: "central-key-123456", DB: db } as never;
+    const noFetch = vi.fn(async () => jsonRes({ translations: [] }));
+    await expect(call(noFetch, { text: "Hola", target: "en" }, env))
+      .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
+    expect(noFetch).not.toHaveBeenCalled();
+    expect(calls.some((s) => s.includes("available_credits = available_credits - ?"))).toBe(false);
   });
 
-  it("reverses the debit when the ledger entry cannot be recorded", async () => {
+  it("Ownerz-key rejection needs no debit reversal: nothing was debited", async () => {
     const { db, calls } = fakeDb(true);
-    const env = { LUMO_API_KEY: "central-test-key-123456", DB: db } as any;
+    const env = { LUMO_API_KEY: "central-key-123456", DB: db } as never;
     const noFetch = vi.fn(async () => jsonRes({ translations: [{ text: "Hello" }] }));
-    await expect(call(noFetch, { text: "Hola", target: "en" }, env)).rejects.toThrow(/reversed/);
+    await expect(call(noFetch, { text: "Hola", target: "en" }, env))
+      .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
     expect(noFetch).not.toHaveBeenCalled();
-    expect(calls.some((s) => s.includes("available_credits = available_credits + ?"))).toBe(true);
+    expect(calls.some((s) => s.includes("available_credits"))).toBe(false);
   });
 });

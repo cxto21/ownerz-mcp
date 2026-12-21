@@ -92,17 +92,17 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `detect_pii` | Report PII types/locations without echoing values | 0 | sandbox |
 | `json_validate_repair` | Validate and deterministically repair common JSON issues | 0 | sandbox |
 | `extract_palette` | Dominant PNG colors with hex/RGB/share; any format locally in `/app` | 0 | sandbox / local |
-| `remove_background` | Foreground cutout (transparent PNG) via Cloudflare Images | 5 | processor |
+| `remove_background` (Mainnet only) | Foreground cutout (transparent PNG) via Cloudflare Images | 5 | processor |
 | `pdf_to_markdown` | PDF as Markdown with headings/lists/page breaks | 10 + 2 per 100 KB | sandbox |
 | `markdown_to_pdf` | Render Markdown as a clean PDF | 8 + 1 per 5,000 chars | sandbox |
-| `image_resize` | Resize/compress image; free locally in `/app`, hosted for agents | 2 hosted / 0 web | processor / local |
+| `image_resize` | Resize/compress image; free locally in `/app`, hosted for agents is Mainnet only | 2 hosted / 0 web | processor / local |
 | `qr_generate` | QR code PNG from text/URL; also local in `/app` | 0 | sandbox / local |
-| `ocr_image` | Image/screenshot text via Workers AI vision model | 10 | processor |
-| `transcribe_video` | Speech-to-text from audio/video file or direct media URL via Workers AI Whisper | 5 + 2/min | processor |
-| `website_screenshot` | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
+| `ocr_image` (Mainnet only) | Image/screenshot text via Workers AI vision model | 10 | processor |
+| `transcribe_video` (Mainnet only) | Speech-to-text from audio/video file or direct media URL via Workers AI Whisper | 5 + 2/min | processor |
+| `website_screenshot` (Mainnet only) | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
 | `cert_search` | Certificate Transparency records for a domain/subdomains, proxied from crt.sh | 0 | processor |
 | `wikipedia_search` | Wikipedia articles with short extracts and links, proxied from the official Wikimedia API (12 editions); extracts CC BY-SA 4.0 with attribution | 0 | processor |
-| `zor_proxy` | Fetch a public URL through Ownerz egress; clean text, title and links back. Or buy a ZOR time pack (10/30/60 min = 15/36/60 credits) and fetch inside the session, extend +10 min for 12 | 2 / pack | processor |
+| `zor_proxy` (Mainnet only) | Fetch a public URL through Ownerz egress; clean text, title and links back. Or buy a ZOR time pack (10/30/60 min = 15/36/60 credits) and fetch inside the session, extend +10 min for 12 | 2 / pack | processor |
 | `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
 | `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance, user-owned vault | 0 local | local |
 | `remember_hosted` / `recall_hosted` / `extend_hosted_memory` | Hosted encrypted memory, priced by size x retention time, expiry warnings + grace | from 4 | hosted |
@@ -118,6 +118,24 @@ Privacy levels:
   per tool before charging); used by `remove_background`, `image_resize` (hosted), `ocr_image`, `transcribe_video`, `website_screenshot`, `cert_search` (public CT data from crt.sh) and `wikipedia_search` (Wikimedia sees the query text); for both, the query leaves from Ownerz, not the caller IP, each with a daily cap protecting account quotas.
 - **local** — runs on your device and never uploads; the `/app` web runner
   also runs palette extraction and MP4-to-MP3 locally for free.
+
+Networks and marginal cost (Phase 0 complete): every catalog manifest
+carries `marginal_cost` (`none` | `metered_provider` | `storage` |
+`external_free_capped`) and `networks`. Metered-provider tools
+(`ocr_image`, `remove_background`, `website_screenshot`,
+`transcribe_video`, `zor_proxy` including ZOR packs/extensions, hosted
+`image_resize`) are **Mainnet only**: on Sepolia, quote and run reject
+with `tool_unavailable_on_network` before any reserve or provider
+call, no charge, and mainnet is not open yet. `private_agent` and
+`proton_translate` in bring-your-own-key mode stay on Sepolia (you pay
+Proton); their Ownerz-key mode is mainnet-only. Deterministic paid
+tools and capped free external tools stay on Sepolia; storage tools
+(hosted memory, private channels/files, paid file unlock) stay on
+Sepolia inside declared small testnet caps. Payment links, paid file
+unlocks, soulbound badges/claims, private channels (payments and
+token-gate challenges) and Privacy Bridge intents carry their own
+network (migration 0036); cross-network pay/claim/clear/complete is
+rejected and mainnet creation is rejected while mainnet is disabled.
 
 Manual web runner: `/app` runs the same tools in the browser — upload a
 file or paste text, see the quote, run with credits, download the result
