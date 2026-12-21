@@ -26,6 +26,7 @@ the method and date that proved it; otherwise it says pending.
 | Wallet connect (Ready) | Starknet Sepolia, desktop + mobile in-app | Rehearsed | Real-device sign-in, private top-up receipt | STRK20 mobile Wallet API unproven |
 | Wallet connect (Bramble) | Starknet Sepolia, desktop extension | Pending | Mocked-provider tests only (detection, sign, invoke shape) | Real Bramble E2E pending: install, sign, private payment, token-gate |
 | Mainnet anything | — | Blocked | — | Explicit approval + legal review required |
+| Network abstraction Phase 0.1/0.2 | Starknet Sepolia (mainnet disabled) | Complete | Migration 0032 backfill + suite + /health per release | `network` type/config and per-network balances (`account_balances`) live; legacy `accounts` credit columns are a mirror-written Sepolia copy for one release. Mainnet is hard-disabled in code, unconfigured, born at zero, and never debitable; no selector, no mainnet rail, no conversion between networks. Ledger/jobs/receipts/credentials gain network in later Phase 0 slices |
 
 ## Evidence convention
 

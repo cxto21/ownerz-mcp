@@ -240,6 +240,7 @@ describe("proton translate provider bounds", () => {
         return {
           bind: () => ({
             sql,
+            first: async () => ({ id: "acct_1", available_credits: 100, reserved_credits: 0, spent_credits: 0 }),
             run: async () => {
               calls.push(sql);
               if (failLedgerInsert && sql.startsWith("INSERT INTO ledger_entries")) throw new Error("d1 down");
@@ -258,8 +259,8 @@ describe("proton translate provider bounds", () => {
     const env = { LUMO_API_KEY: "central-test-key-123456", DB: db } as any;
     await expect(call(async () => jsonRes({ translations: [] }),
       { text: "Hola", target: "en" }, env)).rejects.toThrow(/mismatched/);
-    expect(calls.some((s) => s.includes("balance_credits = balance_credits - ?"))).toBe(true);
-    expect(calls.some((s) => s.startsWith("batch:") && s.includes("balance_credits = balance_credits + ?"))).toBe(true);
+    expect(calls.some((s) => s.includes("available_credits = available_credits - ?"))).toBe(true);
+    expect(calls.some((s) => s.startsWith("batch:") && s.includes("available_credits = available_credits + ?"))).toBe(true);
   });
 
   it("reverses the debit when the ledger entry cannot be recorded", async () => {
@@ -268,6 +269,6 @@ describe("proton translate provider bounds", () => {
     const noFetch = vi.fn(async () => jsonRes({ translations: [{ text: "Hello" }] }));
     await expect(call(noFetch, { text: "Hola", target: "en" }, env)).rejects.toThrow(/reversed/);
     expect(noFetch).not.toHaveBeenCalled();
-    expect(calls.some((s) => s.includes("balance_credits = balance_credits + ?"))).toBe(true);
+    expect(calls.some((s) => s.includes("available_credits = available_credits + ?"))).toBe(true);
   });
 });

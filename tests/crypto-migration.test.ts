@@ -55,7 +55,7 @@ const MASTER_KEY = toBase64(new Uint8Array(32).fill(7));
 function makeEnv() {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0009_web_sessions.sql", "0014_zor_sessions.sql", "0023_oauth.sql", "0025_api_key_kinds.sql"]) {
+  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0005_security_ops.sql", "0009_web_sessions.sql", "0014_zor_sessions.sql", "0023_oauth.sql", "0025_api_key_kinds.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   const ts = Math.floor(Date.now() / 1000);
