@@ -33,10 +33,11 @@ import { protonTranslate, protonTranslateStatus } from "./proton-translate";
 import { redactSecrets } from "./secret-redaction";
 import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, ownerzRegistrationFile, type AgentNetwork } from "./agents-explorer";
 import { listTools, toolDetail, toolsPage } from "./tools-explorer";
+import { freeToolsPage, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "./seo-landings";
 import { externalToolDetail, listExternalTools } from "./external-tools";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.39";
+const VERSION = "0.32.40";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -287,6 +288,10 @@ app.get("/preview-butterfly", (c) => c.redirect("/", 302));
 app.get("/preview-orbital", (c) => c.redirect("/", 302));
 app.get("/preview-scroll", (c) => c.redirect("/", 302));
 app.get("/app", (c) => c.html(appPage(new URL(c.req.url).origin)));
+app.get("/free-tools", (c) => c.html(freeToolsPage(new URL(c.req.url).origin)));
+app.get("/sitemap.xml", (c) => c.text(sitemapXml(new URL(c.req.url).origin), 200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }));
+app.get("/robots.txt", (c) => c.text(robotsTxt(new URL(c.req.url).origin), 200, { "cache-control": "public, max-age=3600" }));
+for (const t of seoTools()) app.get(`/${t.slug}`, (c) => c.html(seoLandingPage(new URL(c.req.url).origin, t.slug) ?? "Not found"));
 // Starknet ERC-8004 explorer preview: read-only registry reads, bounded
 // pagination, no registration or payment on this surface.
 const agentNetwork = (v: string | undefined): AgentNetwork => v === "mainnet" ? "mainnet" : "sepolia";
