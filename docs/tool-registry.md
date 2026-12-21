@@ -1,0 +1,30 @@
+# Tool registry / discovery (ERC-8257-equivalent)
+
+Status: live discovery, not onchain registration.
+
+ERC-8257 (Agent Tool Registry) is an EVM draft
+(https://eips.ethereum.org/EIPS/eip-8257): a permissionless registry
+committing a metadata URI, manifest hash and optional access
+predicate per tool. Research on 2026-12-21 found no Starknet
+ERC-8257 registry or Cairo equivalent; the reference registry is
+EVM (Ethereum/Base). Ownerz therefore ships the honest equivalent
+discovery layer on Starknet terms, ready to anchor if a Starknet
+registry appears:
+
+- `/tools` (alias `/8257`): searchable explorer over Ownerz tool
+  manifests, filter by task keywords, family and free/paid.
+- `/api/tools?q=&family=&price=&page=&limit=` and `/api/tools?id=`:
+  same data as JSON, with manifest URL, endpoint, price, access,
+  privacy label and `registrationStatus: not_registered_onchain`.
+- Catalog/MCP tool `tool_discovery` (free, daily caps 60/account,
+  1000/global): same engine.
+- Manifests stay at `/.well-known/ai-tool/<slug>.json`
+  (ERC-8257-style, pre-registration, preview hash commits to the
+  served JSON; not an onchain commitment).
+
+Access model, honestly: no access-predicate contract. Hosted tools
+are gated by Ownerz prepaid credits (quote before charge; credits
+bought publicly or privately via STRK20 on Sepolia), free tools by
+daily caps, local tools run on the user's device. x402 settlement
+is not live. Mainnet registration, creator wallet/custody and legal
+review stay gated on explicit approval; nothing was spent.
