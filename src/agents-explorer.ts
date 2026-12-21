@@ -289,9 +289,16 @@ async function fetchBounded(url: URL, fetchImpl: typeof fetch = fetch): Promise<
  * mainnet hosts are plain http/IP. Each case gets an honest status
  * instead of one generic "not readable".
  */
-export async function registrationFile(uri: string): Promise<RegistrationResult> {
-  const trimmed = uri.trim();
+export async function registrationFile(
+  uri: string, fetchImpl: typeof fetch = fetch,
+): Promise<RegistrationResult> {
+  const trimmed = typeof uri === "string" ? uri.trim() : "";
   if (!trimmed) return { file: null, status: "empty_uri" };
+  // A data: URI carries the file inline (bounded by the decode cap);
+  // every fetched URI fits the on-chain ByteArray bound.
+  if (trimmed.length > (trimmed.startsWith("data:") ? FILE_MAX_BYTES * 2 + 64 : AGENT_LIMITS.uriMaxChars)) {
+    return { file: null, status: trimmed.startsWith("data:") ? "invalid_json" : "unsupported_scheme" };
+  }
   if (trimmed.startsWith("data:")) {
     const m = trimmed.match(/^data:application\/json(;base64)?,([\s\S]*)$/);
     if (!m || m[2].length > FILE_MAX_BYTES * 2) return { file: null, status: "invalid_json" };
@@ -306,11 +313,12 @@ export async function registrationFile(uri: string): Promise<RegistrationResult>
   if (trimmed.startsWith("ipfs://")) {
     const rest = trimmed.slice("ipfs://".length).replace(/^ipfs\//, "");
     const [cid, ...path] = rest.split("/");
-    const validCid = /^Qm[1-9A-HJ-NP-Za-km-z]{44}$/.test(cid) || /^ba[a-z2-7]{30,}$/.test(cid);
-    if (!validCid || path.some((seg) => !/^[A-Za-z0-9._~-]+$/.test(seg))) {
+    const validCid = /^Qm[1-9A-HJ-NP-Za-km-z]{44}$/.test(cid) || /^ba[a-z2-7]{30,110}$/.test(cid);
+    if (!validCid || path.length > 8
+      || path.some((seg) => seg.length > 128 || seg === "." || seg === ".." || !/^[A-Za-z0-9._~-]+$/.test(seg))) {
       return { file: null, status: "invalid_ipfs" };
     }
-    return fetchBounded(new URL(`https://ipfs.io/ipfs/${rest}`));
+    return fetchBounded(new URL(`https://ipfs.io/ipfs/${rest}`), fetchImpl);
   }
   let url: URL;
   try { url = new URL(trimmed); } catch { return { file: null, status: "unsupported_scheme" }; }
@@ -318,7 +326,7 @@ export async function registrationFile(uri: string): Promise<RegistrationResult>
     return { file: null, status: "placeholder_uri" };
   }
   if (!isFetchable(url)) return { file: null, status: "unsupported_scheme" };
-  return fetchBounded(url);
+  return fetchBounded(url, fetchImpl);
 }
 
 export const FILE_STATUS_TEXT: Record<FileStatus, string> = {
