@@ -37,7 +37,7 @@ import { freeToolsPage, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "
 import { externalToolDetail, listExternalTools } from "./external-tools";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.43";
+const VERSION = "0.32.44";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
