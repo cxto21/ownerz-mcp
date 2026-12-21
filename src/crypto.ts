@@ -65,13 +65,15 @@ export async function tokenHashCandidates(token: string): Promise<[string, strin
 /** Constant-time string equality for secret/hash comparisons. Length
  * mismatch returns early; lengths of hashes/tokens are public. */
 export function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }
 
 export function randomToken(bytes = 32): string {
+  // Bounded: every caller uses 6 (non-secret suffix) to 32 (bearer tokens).
+  if (!Number.isInteger(bytes) || bytes < 6 || bytes > 64) throw new Error("randomToken byte length out of bounds");
   return base64Url(crypto.getRandomValues(new Uint8Array(bytes)));
 }
 
@@ -80,6 +82,9 @@ export function randomToken(bytes = 32): string {
  * zero-padded into the hybrid wrap material. */
 export function masterKeyBytes(env: Env): Uint8Array {
   if (!env.RESULT_ENCRYPTION_KEY) throw new Error("RESULT_ENCRYPTION_KEY is not configured");
+  // 32 bytes encode to 43-44 base64 chars; reject anything longer before
+  // decoding so a misconfigured secret cannot force a huge allocation.
+  if (env.RESULT_ENCRYPTION_KEY.length > 64) throw new Error("RESULT_ENCRYPTION_KEY must decode to exactly 32 bytes (AES-256)");
   const bytes = fromBase64(env.RESULT_ENCRYPTION_KEY);
   if (bytes.length !== 32) throw new Error("RESULT_ENCRYPTION_KEY must decode to exactly 32 bytes (AES-256)");
   return bytes;
@@ -102,6 +107,19 @@ async function resultKey(env: Env): Promise<CryptoKey> {
  */
 export const RESULT_ENVELOPE_IV_MARKER = "ownerz-envelope-v2";
 
+/** Hard bound on stored envelope ciphertext (base64 chars, ~24 MiB decoded).
+ * The largest legitimate payload is a mail order with three 5 MB PDF
+ * attachments (~20M base64 chars inside the JSON); anything beyond this is a
+ * corrupt or hostile row and must fail closed before allocating. */
+export const MAX_ENVELOPE_CIPHERTEXT_B64_CHARS = 33_554_432;
+const BASE64_FIELD = /^[A-Za-z0-9+/=_-]+$/;
+function boundedBase64Field(value: unknown, maxChars: number): string {
+  if (typeof value !== "string" || value.length === 0 || value.length > maxChars || !BASE64_FIELD.test(value)) {
+    throw new Error("malformed memory envelope");
+  }
+  return value;
+}
+
 export async function encryptResult(env: Env, value: unknown): Promise<{ ciphertext: string; iv: string }> {
   const envelope = await encryptEnvelope(env, value);
   return {
@@ -111,16 +129,23 @@ export async function encryptResult(env: Env, value: unknown): Promise<{ ciphert
 }
 
 export async function decryptResult(env: Env, ciphertext: string, iv: string): Promise<unknown> {
+  if (typeof ciphertext !== "string" || ciphertext.length > MAX_ENVELOPE_CIPHERTEXT_B64_CHARS + 4096) {
+    throw new Error("malformed encrypted result");
+  }
   if (iv === RESULT_ENVELOPE_IV_MARKER) {
     const trimmed = ciphertext.trim();
-    const json = trimmed.startsWith("{") ? trimmed : decoder.decode(fromBase64(trimmed));
-    return decryptEnvelope(env, JSON.parse(json) as MemoryEnvelope);
+    const json = trimmed.startsWith("{") ? trimmed : decoder.decode(fromBase64(boundedBase64Field(trimmed, MAX_ENVELOPE_CIPHERTEXT_B64_CHARS + 4096)));
+    let envelope: unknown;
+    try { envelope = JSON.parse(json); } catch { throw new Error("malformed encrypted result"); }
+    return decryptEnvelope(env, envelope as MemoryEnvelope);
   }
-  // Legacy format: bare AES-256-GCM under the master key, base64 IV.
+  // Legacy format: bare AES-256-GCM under the master key, base64 12-byte IV.
+  const ivBytes = fromBase64(boundedBase64Field(iv, 24));
+  if (ivBytes.length !== 12) throw new Error("malformed encrypted result");
   const decrypted = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(iv) as BufferSource },
+    { name: "AES-GCM", iv: ivBytes as BufferSource },
     await resultKey(env),
-    fromBase64(ciphertext) as BufferSource,
+    fromBase64(boundedBase64Field(ciphertext.trim(), MAX_ENVELOPE_CIPHERTEXT_B64_CHARS)) as BufferSource,
   );
   return JSON.parse(decoder.decode(decrypted));
 }
@@ -155,10 +180,15 @@ async function hkdfBits(secretMaterial: Uint8Array, label: string, bits: number)
 }
 
 let pqcDiag = "not_probed";
-let mlKemKeys: Promise<{ publicKey: CryptoKey; privateKey: CryptoKey } | null> | null = null;
-function deriveMlKem(env: Env) {
-  if (!mlKemKeys) {
-    mlKemKeys = (async () => {
+// Derived-key caches are keyed by a SHA-512 fingerprint of the source
+// secret: after a secret rotation inside a long-lived isolate, new
+// envelopes must wrap under the new seed (decryptable after restart),
+// never keep wrapping under the retired one.
+let mlKemCache: { fingerprint: string; keys: Promise<{ publicKey: CryptoKey; privateKey: CryptoKey } | null> } | null = null;
+async function deriveMlKem(env: Env) {
+  const fingerprint = env.RESULT_ENCRYPTION_KEY ? await sha512Hex(env.RESULT_ENCRYPTION_KEY) : "";
+  if (mlKemCache?.fingerprint === fingerprint) return mlKemCache.keys;
+  const keys = (async () => {
       try {
         if (!env.RESULT_ENCRYPTION_KEY || !subtle().encapsulateBits || !subtle().decapsulateBits) { pqcDiag = `missing:${!env.RESULT_ENCRYPTION_KEY ? "secret" : ""}${!subtle().encapsulateBits ? " encapsulateBits" : ""}${!subtle().decapsulateBits ? " decapsulateBits" : ""} getPublicKey=${Boolean(subtle().getPublicKey)}`; return null; }
         const seed = await hkdfBits(masterKeyBytes(env), "ownerz:ml-kem-768:envelope-wrap:v1", 512);
@@ -168,31 +198,35 @@ function deriveMlKem(env: Env) {
         return publicKey ? { publicKey, privateKey } : null;
       } catch (e) { pqcDiag = `mlkem_error:${e instanceof Error ? e.name + ":" + e.message.slice(0, 120) : "unknown"}`; return null; }
     })();
-    // Never cache a null derivation for the isolate's lifetime: a
-    // transient failure or a secret configured after first use must be
-    // retried on the next call instead of disabling PQC silently.
-    void mlKemKeys.then((keys) => { if (!keys) mlKemKeys = null; });
-  }
-  return mlKemKeys;
+  mlKemCache = { fingerprint, keys };
+  // Never cache a null derivation for the isolate's lifetime: a
+  // transient failure or a secret configured after first use must be
+  // retried on the next call instead of disabling PQC silently.
+  void keys.then((resolved) => { if (!resolved && mlKemCache?.keys === keys) mlKemCache = null; });
+  return keys;
 }
 
-let mlDsaKeys: Promise<{ publicKey: CryptoKey; privateKey: CryptoKey; spki: string } | null> | null = null;
-function deriveMlDsa(env: Env) {
-  if (!mlDsaKeys) {
-    mlDsaKeys = (async () => {
+let mlDsaCache: { fingerprint: string; keys: Promise<{ publicKey: CryptoKey; privateKey: CryptoKey; spki: string } | null> } | null = null;
+async function deriveMlDsa(env: Env) {
+  const fingerprint = env.RECEIPT_PRIVATE_KEY_JWK ? await sha512Hex(env.RECEIPT_PRIVATE_KEY_JWK) : "";
+  if (mlDsaCache?.fingerprint === fingerprint) return mlDsaCache.keys;
+  const keys = (async () => {
       try {
         if (!env.RECEIPT_PRIVATE_KEY_JWK) return null;
         const seed = await hkdfBits(encoder.encode(env.RECEIPT_PRIVATE_KEY_JWK), "ownerz:ml-dsa-44:receipts:v1", 256);
         const privateKey = await (crypto.subtle.importKey as (...a: unknown[]) => Promise<CryptoKey>)("raw-seed", seed, { name: "ML-DSA-44" }, true, ["sign"]);
         const publicKey = subtle().getPublicKey ? await subtle().getPublicKey!(privateKey, ["verify"]) : null;
         if (!publicKey) return null;
-        const spki = toBase64(new Uint8Array(await crypto.subtle.exportKey("spki", publicKey)));
-        return { publicKey, privateKey, spki };
+        const spkiBytes = new Uint8Array(await crypto.subtle.exportKey("spki", publicKey));
+        // ML-DSA-44 SPKI is exactly 1334 bytes (1312-byte key + header);
+        // anything else is not the scheme the receipt claims.
+        if (spkiBytes.length !== 1334) return null;
+        return { publicKey, privateKey, spki: toBase64(spkiBytes) };
       } catch (e) { pqcDiag = `mldsa_error:${e instanceof Error ? e.name + ":" + e.message.slice(0, 140) : "unknown"}`; return null; }
     })();
-    void mlDsaKeys.then((keys) => { if (!keys) mlDsaKeys = null; });
-  }
-  return mlDsaKeys;
+  mlDsaCache = { fingerprint, keys };
+  void keys.then((resolved) => { if (!resolved && mlDsaCache?.keys === keys) mlDsaCache = null; });
+  return keys;
 }
 
 export async function pqcStatus(env: Env): Promise<Record<string, unknown>> {
@@ -209,7 +243,9 @@ export async function pqcStatus(env: Env): Promise<Record<string, unknown>> {
 }
 
 export async function signReceipt(env: Env, payload: unknown): Promise<{ signature: string; algorithm: string; pqc?: PqcSignature }> {
-  const bytes = encoder.encode(JSON.stringify(payload));
+  const json = JSON.stringify(payload);
+  if (typeof json !== "string" || json.length > 1_000_000) throw new Error("receipt payload out of bounds");
+  const bytes = encoder.encode(json);
   if (!env.RECEIPT_PRIVATE_KEY_JWK) {
     // New hash-only commitments are SHA-512; sha256-hash-only is
     // verify-only legacy (see verify-receipt tool).
@@ -223,8 +259,11 @@ export async function signReceipt(env: Env, payload: unknown): Promise<{ signatu
   const dsa = await deriveMlDsa(env);
   if (dsa) {
     try {
-      const pqcSig = await crypto.subtle.sign({ name: "ML-DSA-44" } as AlgorithmIdentifier, dsa.privateKey, bytes as BufferSource);
-      result.pqc = { algorithm: "ML-DSA-44", signature: base64Url(new Uint8Array(pqcSig)), public_key_spki: dsa.spki };
+      const pqcSig = new Uint8Array(await crypto.subtle.sign({ name: "ML-DSA-44" } as AlgorithmIdentifier, dsa.privateKey, bytes as BufferSource));
+      // ML-DSA-44 signatures are exactly 2420 bytes; never attach another size.
+      if (pqcSig.length === 2420) {
+        result.pqc = { algorithm: "ML-DSA-44", signature: base64Url(pqcSig), public_key_spki: dsa.spki };
+      }
     } catch { /* classical signature remains authoritative */ }
   }
   return result;
@@ -248,6 +287,7 @@ export interface MemoryEnvelope {
 }
 
 async function hybridWrapKey(env: Env, sharedSecret: Uint8Array): Promise<CryptoKey> {
+  if (sharedSecret.length !== 32) throw new Error("ML-KEM-768 shared secret must be 32 bytes");
   // Combine ML-KEM shared secret with the classical master secret: breaking
   // either layer alone does not unwrap the DEK.
   const material = new Uint8Array(sharedSecret.length + 32);
@@ -257,17 +297,22 @@ async function hybridWrapKey(env: Env, sharedSecret: Uint8Array): Promise<Crypto
 }
 
 export async function encryptEnvelope(env: Env, value: unknown): Promise<MemoryEnvelope> {
+  const plaintext = JSON.stringify(value);
+  if (typeof plaintext !== "string" || plaintext.length > MAX_ENVELOPE_CIPHERTEXT_B64_CHARS) {
+    throw new Error("envelope plaintext out of bounds");
+  }
   const dekRaw = crypto.getRandomValues(new Uint8Array(32));
   const dek = await crypto.subtle.importKey("raw", dekRaw as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv }, dek, encoder.encode(JSON.stringify(value)),
+    { name: "AES-GCM", iv }, dek, encoder.encode(plaintext),
   );
   const wrapIv = crypto.getRandomValues(new Uint8Array(12));
   const kem = await deriveMlKem(env);
   if (kem) {
     try {
       const { sharedKey, ciphertext } = await subtle().encapsulateBits!({ name: "ML-KEM-768" }, kem.publicKey);
+      if (sharedKey.byteLength !== 32 || ciphertext.byteLength !== 1088) throw new Error("unexpected ML-KEM-768 output size");
       const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv: wrapIv }, await hybridWrapKey(env, new Uint8Array(sharedKey)), dekRaw as BufferSource);
       return {
         v: 2, alg: "AES-256-GCM", wrap_alg: "ML-KEM-768+AES-256-GCM-HKDF",
@@ -288,7 +333,15 @@ export async function encryptEnvelope(env: Env, value: unknown): Promise<MemoryE
 }
 
 export async function decryptEnvelope(env: Env, envelope: MemoryEnvelope): Promise<unknown> {
+  if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) throw new Error("malformed memory envelope");
   if ((envelope.v !== 1 && envelope.v !== 2) || envelope.alg !== "AES-256-GCM") throw new Error("unsupported memory envelope");
+  // Bound every field before base64 decoding allocates anything: fixed-size
+  // fields have exact encoded lengths, ciphertext has the global cap.
+  boundedBase64Field(envelope.iv, 24);
+  boundedBase64Field(envelope.wrap_iv, 24);
+  boundedBase64Field(envelope.wrapped_dek, 96);
+  boundedBase64Field(envelope.ciphertext, MAX_ENVELOPE_CIPHERTEXT_B64_CHARS);
+  if (envelope.kem_ciphertext !== undefined) boundedBase64Field(envelope.kem_ciphertext, 2048);
   // Scheme agility is an explicit accepting set per version: the wrap
   // label must match the version exactly, and fixed-size fields must
   // have their exact lengths (negative vectors, never best-effort).
@@ -311,6 +364,7 @@ export async function decryptEnvelope(env: Env, envelope: MemoryEnvelope): Promi
     { name: "AES-GCM", iv: fromBase64(envelope.wrap_iv) as BufferSource },
     wrapKey, fromBase64(envelope.wrapped_dek) as BufferSource,
   );
+  if (dekRaw.byteLength !== 32) throw new Error("malformed memory envelope");
   const dek = await crypto.subtle.importKey("raw", dekRaw, "AES-GCM", false, ["decrypt"]);
   const decrypted = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: fromBase64(envelope.iv) as BufferSource },

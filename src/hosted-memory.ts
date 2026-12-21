@@ -1,4 +1,4 @@
-import { decryptEnvelope, encryptEnvelope, sha256Hex, type MemoryEnvelope } from "./crypto";
+import { decryptEnvelope, encryptEnvelope, sha256Hex, sha512Hex, timingSafeEqual, type MemoryEnvelope } from "./crypto";
 import { consumeRateLimit } from "./security";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
@@ -40,6 +40,11 @@ const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", 
 const DAY = 86_400;
 
 export function hostedMemoryCredits(byteSize: number, retentionDays: number): number {
+  // Fail closed on corrupt size/retention instead of pricing NaN credits.
+  if (!Number.isFinite(byteSize) || byteSize < 0 || byteSize > HOSTED_MEMORY.maxAccountBytes
+      || !Number.isFinite(retentionDays) || retentionDays < 0 || retentionDays > 3650) {
+    throw new OwnerzError("hosted_memory_corrupt", "Hosted memory size or retention is out of bounds", 500);
+  }
   const sizeUnits = Math.max(1, Math.ceil(byteSize / 10_240));
   const timeUnits = Math.max(1, Math.ceil(retentionDays / 30));
   return HOSTED_MEMORY.baseCredits + sizeUnits * timeUnits * HOSTED_MEMORY.creditsPer10KbPer30Days;
@@ -51,6 +56,9 @@ export function hostedMemoryWorstCostUsd(byteSize: number, retentionDays: number
 }
 
 function retentionDays(value: unknown, options: readonly number[], field = "retention_days"): number {
+  if (value !== undefined && value !== null && typeof value !== "number" && typeof value !== "string") {
+    throw new OwnerzError("invalid_retention", `${field} must be one of ${options.join(", ")} days`);
+  }
   const days = Number(value ?? 30);
   if (!options.includes(days)) {
     throw new OwnerzError("invalid_retention", `${field} must be one of ${options.join(", ")} days`);
@@ -60,16 +68,61 @@ function retentionDays(value: unknown, options: readonly number[], field = "rete
 
 interface MemoryPayload { text: string; source: string; tags: string[] }
 
+function scalarText(value: unknown, field: string): string {
+  if (value === undefined || value === null) return "";
+  if (typeof value === "object") throw new OwnerzError("invalid_input", `${field} must be a string`);
+  return String(value);
+}
+
 function payloadOf(input: Record<string, unknown>): MemoryPayload {
-  const text = String(input.text ?? "");
+  const text = scalarText(input.text, "text");
   if (!text.trim()) throw new OwnerzError("invalid_input", "text is required");
   if (text.length > HOSTED_MEMORY.maxTextChars) {
     throw new OwnerzError("input_too_large", `text exceeds ${HOSTED_MEMORY.maxTextChars.toLocaleString("en-US")} characters`, 413);
   }
-  const source = String(input.source ?? "").slice(0, 200);
-  const tagsRaw = Array.isArray(input.tags) ? input.tags.join(",") : String(input.tags ?? "");
+  const source = scalarText(input.source, "source").slice(0, 200);
+  // Bound tag work before joining/splitting: at most 100 entries, each
+  // truncated, so a huge array cannot force a huge intermediate string.
+  const tagsRaw = Array.isArray(input.tags)
+    ? input.tags.slice(0, 100).map((t) => scalarText(t, "tags").slice(0, 200)).join(",")
+    : scalarText(input.tags, "tags").slice(0, 4_000);
   const tags = tagsRaw.split(",").map((t) => t.trim().slice(0, 40)).filter(Boolean).slice(0, 20);
   return { text, source, tags };
+}
+
+function memoryIdOf(value: unknown): string {
+  const memoryId = scalarText(value, "memory_id");
+  if (!memoryId) throw new OwnerzError("invalid_input", "memory_id is required");
+  if (memoryId.length > 128) throw new OwnerzError("invalid_input", "memory_id is too long");
+  return memoryId;
+}
+
+/** Parse a stored envelope; corrupt rows fail closed with a clean error,
+ * never a raw SyntaxError/TypeError leaking row internals. */
+function parseStoredEnvelope(row: Record<string, unknown>): MemoryEnvelope & { input_hash?: string } {
+  try {
+    const parsed = JSON.parse(String(row.ciphertext)) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("shape");
+    return parsed as MemoryEnvelope & { input_hash?: string };
+  } catch {
+    throw new OwnerzError("hosted_memory_corrupt", "Stored hosted memory is corrupt and cannot be read", 500);
+  }
+}
+
+async function decryptStored(env: Env, row: Record<string, unknown>): Promise<MemoryPayload> {
+  let payload: unknown;
+  try {
+    payload = await decryptEnvelope(env, parseStoredEnvelope(row));
+  } catch (error) {
+    if (error instanceof OwnerzError) throw error;
+    throw new OwnerzError("hosted_memory_corrupt", "Stored hosted memory is corrupt and cannot be decrypted", 500);
+  }
+  const p = payload as Partial<MemoryPayload> | null;
+  if (!p || typeof p.text !== "string" || typeof p.source !== "string"
+      || !Array.isArray(p.tags) || p.tags.length > 20 || p.tags.some((t) => typeof t !== "string")) {
+    throw new OwnerzError("hosted_memory_corrupt", "Stored hosted memory payload is corrupt", 500);
+  }
+  return p as MemoryPayload;
 }
 
 export function quoteHostedMemory(input: Record<string, unknown>) {
@@ -87,6 +140,12 @@ export function quoteHostedMemory(input: Record<string, unknown>) {
 }
 
 function memoryView(row: Record<string, unknown>, at = now()) {
+  for (const field of ["byte_size", "credits_paid", "retention_days", "created_at", "expires_at", "grace_until"]) {
+    const value = Number(row[field]);
+    if (!Number.isFinite(value) || value < 0) {
+      throw new OwnerzError("hosted_memory_corrupt", "Stored hosted memory metadata is corrupt", 500);
+    }
+  }
   const expiresAt = Number(row.expires_at);
   const graceUntil = Number(row.grace_until);
   const remainingSeconds = Math.max(0, expiresAt - at);
@@ -132,6 +191,7 @@ function notifications(rows: Record<string, unknown>[], at = now()) {
 }
 
 async function charge(env: Env, auth: AuthContext, credits: number, kind: string, reference: string, timestamp: number) {
+  if (!Number.isInteger(credits) || credits <= 0) throw new OwnerzError("hosted_memory_corrupt", "Invalid credit amount", 500);
   const debit = await env.DB.prepare(
     "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
   ).bind(credits, credits, auth.accountId, credits).run();
@@ -159,6 +219,7 @@ async function charge(env: Env, auth: AuthContext, credits: number, kind: string
 }
 
 async function refund(env: Env, auth: AuthContext, credits: number, kind: string, reference: string, timestamp: number) {
+  if (!Number.isInteger(credits) || credits <= 0) return;
   await env.DB.batch([
     env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
       .bind(credits, credits, auth.accountId),
@@ -191,20 +252,29 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
   const days = retentionDays(input.retention_days, HOSTED_MEMORY.retentionOptionsDays);
   const byteSize = new TextEncoder().encode(JSON.stringify(payload)).length;
   const credits = hostedMemoryCredits(byteSize, days);
-  const idempotencyKey = String(input.idempotency_key ?? "").slice(0, 128) || null;
-  const inputHash = await sha256Hex(JSON.stringify({ payload, days }));
+  const idempotencyRaw = scalarText(input.idempotency_key, "idempotency_key");
+  if (idempotencyRaw.length > 128) throw new OwnerzError("invalid_input", "idempotency_key is too long");
+  const idempotencyKey = idempotencyRaw || null;
+  // New input commitments are SHA-512; legacy rows carry SHA-256 (64 hex)
+  // and are still verified, constant-time, until they expire. A row with
+  // no commitment cannot prove same-input replay, so it fails closed.
+  const commitment = JSON.stringify({ payload, days });
+  const inputHash = await sha512Hex(commitment);
+  const replayView = async (existing: Record<string, unknown>) => {
+    const stored = parseStoredEnvelope(existing);
+    const storedHash = typeof stored.input_hash === "string" ? stored.input_hash : "";
+    const expected = storedHash.length === 64 ? await sha256Hex(commitment) : inputHash;
+    if (!storedHash || !timingSafeEqual(storedHash, expected)) {
+      throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
+    }
+    return { ...memoryView(existing), already_stored: true, credits_charged: 0,
+      balance_credits: await balanceOf(env, auth.accountId) };
+  };
   if (idempotencyKey) {
     const existing = await env.DB.prepare(
       "SELECT * FROM hosted_memories WHERE account_id = ? AND idempotency_key = ?",
     ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
-    if (existing) {
-      const stored = JSON.parse(String(existing.ciphertext)) as MemoryEnvelope & { input_hash?: string };
-      if (stored.input_hash && stored.input_hash !== inputHash) {
-        throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
-      }
-      return { ...memoryView(existing), already_stored: true, credits_charged: 0,
-        balance_credits: await balanceOf(env, auth.accountId) };
-    }
+    if (existing) return replayView(existing);
   }
   const totals = await env.DB.prepare(
     "SELECT COUNT(*) AS n, COALESCE(SUM(byte_size), 0) AS bytes FROM hosted_memories WHERE account_id = ?",
@@ -224,16 +294,37 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
   const envelope = await encryptEnvelope(env, payload);
   await charge(env, auth, credits, "hosted_memory", memoryId, timestamp);
   try {
-    await env.DB.prepare(
+    // Atomic account caps: the count/bytes check and the insert are one
+    // statement, so concurrent remembers cannot both pass the pre-check
+    // above and overshoot 500 memories / 5 MB.
+    const inserted = await env.DB.prepare(
       `INSERT INTO hosted_memories
          (id, account_id, api_key_id, idempotency_key, ciphertext, iv, envelope_version,
           byte_size, credits_paid, retention_days, status, created_at, expires_at, grace_until)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?
+        WHERE (SELECT COUNT(*) FROM hosted_memories WHERE account_id = ?) < ?
+          AND (SELECT COALESCE(SUM(byte_size), 0) FROM hosted_memories WHERE account_id = ?) + ? <= ?`,
     ).bind(memoryId, auth.accountId, auth.apiKeyId, idempotencyKey,
       JSON.stringify({ ...envelope, input_hash: inputHash }), envelope.iv, envelope.v,
-      byteSize, credits, days, timestamp, expiresAt, expiresAt + HOSTED_MEMORY.graceDays * DAY).run();
+      byteSize, credits, days, timestamp, expiresAt, expiresAt + HOSTED_MEMORY.graceDays * DAY,
+      auth.accountId, HOSTED_MEMORY.maxAccountMemories,
+      auth.accountId, byteSize, HOSTED_MEMORY.maxAccountBytes).run();
+    if (!inserted.meta.changes) {
+      await refund(env, auth, credits, "hosted_memory_refund", memoryId, timestamp);
+      throw new OwnerzError("hosted_memory_cap_reached",
+        `Hosted memory account cap reached (${HOSTED_MEMORY.maxAccountMemories} memories / 5 MB). Forget or let memories expire, or use free local Private Brain. No credits were charged.`, 429);
+    }
   } catch (error) {
+    if (error instanceof OwnerzError) throw error;
     await refund(env, auth, credits, "hosted_memory_refund", memoryId, timestamp);
+    // Concurrent same-key insert won the unique index: replay its row
+    // (already refunded) instead of surfacing a raw constraint error.
+    if (idempotencyKey) {
+      const raced = await env.DB.prepare(
+        "SELECT * FROM hosted_memories WHERE account_id = ? AND idempotency_key = ?",
+      ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
+      if (raced) return replayView(raced);
+    }
     throw error;
   }
   const row = await env.DB.prepare("SELECT * FROM hosted_memories WHERE id = ?")
@@ -252,12 +343,21 @@ export async function listHostedMemories(env: Env, auth: AuthContext, input: { q
   const rows = await env.DB.prepare(
     "SELECT * FROM hosted_memories WHERE account_id = ? ORDER BY expires_at ASC LIMIT 500",
   ).bind(auth.accountId).all<Record<string, unknown>>();
-  const query = String(input.query ?? "").trim().toLowerCase();
+  const query = scalarText(input.query, "query").trim().toLowerCase();
+  if (query.length > 1_000) throw new OwnerzError("invalid_input", "query is too long");
   const memories = [];
   for (const row of rows.results) {
     const view = memoryView(row);
     if (!query) { memories.push(view); continue; }
-    const payload = await decryptEnvelope(env, JSON.parse(String(row.ciphertext)) as MemoryEnvelope) as MemoryPayload;
+    let payload: MemoryPayload;
+    try {
+      payload = await decryptStored(env, row);
+    } catch {
+      // One corrupt row must not deny search over the rest; surface it as
+      // unavailable (fail closed for that memory, never guessed content).
+      memories.push({ ...view, unavailable: true });
+      continue;
+    }
     const haystack = `${payload.text} ${payload.source} ${payload.tags.join(" ")}`.toLowerCase();
     if (haystack.includes(query)) memories.push({ ...view, text: payload.text, source: payload.source, tags: payload.tags });
   }
@@ -272,12 +372,13 @@ export async function listHostedMemories(env: Env, auth: AuthContext, input: { q
 
 export async function recallHosted(env: Env, auth: AuthContext, input: { memory_id?: unknown; query?: unknown }) {
   await cleanupHostedMemories(env, auth.accountId);
-  const memoryId = String(input.memory_id ?? "");
+  const memoryId = scalarText(input.memory_id, "memory_id");
+  if (memoryId.length > 128) throw new OwnerzError("invalid_input", "memory_id is too long");
   if (memoryId) {
     const row = await env.DB.prepare("SELECT * FROM hosted_memories WHERE id = ? AND account_id = ?")
       .bind(memoryId, auth.accountId).first<Record<string, unknown>>();
     if (!row) throw new OwnerzError("memory_not_found", "Hosted memory not found for this account (it may have expired past grace and been deleted)", 404);
-    const payload = await decryptEnvelope(env, JSON.parse(String(row.ciphertext)) as MemoryEnvelope) as MemoryPayload;
+    const payload = await decryptStored(env, row);
     return { ...memoryView(row), text: payload.text, source: payload.source, tags: payload.tags, credits_charged: 0 };
   }
   return listHostedMemories(env, auth, { query: input.query });
@@ -285,8 +386,7 @@ export async function recallHosted(env: Env, auth: AuthContext, input: { memory_
 
 export async function extendHostedMemory(env: Env, auth: AuthContext, input: Record<string, unknown>) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
-  const memoryId = String(input.memory_id ?? "");
-  if (!memoryId) throw new OwnerzError("invalid_input", "memory_id is required");
+  const memoryId = memoryIdOf(input.memory_id);
   const days = retentionDays(input.days ?? input.retention_days, HOSTED_MEMORY.extendOptionsDays, "days");
   const timestamp = now();
   const row = await env.DB.prepare("SELECT * FROM hosted_memories WHERE id = ? AND account_id = ?")
@@ -296,19 +396,28 @@ export async function extendHostedMemory(env: Env, auth: AuthContext, input: Rec
     await cleanupHostedMemories(env, auth.accountId);
     throw new OwnerzError("memory_expired", "Hosted memory expired past its grace period and was deleted; store it again", 410);
   }
+  const extendedCount = Number(row.extended_count ?? 0);
+  if (!Number.isInteger(extendedCount) || extendedCount < 0) {
+    throw new OwnerzError("hosted_memory_corrupt", "Stored hosted memory metadata is corrupt", 500);
+  }
   const credits = hostedMemoryCredits(Number(row.byte_size), days);
-  await charge(env, auth, credits, "hosted_memory_extend", `${memoryId}:ext${Number(row.extended_count ?? 0) + 1}`, timestamp);
-  const newExpiry = Math.max(timestamp, Number(row.expires_at)) + days * DAY;
+  await charge(env, auth, credits, "hosted_memory_extend", `${memoryId}:ext${extendedCount + 1}`, timestamp);
+  // Compare-and-swap on extended_count, expiry computed from the stored
+  // value in SQL: a concurrent extend cannot be silently overwritten
+  // (paid twice, extended once) -- the loser refunds and may retry.
+  const extendSeconds = days * DAY;
+  const graceSeconds = HOSTED_MEMORY.graceDays * DAY;
   const update = await env.DB.prepare(
     `UPDATE hosted_memories
-        SET expires_at = ?, grace_until = ?, status = 'active',
+        SET expires_at = MAX(?, expires_at) + ?,
+            grace_until = MAX(?, expires_at) + ? + ?, status = 'active',
             credits_paid = credits_paid + ?, extended_count = extended_count + 1, last_extended_at = ?
-      WHERE id = ? AND account_id = ? AND grace_until > ?`,
-  ).bind(newExpiry, newExpiry + HOSTED_MEMORY.graceDays * DAY, credits, timestamp,
-    memoryId, auth.accountId, timestamp).run();
+      WHERE id = ? AND account_id = ? AND grace_until > ? AND extended_count = ?`,
+  ).bind(timestamp, extendSeconds, timestamp, extendSeconds, graceSeconds,
+    credits, timestamp, memoryId, auth.accountId, timestamp, extendedCount).run();
   if (!update.meta.changes) {
     await refund(env, auth, credits, "hosted_memory_extend_refund", memoryId, timestamp);
-    throw new OwnerzError("memory_expired", "Hosted memory could not be extended; credits refunded", 410);
+    throw new OwnerzError("memory_extend_conflict", "Hosted memory changed concurrently or expired; credits refunded, retry the extend", 409);
   }
   const fresh = await env.DB.prepare("SELECT * FROM hosted_memories WHERE id = ?")
     .bind(memoryId).first<Record<string, unknown>>();
@@ -320,8 +429,7 @@ export async function extendHostedMemory(env: Env, auth: AuthContext, input: Rec
 }
 
 export async function forgetHosted(env: Env, auth: AuthContext, input: { memory_id?: unknown }) {
-  const memoryId = String(input.memory_id ?? "");
-  if (!memoryId) throw new OwnerzError("invalid_input", "memory_id is required");
+  const memoryId = memoryIdOf(input.memory_id);
   const result = await env.DB.prepare("DELETE FROM hosted_memories WHERE id = ? AND account_id = ?")
     .bind(memoryId, auth.accountId).run();
   if (!result.meta.changes) throw new OwnerzError("memory_not_found", "Hosted memory not found for this account", 404);

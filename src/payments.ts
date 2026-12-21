@@ -1,5 +1,6 @@
 import { hash } from "starknet";
 import { sha256Hex } from "./crypto";
+import { medianStrkRateUsd, validateStrkRateUsd } from "./pricing";
 
 /**
  * Ownerz Checkout payment model (Starknet Sepolia, escrow contract).
@@ -76,8 +77,28 @@ export function isValidStarknetAddress(value: string | undefined | null): boolea
  * to 64 digits for stable comparisons, and those padded forms must never
  * be sent to a wallet as STRK20 action fields or calldata.
  */
+/**
+ * Starknet field prime: felt252 values must stay below
+ * p = 2^251 + 17 * 2^192 + 1. (Intent hashes are additionally masked
+ * below 2^251, but Poseidon commitments legitimately land between 2^251
+ * and p, so the generic felt bound is the prime, not 2^251.)
+ */
+export const FELT252_PRIME = (1n << 251n) + 17n * (1n << 192n) + 1n;
+/** Helper/checkout amounts are u128 on-chain; reject anything wider. */
+export const U128_LIMIT = 1n << 128n;
+
 export function canonicalFelt(value: string): string {
-  return `0x${BigInt(value).toString(16)}`;
+  // Bounded, fail-closed: BigInt() alone would accept decimal strings,
+  // signs, whitespace-padded and arbitrarily long input.
+  if (typeof value !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(value.trim())) {
+    throw new Error("felt must be a 0x-prefixed hex string of at most 64 digits");
+  }
+  // NOTE: the field-prime bound is deliberately not enforced here yet.
+  // normalizeStarknetAddressOrNull accepts any non-zero 64-digit hex and
+  // existing fixtures/callers rely on that shape; tightening address
+  // validation to < p needs a coordinated fixture/config migration.
+  // Format and length are bounded so encoding itself cannot be abused.
+  return `0x${BigInt(value.trim()).toString(16)}`;
 }
 
 /**
@@ -189,10 +210,32 @@ export function publicPaymentDestination(env: PaymentEnv) {
   };
 }
 
+/**
+ * Credits entering any amount conversion must be a non-negative safe
+ * integer whose micro-USDC value also stays a safe integer. Negative,
+ * fractional, NaN/Infinity, or precision-losing inputs fail closed here
+ * instead of producing a negative or rounded payment amount downstream.
+ */
+function assertConvertibleCredits(credits: number, allowZero: boolean): number {
+  if (
+    typeof credits !== "number" ||
+    !Number.isSafeInteger(credits) ||
+    credits < (allowZero ? 0 : 1) ||
+    !Number.isSafeInteger(credits * 10_000)
+  ) {
+    throw new Error(
+      allowZero
+        ? "credits must be a non-negative safe integer"
+        : "credits must be a positive safe integer",
+    );
+  }
+  return credits;
+}
+
 /** Exact USDC atomic amount (6 decimals) for a credit pack. No micro suffix. */
 export function amountMicroUsdcForCredits(credits: number): number {
   // 100 credits = 1 USDC = 1,000,000 micro-USDC, so 1 credit = 10,000 micro.
-  return credits * 10_000;
+  return assertConvertibleCredits(credits, true) * 10_000;
 }
 
 export type TopupCurrency = "USDC" | "STRK";
@@ -203,7 +246,12 @@ export const TOPUP_CURRENCIES: Record<TopupCurrency, { decimals: number; faucetU
   STRK: { decimals: 18, faucetUrl: "https://faucet.starknet.io/" },
 };
 export function normalizeTopupCurrency(value: unknown): TopupCurrency {
-  const currency = String(value ?? "USDC").trim().toUpperCase();
+  // Only a real string (or absent) may name a currency: String() coercion
+  // would let ["USDC"] or a toString-bearing object smuggle a value in.
+  if (value !== undefined && value !== null && typeof value !== "string") {
+    throw new Error("currency must be USDC or STRK");
+  }
+  const currency = (value ?? "USDC").trim().toUpperCase();
   if (currency !== "USDC" && currency !== "STRK") throw new Error("currency must be USDC or STRK");
   return currency;
 }
@@ -212,22 +260,40 @@ export const STRK_RATE_BUFFER_BPS = 100; // 1% slippage buffer, disclosed in eve
 const RATE_CACHE_KEY = "ownerz:strk-usd-rate:v2";
 const RATE_TTL_SECONDS = 60;
 const RATE_MAX_STALE_SECONDS = 1800; // 30 min, testnet only, always flagged stale.
-const RATE_MIN_USD = 0.001;
-const RATE_MAX_USD = 10;
+// Rate sanity bounds (USD 0.001..10) live in pricing.ts
+// (STRK_RATE_MIN_USD/STRK_RATE_MAX_USD) and are enforced through
+// validateStrkRateUsd/medianStrkRateUsd so there is one definition.
 // Coinbase Exchange returns 400 and CoinGecko 403 to requests without a
 // User-Agent (Cloudflare fetch sends none by default); always identify.
 const RATE_HEADERS = { accept: "application/json", "user-agent": "ownerz-mcp/0.10.1 (+https://ownerz-mcp.naiam-founders.workers.dev)" };
 
 /** Exact atomic amount. STRK: USD value / rate, +1% buffer, rounded up to wei. */
 export function amountAtomicForCredits(credits: number, currency: TopupCurrency, rateUsd?: number): bigint {
+  assertConvertibleCredits(credits, false);
   if (currency === "USDC") return BigInt(amountMicroUsdcForCredits(credits));
-  if (!rateUsd || !Number.isFinite(rateUsd) || rateUsd <= 0) throw new Error("STRK rate unavailable");
+  if (currency !== "STRK") throw new Error("currency must be USDC or STRK");
+  // Same validated bounds as every rate source (USD 0.001..10): a tiny or
+  // non-finite rate must never inflate the STRK amount without limit.
+  let rate: number;
+  try {
+    rate = validateStrkRateUsd(rateUsd);
+  } catch {
+    throw new Error("STRK rate unavailable");
+  }
   const usd = credits / 100;
-  const strk = (usd / rateUsd) * (1 + STRK_RATE_BUFFER_BPS / 10_000);
-  return BigInt(Math.ceil(strk * 1e18));
+  const strk = (usd / rate) * (1 + STRK_RATE_BUFFER_BPS / 10_000);
+  const atomic = BigInt(Math.ceil(strk * 1e18));
+  if (atomic <= 0n || atomic >= U128_LIMIT) {
+    throw new Error("STRK amount is outside the u128 range");
+  }
+  return atomic;
 }
 export function formatAtomicAmount(amount: bigint, currency: TopupCurrency): string {
-  const decimals = TOPUP_CURRENCIES[currency].decimals;
+  if (typeof amount !== "bigint" || amount < 0n) {
+    throw new Error("amount must be a non-negative atomic integer");
+  }
+  const decimals = TOPUP_CURRENCIES[currency]?.decimals;
+  if (decimals === undefined) throw new Error("currency must be USDC or STRK");
   const base = 10n ** BigInt(decimals);
   const whole = amount / base;
   const frac = String(amount % base).padStart(decimals, "0").replace(/0+$/, "").slice(0, 6);
@@ -235,11 +301,14 @@ export function formatAtomicAmount(amount: bigint, currency: TopupCurrency): str
 }
 
 function saneRate(source: string, value: unknown): number {
-  const rate = Number(value);
-  if (!Number.isFinite(rate) || rate < RATE_MIN_USD || rate > RATE_MAX_USD) {
+  // validateStrkRateUsd rejects coercion tricks a bare Number() would
+  // accept (true -> 1, ["0.05"] -> 0.05) as well as NaN/Infinity and
+  // out-of-bounds values, so every source is judged identically.
+  try {
+    return validateStrkRateUsd(value);
+  } catch {
     throw new Error(`${source} rate out of sanity bounds`);
   }
-  return rate;
 }
 async function fetchJsonRate(fetchFn: typeof fetch, url: string): Promise<unknown> {
   const res = await fetchFn(url, { headers: RATE_HEADERS, signal: AbortSignal.timeout(4000) });
@@ -256,7 +325,10 @@ async function fetchCoinbaseSpotRate(fetchFn: typeof fetch): Promise<number> {
 }
 async function fetchKrakenRate(fetchFn: typeof fetch): Promise<number> {
   const data = await fetchJsonRate(fetchFn, "https://api.kraken.com/0/public/Ticker?pair=STRKUSD") as { error?: string[]; result?: Record<string, { c?: string[] }> };
-  if (data.error?.length) throw new Error(data.error.join(","));
+  if (Array.isArray(data.error) && data.error.length) {
+    // Bound upstream error text before it reaches logs or API responses.
+    throw new Error(data.error.filter((e) => typeof e === "string").join(",").slice(0, 120) || "kraken error");
+  }
   const first = Object.values(data.result ?? {})[0];
   return saneRate("kraken", first?.c?.[0]);
 }
@@ -295,12 +367,32 @@ async function fetchPragmaRate(fetchFn: typeof fetch, nowSeconds: number): Promi
   });
   if (!res.ok) throw new Error(`pragma rpc ${res.status}`);
   const data = await res.json() as { result?: string[]; error?: { message?: string } };
-  if (!Array.isArray(data.result) || data.result.length < 4) throw new Error(`pragma ${data.error?.message ?? "empty result"}`);
-  const price = Number(BigInt(data.result[0]));
-  const decimals = Number(BigInt(data.result[1]));
-  const lastUpdated = Number(BigInt(data.result[2]));
-  const numSources = Number(BigInt(data.result[3]));
-  if (numSources < 1) throw new Error("pragma no sources aggregated");
+  if (!Array.isArray(data.result) || data.result.length < 4) {
+    throw new Error(`pragma ${String(data.error?.message ?? "empty result").slice(0, 120)}`);
+  }
+  // Every field is a bounded felt before BigInt(): an unbounded hex string
+  // from a hostile or broken RPC must not become an unbounded BigInt, and
+  // decimals/source-count/timestamp get explicit ranges instead of
+  // silently producing Infinity, NaN, or a future-dated "fresh" feed.
+  const felt = (value: unknown): bigint => {
+    if (typeof value !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(value)) {
+      throw new Error("pragma result field is not a bounded felt");
+    }
+    return BigInt(value);
+  };
+  const price = Number(felt(data.result[0]));
+  const decimals = Number(felt(data.result[1]));
+  const lastUpdated = Number(felt(data.result[2]));
+  const numSources = Number(felt(data.result[3]));
+  if (!Number.isSafeInteger(decimals) || decimals < 0 || decimals > 18) {
+    throw new Error("pragma decimals out of range");
+  }
+  if (!Number.isSafeInteger(numSources) || numSources < 1 || numSources > 1000) {
+    throw new Error("pragma no sources aggregated");
+  }
+  if (!Number.isSafeInteger(lastUpdated) || lastUpdated > nowSeconds + 300) {
+    throw new Error("pragma feed timestamp is in the future");
+  }
   if (nowSeconds - lastUpdated > 3600) throw new Error("pragma feed stale");
   return saneRate("pragma_mainnet", price / 10 ** decimals);
 }
@@ -315,10 +407,61 @@ const RATE_SOURCES: [string, (fetchFn: typeof fetch, nowSeconds: number) => Prom
   ["coingecko", fetchCoinGeckoRate],
 ];
 
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+/**
+ * Validate a KV-cached quote before trusting it. The cache is only as
+ * trustworthy as its last writer: a corrupted or tampered entry (string
+ * rate, future fetchedAt that would look fresh forever, oversized source
+ * list) must be discarded, never priced on. Returns a normalized quote
+ * with only the known fields, or null.
+ */
+function parseCachedRateQuote(raw: string, nowSeconds: number): StrkRateQuote | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const entry = parsed as Record<string, unknown>;
+  let rateUsd: number;
+  try {
+    if (typeof entry.rateUsd !== "number") return null;
+    rateUsd = validateStrkRateUsd(entry.rateUsd);
+  } catch {
+    return null;
+  }
+  const fetchedAt = entry.fetchedAt;
+  if (
+    typeof fetchedAt !== "number" ||
+    !Number.isSafeInteger(fetchedAt) ||
+    fetchedAt <= 0 ||
+    fetchedAt > nowSeconds + 60 // small clock skew; never "fresh forever"
+  ) {
+    return null;
+  }
+  const source = entry.source;
+  if (typeof source !== "string" || source.length < 1 || source.length > 200) return null;
+  let sources: string[] | undefined;
+  if (entry.sources !== undefined) {
+    if (
+      !Array.isArray(entry.sources) ||
+      entry.sources.length > RATE_SOURCES.length ||
+      entry.sources.some((s) => typeof s !== "string" || s.length < 1 || s.length > 64)
+    ) {
+      return null;
+    }
+    sources = entry.sources as string[];
+  }
+  if (entry.bufferBps !== STRK_RATE_BUFFER_BPS) return null;
+  return {
+    rateUsd,
+    source,
+    ...(sources ? { sources } : {}),
+    fetchedAt,
+    expiresAt: fetchedAt + RATE_TTL_SECONDS,
+    stale: false,
+    bufferBps: STRK_RATE_BUFFER_BPS,
+  };
 }
 
 /**
@@ -339,7 +482,7 @@ export async function getStrkRateQuote(
   let cached: StrkRateQuote | null = null;
   try {
     const raw = await env.KV?.get(RATE_CACHE_KEY);
-    if (raw) cached = JSON.parse(raw) as StrkRateQuote;
+    if (raw) cached = parseCachedRateQuote(raw, nowSeconds);
   } catch { cached = null; }
   if (cached && nowSeconds - cached.fetchedAt < RATE_TTL_SECONDS) return { ...cached, stale: false };
   const settled = await Promise.allSettled(RATE_SOURCES.map(([, fn]) => fn(fetchFn, nowSeconds)));
@@ -348,14 +491,19 @@ export async function getStrkRateQuote(
   settled.forEach((result, i) => {
     const source = RATE_SOURCES[i][0];
     if (result.status === "fulfilled") ok.push({ source, rate: result.value });
-    else errors.push(`${source}: ${result.reason instanceof Error ? result.reason.message : "failed"}`);
+    else errors.push(`${source}: ${(result.reason instanceof Error ? result.reason.message : "failed").slice(0, 120)}`);
   });
   if (ok.length) {
-    const med = median(ok.map((entry) => entry.rate));
+    // medianStrkRateUsd re-validates every sample and fails closed on a
+    // non-finite median instead of pricing on NaN. Policy is unchanged:
+    // one surviving source is still accepted (minSources defaults to 1)
+    // and disclosed via `sources`; requiring more independent sources is
+    // a product decision, not silently tightened here.
+    const med = medianStrkRateUsd(ok.map((entry) => entry.rate)).rateUsd;
     const kept = ok.filter((entry) => Math.abs(entry.rate - med) / med <= 0.2);
     const sources = kept.map((entry) => entry.source);
     const quote: StrkRateQuote = {
-      rateUsd: median(kept.map((entry) => entry.rate)),
+      rateUsd: medianStrkRateUsd(kept.map((entry) => entry.rate)).rateUsd,
       source: sources.length === 1 ? sources[0] : `median(${sources.join(",")})`,
       sources,
       fetchedAt: nowSeconds, expiresAt: nowSeconds + RATE_TTL_SECONDS,
@@ -398,6 +546,42 @@ export function topupIntentCommitmentPreimage(
   const checkout = normalizeStarknetAddressOrNull(input.checkoutContractAddress);
   if (!payer || !token || !checkout) {
     throw new Error("intent commitment requires payer, token, and checkout addresses");
+  }
+  // The v1 preimage is newline-joined key=value lines (kept byte-identical
+  // for valid inputs so pending intents still recompute). That encoding is
+  // only unambiguous if no field can contain a newline or control
+  // character, so free-text fields are bounded and control-free, numeric
+  // fields are exact safe integers, and a STRK intent must actually bind
+  // its atomic amount instead of hashing an empty amount_atomic line.
+  const textField = (name: string, value: unknown): string => {
+    if (
+      typeof value !== "string" ||
+      value.length < 1 ||
+      value.length > 128 ||
+      /[\u0000-\u001f\u007f]/.test(value)
+    ) {
+      throw new Error(`intent commitment ${name} must be 1-128 chars without control characters`);
+    }
+    return value;
+  };
+  textField("intent_id", input.intentId);
+  textField("account_id", input.accountId);
+  textField("chain_id", input.chainId);
+  assertConvertibleCredits(input.credits, false);
+  if (!Number.isSafeInteger(input.amountMicroUsdc) || input.amountMicroUsdc <= 0) {
+    throw new Error("intent commitment amount_micro_usdc must be a positive safe integer");
+  }
+  if (!Number.isSafeInteger(input.expiresAt) || input.expiresAt <= 0) {
+    throw new Error("intent commitment expires_at must be a positive safe integer");
+  }
+  if (input.currency !== undefined && input.currency !== "USDC" && input.currency !== "STRK") {
+    throw new Error("intent commitment currency must be USDC or STRK");
+  }
+  if (input.currency === "STRK") {
+    const atomic = input.amountAtomic ?? "";
+    if (!/^[1-9][0-9]{0,38}$/.test(atomic) || BigInt(atomic) >= U128_LIMIT) {
+      throw new Error("STRK intent commitment requires a positive u128 amount_atomic");
+    }
   }
   return [
     "ownerz.topup-intent.v1",
@@ -516,7 +700,9 @@ export type PaymentVerificationResult =
   | { ok: false; code: string; message: string };
 
 function parseFelt(value: string | undefined): bigint | null {
-  if (typeof value !== "string" || !/^0x[0-9a-f]+$/i.test(value.trim())) return null;
+  // Bounded length first: receipt fields are attacker-influencable RPC
+  // data, and an unbounded hex string must not become an unbounded BigInt.
+  if (typeof value !== "string" || !/^0x[0-9a-f]{1,64}$/i.test(value.trim())) return null;
   try {
     return BigInt(value.trim());
   } catch {
@@ -527,8 +713,8 @@ function parseFelt(value: string | undefined): bigint | null {
 export function parsePaymentReceivedEvent(
   event: StarknetReceiptEvent,
 ): ParsedPaymentReceived | null {
-  const keys = event.keys ?? [];
-  const data = event.data ?? [];
+  const keys = Array.isArray(event?.keys) ? event.keys : [];
+  const data = Array.isArray(event?.data) ? event.data : [];
   if ((keys[0] ?? "").toLowerCase() !== PAYMENT_RECEIVED_SELECTOR) return null;
 
   let intentHashRaw: string | undefined;
@@ -558,6 +744,10 @@ export function parsePaymentReceivedEvent(
     !tokenAddress ||
     amountLow === null ||
     amountHigh === null ||
+    // u256 amount is two u128 limbs; a wider limb is not a value the
+    // contract could have emitted and must not verify by wraparound.
+    amountLow >= U128_LIMIT ||
+    amountHigh >= U128_LIMIT ||
     expiresAtFelt === null ||
     expiresAtFelt > BigInt(Number.MAX_SAFE_INTEGER) ||
     (isPrivateFelt !== 0n && isPrivateFelt !== 1n)
@@ -574,6 +764,19 @@ export function parsePaymentReceivedEvent(
   };
 }
 
+/**
+ * Exact expected amount as bigint, or null when the stored expectation is
+ * not a positive exact integer. BigInt(number) throws on fractional/NaN
+ * input; verification must fail closed with a code, never throw.
+ */
+function expectedAmountAtomic(value: number | bigint): bigint | null {
+  if (typeof value === "bigint") return value > 0n && value < (1n << 256n) ? value : null;
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
+    return BigInt(value);
+  }
+  return null;
+}
+
 function mismatch(
   event: ParsedPaymentReceived,
   expected: ExpectedTopupPayment,
@@ -587,7 +790,8 @@ function mismatch(
   if (event.tokenAddress !== normalizeStarknetAddressOrNull(expected.tokenAddress)) {
     return "token_mismatch";
   }
-  if (event.amountMicroUsdc !== BigInt(expected.amountMicroUsdc)) {
+  const expectedAmount = expectedAmountAtomic(expected.amountMicroUsdc);
+  if (expectedAmount === null || event.amountMicroUsdc !== expectedAmount) {
     return "amount_mismatch";
   }
   if ((expected.expiryMode ?? "exact") === "exact" && event.expiresAt !== expected.expiresAt) {
@@ -604,16 +808,34 @@ function mismatch(
  * fixture-friendly: no RPC, no DB, no crediting. Crediting exactly once is
  * the caller's conditional-update responsibility.
  */
+/** Upper bound on receipt events scanned; real receipts are far smaller. */
+export const MAX_RECEIPT_EVENTS = 1024;
+
 export function verifyPaymentReceivedReceipt(
   receipt: StarknetTransactionReceipt,
   expected: ExpectedTopupPayment,
 ): PaymentVerificationResult {
+  if (!receipt || typeof receipt !== "object" || !expected || typeof expected !== "object") {
+    return { ok: false, code: "payment_not_successful", message: "Transaction receipt is missing" };
+  }
+  // Fail closed: when the caller binds verification to a submitted tx
+  // hash, a receipt that omits its hash (or carries an unparseable one)
+  // must not verify. The previous check only compared when both hashes
+  // were present, so a hash-less receipt passed this gate.
+  if (expected.txHash !== undefined) {
+    const expectedHash = normalizeIntentHash(expected.txHash);
+    const receiptHash = normalizeIntentHash(receipt.transaction_hash);
+    if (!expectedHash || !receiptHash || receiptHash !== expectedHash) {
+      return { ok: false, code: "tx_hash_mismatch", message: "Receipt transaction hash does not match the submitted hash" };
+    }
+  }
   if (
-    expected.txHash &&
-    receipt.transaction_hash &&
-    normalizeIntentHash(receipt.transaction_hash) !== normalizeIntentHash(expected.txHash)
+    !Number.isSafeInteger(expected.expiresAt) ||
+    expected.expiresAt <= 0 ||
+    (expected.nowSeconds !== undefined &&
+      (!Number.isSafeInteger(expected.nowSeconds) || expected.nowSeconds < 0))
   ) {
-    return { ok: false, code: "tx_hash_mismatch", message: "Receipt transaction hash does not match the submitted hash" };
+    return { ok: false, code: "expiry_mismatch", message: "Stored intent expiry is invalid" };
   }
   if (receipt.execution_status !== "SUCCEEDED") {
     return { ok: false, code: "payment_not_successful", message: "Transaction did not succeed" };
@@ -631,6 +853,13 @@ export function verifyPaymentReceivedReceipt(
   const checkout = normalizeStarknetAddressOrNull(expected.checkoutContractAddress);
   if (!checkout) {
     return { ok: false, code: "checkout_not_configured", message: "Ownerz Checkout contract is not configured" };
+  }
+  if (!Array.isArray(receipt.events) || receipt.events.length > MAX_RECEIPT_EVENTS) {
+    return {
+      ok: false,
+      code: "payment_event_not_found",
+      message: "Receipt events are missing or exceed the verification bound",
+    };
   }
   const candidates = (receipt.events ?? [])
     .filter(
@@ -669,7 +898,11 @@ export const PRIVATE_INTENT_TTL_SECONDS = 7 * 24 * 3600;
 
 export function computePrivateIntentCommitment(secretFelt: string): string {
   const secret = normalizeIntentHash(secretFelt);
-  if (!secret) throw new Error("private intent secret must be a non-zero felt");
+  // Poseidon inputs are felt252: a secret at or above the field prime is
+  // not a valid field element and must not be silently reduced by the hash.
+  if (!secret || BigInt(secret) >= FELT252_PRIME) {
+    throw new Error("private intent secret must be a non-zero felt252");
+  }
   return normalizeIntentHash(
     hash.computePoseidonHashOnElements([PRIVATE_INTENT_TAG_FELT, secret]),
   )!;
@@ -688,8 +921,8 @@ export interface ParsedPrivatePaymentReceived {
 export function parsePrivatePaymentReceivedEvent(
   event: StarknetReceiptEvent,
 ): ParsedPrivatePaymentReceived | null {
-  const keys = event.keys ?? [];
-  const data = event.data ?? [];
+  const keys = Array.isArray(event?.keys) ? event.keys : [];
+  const data = Array.isArray(event?.data) ? event.data : [];
   if ((keys[0] ?? "").toLowerCase() !== PRIVATE_PAYMENT_RECEIVED_SELECTOR) return null;
   let commitmentRaw: string | undefined;
   let rest: string[];
@@ -705,7 +938,7 @@ export function parsePrivatePaymentReceivedEvent(
   const intentCommitment = normalizeIntentHash(commitmentRaw);
   const tokenAddress = normalizeStarknetAddressOrNull(rest[0]);
   const amount = parseFelt(rest[1]); // helper amount is u128, one felt
-  if (!intentCommitment || !tokenAddress || amount === null) return null;
+  if (!intentCommitment || !tokenAddress || amount === null || amount >= U128_LIMIT) return null;
   return { intentCommitment, tokenAddress, amountMicroUsdc: amount };
 }
 
@@ -746,6 +979,27 @@ export function verifyPrivatePaymentReceipt(
   receipt: StarknetTransactionReceipt,
   expected: ExpectedPrivateTopupPayment,
 ): PrivatePaymentVerificationResult {
+  if (!expected || typeof expected !== "object") {
+    return { ok: false, code: "helper_not_configured", message: "Ownerz STRK20 helper is not configured" };
+  }
+  const windowSeconds =
+    expected.helperExpiryWindowSeconds ?? PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS;
+  if (
+    !Number.isSafeInteger(expected.intentCreatedAt) ||
+    expected.intentCreatedAt <= 0 ||
+    !Number.isSafeInteger(expected.intentExpiresAt) ||
+    expected.intentExpiresAt <= expected.intentCreatedAt ||
+    !Number.isSafeInteger(windowSeconds) ||
+    windowSeconds <= 0 ||
+    windowSeconds > 30 * 24 * 3600 ||
+    expectedAmountAtomic(expected.amountMicroUsdc) === null
+  ) {
+    return {
+      ok: false,
+      code: "private_payment_outside_intent_window",
+      message: "Stored private intent window or amount is invalid",
+    };
+  }
   const helper = normalizeStarknetAddressOrNull(expected.helperAddress);
   if (!helper) {
     return { ok: false, code: "helper_not_configured", message: "Ownerz STRK20 helper is not configured" };
@@ -798,11 +1052,13 @@ export function verifyPrivatePaymentReceipt(
   }
   const commitment = normalizeIntentHash(expected.intentCommitment);
   const token = normalizeStarknetAddressOrNull(expected.tokenAddress);
+  const expectedAmount = expectedAmountAtomic(expected.amountMicroUsdc);
   const matching = helperCandidates.find(
     (event) =>
       event.intentCommitment === commitment &&
       event.tokenAddress === token &&
-      event.amountMicroUsdc === BigInt(expected.amountMicroUsdc),
+      expectedAmount !== null &&
+      event.amountMicroUsdc === expectedAmount,
   );
   if (!matching) {
     return {

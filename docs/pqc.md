@@ -1,4 +1,4 @@
-# Ownerz PQC-ready posture (v0.32.16)
+# Ownerz PQC-ready posture (v0.32.18)
 
 Ownerz is **PQC-ready by layer, not full PQC**. Every layer that can
 prefer post-quantum today does; layers that cannot are named honestly.
@@ -14,7 +14,7 @@ prefer post-quantum today does; layers that cannot are named honestly.
 | Paid file unlock | File AES-256-GCM in browser; key escrowed in hybrid ML-KEM envelope | Declared not E2E against Ownerz |
 | Username credential | ECDSA P-256 **plus optional ML-DSA-44** dual signature when browser/agent supplies it | Both required when registered; classical-only legacy names still verify |
 | Sessions / API keys / ZOR / claim tokens | **SHA-512** token hashes for new tokens | Legacy SHA-256 hashes accepted on lookup, never newly issued |
-| Agent auth (OAuth 2.1 / API keys) | Codes/access/refresh tokens stored as **SHA-512** hashes, short-lived, scoped, spend-capped, refresh rotation; PKCE S256 per MCP standard (interop, classical) | OAuth preferred; `OWNERZ_API_KEY` env-var fallback |
+| Agent auth (OAuth 2.1 / API keys) | Codes/access/refresh tokens stored as **SHA-512** hashes, short-lived, scoped, spend-capped, refresh rotation; registered scope/grant_types enforced at authorize and token (refresh only when registered, scope narrowing only); CIMD metadata fetched with manual redirect revalidation and a 64 KiB streaming cap; PKCE S256 per MCP standard (interop, classical) | OAuth preferred; `OWNERZ_API_KEY` env-var fallback |
 | Token-gated channels | Shielded STRK20 threshold proof (Sepolia), periodic recheck | Classical pool cryptography; reveals threshold/timing, not address or total balance |
 | Privacy Bridge | Base/Ethereum Sepolia USDC via CCTP into STRK20 private note and reverse | Testnet only; classical EVM/Starknet authentication |
 | Channel @username identity | Optional verified @username, butterfly PQC-signed badge only with ML-DSA-44 dual signature | Anonymous by default; server sees the username entered a channel, content stays E2E |
@@ -25,6 +25,13 @@ prefer post-quantum today does; layers that cannot are named honestly.
 Key derivation: ML-KEM/ML-DSA keys HKDF-derived with versioned labels
 from existing operator secrets. Rotating master/receipt secret rotates
 PQC keys; re-wrap v2 envelopes before rotation (secret-rotation.md).
+Derived-key caches are keyed by a SHA-512 fingerprint of the source
+secret, so rotation takes effect inside a long-lived isolate. Envelope
+fields are length-bounded before decode (ciphertext cap 32 MiB base64
+chars); hosted-memory input commitments are SHA-512 for new rows
+(legacy SHA-256 verified constant-time, sunset pending). Payment and
+Privacy Bridge state transitions are compare-and-swap; receipt
+verification fails closed when a bound transaction hash is absent.
 
 Bearer tokens, honestly: API keys, OAuth access/refresh tokens and web
 session cookies are classical bearer secrets. Storing only their SHA-512

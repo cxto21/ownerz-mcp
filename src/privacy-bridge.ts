@@ -119,7 +119,8 @@ export function privacyBridgeStatus(env: Env) {
 
 function parseAmountUsd(value: unknown): { display: string; microUsdc: string } {
   const text = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
-  if (!/^\d+(\.\d{1,6})?$/.test(text)) {
+  // Bounded length before BigInt(): a megabyte of digits is not an amount.
+  if (text.length > 32 || !/^\d+(\.\d{1,6})?$/.test(text)) {
     throw new OwnerzError("invalid_input", "amount_usd must be a decimal with at most 6 places, for example 25 or 25.50", 400);
   }
   const [whole, fraction = ""] = text.split(".");
@@ -127,7 +128,13 @@ function parseAmountUsd(value: unknown): { display: string; microUsdc: string } 
   if (micro < 1_000_000n || micro > 1_000_000_000n) {
     throw new OwnerzError("invalid_input", "amount_usd must be between 1 and 1000 for a testnet bridge transfer", 400);
   }
-  return { display: `${whole}.${fraction.padEnd(2, "0").slice(0, 2)}`, microUsdc: micro.toString() };
+  // Display is exact, never truncated: 25.505 must not render (or be
+  // stored) as 25.50 while microUsdc carries 25505000. Trailing zeros are
+  // trimmed but at least two decimals are kept, so 25 -> "25.00" and
+  // 25.50 -> "25.50" exactly as before.
+  const exactFraction = fraction.replace(/0+$/, "").padEnd(2, "0");
+  const wholeDisplay = whole.replace(/^0+(?=\d)/, "");
+  return { display: `${wholeDisplay}.${exactFraction}`, microUsdc: micro.toString() };
 }
 
 function parsePlanInput(env: Env, input: Record<string, unknown>) {
@@ -255,7 +262,20 @@ function intentView(row: IntentRow) {
   };
 }
 
+/**
+ * Rows changed by a D1 write. Real D1 always reports meta.changes; the
+ * fallback only covers test doubles that omit it. CAS guards below rely
+ * on an explicit 0 to detect a lost race.
+ */
+function changedRows(result: unknown): number {
+  const changes = (result as { meta?: { changes?: unknown } } | null)?.meta?.changes;
+  return typeof changes === "number" ? changes : 1;
+}
+
 async function getIntent(env: Env, auth: AuthContext, intentId: string): Promise<IntentRow> {
+  if (typeof intentId !== "string" || intentId.length < 1 || intentId.length > 64) {
+    throw new OwnerzError("not_found", "Privacy Bridge intent not found", 404);
+  }
   const row = await env.DB.prepare(
     "SELECT * FROM privacy_bridge_intents WHERE id = ? AND account_id = ?",
   ).bind(intentId, auth.accountId).first<IntentRow>();
@@ -268,24 +288,30 @@ export async function createPrivacyBridgeIntent(env: Env, auth: AuthContext, inp
   if (!enabled) {
     throw new OwnerzError("privacy_bridge_not_enabled", "Privacy Bridge testnet execution is disabled (PRIVACY_BRIDGE_ENABLED).", 503);
   }
-  const idempotencyKey = String(input.idempotency_key ?? "").slice(0, 128) || null;
-  if (idempotencyKey) {
-    const existing = await env.DB.prepare(
-      "SELECT * FROM privacy_bridge_intents WHERE account_id = ? AND idempotency_key = ?",
-    ).bind(auth.accountId, idempotencyKey).first<IntentRow>();
-    if (existing) {
-      if (existing.direction !== direction || existing.evm_chain !== chain || existing.amount_micro_usdc !== amount.microUsdc) {
-        throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
-      }
-      const status = privacyBridgeStatus(env);
-      return { intent: intentView(existing), plan: planPrivacyBridge(env, input).plan, honest_limits: status.honest_limits, gates_before_mainnet: status.gates_before_mainnet, duplicate: true };
-    }
+  // Bounded and exact: truncating a long key at 128 chars would make two
+  // different keys collide into one intent, and String() coercion would
+  // turn objects/numbers into keys the caller never chose.
+  const rawKey = input.idempotency_key;
+  if (
+    rawKey !== undefined && rawKey !== null && rawKey !== "" &&
+    (typeof rawKey !== "string" || rawKey.length > 128 || /[\u0000-\u001f\u007f]/.test(rawKey))
+  ) {
+    throw new OwnerzError("invalid_input", "idempotency_key must be a string of at most 128 characters", 400);
   }
-  const count = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM privacy_bridge_intents WHERE account_id = ?",
-  ).bind(auth.accountId).first<{ n: number }>();
-  if ((count?.n ?? 0) >= MAX_INTENTS_PER_ACCOUNT) {
-    throw new OwnerzError("limit_reached", `At most ${MAX_INTENTS_PER_ACCOUNT} Privacy Bridge intents per account`, 429);
+  const idempotencyKey = typeof rawKey === "string" && rawKey !== "" ? rawKey : null;
+  const duplicateResult = (existing: IntentRow) => {
+    if (existing.direction !== direction || existing.evm_chain !== chain || existing.amount_micro_usdc !== amount.microUsdc) {
+      throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
+    }
+    const status = privacyBridgeStatus(env);
+    return { intent: intentView(existing), plan: planPrivacyBridge(env, input).plan, honest_limits: status.honest_limits, gates_before_mainnet: status.gates_before_mainnet, duplicate: true };
+  };
+  const findByKey = () => env.DB.prepare(
+    "SELECT * FROM privacy_bridge_intents WHERE account_id = ? AND idempotency_key = ?",
+  ).bind(auth.accountId, idempotencyKey).first<IntentRow>();
+  if (idempotencyKey) {
+    const existing = await findByKey();
+    if (existing) return duplicateResult(existing);
   }
   const ts = now();
   const row: IntentRow = {
@@ -294,11 +320,34 @@ export async function createPrivacyBridgeIntent(env: Env, auth: AuthContext, inp
     burn_tx_hash: null, claim_tx_hash: null, attestation_status: null,
     created_at: ts, updated_at: ts,
   };
-  await env.DB.prepare(
-    `INSERT INTO privacy_bridge_intents
-       (id, account_id, idempotency_key, direction, evm_chain, amount_usd, amount_micro_usdc, status, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'created', ?, ?)`,
-  ).bind(row.id, auth.accountId, idempotencyKey, direction, chain, amount.display, amount.microUsdc, ts, ts).run();
+  // Atomic cap: the per-account limit is enforced inside the INSERT, not
+  // by a count-then-insert sequence two concurrent creates could both
+  // pass. A lost idempotency race surfaces as the unique-index error and
+  // is resolved by re-reading the winner, never by inserting a second row.
+  let inserted: unknown;
+  try {
+    inserted = await env.DB.prepare(
+      `INSERT INTO privacy_bridge_intents
+         (id, account_id, idempotency_key, direction, evm_chain, amount_usd, amount_micro_usdc, status, created_at, updated_at)
+       SELECT ?, ?, ?, ?, ?, ?, ?, 'created', ?, ?
+       WHERE (SELECT COUNT(*) FROM privacy_bridge_intents WHERE account_id = ?) < ${MAX_INTENTS_PER_ACCOUNT}`,
+    ).bind(row.id, auth.accountId, idempotencyKey, direction, chain, amount.display, amount.microUsdc, ts, ts, auth.accountId).run();
+  } catch (error) {
+    if (idempotencyKey) {
+      const existing = await findByKey();
+      if (existing) return duplicateResult(existing);
+    }
+    throw error;
+  }
+  if (changedRows(inserted) === 0) {
+    // Either the cap was hit, or a concurrent create with the same key
+    // won between the pre-check and here (its row now counts too).
+    if (idempotencyKey) {
+      const existing = await findByKey();
+      if (existing) return duplicateResult(existing);
+    }
+    throw new OwnerzError("limit_reached", `At most ${MAX_INTENTS_PER_ACCOUNT} Privacy Bridge intents per account`, 429);
+  }
   const status = privacyBridgeStatus(env);
   return { intent: intentView(row), plan: planPrivacyBridge(env, input).plan, honest_limits: status.honest_limits, gates_before_mainnet: status.gates_before_mainnet, duplicate: false };
 }
@@ -313,39 +362,75 @@ export async function listPrivacyBridgeIntents(env: Env, auth: AuthContext) {
 const TX_HASH = /^0x[0-9a-fA-F]{64}$/;
 
 export async function recordPrivacyBridgeBurn(env: Env, auth: AuthContext, intentId: string, input: Record<string, unknown>) {
-  const burnTxHash = String(input.burn_tx_hash ?? "");
-  if (!TX_HASH.test(burnTxHash)) {
+  const rawHash = typeof input.burn_tx_hash === "string" ? input.burn_tx_hash : "";
+  if (!TX_HASH.test(rawHash)) {
     throw new OwnerzError("invalid_input", "burn_tx_hash must be a 0x-prefixed 32-byte transaction hash", 400);
   }
+  // Tx hashes are case-insensitive hex; store and compare one canonical
+  // form so the same burn re-recorded in another case is a duplicate,
+  // not a "different burn" conflict.
+  const burnTxHash = rawHash.toLowerCase();
   const row = await getIntent(env, auth, intentId);
   if (row.status === "completed") {
     throw new OwnerzError("already_completed", "Intent is completed; the attested message must not be replayed.", 409);
   }
-  if (row.burn_tx_hash && row.burn_tx_hash !== burnTxHash) {
+  if (row.burn_tx_hash) {
+    if (String(row.burn_tx_hash).toLowerCase() === burnTxHash) {
+      // Idempotent re-record: return current state untouched, so an
+      // attestation_ready intent never regresses to attestation_pending.
+      return { intent: intentView(row), duplicate: true };
+    }
     throw new OwnerzError("burn_already_recorded", "A different burn is already recorded for this intent. Resume from that burn; never re-pay.", 409);
   }
-  await env.DB.prepare(
-    "UPDATE privacy_bridge_intents SET burn_tx_hash = ?, status = 'attestation_pending', updated_at = ? WHERE id = ? AND account_id = ?",
+  // Compare-and-swap: only the first writer may set the burn. Two
+  // concurrent records of different burns previously both passed the
+  // read check and the last UPDATE silently overwrote the first burn,
+  // breaking the never-re-pay recovery guarantee.
+  const updated = await env.DB.prepare(
+    "UPDATE privacy_bridge_intents SET burn_tx_hash = ?, status = 'attestation_pending', updated_at = ? WHERE id = ? AND account_id = ? AND burn_tx_hash IS NULL AND status != 'completed'",
   ).bind(burnTxHash, now(), intentId, auth.accountId).run();
-  return { intent: intentView({ ...row, burn_tx_hash: burnTxHash, status: "attestation_pending" }) };
+  if (changedRows(updated) === 0) {
+    const fresh = await getIntent(env, auth, intentId);
+    if (fresh.status === "completed") {
+      throw new OwnerzError("already_completed", "Intent is completed; the attested message must not be replayed.", 409);
+    }
+    if (String(fresh.burn_tx_hash ?? "").toLowerCase() === burnTxHash) {
+      return { intent: intentView(fresh), duplicate: true };
+    }
+    throw new OwnerzError("burn_already_recorded", "A different burn is already recorded for this intent. Resume from that burn; never re-pay.", 409);
+  }
+  return { intent: intentView({ ...row, burn_tx_hash: burnTxHash, status: "attestation_pending" }), duplicate: false };
 }
 
 export async function completePrivacyBridgeIntent(env: Env, auth: AuthContext, intentId: string, input: Record<string, unknown>) {
-  const claimTxHash = String(input.claim_tx_hash ?? "");
-  if (!TX_HASH.test(claimTxHash)) {
+  const rawHash = typeof input.claim_tx_hash === "string" ? input.claim_tx_hash : "";
+  if (!TX_HASH.test(rawHash)) {
     throw new OwnerzError("invalid_input", "claim_tx_hash must be a 0x-prefixed 32-byte transaction hash", 400);
   }
+  const claimTxHash = rawHash.toLowerCase();
   const row = await getIntent(env, auth, intentId);
   if (row.status === "completed") {
-    if (row.claim_tx_hash === claimTxHash) return { intent: intentView(row), duplicate: true };
+    if (String(row.claim_tx_hash ?? "").toLowerCase() === claimTxHash) return { intent: intentView(row), duplicate: true };
     throw new OwnerzError("already_completed", "Intent is already completed with a different claim tx.", 409);
   }
   if (!row.burn_tx_hash) {
     throw new OwnerzError("burn_not_recorded", "Record the burn tx before completing; recovery verifies the burn, never re-pays.", 409);
   }
-  await env.DB.prepare(
-    "UPDATE privacy_bridge_intents SET claim_tx_hash = ?, status = 'completed', updated_at = ? WHERE id = ? AND account_id = ?",
+  // Compare-and-swap: completion is a one-way transition. A concurrent
+  // complete with a different claim tx must lose, not overwrite.
+  const updated = await env.DB.prepare(
+    "UPDATE privacy_bridge_intents SET claim_tx_hash = ?, status = 'completed', updated_at = ? WHERE id = ? AND account_id = ? AND status != 'completed' AND burn_tx_hash IS NOT NULL",
   ).bind(claimTxHash, now(), intentId, auth.accountId).run();
+  if (changedRows(updated) === 0) {
+    const fresh = await getIntent(env, auth, intentId);
+    if (fresh.status === "completed" && String(fresh.claim_tx_hash ?? "").toLowerCase() === claimTxHash) {
+      return { intent: intentView(fresh), duplicate: true };
+    }
+    if (fresh.status === "completed") {
+      throw new OwnerzError("already_completed", "Intent is already completed with a different claim tx.", 409);
+    }
+    throw new OwnerzError("burn_not_recorded", "Record the burn tx before completing; recovery verifies the burn, never re-pays.", 409);
+  }
   return { intent: intentView({ ...row, claim_tx_hash: claimTxHash, status: "completed" }), duplicate: false };
 }
 
@@ -357,8 +442,15 @@ export async function getPrivacyBridgeIntent(
 ) {
   const row = await getIntent(env, auth, intentId);
   if (!row.burn_tx_hash || row.status === "completed") return { intent: intentView(row) };
+  // Fail closed on a stored row that no longer matches the testnet shape
+  // (corrupt or legacy data): never guess a CCTP domain for it.
+  const burnTxHash = String(row.burn_tx_hash);
+  const evmChain = PRIVACY_BRIDGE_EVM_TESTNET[row.evm_chain as keyof typeof PRIVACY_BRIDGE_EVM_TESTNET];
+  if (!TX_HASH.test(burnTxHash) || (row.direction !== "evm_to_pool" && row.direction !== "pool_to_evm") || !evmChain) {
+    throw new OwnerzError("intent_state_invalid", "Privacy Bridge intent state is invalid; recovery is paused rather than guessed.", 409);
+  }
   const sourceDomain = row.direction === "evm_to_pool"
-    ? PRIVACY_BRIDGE_EVM_TESTNET[row.evm_chain as keyof typeof PRIVACY_BRIDGE_EVM_TESTNET].cctpDomain
+    ? evmChain.cctpDomain
     : PRIVACY_BRIDGE_SEPOLIA.cctpDomain;
   const fetchFn = deps.fetchFn ?? fetch;
   let attestationStatus = "pending";
@@ -366,16 +458,29 @@ export async function getPrivacyBridgeIntent(
   // claim (receiveMessage / InboundAnonymizer) consumes, so the popup
   // needs them verbatim. They are public CCTP data, never stored.
   let attestation: { status: string; message: string | null; attestation: string | null } | null = null;
+  // Bounded hex only: CCTP messages/attestations are a few hundred bytes.
+  // Anything else from upstream is dropped, never relayed to the popup
+  // as claim calldata or stored as a status string.
+  const boundedHex = (value: unknown): string | null =>
+    typeof value === "string" && /^0x[0-9a-fA-F]{2,8192}$/.test(value) && value.length % 2 === 0
+      ? value
+      : null;
   try {
-    const res = await fetchFn(`${IRIS_SANDBOX}/v2/messages/${sourceDomain}?transactionHash=${row.burn_tx_hash}`);
+    const res = await fetchFn(
+      `${IRIS_SANDBOX}/v2/messages/${sourceDomain}?transactionHash=${encodeURIComponent(burnTxHash)}`,
+      { signal: AbortSignal.timeout(4000) },
+    );
     if (res.ok) {
       const data = await res.json() as { messages?: Array<{ status?: string; message?: string; attestation?: string }> };
-      const first = data.messages?.[0];
-      attestationStatus = first?.status ?? "pending";
+      const first = Array.isArray(data.messages) ? data.messages[0] : undefined;
+      attestationStatus =
+        typeof first?.status === "string" && /^[a-z_]{1,32}$/.test(first.status)
+          ? first.status
+          : "pending";
       attestation = {
         status: attestationStatus,
-        message: typeof first?.message === "string" ? first.message : null,
-        attestation: typeof first?.attestation === "string" ? first.attestation : null,
+        message: boundedHex(first?.message),
+        attestation: boundedHex(first?.attestation),
       };
     } else if (res.status === 404) {
       attestationStatus = "not_indexed_yet";
@@ -385,10 +490,21 @@ export async function getPrivacyBridgeIntent(
   } catch {
     attestationStatus = "iris_unreachable_retry";
   }
-  const status = attestationStatus === "complete" ? "attestation_ready" : "attestation_pending";
-  await env.DB.prepare(
-    "UPDATE privacy_bridge_intents SET attestation_status = ?, status = ?, updated_at = ? WHERE id = ? AND account_id = ?",
-  ).bind(attestationStatus, status, now(), intentId, auth.accountId).run();
+  // Monotonic: once ready, a later flaky poll must not regress the intent.
+  const status =
+    attestationStatus === "complete" || row.status === "attestation_ready"
+      ? "attestation_ready"
+      : "attestation_pending";
+  // Compare-and-swap on the state this poll read: if the intent completed
+  // (or its burn changed) while Iris was being polled, this update must
+  // not regress a completed intent back to attestation_pending/ready.
+  const updated = await env.DB.prepare(
+    "UPDATE privacy_bridge_intents SET attestation_status = ?, status = ?, updated_at = ? WHERE id = ? AND account_id = ? AND status != 'completed' AND burn_tx_hash IN (?)",
+  ).bind(attestationStatus, status, now(), intentId, auth.accountId, row.burn_tx_hash).run();
+  if (changedRows(updated) === 0) {
+    const fresh = await getIntent(env, auth, intentId);
+    return { intent: intentView(fresh) };
+  }
   return {
     intent: intentView({ ...row, attestation_status: attestationStatus, status }),
     attestation: attestation ?? { status: attestationStatus, message: null, attestation: null },

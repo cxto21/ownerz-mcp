@@ -37,6 +37,20 @@ const ACCESS_TTL_SECONDS = 3600;
 const REFRESH_TTL_SECONDS = 30 * 24 * 3600;
 const GRANT_TTL_SECONDS = 90 * 24 * 3600;
 const CODE_TTL_SECONDS = 300;
+// Bounded inputs (fail closed before any DB lookup or hashing). Issued
+// codes/tokens/secrets are ~55 chars; the caps leave generous headroom
+// for client-chosen values (state, redirect URIs, CIMD URLs) only.
+const MAX_CLIENT_ID_LENGTH = 512;
+const MAX_REDIRECT_URI_LENGTH = 2048;
+const MAX_STATE_LENGTH = 2048;
+const MAX_SCOPE_LENGTH = 256;
+const MAX_CODE_LENGTH = 256;
+const MAX_TOKEN_LENGTH = 256;
+const MAX_CLIENT_SECRET_LENGTH = 256;
+const MAX_CIMD_BYTES = 65_536;
+const MAX_CIMD_REDIRECTS = 3;
+const SUPPORTED_GRANT_TYPES = ["authorization_code", "refresh_token"] as const;
+const SUPPORTED_AUTH_METHODS = ["none", "client_secret_post", "client_secret_basic"] as const;
 
 const now = () => Math.floor(Date.now() / 1000);
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -89,14 +103,47 @@ export interface OAuthClient {
   clientName: string;
   redirectUris: string[];
   grantTypes: string[];
+  /** Registered scopes; null = client registered no scope restriction. */
+  scopes: string[] | null;
   authMethod: string;
   secretHash: string | null;
   registrationType: "dcr" | "cimd";
 }
 
+/**
+ * Parse a registered scope string. Absent/empty means no restriction
+ * (null); a non-empty value is intersected with the supported scopes,
+ * so an unknown-only registration yields [] (nothing may be granted).
+ */
+function parseRegisteredScopes(raw: unknown): string[] | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  if (raw.length > MAX_SCOPE_LENGTH) return [];
+  const scopes = [...new Set(raw.split(/\s+/).filter(Boolean))];
+  return scopes.filter((scope) => (OAUTH_SCOPES as readonly string[]).includes(scope));
+}
+
+function scopesWithinRegistered(scopes: string[], registered: string[] | null): boolean {
+  return registered === null || scopes.every((scope) => registered.includes(scope));
+}
+
+/** Stored grant scopes must parse and stay within the supported set. */
+function parseStoredScopes(raw: unknown): string[] | null {
+  try {
+    const parsed = JSON.parse(String(raw)) as unknown;
+    if (!Array.isArray(parsed) || parsed.some((item) => typeof item !== "string")) return null;
+    const scopes = [...new Set(parsed as string[])];
+    if (!scopes.length) return null;
+    if (scopes.some((scope) => !(OAUTH_SCOPES as readonly string[]).includes(scope))) return null;
+    return scopes;
+  } catch {
+    return null;
+  }
+}
+
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
 
 export function validateRedirectUri(uri: string): boolean {
+  if (!uri || uri.length > MAX_REDIRECT_URI_LENGTH) return false;
   let url: URL;
   try {
     url = new URL(uri);
@@ -112,6 +159,7 @@ export function validateRedirectUri(uri: string): boolean {
 
 /** Exact match, except loopback redirect URIs may use any port (RFC 8252 §7.3). */
 export function redirectUriMatches(registered: string[], presented: string): boolean {
+  if (!presented || presented.length > MAX_REDIRECT_URI_LENGTH) return false;
   for (const candidate of registered) {
     if (candidate === presented) return true;
     try {
@@ -135,33 +183,52 @@ function parseStringArray(value: unknown): string[] {
 }
 
 export async function registerClient(env: Env, body: Record<string, unknown>) {
-  const redirectUris = parseStringArray(body.redirect_uris);
-  if (!redirectUris.length || redirectUris.length > 10 || redirectUris.some((uri) => !validateRedirectUri(uri))) {
+  if (Array.isArray(body.redirect_uris) && body.redirect_uris.length > 10) {
     throw new OAuthError("invalid_redirect_uri", "redirect_uris must be 1-10 https URIs (http only on loopback), without fragments.");
   }
-  const grantTypes = parseStringArray(body.grant_types);
+  const redirectUris = parseStringArray(body.redirect_uris);
+  if (!redirectUris.length || redirectUris.some((uri) => !validateRedirectUri(uri))) {
+    throw new OAuthError("invalid_redirect_uri", "redirect_uris must be 1-10 https URIs (http only on loopback), without fragments.");
+  }
+  if ((Array.isArray(body.grant_types) && body.grant_types.length > 8) ||
+      (Array.isArray(body.response_types) && body.response_types.length > 8)) {
+    throw new OAuthError("invalid_client_metadata", "grant_types and response_types must be short arrays.");
+  }
+  const grantTypes = [...new Set(parseStringArray(body.grant_types))];
   const grants = grantTypes.length ? grantTypes : ["authorization_code", "refresh_token"];
-  if (grants.some((grant) => !["authorization_code", "refresh_token"].includes(grant)) || !grants.includes("authorization_code")) {
+  if (grants.some((grant) => !(SUPPORTED_GRANT_TYPES as readonly string[]).includes(grant)) || !grants.includes("authorization_code")) {
     throw new OAuthError("invalid_client_metadata", "Only authorization_code (and refresh_token) grants are supported.");
   }
   const responseTypes = parseStringArray(body.response_types);
   if (responseTypes.length && responseTypes.some((type) => type !== "code")) {
     throw new OAuthError("invalid_client_metadata", "Only response_type=code is supported.");
   }
+  if (body.token_endpoint_auth_method != null && typeof body.token_endpoint_auth_method !== "string") {
+    throw new OAuthError("invalid_client_metadata", "token_endpoint_auth_method must be none, client_secret_post or client_secret_basic.");
+  }
   const authMethod = typeof body.token_endpoint_auth_method === "string"
     ? body.token_endpoint_auth_method
     : "none";
-  if (!["none", "client_secret_post", "client_secret_basic"].includes(authMethod)) {
+  if (!(SUPPORTED_AUTH_METHODS as readonly string[]).includes(authMethod)) {
     throw new OAuthError("invalid_client_metadata", "token_endpoint_auth_method must be none, client_secret_post or client_secret_basic.");
   }
-  const scope = typeof body.scope === "string" ? body.scope : null;
-  if (scope && scope.split(/\s+/).filter(Boolean).some((item) => !(OAUTH_SCOPES as readonly string[]).includes(item))) {
+  if (body.scope != null && typeof body.scope !== "string") {
     throw new OAuthError("invalid_client_metadata", `scope must be a subset of: ${OAUTH_SCOPES.join(" ")}`);
   }
+  const rawScope = typeof body.scope === "string" ? body.scope : null;
+  if (rawScope && rawScope.length > MAX_SCOPE_LENGTH) {
+    throw new OAuthError("invalid_client_metadata", `scope must be a subset of: ${OAUTH_SCOPES.join(" ")}`);
+  }
+  const registeredScopes = rawScope ? [...new Set(rawScope.split(/\s+/).filter(Boolean))] : [];
+  if (registeredScopes.some((item) => !(OAUTH_SCOPES as readonly string[]).includes(item))) {
+    throw new OAuthError("invalid_client_metadata", `scope must be a subset of: ${OAUTH_SCOPES.join(" ")}`);
+  }
+  // Empty scope registers no restriction (stored as NULL), never "none".
+  const scope = registeredScopes.length ? registeredScopes.join(" ") : null;
   const clientId = `ownerz_client_${randomToken(24)}`;
   const clientSecret = authMethod === "none" ? null : randomToken(32);
-  const clientName = typeof body.client_name === "string" && body.client_name.trim()
-    ? body.client_name.trim().slice(0, 120)
+  const clientName = typeof body.client_name === "string" && body.client_name.slice(0, 1024).trim()
+    ? body.client_name.slice(0, 1024).trim().slice(0, 120)
     : "MCP client";
   await env.DB.prepare(
     `INSERT INTO oauth_clients
@@ -187,14 +254,119 @@ export async function registerClient(env: Env, body: Record<string, unknown>) {
 }
 
 function isPrivateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  if (LOOPBACK_HOSTS.has(host) || host.endsWith(".local") || host.endsWith(".internal")) return true;
+  const host = hostname.toLowerCase().replace(/\.$/, "");
+  if (LOOPBACK_HOSTS.has(host) || host === "localhost" || host.endsWith(".localhost") ||
+      host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".home.arpa")) return true;
   if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    const [a, b] = host.split(".").map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) || (a === 169 && b === 254);
+    const [a, b, c] = host.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) || // CGNAT shared address space
+      (a === 169 && b === 254) || // link-local / cloud metadata
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 0 && (c === 0 || c === 2)) || // IETF special / TEST-NET-1
+      (a === 192 && b === 88 && c === 99) || // 6to4 relay (deprecated)
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19)) || // benchmarking
+      (a === 198 && b === 51 && c === 100) || // TEST-NET-2
+      (a === 203 && b === 0 && c === 113) || // TEST-NET-3
+      a >= 224; // multicast + reserved
   }
+  // Any IPv6 literal: fail closed (loopback, ULA, link-local and
+  // v4-mapped forms are all covered by refusing the literal outright).
   return host.includes(":");
+}
+
+function isSafeCimdUrl(url: URL): boolean {
+  return url.protocol === "https:" && !url.username && !url.password && !url.hash &&
+    url.href.length <= MAX_CLIENT_ID_LENGTH && !isPrivateHost(url.hostname);
+}
+
+/**
+ * Fetch a CIMD document with SSRF bounds: redirects are followed
+ * manually (max hops) and every hop is revalidated as a public https
+ * URL, and the body is streamed under a hard byte cap instead of
+ * being buffered whole and truncated. Note: a public hostname that
+ * resolves to a private address (DNS rebinding) cannot be detected
+ * from a Worker fetch; the platform resolver is the remaining guard.
+ */
+async function fetchCimdDocument(clientId: string): Promise<Record<string, unknown> | null> {
+  let current: URL;
+  try {
+    current = new URL(clientId);
+  } catch {
+    return null;
+  }
+  const deadline = Date.now() + 5000;
+  for (let hop = 0; hop <= MAX_CIMD_REDIRECTS; hop++) {
+    if (!isSafeCimdUrl(current)) return null;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return null;
+    let response: Response;
+    try {
+      response = await fetch(current.href, {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(remaining),
+        redirect: "manual",
+      });
+    } catch {
+      return null;
+    }
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      await response.body?.cancel().catch(() => undefined);
+      if (!location || hop === MAX_CIMD_REDIRECTS) return null;
+      try {
+        current = new URL(location, current);
+      } catch {
+        return null;
+      }
+      continue;
+    }
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      return null;
+    }
+    const declared = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > MAX_CIMD_BYTES) {
+      await response.body?.cancel().catch(() => undefined);
+      return null;
+    }
+    let text: string;
+    if (response.body) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let total = 0;
+      text = "";
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > MAX_CIMD_BYTES) {
+            await reader.cancel().catch(() => undefined);
+            return null;
+          }
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
+      } catch {
+        return null;
+      }
+    } else {
+      // No stream available (test doubles); still enforce the cap.
+      text = await response.text().catch(() => "");
+      if (new TextEncoder().encode(text).byteLength > MAX_CIMD_BYTES) return null;
+    }
+    try {
+      const doc = JSON.parse(text) as unknown;
+      return doc && typeof doc === "object" && !Array.isArray(doc)
+        ? doc as Record<string, unknown>
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 /** Client ID Metadata Document: the client_id is an https URL serving JSON. */
@@ -205,58 +377,87 @@ async function resolveCimdClient(env: Env, clientId: string): Promise<OAuthClien
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || isPrivateHost(url.hostname) || url.hash) return null;
+  if (!isSafeCimdUrl(url)) return null;
   const cacheKey = `oauth:cimd:${await sha256Hex(clientId)}`;
   const cached = await env.KV.get(cacheKey).catch(() => null);
-  let doc: Record<string, unknown> | null = cached ? JSON.parse(cached) as Record<string, unknown> : null;
-  if (!doc) {
+  let doc: Record<string, unknown> | null = null;
+  if (cached && cached.length <= MAX_CIMD_BYTES) {
     try {
-      const response = await fetch(clientId, {
-        headers: { accept: "application/json" },
-        signal: AbortSignal.timeout(5000),
-        redirect: "follow",
-      });
-      if (!response.ok) return null;
-      const text = (await response.text()).slice(0, 65_536);
-      doc = JSON.parse(text) as Record<string, unknown>;
-      await env.KV.put(cacheKey, JSON.stringify(doc), { expirationTtl: 3600 }).catch(() => undefined);
+      const parsed = JSON.parse(cached) as unknown;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        doc = parsed as Record<string, unknown>;
+      }
     } catch {
-      return null;
+      doc = null; // corrupt cache entry: refetch instead of failing open/500
     }
   }
-  if (doc.client_id !== clientId) return null;
+  const fromCache = doc !== null;
+  if (!doc) doc = await fetchCimdDocument(clientId);
+  if (!doc || doc.client_id !== clientId) return null;
+  if ((Array.isArray(doc.redirect_uris) && doc.redirect_uris.length > 10) ||
+      (Array.isArray(doc.grant_types) && doc.grant_types.length > 8) ||
+      (Array.isArray(doc.response_types) && doc.response_types.length > 8)) return null;
   const redirectUris = parseStringArray(doc.redirect_uris).filter(validateRedirectUri);
   if (!redirectUris.length) return null;
   const authMethod = typeof doc.token_endpoint_auth_method === "string"
     ? doc.token_endpoint_auth_method
     : "none";
   if (authMethod !== "none") return null; // private_key_jwt etc. not supported yet
-  const grantTypes = parseStringArray(doc.grant_types);
-  return {
+  const responseTypes = parseStringArray(doc.response_types);
+  if (responseTypes.length && !responseTypes.includes("code")) return null;
+  // Intersect with supported grants (a CIMD doc may list grants for
+  // other servers); authorization_code must survive the intersection.
+  const declaredGrants = parseStringArray(doc.grant_types);
+  const grantTypes = declaredGrants.length
+    ? [...new Set(declaredGrants.filter((grant) => (SUPPORTED_GRANT_TYPES as readonly string[]).includes(grant)))]
+    : ["authorization_code", "refresh_token"];
+  if (!grantTypes.includes("authorization_code")) return null;
+  if (doc.scope != null && typeof doc.scope !== "string") return null;
+  const client: OAuthClient = {
     clientId,
-    clientName: typeof doc.client_name === "string" && doc.client_name.trim()
-      ? doc.client_name.trim().slice(0, 120)
+    clientName: typeof doc.client_name === "string" && doc.client_name.slice(0, 1024).trim()
+      ? doc.client_name.slice(0, 1024).trim().slice(0, 120)
       : url.hostname,
     redirectUris,
-    grantTypes: grantTypes.length ? grantTypes : ["authorization_code", "refresh_token"],
+    grantTypes,
+    scopes: parseRegisteredScopes(doc.scope),
     authMethod,
     secretHash: null,
     registrationType: "cimd",
   };
+  // Cache only documents that passed validation, so a bad document
+  // cannot pin a client to a broken state for the cache TTL.
+  if (!fromCache) {
+    await env.KV.put(cacheKey, JSON.stringify(doc), { expirationTtl: 3600 }).catch(() => undefined);
+  }
+  return client;
 }
 
 export async function resolveClient(env: Env, clientId: string): Promise<OAuthClient | null> {
-  if (!clientId || clientId.length > 512) return null;
+  if (!clientId || clientId.length > MAX_CLIENT_ID_LENGTH) return null;
   if (clientId.startsWith("https://")) return resolveCimdClient(env, clientId);
   const row = await env.DB.prepare("SELECT * FROM oauth_clients WHERE client_id = ?")
     .bind(clientId).first<Record<string, unknown>>().catch(() => null);
   if (!row) return null;
+  const authMethod = String(row.token_endpoint_auth_method ?? "none");
+  if (!(SUPPORTED_AUTH_METHODS as readonly string[]).includes(authMethod)) return null;
+  let redirectUris: string[];
+  let grantTypes: string[];
+  try {
+    redirectUris = parseStringArray(JSON.parse(String(row.redirect_uris))).filter(validateRedirectUri);
+    grantTypes = [...new Set(parseStringArray(JSON.parse(String(row.grant_types)))
+      .filter((grant) => (SUPPORTED_GRANT_TYPES as readonly string[]).includes(grant)))];
+  } catch {
+    return null; // corrupt registration row: fail closed, never 500
+  }
+  if (!redirectUris.length || redirectUris.length > 10) return null;
   return {
     clientId,
-    clientName: String(row.client_name ?? "MCP client"),
-    redirectUris: parseStringArray(JSON.parse(String(row.redirect_uris))),
-    grantTypes: parseStringArray(JSON.parse(String(row.grant_types))),
-    authMethod: String(row.token_endpoint_auth_method ?? "none"),
+    clientName: String(row.client_name ?? "MCP client").slice(0, 120),
+    redirectUris,
+    grantTypes,
+    scopes: parseRegisteredScopes(row.scope),
+    authMethod,
     secretHash: row.client_secret_hash ? String(row.client_secret_hash) : null,
     registrationType: "dcr",
   };
@@ -274,19 +475,62 @@ export interface AuthorizeParams {
 /** Least-privilege default when the client asks for no scope. */
 export const OAUTH_DEFAULT_SCOPES = ["tools:run", "balance:read"] as const;
 
-function parseScopes(raw: string | null): string[] {
-  if (!raw) return [...OAUTH_DEFAULT_SCOPES];
-  const scopes = [...new Set(raw.split(/\s+/).filter(Boolean))];
-  if (!scopes.length) return [...OAUTH_DEFAULT_SCOPES];
+function parseScopes(raw: string | null, registered: string[] | null): string[] {
+  if (raw && raw.length > MAX_SCOPE_LENGTH) {
+    throw new OAuthError("invalid_scope", `scope must be a subset of: ${OAUTH_SCOPES.join(" ")}`);
+  }
+  const scopes = raw ? [...new Set(raw.split(/\s+/).filter(Boolean))] : [];
+  if (!scopes.length) {
+    if (registered === null) return [...OAUTH_DEFAULT_SCOPES];
+    // Defaults must not exceed the registered scopes; if none of the
+    // defaults were registered, fall back to the registered set itself
+    // (the owner still consents per scope). [] registered = no grant.
+    const defaults = OAUTH_DEFAULT_SCOPES.filter((scope) => registered.includes(scope));
+    const fallback = defaults.length ? defaults : registered;
+    if (!fallback.length) {
+      throw new OAuthError("invalid_scope", "This client registered no scopes that can be granted.");
+    }
+    return [...fallback];
+  }
   if (scopes.some((scope) => !(OAUTH_SCOPES as readonly string[]).includes(scope))) {
     throw new OAuthError("invalid_scope", `scope must be a subset of: ${OAUTH_SCOPES.join(" ")}`);
   }
+  if (!scopesWithinRegistered(scopes, registered)) {
+    throw new OAuthError("invalid_scope", "scope exceeds the scopes this client registered.");
+  }
   return scopes;
+}
+
+/**
+ * Token-endpoint scope handling: a presented scope may only narrow the
+ * granted scopes (RFC 6749 §6) and must stay within the registered
+ * scopes; the stored grant itself is rechecked against registration.
+ */
+function narrowTokenScopes(
+  raw: string | null,
+  granted: string[],
+  registered: string[] | null,
+): string[] {
+  if (!scopesWithinRegistered(granted, registered)) {
+    throw new OAuthError("invalid_scope", "Granted scopes exceed the scopes this client registered. Reconnect the agent.");
+  }
+  if (!raw || !raw.trim()) return granted;
+  if (raw.length > MAX_SCOPE_LENGTH) {
+    throw new OAuthError("invalid_scope", `scope must be a subset of: ${OAUTH_SCOPES.join(" ")}`);
+  }
+  const requested = [...new Set(raw.split(/\s+/).filter(Boolean))];
+  if (!requested.length || requested.some((scope) => !granted.includes(scope))) {
+    throw new OAuthError("invalid_scope", "scope must be a subset of the granted scopes.");
+  }
+  return requested;
 }
 
 function normalizeResource(raw: string | null, origin: string): string {
   const expected = oauthResource(origin);
   if (!raw) return expected;
+  if (raw.length > MAX_CLIENT_ID_LENGTH) {
+    throw new OAuthError("invalid_target", `resource must be ${expected}`);
+  }
   const presented = raw.replace(/\/+$/, "");
   if (presented !== expected) {
     throw new OAuthError("invalid_target", `resource must be ${expected}`);
@@ -311,6 +555,15 @@ export async function validateAuthorize(
   if (!redirectUri || !redirectUriMatches(client.redirectUris, redirectUri)) {
     throw new OAuthError("invalid_request", "redirect_uri does not match a registered redirect URI for this client.", 400);
   }
+  // Past this point the redirect URI is trusted, so later errors may
+  // be redirected back to the client by the caller.
+  if (!client.grantTypes.includes("authorization_code")) {
+    throw new OAuthError("unauthorized_client", "This client did not register the authorization_code grant.");
+  }
+  const state = params.get("state");
+  if (state && state.length > MAX_STATE_LENGTH) {
+    throw new OAuthError("invalid_request", "state is too long.", 400);
+  }
   if (params.get("response_type") !== "code") {
     throw new OAuthError("unsupported_response_type", "Only response_type=code is supported.");
   }
@@ -321,9 +574,9 @@ export async function validateAuthorize(
   return {
     client,
     redirectUri,
-    scopes: parseScopes(params.get("scope")),
+    scopes: parseScopes(params.get("scope"), client.scopes),
     resource: normalizeResource(params.get("resource"), origin),
-    state: params.get("state"),
+    state,
     codeChallenge,
   };
 }
@@ -333,12 +586,15 @@ export function authorizeErrorRedirect(params: URLSearchParams, origin: string, 
   // Only redirect errors for requests whose client + redirect URI were
   // already validated by validateAuthorize reaching a later check; the
   // caller decides. This helper just builds the URL.
+  // Defense in depth: never build an error redirect to a URI that is
+  // not itself a valid (https / loopback http) redirect URI.
+  if (!validateRedirectUri(redirectUri)) return null;
   try {
     const url = new URL(redirectUri);
     url.searchParams.set("error", error.error);
     url.searchParams.set("error_description", error.description);
     const state = params.get("state");
-    if (state) url.searchParams.set("state", state);
+    if (state && state.length <= MAX_STATE_LENGTH) url.searchParams.set("state", state);
     url.searchParams.set("iss", origin);
     return url.toString();
   } catch {
@@ -407,7 +663,7 @@ export async function authorizePage(
         <a href="/" target="_blank" rel="noopener"><button type="button">Connect wallet</button></a>
         <button type="button" class="secondary" onclick="location.reload()">I signed in — continue</button>
       </div>
-      <p>New here? Signing creates your account with 100 welcome credits; claim the 25-credit trial on the home page too.</p>`);
+      <p>New here? Signing creates your account with 100 welcome credits; claim the 25-credit trial on the home page too (100 welcome + 25 trial = 125 initial credits).</p>`);
   }
   // Consent is a sensitive action: a 7-day session alone is not enough,
   // the wallet signature must be fresh (same step-up window as key
@@ -434,7 +690,8 @@ export async function authorizePage(
   // Only scopes the session itself carries can be granted, and only the
   // least-privilege defaults are pre-checked: topup:create is never
   // pre-checked, the owner must opt in explicitly.
-  const grantable = OAUTH_SCOPES.filter((scope) => auth.scopes.includes(scope));
+  const grantable = OAUTH_SCOPES.filter((scope) =>
+    auth.scopes.includes(scope) && scopesWithinRegistered([scope], params.client.scopes));
   const scopeBoxes = grantable.map((scope) => `
       <label class="scope"><input type="checkbox" name="granted_scope" value="${scope}" ${params.scopes.includes(scope) && (OAUTH_DEFAULT_SCOPES as readonly string[]).includes(scope) ? "checked" : ""}>
       <span><code>${scope}</code><br>${escapeHtml(OAUTH_SCOPE_LABELS[scope])}</span></label>`).join("");
@@ -483,7 +740,8 @@ export async function approveAuthorize(
   const params = await validateAuthorize(env, form, origin);
   const auth = await sessionAuth(env, request);
   if (!auth) throw new OAuthError("login_required", "Connect your wallet first, then retry the connection.", 401);
-  if (!timingSafeEqual(String(form.get("csrf") ?? ""), await consentCsrf(request, params))) {
+  const presentedCsrf = String(form.get("csrf") ?? "");
+  if (presentedCsrf.length !== 64 || !timingSafeEqual(presentedCsrf, await consentCsrf(request, params))) {
     throw new OAuthError("invalid_request", "Consent form expired or was tampered with. Restart the connection from your agent.", 400);
   }
   const redirect = new URL(params.redirectUri);
@@ -498,8 +756,16 @@ export async function approveAuthorize(
   if (now() - Number(auth.sessionAuthenticatedAt ?? 0) > STEP_UP_WINDOW_SECONDS) {
     throw new OAuthError("login_required", "Approving an agent needs a fresh wallet signature. Sign once on the home page, then retry the connection.", 401);
   }
-  const granted = [...new Set(form.getAll("granted_scope"))]
+  const presentedScopes = form.getAll("granted_scope");
+  if (presentedScopes.length > OAUTH_SCOPES.length ||
+      presentedScopes.some((scope) => scope.length > MAX_SCOPE_LENGTH)) {
+    throw new OAuthError("invalid_scope", "Approve at least one scope, or deny the request.");
+  }
+  const granted = [...new Set(presentedScopes)]
     .filter((scope) => params.scopes.includes(scope));
+  if (!scopesWithinRegistered(granted, params.client.scopes)) {
+    throw new OAuthError("invalid_scope", "A grant cannot carry scopes this client did not register.");
+  }
   if (!granted.length) {
     throw new OAuthError("invalid_scope", "Approve at least one scope, or deny the request.");
   }
@@ -564,6 +830,8 @@ async function issueTokens(
     resource: string;
     familyId: string;
     grantExpiresAt: number;
+    /** Only clients that registered refresh_token receive one. */
+    includeRefresh: boolean;
   },
 ) {
   const timestamp = now();
@@ -571,24 +839,36 @@ async function issueTokens(
   const refreshToken = `ownerz_ort_${randomToken(32)}`;
   const accessExpires = Math.min(timestamp + ACCESS_TTL_SECONDS, input.grantExpiresAt);
   const refreshExpires = Math.min(timestamp + REFRESH_TTL_SECONDS, input.grantExpiresAt);
-  await env.DB.batch([
+  const statements = [
     env.DB.prepare(
       `INSERT INTO oauth_tokens (id, token_hash, kind, client_id, account_id, api_key_id, family_id, scopes, resource, expires_at, created_at)
        VALUES (?, ?, 'access', ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id("oat"), await tokenHashHex(accessToken), input.clientId, input.accountId, input.apiKeyId,
       input.familyId, JSON.stringify(input.scopes), input.resource, accessExpires, timestamp),
-    env.DB.prepare(
+  ];
+  if (input.includeRefresh) {
+    statements.push(env.DB.prepare(
       `INSERT INTO oauth_tokens (id, token_hash, kind, client_id, account_id, api_key_id, family_id, scopes, resource, expires_at, created_at)
        VALUES (?, ?, 'refresh', ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(id("ort"), await tokenHashHex(refreshToken), input.clientId, input.accountId, input.apiKeyId,
-      input.familyId, JSON.stringify(input.scopes), input.resource, refreshExpires, timestamp),
-  ]);
+      input.familyId, JSON.stringify(input.scopes), input.resource, refreshExpires, timestamp));
+  }
+  await env.DB.batch(statements);
+  // refresh_token is absent at runtime when the client did not
+  // register the refresh_token grant; the cast keeps the historical
+  // return shape for callers that registered it.
   return {
     access_token: accessToken,
     token_type: "Bearer",
     expires_in: Math.max(0, accessExpires - timestamp),
-    refresh_token: refreshToken,
+    ...(input.includeRefresh ? { refresh_token: refreshToken } : {}),
     scope: input.scopes.join(" "),
+  } as {
+    access_token: string;
+    token_type: string;
+    expires_in: number;
+    refresh_token: string;
+    scope: string;
   };
 }
 
@@ -601,21 +881,37 @@ async function authenticateClient(
   let secret = form.get("client_secret") ?? "";
   const basic = request.headers.get("authorization") ?? "";
   if (basic.startsWith("Basic ")) {
+    // One authentication method only (RFC 6749 §2.3): a Basic header
+    // combined with a different form client_id or a form secret is
+    // ambiguous and fails closed. Repeating the same client_id in the
+    // form is tolerated for client compatibility.
+    if (basic.length > 2048 || secret) {
+      throw new OAuthError("invalid_client", "Malformed client authentication.", 401);
+    }
     try {
       const decoded = atob(basic.slice(6).trim());
       const split = decoded.indexOf(":");
-      if (split > 0) {
-        clientId = decodeURIComponent(decoded.slice(0, split));
-        secret = decodeURIComponent(decoded.slice(split + 1));
+      if (split <= 0) throw new Error("malformed");
+      const basicClientId = decodeURIComponent(decoded.slice(0, split));
+      if (clientId && clientId !== basicClientId) {
+        throw new OAuthError("invalid_client", "Malformed client authentication.", 401);
       }
-    } catch {
+      clientId = basicClientId;
+      secret = decodeURIComponent(decoded.slice(split + 1));
+    } catch (error) {
+      if (error instanceof OAuthError) throw error;
       throw new OAuthError("invalid_client", "Malformed client authentication.", 401);
     }
+  }
+  if (secret.length > MAX_CLIENT_SECRET_LENGTH) {
+    throw new OAuthError("invalid_client", "Client authentication failed.", 401);
   }
   const client = await resolveClient(env, clientId);
   if (!client) throw new OAuthError("invalid_client", "Unknown client_id.", 401);
   if (client.authMethod !== "none") {
-    const presented = secret ? await tokenHashHex(secret) : "";
+    // Always hash (even an empty secret) so the comparison is over
+    // equal-length digests with a constant-time compare.
+    const presented = await tokenHashHex(secret);
     if (!client.secretHash || !timingSafeEqual(presented, client.secretHash)) {
       throw new OAuthError("invalid_client", "Client authentication failed.", 401);
     }
@@ -633,22 +929,34 @@ export async function tokenEndpoint(env: Env, request: Request, form: URLSearchP
   const origin = new URL(request.url).origin;
   const grantType = form.get("grant_type") ?? "";
   const client = await authenticateClient(env, request, form);
+  if (!(SUPPORTED_GRANT_TYPES as readonly string[]).includes(grantType)) {
+    throw new OAuthError("unsupported_grant_type", "Only authorization_code and refresh_token grants are supported.");
+  }
+  // Registered-grant enforcement, before any code/token is consumed,
+  // so a misconfigured attempt does not burn the credential.
+  if (!client.grantTypes.includes(grantType)) {
+    throw new OAuthError("unauthorized_client", `This client did not register the ${grantType} grant.`);
+  }
   if (grantType === "authorization_code") {
     const code = form.get("code") ?? "";
-    const row = code
+    const row = code && code.length <= MAX_CODE_LENGTH
       ? await env.DB.prepare("SELECT * FROM oauth_authorization_codes WHERE code_hash IN (?, ?)")
           .bind(...await tokenHashCandidates(code)).first<Record<string, unknown>>()
       : null;
     if (!row || row.client_id !== client.clientId || Number(row.expires_at) <= now()) {
       throw new OAuthError("invalid_grant", "Authorization code is invalid or expired.");
     }
-    if (form.get("redirect_uri") !== row.redirect_uri) {
+    const presentedRedirect = form.get("redirect_uri") ?? "";
+    if (presentedRedirect.length > MAX_REDIRECT_URI_LENGTH || presentedRedirect !== row.redirect_uri) {
       throw new OAuthError("invalid_grant", "redirect_uri does not match the authorization request.");
     }
     normalizeResource(form.get("resource"), origin);
     if (!(await pkceMatches(form.get("code_verifier") ?? "", String(row.code_challenge)))) {
       throw new OAuthError("invalid_grant", "PKCE code_verifier does not match code_challenge.");
     }
+    const grantedScopes = parseStoredScopes(row.scopes);
+    if (!grantedScopes) throw new OAuthError("invalid_grant", "Authorization code is invalid or expired.");
+    const scopes = narrowTokenScopes(form.get("scope"), grantedScopes, client.scopes);
     // Single use, atomically: a replayed code loses this update.
     const used = await env.DB.prepare(
       "UPDATE oauth_authorization_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL",
@@ -663,15 +971,16 @@ export async function tokenEndpoint(env: Env, request: Request, form: URLSearchP
       clientId: client.clientId,
       accountId: String(row.account_id),
       apiKeyId: String(row.api_key_id),
-      scopes: JSON.parse(String(row.scopes)) as string[],
+      scopes,
       resource: String(row.resource),
       familyId: id("fam"),
       grantExpiresAt: Number(grant.expires_at),
+      includeRefresh: client.grantTypes.includes("refresh_token"),
     });
   }
   if (grantType === "refresh_token") {
     const presented = form.get("refresh_token") ?? "";
-    const row = presented
+    const row = presented && presented.length <= MAX_TOKEN_LENGTH
       ? await env.DB.prepare("SELECT * FROM oauth_tokens WHERE token_hash IN (?, ?) AND kind = 'refresh'")
           .bind(...await tokenHashCandidates(presented)).first<Record<string, unknown>>()
       : null;
@@ -687,6 +996,11 @@ export async function tokenEndpoint(env: Env, request: Request, form: URLSearchP
       throw new OAuthError("invalid_grant", "Refresh token expired. Reconnect the agent.");
     }
     normalizeResource(form.get("resource"), origin);
+    const grantedScopes = parseStoredScopes(row.scopes);
+    if (!grantedScopes) throw new OAuthError("invalid_grant", "Refresh token is invalid.");
+    // Scope may only narrow, and is validated before rotation so a
+    // rejected request neither burns nor revokes the refresh token.
+    const scopes = narrowTokenScopes(form.get("scope"), grantedScopes, client.scopes);
     const grant = await env.DB.prepare("SELECT expires_at, revoked_at FROM api_keys WHERE id = ?")
       .bind(String(row.api_key_id)).first<Record<string, unknown>>();
     if (!grant || grant.revoked_at) throw new OAuthError("invalid_grant", "Grant was revoked.");
@@ -702,10 +1016,11 @@ export async function tokenEndpoint(env: Env, request: Request, form: URLSearchP
       clientId: client.clientId,
       accountId: String(row.account_id),
       apiKeyId: String(row.api_key_id),
-      scopes: JSON.parse(String(row.scopes)) as string[],
+      scopes,
       resource: String(row.resource),
       familyId: String(row.family_id),
       grantExpiresAt: Number(grant.expires_at),
+      includeRefresh: true,
     });
   }
   throw new OAuthError("unsupported_grant_type", "Only authorization_code and refresh_token grants are supported.");
@@ -727,7 +1042,7 @@ async function revokeFamily(env: Env, familyId: string, apiKeyId: string): Promi
  */
 export async function revokeEndpoint(env: Env, request: Request, form: URLSearchParams): Promise<void> {
   const token = form.get("token") ?? "";
-  if (!token) return;
+  if (!token || token.length > MAX_TOKEN_LENGTH) return;
   const row = await env.DB.prepare("SELECT * FROM oauth_tokens WHERE token_hash IN (?, ?)")
     .bind(...await tokenHashCandidates(token)).first<Record<string, unknown>>();
   if (!row) return;
@@ -780,7 +1095,7 @@ export async function listOAuthGrants(env: Env, auth: AuthContext) {
       grant_id: String(row.id),
       client_id: row.client_id ? String(row.client_id) : null,
       client_name: row.client_name ? String(row.client_name) : (row.client_id ? String(row.client_id) : "MCP client"),
-      scopes: JSON.parse(String(row.scopes)) as string[],
+      scopes: parseStoredScopes(row.scopes) ?? [],
       spending_cap_credits: Number(row.spending_cap_credits),
       spent_credits: Number(row.spent_credits),
       expires_at: Number(row.expires_at),
@@ -794,6 +1109,7 @@ export async function revokeOAuthGrant(env: Env, auth: AuthContext, grantId: str
   if (auth.authMethod !== "session") {
     throw new OwnerzError("wallet_session_required", "Agent grants are managed from the connected wallet session on the website.", 403);
   }
+  if (!grantId || grantId.length > 128) throw new OwnerzError("grant_not_found", "Agent grant not found", 404);
   const row = await env.DB.prepare(
     "SELECT id, revoked_at FROM api_keys WHERE id = ? AND account_id = ? AND kind = 'oauth'",
   ).bind(grantId, auth.accountId).first<Record<string, unknown>>();
@@ -818,7 +1134,7 @@ export async function revokeOAuthGrant(env: Env, auth: AuthContext, grantId: str
 
 /** Bearer access-token authentication for /mcp and /api/*. */
 export async function authenticateOAuthToken(env: Env, token: string, expectedResource?: string): Promise<AuthContext | null> {
-  if (!token.startsWith("ownerz_oat_")) return null;
+  if (!token.startsWith("ownerz_oat_") || token.length > MAX_TOKEN_LENGTH) return null;
   const row = await env.DB.prepare(
     `SELECT t.account_id, t.api_key_id, t.client_id, t.scopes, t.resource, t.expires_at AS token_expires_at,
             t.revoked_at AS token_revoked_at, k.spending_cap_credits, k.expires_at AS key_expires_at,
@@ -833,11 +1149,13 @@ export async function authenticateOAuthToken(env: Env, token: string, expectedRe
     Number(row.token_expires_at) <= now() || Number(row.key_expires_at) <= now() ||
     (expectedResource !== undefined && String(row.resource) !== expectedResource)
   ) return null;
+  const scopes = parseStoredScopes(row.scopes);
+  if (!scopes) return null;
   return {
     accountId: String(row.account_id),
     apiKeyId: String(row.api_key_id),
     walletAddress: String(row.wallet_address),
-    scopes: JSON.parse(String(row.scopes)) as string[],
+    scopes,
     spendingCapCredits: Number(row.spending_cap_credits),
     authMethod: "oauth",
     apiKeyKind: "oauth",
