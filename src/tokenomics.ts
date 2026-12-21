@@ -1,4 +1,5 @@
 import { fromBase64 } from "./crypto";
+import { mediaDurationSeconds, type MediaFormat } from "./media-duration";
 import { OwnerzError } from "./types";
 import type { ToolManifest } from "./tools/types";
 
@@ -95,21 +96,57 @@ export function imageInfo(bytes: Uint8Array): ImageInfo {
   }
   return { format, width, height, pixels: width * height, bytes: bytes.length };
 }
-export interface MediaInfo { bytes: Uint8Array | null; url: string | null; durationSeconds: number; billedMinutes: number }
-const MEDIA_MAGIC: [number[], string][] = [
+export interface MediaInfo {
+  bytes: Uint8Array | null; url: string | null;
+  /** Declared duration from input (cross-check only, never trusted alone). */
+  durationSeconds: number;
+  /** Duration proven from container structure; null only for URL input
+   *  before the pre-analysis fetch in the run path. */
+  parsedDurationSeconds: number | null;
+  format: MediaFormat | null;
+  billedMinutes: number;
+}
+const MEDIA_MAGIC: [number[], MediaFormat][] = [
   [[0x49,0x44,0x33],"mp3"], [[0xff,0xfb],"mp3"], [[0xff,0xf3],"mp3"], [[0xff,0xf2],"mp3"],
   [[0x52,0x49,0x46,0x46],"wav"], [[0x4f,0x67,0x67,0x53],"ogg"], [[0x66,0x4c,0x61,0x43],"flac"],
   [[0x1a,0x45,0xdf,0xa3],"webm"],
 ];
-export function mediaFormat(bytes: Uint8Array): string | null {
+export function mediaFormat(bytes: Uint8Array): MediaFormat | null {
   for (const [magic, name] of MEDIA_MAGIC) if (magic.every((b,i)=>bytes[i]===b)) return name;
   // ISO-BMFF (mp4/m4a/mov): ftyp box at offset 4.
   if (bytes.length>12 && String.fromCharCode(...bytes.subarray(4,8))==="ftyp") return "mp4";
   return null;
 }
+/** Pre-analysis of actual media bytes, run before any charge or provider
+ *  call. Duration is proven from container structure (see
+ *  media-duration.ts); declared duration and a size floor only ever raise
+ *  the billed minutes, never lower them. Media longer than the hard cap,
+ *  or whose duration cannot be proven, is rejected here so no provider
+ *  spend happens on rejected or overlong media. */
+export function validatedMediaBytes(bytes: Uint8Array, declaredSeconds = 0): MediaInfo {
+  const format = mediaFormat(bytes);
+  if (!format) throw new OwnerzError("invalid_input", "media must be MP3, WAV, OGG, FLAC, WebM, MP4, M4A, or MOV");
+  const parsed = mediaDurationSeconds(bytes, format);
+  if (parsed === null) {
+    throw new OwnerzError("media_duration_unknown",
+      "Could not verify the media duration from its file structure, so it was not transcribed and no credits were charged. Re-encode or remux the file (for example MP3, WAV, or MP4 with standard headers) and retry.", 422);
+  }
+  // 2s grace: frame/sample rounding can put an exactly-10-minute file a
+  // fraction over; billed minutes still cap at 10.
+  if (parsed > LIMITS.transcribeSeconds + 2) {
+    throw new OwnerzError("input_too_large",
+      `Media is ${Math.ceil(parsed)} seconds; the limit is ${LIMITS.transcribeSeconds} seconds (10 minutes). No credits were charged. Trim or split the media and retry.`, 413);
+  }
+  const sizeMinutes = Math.ceil(bytes.length / 2_000_000);
+  const billedMinutes = Math.min(10, Math.max(1, Math.ceil(parsed / 60), Math.ceil(declaredSeconds / 60), sizeMinutes));
+  return { bytes, url: null, durationSeconds: declaredSeconds, parsedDurationSeconds: parsed, format, billedMinutes };
+}
+
 /** Exactly one source: uploaded media_base64 or a direct media url.
- *  Billed minutes are the greater of declared duration and a size floor
- *  (1 minute per started 2 MB), so neither can be understated alone. */
+ *  Uploads are pre-analyzed here, so their quote is exact. A URL cannot
+ *  be analyzed at quote time without fetching it, so its quote is the
+ *  maximum for the 10-minute cap; the run path fetches and pre-analyzes
+ *  the media before reserving credits and charges the exact minutes. */
 export function validatedMedia(input: Record<string, unknown>): MediaInfo {
   const hasFile = Boolean(String(input.media_base64 ?? "").trim());
   const url = String(input.url ?? "").trim();
@@ -119,14 +156,12 @@ export function validatedMedia(input: Record<string, unknown>): MediaInfo {
     throw tooLarge(`duration_seconds must be 0-${LIMITS.transcribeSeconds}`);
   const lang = String(input.language ?? "").trim();
   if (lang && !/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(lang)) throw new OwnerzError("invalid_input", "language must be an ISO code like en or es");
-  let bytes: Uint8Array | null = null;
   if (hasFile) {
-    bytes = base64Bytes(input.media_base64, "media_base64", LIMITS.transcribeBytes);
-    if (!mediaFormat(bytes)) throw new OwnerzError("invalid_input", "media_base64 must be MP3, WAV, OGG, FLAC, WebM, MP4, M4A, or MOV");
-  } else if (url.length > LIMITS.urlChars) throw tooLarge("url is too long");
-  const sizeMinutes = bytes ? Math.ceil(bytes.length / 2_000_000) : 1;
-  const billedMinutes = Math.min(10, Math.max(1, Math.ceil(duration / 60), sizeMinutes));
-  return { bytes, url: url || null, durationSeconds: duration, billedMinutes };
+    const bytes = base64Bytes(input.media_base64, "media_base64", LIMITS.transcribeBytes);
+    return validatedMediaBytes(bytes, duration);
+  }
+  if (url.length > LIMITS.urlChars) throw tooLarge("url is too long");
+  return { bytes: null, url, durationSeconds: duration, parsedDurationSeconds: null, format: null, billedMinutes: 10 };
 }
 export function validatedImage(input: Record<string, unknown>, max: number = LIMITS.providerImageBytes): { bytes: Uint8Array; info: ImageInfo } {
   const bytes = base64Bytes(input.image_base64, "image_base64", max);
