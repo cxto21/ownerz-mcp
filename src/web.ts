@@ -59,10 +59,10 @@ soulbound, not delivered via STRK20).
 Private channels (E2E, key in URL fragment): create_private_channel,
 list_private_channels. Files/payments/ephemeral TTL are creator-enabled
 at creation and immutable; who paid is visible only to the link creator.
-Optional shielded-STRK token gate (read_write or public_read_write,
+Optional shielded token gate (creator chooses STRK or USDC) (read_write or public_read_write,
 threshold, periodic recheck 1h/24h/7d) is live on Sepolia:
-clearance mobilises exactly the threshold in shielded STRK through
-the Ownerz gate anonymizer and returns it to a shielded note in one
+clearance mobilises exactly the threshold in the chosen shielded
+gate token through that token's Ownerz gate anonymizer and returns it to a shielded note in one
 atomic transaction (+2 STRK shielded pool fee; bearer proof,
 borrowed or sequentially reused capital satisfies it; threshold and
 timing public, wallet and total balance not shown; no viewing key
