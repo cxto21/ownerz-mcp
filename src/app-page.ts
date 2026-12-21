@@ -15,6 +15,7 @@ import { siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
 import { AGENT_CHAT_CSS, AGENT_CHAT_HTML, AGENT_CHAT_JS } from "./private-agent-chat";
+import { SIGNING_SHEET_CSS, paymentModeConsequence, privatePreflightLadder, signingSheet, signingSheetHtml } from "./ux-p0";
 
 export function appPage(origin: string): string {
   const catalogJson = JSON.stringify(webCatalog()).replaceAll("<", "\\u003c");
@@ -40,7 +41,21 @@ h1,h2,h3{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase}
 h1{font-size:clamp(30px,6vw,54px);line-height:1.05;margin:8px 0 14px}
 h2{font-size:16px;letter-spacing:.04em;margin:0 0 10px}
 h3{font-size:13px;letter-spacing:.04em;margin:0 0 8px}
-.hero{padding:36px 0 6px;max-width:860px}.hero p{color:#dbe4ff;line-height:1.55;font-size:17px}
+.hero{padding:20px 0 2px;max-width:860px}.hero p{color:#dbe4ff;line-height:1.5;font-size:16px;margin:6px 0}
+.hero h1{font-size:clamp(28px,5vw,42px);margin:4px 0 6px}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}.hero-cta a{display:inline-flex;align-items:center;min-height:48px;padding:12px 20px;border-radius:999px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;text-decoration:none;background:#eef2ff;color:#07102e}
+.hero-cta a.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#workspaceActions{position:sticky;bottom:0;z-index:3;margin:18px -22px -22px;padding:14px 22px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(6,10,34,.72),rgba(6,10,34,.94));backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid rgba(143,216,255,.35);border-radius:0 0 18px 18px}
+@media(max-width:640px){#workspaceActions{margin:18px -16px -40px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-radius:0}}
+#quoteNote{margin:14px 0 0;font-size:14px;line-height:1.55;color:#dbe4ff}
+#quoteNote .topup-link{display:inline-flex;align-items:center;min-height:44px;margin-left:8px;font-weight:700}
+.confirm-summary{border:1px solid rgba(255,196,143,.6);border-radius:14px;padding:12px 14px;margin:12px 0;background:rgba(255,196,143,.08)}
+.confirm-summary strong{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#ffc48f}
+.confirm-summary ul{margin:8px 0 0;padding-left:18px;line-height:1.6;font-size:14px;color:#dbe4ff}
+details.advanced-params{margin:16px 0 0;border:1px solid rgba(143,216,255,.3);border-radius:14px;padding:0 14px;background:rgba(10,16,48,.32)}
+details.advanced-params>summary{display:flex;align-items:center;min-height:48px;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+details.advanced-params[open]{padding-bottom:14px}
+.mode-consequence{border:1px solid rgba(143,216,255,.35);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6;color:#dbe4ff;background:rgba(10,16,48,.38)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;backdrop-filter:blur(14px);margin:16px 0}
 @media(max-width:760px){main{padding:18px 12px 48px;width:100%}.card{padding:16px}}
 label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
@@ -92,12 +107,12 @@ a{color:var(--accent)}
 .swatch{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#050716}
 .swatch i{display:block;height:64px}.swatch span{display:block;padding:9px 11px;font-family:"IBM Plex Mono",monospace;font-size:12px}
 .rp-devices{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
-.rp-devices label{display:inline-flex;align-items:center;gap:7px;margin:0;border:1px solid var(--line);border-radius:999px;padding:9px 13px;cursor:pointer;text-transform:none;letter-spacing:.04em;font-size:12px}
+.rp-devices label{display:inline-flex;align-items:center;gap:7px;margin:0;border:1px solid var(--line);border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer;text-transform:none;letter-spacing:.04em;font-size:12px}
 .rp-devices input{width:auto;min-height:0;accent-color:#8fd8ff}
 .rp-stage{display:flex;gap:22px;align-items:flex-start;overflow-x:auto;padding:18px 2px 10px}
 .rp-frame{flex:0 0 auto}
 .rp-frame-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.rp-frame-head button{padding:7px 12px;min-height:34px;font-size:10px}
+.rp-frame-head button{padding:10px 14px;min-height:44px;font-size:10px}
 .rp-viewport{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#fff}
 .rp-viewport iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}
 .rp-blocked{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:22px;background:#0a1030;color:var(--ink);font-size:14px;line-height:1.55}
@@ -130,34 +145,17 @@ ${NAVBAR_CSS}
 ${AGENT_PROMPT_CSS}
 ${INTRO_CSS}
 ${AGENT_CHAT_CSS}
+${SIGNING_SHEET_CSS}
 </style>
 </head>
 <body>
 <main>
   ${navbarHtml("/app")}
   <section class="hero">
-    <p class="tag">// Web app · no agent required</p>
+    <p class="tag">// Web app · Sepolia testnet · no agent required</p>
     <h1>Run the tools yourself.</h1>
-    <p>One catalog for every Ownerz tool. Pick one, see its parameters and exact quote, run it, and download the result with a signed receipt. Same tools, same pricing as the MCP registry for agents.</p>
-    <p class="small"><strong>Honest privacy:</strong> hosted tools upload your file or text to the Ownerz Worker, which sees plaintext ephemerally in memory; the input is not stored and the result stays encrypted for one hour. That is not end-to-end encryption. Tools marked <strong>local</strong> run entirely in this browser tab and never upload the file. Payment can be private via STRK20 on the home page.</p>
-    ${agentPromptHtml("app")}
-  </section>
-
-  <section class="card" aria-label="Account">
-    <h2>Account</h2>
-    <p class="small" id="accountStatus">Checking this browser session...</p>
-    <div id="memoryWarnings" hidden></div>
-    <div class="actions">
-      <select id="walletSelect" aria-label="Choose Starknet wallet" style="width:auto;flex:1 1 180px"><option value="">Detecting wallets...</option></select>
-      <button id="connectWallet" type="button">Connect wallet</button>
-      <a href="/?returnTo=/app"><button type="button" class="secondary">Add credits</button></a>
-      <button id="refreshBalance" class="secondary" type="button">Refresh balance</button>
-      <button id="disconnectWallet" class="secondary" type="button" hidden>Disconnect</button>
-    </div>
-    <p class="small">Sign once and your session lasts 7 days on this browser, shared between the home page and this app. Local free tools work without an account.</p>
-    <label for="apiKeyInput">Or paste an existing Ownerz API key (memory only in this tab; cleared on disconnect or reload, never stored)</label>
-    <input id="apiKeyInput" type="password" autocomplete="off" placeholder="ownerz_...">
-    <div class="actions"><button id="useKey" class="secondary" type="button">Use this key</button></div>
+    <p>Free tools run with no payment. Paid tools show the exact credits and USD on the Run button before anything is charged.</p>
+    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="/free-tools">Free tools</a><a class="secondary" href="#connect-agent-app">Connect your agent</a></div>
   </section>
 
   <section class="card" aria-label="Tool catalog" id="catalog">
@@ -180,6 +178,25 @@ ${AGENT_CHAT_CSS}
     <p class="small" id="catalogEmpty" hidden>No tools match that search and filter.</p>
   </section>
 
+  <section class="card" aria-label="Account">
+    <h2>Account</h2>
+    <p class="small" id="accountStatus">Checking this browser session...</p>
+    <div id="memoryWarnings" hidden></div>
+    <div class="actions">
+      <select id="walletSelect" aria-label="Choose Starknet wallet" style="width:auto;flex:1 1 180px"><option value="">Detecting wallets...</option></select>
+      <button id="connectWallet" type="button">Connect wallet</button>
+      <a href="/?returnTo=/app"><button type="button" class="secondary">Add credits</button></a>
+      <button id="refreshBalance" class="secondary" type="button">Refresh balance</button>
+      <button id="disconnectWallet" class="secondary" type="button" hidden>Disconnect</button>
+    </div>
+    <p class="small">Sign once and your session lasts 7 days on this browser, shared between the home page and this app. Local free tools work without an account. New wallets get 125 free testnet credits.</p>
+    ${signingSheetHtml("session")}
+    <details class="advanced-params"><summary>Use an API key instead</summary>
+    <label for="apiKeyInput">Paste an existing Ownerz API key (memory only in this tab; cleared on disconnect or reload, never stored)</label>
+    <input id="apiKeyInput" type="password" autocomplete="off" placeholder="ownerz_...">
+    <div class="actions"><button id="useKey" class="secondary" type="button">Use this key</button></div></details>
+  </section>
+
   <div class="modal-backdrop" id="modalBackdrop" hidden></div>
   <section class="card" aria-label="Tool workspace" id="workspace" role="dialog" aria-modal="true" aria-labelledby="workspaceTitle" hidden>
     <button class="modal-close secondary" id="modalClose" type="button" aria-label="Close tool">×</button>
@@ -195,6 +212,10 @@ ${AGENT_CHAT_CSS}
       <div class="meta"><span>Retention</span><strong id="metaRetention">—</strong></div>
     </div>
     <form id="paramForm" novalidate><div id="paramFields"></div></form>
+    <div class="mode-consequence" id="modeConsequence" hidden></div>
+    <div class="preflight-ladder" id="preflightBox" hidden></div>
+    <div class="confirm-summary" id="confirmSummary" hidden></div>
+    <p id="quoteNote" role="status" aria-live="polite"></p>
     <div class="zor-browser" id="zorBrowser" hidden>
       <div class="zor-toolbar">
         <button id="zorBack" class="secondary" type="button" aria-label="Back">←</button>
@@ -238,13 +259,16 @@ ${AGENT_CHAT_CSS}
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="connect-agent-app">
     <h2>Agents get the same tools</h2>
+    ${agentPromptHtml("app")}
+    <p class="small"><strong>Honest privacy:</strong> hosted tools upload your file or text to the Ownerz Worker, which sees plaintext ephemerally in memory; the input is not stored and the result stays encrypted for one hour. That is not end-to-end encryption. Tools marked <strong>local</strong> run entirely in this browser tab and never upload the file. Payment can be private via STRK20 on the home page.</p>
     <p class="small">Catalog tools are callable over MCP at <code>${origin}/mcp</code> and HTTP at <code>/api/run</code>, with the same credits and receipts. Catalog: <a href="/api/catalog">/api/catalog</a> · Agent entry point: <a href="/llms.txt">/llms.txt</a></p>
   </section>
 </main>
 <script>${agentPromptJs("app")}
 const TOOLS = ${catalogJson};
+const UX_COPY = ${JSON.stringify({ ladder: privatePreflightLadder(), consequences: { public: paymentModeConsequence("public"), private: paymentModeConsequence("private"), both: paymentModeConsequence("both") }, signing: { payment: signingSheet("payment"), gate: signingSheet("gate") } }).replaceAll("<", "\\u003c")};
 const $ = (id) => document.querySelector(id);
 const PRIVACY_LABELS = { sandbox: "Hosted · ephemeral plaintext", local: "Local · no upload", processor: "Processor · declared", account: "Account only" };
 const PROVIDER_LABELS = { ownerz: "Ownerz Worker", "cloudflare-images": "Cloudflare Images", "ownerz-local-agent": "Your local agent", "your-browser": "Your browser", "proton-lumo": "Proton Lumo (your key, local agent)" };
@@ -271,8 +295,10 @@ function toolById(id) { return TOOLS.find((tool) => tool.id === id); }
 function escHtml(value) { return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function currentTool() { return toolById(selectedId); }
 function priceBadge(tool) {
-  if (tool.baseCredits === 0) return "Free";
-  return "from " + tool.baseCredits + " credits";
+  if (tool.trulyFree) return "Free";
+  if (tool.network_badge && tool.network_badge.includes("Mainnet only") && tool.id !== "image_resize") return "Mainnet only · from " + tool.baseCredits + " credits";
+  if (tool.baseCredits === 0) return "No Ownerz credits";
+  return "from " + tool.baseCredits + " credits ($" + (tool.baseCredits / 100).toFixed(2) + ")";
 }
 function badgesHtml(tool) {
   let html = '<span class="badge">' + priceBadge(tool) + "</span>";
@@ -282,8 +308,8 @@ function badgesHtml(tool) {
   return html;
 }
 function matchesFilter(tool) {
-  if (activeFilter === "free") return tool.baseCredits === 0;
-  if (activeFilter === "paid") return tool.baseCredits > 0;
+  if (activeFilter === "free") return tool.trulyFree === true;
+  if (activeFilter === "paid") return tool.trulyFree !== true;
   if (activeFilter === "local") return tool.execution === "local";
   if (activeFilter === "hosted") return tool.execution !== "local";
   return true;
@@ -379,7 +405,9 @@ function updateConditionalParams() {
     const field = document.querySelector("#param-" + param.name);
     if (param.showWhen) {
       const control = document.querySelector("#param-" + param.showWhen.param);
-      const visible = !!control && control.value === param.showWhen.equals;
+      const visible = !!control && (param.showWhen.notEquals !== undefined
+        ? control.value !== param.showWhen.notEquals
+        : control.value === param.showWhen.equals);
       wrap.hidden = !visible;
       if (field && "disabled" in field) field.disabled = !visible;
     }
@@ -404,8 +432,14 @@ function renderWorkspace() {
   $("#metaPrivacy").textContent = PRIVACY_LABELS[tool.privacyLevel] || tool.privacyLevel;
   $("#metaProvider").textContent = PROVIDER_LABELS[tool.provider] || tool.provider;
   $("#metaRetention").textContent = RETENTION_LABELS[tool.retention] || tool.retention;
+  const basicParams = tool.params.filter((param) => !param.advanced);
+  const advancedParams = tool.params.filter((param) => param.advanced);
   $("#paramFields").innerHTML = tool.params.length
-    ? tool.params.map((param) => paramFieldHtml(tool, param)).join("")
+    ? basicParams.map((param) => paramFieldHtml(tool, param)).join("")
+      + (advancedParams.length
+        ? '<details class="advanced-params" id="advancedParams"><summary>More options — immutable after creation</summary>'
+          + advancedParams.map((param) => paramFieldHtml(tool, param)).join("") + "</details>"
+        : "")
     : '<p class="small">No parameters. Run it to see your current balance.</p>';
   for (const param of tool.params) {
     if (param.type === "devices") { renderDeviceChoices(); continue; }
@@ -424,11 +458,13 @@ function renderWorkspace() {
   $("#zorBrowser").hidden = tool.id !== "zor_proxy";
   $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : tool.id === "private_channels" ? "List my channels" : tool.id === "paid_file_unlock" ? "List my file unlocks" : tool.id === "usernames" ? "List my usernames" : tool.id === "privacy_bridge" ? "My bridge intents" : "List my badges";
   $("#memoryExtend").hidden = tool.id !== "hosted_memory";
-  $("#quoteButton").textContent = tool.runMode === "hosted" ? "See quote" : "Quote: free";
-  $("#runButton").textContent = tool.runLabel || "Run tool";
+  $("#quoteButton").textContent = "Refresh exact quote";
   $("#runStatus").textContent = "";
   resetResult();
   agentChatToggle(tool);
+  resetQuoteGate(tool);
+  renderModeConsequence(tool);
+  renderPreflight(tool);
 }
 function resetResult() {
   download = null;
@@ -490,7 +526,7 @@ function selectTool(id, open, push) {
   saveParamValues();
   if (id !== selectedId) workspaceEpoch += 1;
   selectedId = id;
-  for (const buttonId of ["#runButton", "#quoteButton", "#panelList", "#zorExtend", "#memoryExtend"]) {
+  for (const buttonId of ["#quoteButton", "#panelList", "#zorExtend", "#memoryExtend"]) {
     const button = $(buttonId); if (button) button.disabled = false;
   }
   renderCatalog();
@@ -504,7 +540,8 @@ function selectTool(id, open, push) {
     openModal();
   }
 }
-$("#paramFields").addEventListener("change", () => updateConditionalParams());
+$("#paramFields").addEventListener("change", () => { updateConditionalParams(); scheduleAutoQuote(); });
+$("#paramFields").addEventListener("input", () => scheduleAutoQuote());
 $("#modalClose").addEventListener("click", () => closeModal(false));
 $("#modalBackdrop").addEventListener("click", () => closeModal(false));
 document.addEventListener("keydown", (event) => {
@@ -556,6 +593,7 @@ try { sessionStorage.removeItem("ownerz_session_key"); } catch {}
 let pastedApiKey = "";
 function apiKey() { return pastedApiKey; }
 let sessionActive = false;
+let knownBalance = null;
 let sessionWallet = "";
 function authHeaders(extra) { const key = sessionActive ? "" : apiKey(); return { "x-ownerz-csrf": "1", ...(key ? { authorization: "Bearer " + key } : {}), ...(extra || {}) }; }
 function sameWallet(a, b) { try { return Boolean(a && b) && BigInt(a) === BigInt(b); } catch { return false; } }
@@ -608,7 +646,7 @@ async function refreshBalance() {
       $("#connectWallet").textContent = "Wallet session active";
       $("#accountStatus").textContent = "Connected as " + String(sessionWallet).slice(0, 10) + "... Balance: " + sess.available_credits + " credits (100 credits = USD 1 reference). Session shared with the home page; no signature needed here.";
       window.dispatchEvent(new Event("ownerz:session"));
-      loadMemoryWarnings(); return sess.available_credits;
+      knownBalance = sess.available_credits; loadMemoryWarnings(); refreshQuoteGateNote(); return sess.available_credits;
     }
   } catch {}
   sessionActive = false; sessionWallet = "";
@@ -618,7 +656,7 @@ async function refreshBalance() {
     const data = await fetchJson("/api/balance", {});
     $("#disconnectWallet").hidden = false;
     $("#accountStatus").textContent = "Connected with API key (memory only in this tab). Balance: " + data.available_credits + " credits (100 credits = USD 1 reference).";
-    loadMemoryWarnings(); return data.available_credits;
+    knownBalance = data.available_credits; loadMemoryWarnings(); refreshQuoteGateNote(); return data.available_credits;
   } catch (error) { $("#accountStatus").textContent = "API key not accepted: " + error.message + " Connect your wallet above instead."; return null; }
 }
 ${APP_WALLET_CLIENT_JS}
@@ -747,29 +785,232 @@ $("#copyButton").addEventListener("click", async () => {
   await navigator.clipboard.writeText(text);
   setStatus(wasLink ? "Link copied." : "Result copied.", scope);
 });
-$("#quoteButton").addEventListener("click", async () => {
-  const tool = currentTool();
-  const scope = captureScope(tool.id);
-  if (tool.runMode !== "hosted") {
-    $("#metaQuote").textContent = "Free ($0)";
-    setStatus(tool.id === "private_agent"
-      ? "Free from Ownerz: you pay Proton per token with your own key. Bounded run about USD 0.007 on Lumo Lite."
-      : tool.runMode === "local-agent"
-      ? "Free: Private Brain runs on your device with the local agent. Nothing uploads."
-      : tool.runMode === "panel"
-        ? (tool.id === "hosted_memory" ? "Priced by size and retention: 3 credits base + 1 per started 10 KB per started 30 days. Local remember stays free." : tool.id === "private_channels" ? "Priced by lifetime: 1h 2 credits, 24h 5, 7d 15. Key generated in this tab, ciphertext only on the server." : "Free to create. Payment links pay out to your wallet address via escrow; badges are claimed on-chain by each wallet. Sepolia testnet.")
-        : "Free: this tool runs on your device and uses no credits.");
+// Quote-gated Run (P0): a chargeable run stays disabled until an exact
+// quote for the current input is on the button (credits + USD, 100 = $1).
+// Any input change invalidates the quote and re-quotes automatically.
+const PANEL_PAID = new Set(["private_channels", "hosted_memory", "paid_file_unlock", "usernames"]);
+let quoteGateState = { state: "unquoted", credits: null, isMaximum: false, fingerprint: "", note: "" };
+let quoteSeq = 0;
+let quoteTimer = null;
+let channelConfirmedFingerprint = "";
+let poolFeeText = "2 STRK";
+let poolFeeNote = "Pool fee: 2 STRK shielded (last verified on-chain; checking live…)";
+function isChargeable(tool) {
+  return tool.runMode === "hosted" || PANEL_PAID.has(tool.id);
+}
+function freeRunLabel(tool) {
+  if (tool.id === "private_agent") return (tool.runLabel || "Open chat") + " · you pay Proton";
+  if (tool.id === "privacy_bridge") return (tool.runLabel || "Start") + " · own funds + fees";
+  if (tool.id === "proton_translate") return (tool.runLabel || "Translate") + " · your Lumo key pays Proton";
+  return (tool.runLabel || "Run tool") + " · Free ($0)";
+}
+function priceLabel(credits, isMaximum) {
+  if (!credits) return "Free ($0)";
+  return (isMaximum ? "up to " : "") + credits + " credits ($" + (credits / 100).toFixed(2) + ")";
+}
+function inputFingerprint(tool) {
+  const parts = [tool.id];
+  for (const param of tool.params) {
+    if (param.type === "file") {
+      const file = paramFile(param.name, tool.id);
+      parts.push(param.name + "=" + (file ? file.name + ":" + file.size + ":" + file.lastModified : ""));
+    } else if (param.name === "lumo_api_key") {
+      parts.push(param.name + "=" + (paramValue(param.name, tool.id).trim() ? "set" : ""));
+    } else {
+      parts.push(param.name + "=" + paramValue(param.name, tool.id));
+    }
+  }
+  return parts.join("|");
+}
+function applyQuoteGate(tool) {
+  const run = $("#runButton");
+  const note = $("#quoteNote");
+  const label = tool.runLabel || "Run tool";
+  if (!isChargeable(tool)) {
+    const blocked = tool.id === "proton_translate" && !paramValue("lumo_api_key", tool.id).trim();
+    run.disabled = blocked;
+    run.textContent = blocked ? label + " · add your Lumo key" : freeRunLabel(tool);
+    note.textContent = blocked
+      ? "Ownerz-key translation is mainnet only and mainnet is not open yet. Paste your own Lumo session key to translate now — you pay Proton per token, no Ownerz credits."
+      : tool.id === "private_agent" ? "No Ownerz credits for inference: you pay Proton per token with your own key."
+      : tool.id === "privacy_bridge" ? "No Ownerz credits. You move your own testnet USDC and pay network + pool fees; see the preflight below."
+      : "No Ownerz credits are charged for this run.";
+    quoteGateState = { state: blocked ? "blocked" : "free", credits: 0, isMaximum: false, fingerprint: inputFingerprint(tool), note: note.textContent };
     return;
   }
+  const gate = quoteGateState;
+  if (gate.state === "blocked") {
+    run.disabled = true;
+    run.textContent = label + " · not on testnet";
+    note.textContent = gate.note;
+    return;
+  }
+  if (gate.state === "quoting") {
+    run.disabled = true;
+    run.textContent = label + " · quoting…";
+    note.textContent = "Getting the exact price for this input…";
+    return;
+  }
+  if (gate.state !== "quoted" || gate.fingerprint !== inputFingerprint(tool)) {
+    run.disabled = true;
+    run.textContent = label + " · add input for exact price";
+    note.textContent = gate.note || "Run unlocks when the exact quote for this input is shown. Nothing is charged before that.";
+    return;
+  }
+  const price = priceLabel(gate.credits, gate.isMaximum);
+  if (knownBalance !== null && gate.credits > knownBalance) {
+    run.disabled = true;
+    run.textContent = label + " · " + price;
+    note.innerHTML = "";
+    note.append(document.createTextNode("Not enough credits: balance " + knownBalance + ", this run needs " + price + ". Nothing was charged."));
+    const link = document.createElement("a");
+    link.href = "/?returnTo=/app#topupCredits";
+    link.className = "topup-link";
+    link.textContent = "Add credits";
+    note.append(link);
+    return;
+  }
+  run.disabled = false;
+  run.textContent = label + " · " + price;
+  note.textContent = "Exact quote: " + price + " (100 credits = $1)."
+    + (knownBalance !== null && gate.credits ? " Balance " + knownBalance + " → " + (knownBalance - gate.credits) + " credits." : "")
+    + (gate.credits ? " Charged only if the run succeeds; failures refund." : " No payment needed; wallet sign-in only.")
+    + (gate.note ? " " + gate.note : "");
+}
+function refreshQuoteGateNote() {
+  const tool = currentTool();
+  if (tool && modalOpen) applyQuoteGate(tool);
+}
+function panelQuote(tool) {
+  if (tool.id === "private_channels") {
+    const ttl = Number(paramValue("ttl", tool.id) || 86400);
+    return ttl <= 3600 ? 2 : ttl <= 86400 ? 5 : 15;
+  }
+  if (tool.id === "hosted_memory") {
+    const bytes = new TextEncoder().encode(paramValue("text", tool.id) || "").length;
+    const days = Number(paramValue("retention_days", tool.id) || 30);
+    return 3 + Math.ceil(Math.max(1, bytes) / 10240) * Math.ceil(Math.max(1, days) / 30);
+  }
+  if (tool.id === "paid_file_unlock") {
+    const file = paramFile("file", tool.id);
+    const days = Math.ceil(Number(paramValue("ttl", tool.id) || 604800) / 86400);
+    return 2 + Math.ceil(Math.max(1, file ? file.size : 1) / (1024 * 1024)) * days;
+  }
+  if (tool.id === "usernames") {
+    const length = paramValue("username", tool.id).trim().replace(/^@/, "").length;
+    if (length < 3) return null;
+    return length === 3 ? 5000 : length === 4 ? 2500 : length === 5 ? 1000 : length <= 7 ? 500 : 200;
+  }
+  return null;
+}
+async function requestQuote(tool, manual) {
+  const seq = ++quoteSeq;
+  const scope = captureScope(tool.id);
+  if (!isChargeable(tool)) { applyQuoteGate(tool); return; }
+  const fingerprint = inputFingerprint(tool);
+  quoteGateState = { state: "quoting", credits: null, isMaximum: false, fingerprint, note: "" };
+  applyQuoteGate(tool);
   try {
     saveParamValues(); validateNumberParams(tool);
-    setStatus("Quoting...", scope);
-    const input = await buildInput(tool);
-    const quote = await fetchJson("/api/quote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tool_id: tool.id, input }) });
-    if (!isCurrentScope(scope)) return;
-    $("#metaQuote").textContent = (quote.credits_is_maximum ? "up to " : "") + quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference)";
-    setStatus("Quote: " + (quote.credits_is_maximum ? "up to " : "") + quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference)." + (quote.quote_note ? " " + quote.quote_note : "") + " Privacy: " + quote.privacy_level + ", provider: " + quote.provider + ".", scope);
-  } catch (error) { setStatus(error.message, scope); }
+    let credits, isMaximum = false, note = "";
+    if (PANEL_PAID.has(tool.id)) {
+      credits = panelQuote(tool);
+      if (credits === null) throw new Error("Add the missing input to see the exact price.");
+    } else {
+      const input = await buildInput(tool);
+      const quote = await fetchJson("/api/quote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tool_id: tool.id, input }) });
+      credits = quote.credits;
+      isMaximum = Boolean(quote.credits_is_maximum);
+      note = quote.quote_note || "";
+      if (isCurrentScope(scope)) $("#metaQuote").textContent = priceLabel(credits, isMaximum);
+    }
+    if (seq !== quoteSeq || !isCurrentScope(scope)) return;
+    quoteGateState = { state: "quoted", credits, isMaximum, fingerprint, note };
+    applyQuoteGate(tool);
+    if (manual) setStatus("Exact quote: " + priceLabel(credits, isMaximum) + ". Run is unlocked at that price.", scope);
+  } catch (error) {
+    if (seq !== quoteSeq || !isCurrentScope(scope)) return;
+    const message = String(error.message || error);
+    const blocked = /mainnet|tool_unavailable_on_network|not open yet/i.test(message);
+    quoteGateState = { state: blocked ? "blocked" : "unquoted", credits: null, isMaximum: false, fingerprint, note: message };
+    applyQuoteGate(tool);
+    if (manual) setStatus(message, scope);
+  }
+}
+function scheduleAutoQuote() {
+  const tool = currentTool();
+  if (!tool || !modalOpen) return;
+  channelConfirmedFingerprint = "";
+  $("#confirmSummary").hidden = true;
+  if (!isChargeable(tool)) { applyQuoteGate(tool); renderModeConsequence(tool); return; }
+  quoteGateState = { state: "unquoted", credits: null, isMaximum: false, fingerprint: "", note: "" };
+  applyQuoteGate(tool);
+  renderModeConsequence(tool);
+  if (quoteTimer) clearTimeout(quoteTimer);
+  quoteTimer = setTimeout(() => requestQuote(tool, false), 450);
+}
+function resetQuoteGate(tool) {
+  quoteSeq += 1;
+  channelConfirmedFingerprint = "";
+  $("#confirmSummary").hidden = true;
+  quoteGateState = { state: "unquoted", credits: null, isMaximum: false, fingerprint: "", note: "" };
+  applyQuoteGate(tool);
+  if (isChargeable(tool)) {
+    if (quoteTimer) clearTimeout(quoteTimer);
+    quoteTimer = setTimeout(() => { if (modalOpen && selectedId === tool.id) requestQuote(tool, false); }, 250);
+  }
+}
+function renderModeConsequence(tool) {
+  const box = $("#modeConsequence");
+  if (tool.id === "payment_links" || tool.id === "paid_file_unlock") {
+    const mode = paramValue("mode", tool.id) || "both";
+    box.hidden = false;
+    box.textContent = UX_COPY.consequences[mode].split("2 STRK").join(poolFeeText);
+  } else {
+    box.hidden = true;
+  }
+}
+async function loadPoolFee() {
+  try {
+    const data = await fetchJson("/api/pool-fee", {});
+    poolFeeText = data.pool_fee_strk + " STRK";
+    poolFeeNote = "Pool fee: " + poolFeeText + " shielded · " + (data.source === "live_rpc" ? "read live from the pool" : "last verified on-chain") + ". " + data.note;
+  } catch { /* keep labeled fallback */ }
+  const tool = currentTool();
+  if (tool && modalOpen) { renderPreflight(tool); renderModeConsequence(tool); }
+}
+function renderPreflight(tool) {
+  const box = $("#preflightBox");
+  const relevant = ["payment_links", "paid_file_unlock", "private_channels", "privacy_bridge"].includes(tool.id);
+  box.hidden = !relevant;
+  if (!relevant) return;
+  const sheet = tool.id === "private_channels" ? UX_COPY.signing.gate : UX_COPY.signing.payment;
+  box.innerHTML = "";
+  const title = document.createElement("strong");
+  title.textContent = "Private payment preflight · Starknet Sepolia testnet";
+  const list = document.createElement("ol");
+  for (const rung of UX_COPY.ladder) {
+    const item = document.createElement("li");
+    item.textContent = rung.replace(/^\d+ · /, "").split("2 STRK").join(poolFeeText);
+    list.append(item);
+  }
+  const fee = document.createElement("p");
+  fee.className = "small";
+  fee.textContent = poolFeeNote;
+  const signTitle = document.createElement("strong");
+  signTitle.textContent = sheet.title;
+  const signList = document.createElement("ul");
+  for (const line of sheet.lines) {
+    const item = document.createElement("li");
+    item.textContent = line;
+    signList.append(item);
+  }
+  box.append(title, list, fee, signTitle, signList);
+}
+loadPoolFee();
+$("#quoteButton").addEventListener("click", async () => {
+  const tool = currentTool();
+  await requestQuote(tool, true);
 });
 function assertLocalImage(file, bitmap) {
   if (file.size > 25000000) throw new Error("Image exceeds 25 MB local limit.");
@@ -1319,7 +1560,46 @@ function validateNumberParams(tool) {
 $("#runButton").addEventListener("click", async () => {
   const tool = currentTool();
   const scope = captureScope(tool.id);
-  const button = $("#runButton"); button.disabled = true;
+  const button = $("#runButton");
+  // Quote gate: never run chargeable work without a fresh exact quote
+  // for this exact input, and never above a known insufficient balance.
+  if (isChargeable(tool)) {
+    const fresh = quoteGateState.state === "quoted" && quoteGateState.fingerprint === inputFingerprint(tool);
+    if (!fresh) {
+      setStatus("Exact quote first: Run unlocks when the price for this input is on the button. Nothing was charged.", scope);
+      requestQuote(tool, true);
+      return;
+    }
+    if (knownBalance !== null && quoteGateState.credits > knownBalance) {
+      applyQuoteGate(tool);
+      setStatus("Not enough credits for this exact quote. Add credits, then run. Nothing was charged.", scope);
+      return;
+    }
+  }
+  if (tool.id === "private_channels" && channelConfirmedFingerprint !== inputFingerprint(tool)) {
+    channelConfirmedFingerprint = inputFingerprint(tool);
+    const box = $("#confirmSummary");
+    const ttl = Number(paramValue("ttl", tool.id) || 86400);
+    const gateMode = paramValue("token_gate_mode", tool.id) || "off";
+    const lines = [
+      "Lifetime: " + (ttl <= 3600 ? "1 hour" : ttl <= 86400 ? "24 hours" : "7 days") + " · up to " + (paramValue("max_members", tool.id) || 10) + " members",
+      "Encrypted files: " + (paramValue("allow_files", tool.id) === "true" ? "on" : "off") + " · Payments in chat: " + (paramValue("allow_payments", tool.id) === "true" ? "on" : "off"),
+      "Ephemeral messages: " + (Number(paramValue("message_ttl_seconds", tool.id) || 0) >= 3600 ? "auto-delete after 1 hour" : Number(paramValue("message_ttl_seconds", tool.id) || 0) > 0 ? "auto-delete after 5 minutes" : "off"),
+      gateMode === "off" ? "Token gate: off" : "Token gate: " + (gateMode === "public_read_write" ? "link holders read, cleared members write" : "clearance to read and write") + " · " + (paramValue("token_gate_threshold", tool.id) || "10") + " shielded " + (paramValue("token_gate_token", tool.id) || "STRK") + " + " + poolFeeText + " pool fee",
+      "These settings cannot change after creation. Anyone with the full link (including the #k= key) can enter.",
+    ];
+    box.innerHTML = "";
+    const title = document.createElement("strong");
+    title.textContent = "Confirm channel settings — cannot change later";
+    const list = document.createElement("ul");
+    for (const line of lines) { const item = document.createElement("li"); item.textContent = line; list.append(item); }
+    box.append(title, list);
+    box.hidden = false;
+    button.textContent = "Confirm and create · " + priceLabel(quoteGateState.credits, false);
+    setStatus("Check the immutable settings above, then confirm. Nothing was charged yet.", scope);
+    return;
+  }
+  button.disabled = true;
   try {
     saveParamValues();
     validateNumberParams(tool);
@@ -1354,7 +1634,7 @@ $("#runButton").addEventListener("click", async () => {
     }
     await runHosted(tool, scope);
   } catch (error) { setStatus(error.message, scope); }
-  finally { button.disabled = false; }
+  finally { if (isCurrentScope(scope)) applyQuoteGate(tool); else button.disabled = false; }
 });
 
 // Responsive preview: plain local iframes at real CSS widths, scaled
