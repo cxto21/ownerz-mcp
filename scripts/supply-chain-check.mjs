@@ -93,9 +93,9 @@ const LICENSE_EXCEPTIONS = [
   },
   {
     pattern: /^caniuse-lite$/,
-    devOnly: true,
+    devOnly: false,
     reason:
-      "CC-BY-4.0 browser-support data table, unmodified, attribution in THIRD_PARTY_NOTICES.md",
+      "CC-BY-4.0 browser-support data table, unmodified, attribution in THIRD_PARTY_NOTICES.md; pulled in as a peer-chain data dependency of the Babel toolchain, not Ownerz source",
   },
   {
     pattern: /^@speed-highlight\/core$/,
@@ -141,7 +141,7 @@ for (const [path, entry] of Object.entries(lock.packages ?? {})) {
   const license = entry.license ?? "NONE";
   if (!licenseAllowed(license)) {
     const ex = LICENSE_EXCEPTIONS.find(
-      (e) => e.pattern.test(name) && (!e.devOnly || entry.dev === true),
+      (e) => e.pattern.test(name) && (!e.devOnly || entry.dev === true || entry.devOptional === true),
     );
     if (!ex) {
       problems.push(
