@@ -24,6 +24,23 @@ starknetkit, no Reown/WalletConnect, no Cartridge code or dependency.
 Selecting Ready mobile outside the app browser therefore shows honest
 guidance instead of a QR code.
 
+## Partial mobile Wallet API, degraded honestly
+
+Verified on a real device on 2026-12-21: Ready X mobile approves
+`wallet_requestAccounts` in its in-app browser, then answers
+`wallet_requestChainId` — the next call in the wallet-standard connect
+sequence — with "This feature is not implemented yet". Ownerz shims
+only that partial surface for the mobile entry: a missing chain id
+falls back to a provider-reported chain, or to Sepolia as a
+connect-shape placeholder when the wallet reports none (the signed
+challenge is still verified on Sepolia, which is what decides), and a
+missing chain switch reports `false` instead of killing the connect.
+A provider-reported mainnet chain is never masked as Sepolia; sign-in
+stops with switch-or-desktop guidance. Calls that cannot be faked —
+`wallet_signTypedData`, `wallet_addInvokeTransaction` — surface a
+plain not-implemented message pointing at the desktop extension, with
+no funds moved, if the mobile provider misses them too.
+
 ## Honest STRK20 boundary
 
 Private STRK20 needs a wallet exposing the STRK20 Wallet API. On mobile

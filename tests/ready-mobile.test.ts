@@ -36,6 +36,71 @@ describe("Ready mobile linking (no WalletConnect)", () => {
     expect(home).toContain("STRK20_UNSUPPORTED");
   });
 
+  // Reproduces the 2026-12-21 real-device failure: Ready X mobile shows
+  // the connect sheet and approves wallet_requestAccounts, then answers
+  // wallet_requestChainId (the next call in the wallet-standard connect
+  // sequence) with "This feature is not implemented yet". The approved
+  // account must survive that instead of the connect dying.
+  it("connects when the mobile provider does not implement wallet_requestChainId", async () => {
+    const address = "0x05db7a0d559d01406df3a80a78d3c1d38119aad459880740f68d09aa67c1ed60";
+    const calls: string[] = [];
+    const provider = {
+      version: "1.0.0",
+      request: async (call: { type: string; params?: { silent_mode?: boolean } }) => {
+        calls.push(call.type);
+        if (call.type === "wallet_requestAccounts") return [address];
+        throw new Error("This feature is not implemented yet");
+      },
+      on: () => { throw new Error("This feature is not implemented yet"); },
+      off: () => {},
+    };
+    // Minimal stand-in for StarknetInjectedWallet's standard:connect:
+    // requestAccounts, then requestChainId to build the account.
+    class FakeInjectedWallet {
+      injected: any;
+      account: any = null;
+      constructor(injected: any) {
+        this.injected = injected;
+        this.injected.on("accountsChanged", () => {});
+        this.injected.on("networkChanged", () => {});
+      }
+      get name() { return this.injected.name; }
+      get accounts() { return this.account ? [this.account] : []; }
+      async connect() {
+        const accounts = await this.injected.request({ type: "wallet_requestAccounts", params: { silent_mode: false } });
+        const chainId = await this.injected.request({ type: "wallet_requestChainId" });
+        if (!/^0x[0-9a-f]+$/i.test(chainId)) throw new Error(`Invalid Starknet chain id: ${chainId}`);
+        this.account = { address: accounts[0], chain: `starknet:${chainId}` };
+        return { accounts: this.accounts };
+      }
+    }
+    const factory = new Function(
+      "window", "navigator",
+      `${READY_MOBILE_CLIENT_JS}\nreturn { ownerzConnectReadyMobile, ownerzReadyMobileRequest };`,
+    );
+    const fakeWindow: any = { starknet_argentX: provider };
+    const { ownerzConnectReadyMobile, ownerzReadyMobileRequest } = factory(fakeWindow, { userAgent: "Ready Android" });
+    const wallet = await ownerzConnectReadyMobile({ StarknetInjectedWallet: FakeInjectedWallet }, () => {});
+    const { accounts } = await wallet.connect();
+    expect(accounts[0].address).toBe(address);
+    expect(accounts[0].chain).toBe("starknet:0x534e5f5345504f4c4941");
+    expect(calls).toEqual(["wallet_requestAccounts", "wallet_requestChainId"]);
+    // Chain switch degrades to false; silent account probe stays silent.
+    await expect(ownerzReadyMobileRequest(provider, { type: "wallet_switchStarknetChain", params: { chainId: "0x534e5f5345504f4c4941" } })).resolves.toBe(false);
+    await expect(ownerzReadyMobileRequest({ ...provider, selectedAddress: address, request: async () => { throw new Error("not implemented"); } }, { type: "wallet_requestAccounts", params: { silent_mode: true } })).resolves.toEqual([address]);
+    // Signing cannot be faked: clear desktop-extension guidance.
+    await expect(ownerzReadyMobileRequest(provider, { type: "wallet_signTypedData", params: {} }))
+      .rejects.toThrow(/does not implement SNIP-12 signing.*desktop extension.*No funds moved/);
+    await expect(ownerzReadyMobileRequest(provider, { type: "wallet_addInvokeTransaction", params: {} }))
+      .rejects.toThrow(/does not implement sending transactions.*No funds moved/);
+    // A provider-reported mainnet chain is preserved, never masked as Sepolia.
+    const mainnetProvider = { chainId: "SN_MAIN", request: async () => { throw new Error("This feature is not implemented yet"); } };
+    await expect(ownerzReadyMobileRequest(mainnetProvider, { type: "wallet_requestChainId" })).resolves.toBe("0x534e5f4d41494e");
+    // Non-not-implemented errors still propagate untouched.
+    const refusing = { request: async () => { throw new Error("USER_REFUSED"); } };
+    await expect(ownerzReadyMobileRequest(refusing, { type: "wallet_requestChainId" })).rejects.toThrow("USER_REFUSED");
+  });
+
   it("ships no starknetkit/Reown/WalletConnect/Cartridge dependency", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8"));
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };

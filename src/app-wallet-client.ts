@@ -82,6 +82,21 @@ async function connectWalletInline(options) {
     const provider = new mod.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
     const account = await mod.WalletAccountV6.connect(provider, wallet);
     if (!account?.address) throw new Error("Wallet connected without an address. Allow this site in the wallet and retry.");
+    if (wallet.__ownerzMobile) {
+      // Ready X mobile may not implement wallet_requestChainId or chain
+      // switching; the shim reports a known chain honestly and uses
+      // Sepolia only as a placeholder when the wallet reports none.
+      // A known non-Sepolia chain must not sign the Sepolia challenge.
+      try {
+        const request = wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
+        const chainId = request ? await request({ type: "wallet_requestChainId" }) : "";
+        if (chainId && String(chainId).toLowerCase() !== "0x534e5f5345504f4c4941" && String(chainId) !== "SN_SEPOLIA") {
+          throw new Error("Ready X mobile is not on Starknet Sepolia and cannot switch chains from Ownerz. Switch network in Ready X if it offers Sepolia, or sign in with the Ready/Xverse desktop extension. No funds moved.");
+        }
+      } catch (error) {
+        if (/not on Starknet Sepolia/.test(error.message || "")) throw error;
+      }
+    }
     const sess = await fetchJson("/api/session", { headers: { authorization: "" } }).catch(() => null);
     if (!forceSign && sess?.authenticated && sameWallet(sess.wallet_address, account.address)) {
       await refreshBalance();
