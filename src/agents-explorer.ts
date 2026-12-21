@@ -42,7 +42,7 @@ const CACHE_TTL_MS = 60_000;
 // upstream data fails closed (empty/null), never truncated into a
 // different value and never thrown into the page.
 export const AGENT_LIMITS = {
-  rpcMaxBytes: 262_144, rpcMaxFelts: 600, uriMaxChars: 2_048,
+  rpcMaxBytes: 524_288, rpcMaxFelts: 600, uriMaxChars: 2_048,
   fileMaxBytes: FILE_MAX_BYTES, maxTotal: 10_000_000, maxId: 1_000_000,
 } as const;
 const FELT_RE = /^0x[0-9a-fA-F]{1,64}$/;
@@ -113,35 +113,59 @@ async function readBoundedBytes(res: Response, maxBytes: number): Promise<Uint8A
   return buf;
 }
 
-export async function rpcCall(
-  network: AgentNetwork, selector: string, calldata: string[], fetchImpl: typeof fetch = fetch,
-): Promise<string[] | null> {
+/**
+ * One batched JSON-RPC fetch per agent: the free Worker plan allows
+ * 50 subrequests per invocation, and 12 agents x 5 reads would
+ * exceed it if each read were its own fetch. The response is read
+ * with a streaming byte cap; rows are matched strictly by id (no
+ * positional fallback, which could assign one read's data to
+ * another), duplicates fail closed, and every result entry must be
+ * a canonical felt.
+ */
+async function rpcBatch(network: AgentNetwork, calls: { selector: string; calldata: string[] }[], fetchImpl: typeof fetch = fetch): Promise<(string[] | null)[]> {
+  const none = () => calls.map(() => null);
+  if (!calls.length || calls.length > 8) return none();
   const { rpc, identity } = AGENT_REGISTRIES[normalizeNetwork(network)];
   try {
     const res = await fetchImpl(rpc, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        jsonrpc: "2.0", id: 1, method: "starknet_call",
-        params: { request: { contract_address: identity, entry_point_selector: selector, calldata }, block_id: "latest" },
-      }),
+      body: JSON.stringify(calls.map((c, i) => ({
+        jsonrpc: "2.0", id: i + 1, method: "starknet_call",
+        params: { request: { contract_address: identity, entry_point_selector: c.selector, calldata: c.calldata }, block_id: "latest" },
+      }))),
       redirect: "error",
       credentials: "omit",
       signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
     });
-    if (!res.ok) { await res.body?.cancel().catch(() => {}); return null; }
+    if (!res.ok) { await res.body?.cancel().catch(() => {}); return none(); }
     const buf = await readBoundedBytes(res, AGENT_LIMITS.rpcMaxBytes);
-    if (!buf) return null;
-    const json = JSON.parse(new TextDecoder().decode(buf)) as { result?: unknown; error?: unknown };
-    if (!json || typeof json !== "object" || json.error || !Array.isArray(json.result)) return null;
-    if (json.result.length > AGENT_LIMITS.rpcMaxFelts) return null;
-    // Every entry must be a canonical felt; one malformed entry makes
-    // the whole answer corrupt rather than silently shifting positions.
-    return json.result.every((x) => typeof x === "string" && FELT_RE.test(x))
-      ? (json.result as string[]) : null;
+    if (!buf) return none();
+    const json = JSON.parse(new TextDecoder().decode(buf)) as unknown;
+    const rows = Array.isArray(json) ? json
+      : calls.length === 1 && json && typeof json === "object" ? [json] : null;
+    if (!rows || rows.length > calls.length) return none();
+    const byId = new Map<number, string[] | null>();
+    for (const row of rows as { id?: unknown; result?: unknown; error?: unknown }[]) {
+      if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+      const id = row.id === undefined && calls.length === 1 ? 1 : row.id;
+      if (!Number.isInteger(id) || (id as number) < 1 || (id as number) > calls.length) continue;
+      if (byId.has(id as number)) { byId.set(id as number, null); continue; }
+      const valid = !row.error && Array.isArray(row.result)
+        && row.result.length <= AGENT_LIMITS.rpcMaxFelts
+        && row.result.every((x) => typeof x === "string" && FELT_RE.test(x));
+      byId.set(id as number, valid ? (row.result as string[]) : null);
+    }
+    return calls.map((_, i) => byId.get(i + 1) ?? null);
   } catch {
-    return null;
+    return none();
   }
+}
+
+export async function rpcCall(
+  network: AgentNetwork, selector: string, calldata: string[], fetchImpl: typeof fetch = fetch,
+): Promise<string[] | null> {
+  return (await rpcBatch(network, [{ selector, calldata }], fetchImpl))[0] ?? null;
 }
 
 /** Decode a Cairo ByteArray: [word_count, ...words, pending_word, pending_len]. */
@@ -341,6 +365,7 @@ export const FILE_STATUS_TEXT: Record<FileStatus, string> = {
 
 /** Encode a short string as a Cairo ByteArray calldata tail. */
 export function encodeByteArray(text: string): string[] {
+  if (typeof text !== "string" || text.length > 1_024) throw new RangeError("ByteArray text exceeds the explorer bound");
   const bytes = new TextEncoder().encode(text);
   const words: string[] = [];
   let i = 0;
@@ -359,24 +384,31 @@ function boundedString(v: unknown, max: number): string | null {
   return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
 }
 
-async function agentCard(network: AgentNetwork, id: number): Promise<AgentCard> {
+function validAddress(felts: string[] | null): string | null {
+  const v = felts?.[0];
+  return v && FELT_RE.test(v) && BigInt(v) !== 0n ? v : null;
+}
+
+async function agentCard(network: AgentNetwork, id: number, fetchImpl: typeof fetch = fetch): Promise<AgentCard> {
   const cd = [felt(id), "0x0"];
-  const [uriFelts, ownerFelts, walletFelts, nameFelts, descFelts] = await Promise.all([
-    rpcCall(network, SEL.tokenUri, cd),
-    rpcCall(network, SEL.ownerOf, cd),
-    rpcCall(network, SEL.agentWallet, cd),
-    rpcCall(network, SEL.metadata, [...cd, ...encodeByteArray("name")]),
-    rpcCall(network, SEL.metadata, [...cd, ...encodeByteArray("description")]),
-  ]);
+  const [uriFelts, ownerFelts, walletFelts, nameFelts, descFelts] = await rpcBatch(network, [
+    { selector: SEL.tokenUri, calldata: cd },
+    { selector: SEL.ownerOf, calldata: cd },
+    { selector: SEL.agentWallet, calldata: cd },
+    { selector: SEL.metadata, calldata: [...cd, ...encodeByteArray("name")] },
+    { selector: SEL.metadata, calldata: [...cd, ...encodeByteArray("description")] },
+  ], fetchImpl);
   const uri = decodeByteArray(uriFelts);
-  const { file, status } = await registrationFile(uri);
+  const { file, status } = await registrationFile(uri, fetchImpl);
   const services = Array.isArray(file?.services)
-    ? file.services.slice(0, 6).map((s) => boundedString((s as { name?: unknown })?.name ?? s, 40)).filter((s): s is string => !!s)
+    ? file.services.slice(0, 6)
+      .map((s) => boundedString(typeof s === "string" ? s : (s as { name?: unknown } | null)?.name, 40))
+      .filter((s): s is string => !!s)
     : [];
-  const wallet = walletFelts?.[0] && BigInt(walletFelts[0]) !== 0n ? walletFelts[0] : null;
+  const wallet = validAddress(walletFelts);
   return {
     id,
-    owner: ownerFelts?.[0] ?? null,
+    owner: validAddress(ownerFelts),
     agentWallet: wallet,
     uri,
     name: boundedString(file?.name, 80) ?? boundedString(decodeByteArray(nameFelts), 80),
@@ -387,37 +419,65 @@ async function agentCard(network: AgentNetwork, id: number): Promise<AgentCard> 
   };
 }
 
-export async function listAgents(network: AgentNetwork, page: number): Promise<AgentsPage> {
-  const safePage = Math.min(Math.max(1, Math.floor(page) || 1), 10_000);
+function parseTotal(totalFelts: string[] | null): number | null {
+  if (!totalFelts?.length || !FELT_RE.test(totalFelts[0])) return null;
+  const total = BigInt(totalFelts[0]);
+  return total <= BigInt(AGENT_LIMITS.maxTotal) ? Number(total) : null;
+}
+
+export async function listAgents(
+  networkInput: AgentNetwork, page: number, fetchImpl: typeof fetch = fetch,
+): Promise<AgentsPage> {
+  const network = normalizeNetwork(networkInput);
+  const safePage = Number.isFinite(page) ? Math.min(Math.max(1, Math.floor(page)), 10_000) : 1;
   const key = `${network}:${safePage}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
-  const totalFelts = await rpcCall(network, SEL.totalAgents, []);
-  const total = totalFelts?.length ? Number(BigInt(totalFelts[0])) : 0;
+  const parsedTotal = parseTotal(await rpcCall(network, SEL.totalAgents, [], fetchImpl));
+  const total = parsedTotal ?? 0;
   // Agent ids start at 1; newest first.
   const start = total - (safePage - 1) * AGENTS_PAGE_SIZE;
   const ids: number[] = [];
   for (let id = start; id >= 1 && ids.length < AGENTS_PAGE_SIZE; id--) ids.push(id);
-  const agents = await Promise.all(ids.map((id) => agentCard(network, id)));
+  const agents = await Promise.all(ids.map((id) => agentCard(network, id, fetchImpl)));
   const value: AgentsPage = {
     network, total, page: safePage, pageSize: AGENTS_PAGE_SIZE, agents,
     registry: AGENT_REGISTRIES[network].identity, fetchedAt: new Date().toISOString(),
   };
-  if (cache.size > 64) cache.clear();
-  cache.set(key, { at: Date.now(), value });
+  // A failed/corrupt total read is not cached: the next request retries
+  // instead of serving an empty registry for the whole TTL.
+  if (parsedTotal !== null) {
+    if (cache.size >= 64) cache.delete(cache.keys().next().value as string);
+    cache.set(key, { at: Date.now(), value });
+  }
   return value;
 }
 
-export async function agentDetail(network: AgentNetwork, id: number): Promise<AgentCard | null> {
-  if (!Number.isInteger(id) || id < 1 || id > 1_000_000) return null;
-  const totalFelts = await rpcCall(network, SEL.totalAgents, []);
-  const total = totalFelts?.length ? Number(BigInt(totalFelts[0])) : 0;
-  if (id > total) return null;
-  return agentCard(network, id);
+export async function agentDetail(
+  networkInput: AgentNetwork, id: number, fetchImpl: typeof fetch = fetch,
+): Promise<AgentCard | null> {
+  if (!Number.isInteger(id) || id < 1 || id > AGENT_LIMITS.maxId) return null;
+  const network = normalizeNetwork(networkInput);
+  const total = parseTotal(await rpcCall(network, SEL.totalAgents, [], fetchImpl));
+  if (total === null || id > total) return null;
+  return agentCard(network, id, fetchImpl);
 }
 
 function esc(v: string): string {
-  return v.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  return String(v ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+function modeBadge(mode: PaymentMode): [string, string] {
+  return MODE_BADGE[mode] ?? MODE_BADGE.undeclared;
+}
+
+function statusText(status: FileStatus): string {
+  return FILE_STATUS_TEXT[status] ?? FILE_STATUS_TEXT.unreachable;
+}
+
+function safeId(id: number): number {
+  return Number.isInteger(id) && id >= 1 && id <= AGENT_LIMITS.maxId ? id : 0;
 }
 
 const MODE_BADGE: Record<PaymentMode, [string, string]> = {
@@ -432,33 +492,39 @@ function shortAddr(a: string | null): string {
 }
 
 function cardHtml(a: AgentCard, network: AgentNetwork): string {
-  const [label, cls] = MODE_BADGE[a.paymentMode];
+  const [label, cls] = modeBadge(a.paymentMode);
+  const id = safeId(a.id);
+  const services = (Array.isArray(a.services) ? a.services : []).slice(0, 6);
   return `<article class="agent-card">
-    <div class="agent-top"><span class="agent-id">#${a.id}</span><span class="badge ${cls}">${label}</span></div>
-    <h3>${esc(a.name ?? `Agent #${a.id}`)}</h3>
-    <p>${esc(a.description ?? FILE_STATUS_TEXT[a.fileStatus])}</p>
-    ${a.services.length ? `<div class="services">${a.services.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
-    <div class="agent-meta"><span>Owner <code>${shortAddr(a.owner)}</code></span><span>Wallet <code>${shortAddr(a.agentWallet)}</code></span></div>
-    <a class="agent-link" href="/agents?network=${network}&id=${a.id}">View agent →</a>
+    <div class="agent-top"><span class="agent-id">#${id}</span><span class="badge ${cls}">${label}</span></div>
+    <h3>${esc((a.name ?? `Agent #${id}`).slice(0, 80))}</h3>
+    <p>${esc((a.description ?? statusText(a.fileStatus)).slice(0, 240))}</p>
+    ${services.length ? `<div class="services">${services.map((s) => `<span>${esc(String(s).slice(0, 40))}</span>`).join("")}</div>` : ""}
+    <div class="agent-meta"><span>Owner <code>${esc(shortAddr(a.owner))}</code></span><span>Wallet <code>${esc(shortAddr(a.agentWallet))}</code></span></div>
+    <a class="agent-link" href="/agents?network=${network}&id=${id}">View agent →</a>
   </article>`;
 }
 
 export function agentsPage(data: AgentsPage, origin: string, detail?: AgentCard | null): string {
-  const { network, total, page } = data;
+  const network = normalizeNetwork(data.network);
+  const total = Number.isInteger(data.total) && data.total >= 0
+    ? Math.min(data.total, AGENT_LIMITS.maxTotal) : 0;
+  const page = Number.isInteger(data.page) && data.page >= 1 ? Math.min(data.page, 10_000) : 1;
+  const agents = (Array.isArray(data.agents) ? data.agents : []).slice(0, AGENTS_PAGE_SIZE);
   const pages = Math.max(1, Math.ceil(total / AGENTS_PAGE_SIZE));
   const netTab = (n: AgentNetwork, label: string) =>
     `<a class="net-tab${n === network ? " on" : ""}" href="/agents?network=${n}">${label}</a>`;
   const detailHtml = detail ? `<section class="detail">
       <a class="agent-link" href="/agents?network=${network}">← All agents</a>
-      <h2>${esc(detail.name ?? `Agent #${detail.id}`)} <span class="badge ${MODE_BADGE[detail.paymentMode][1]}">${MODE_BADGE[detail.paymentMode][0]}</span></h2>
-      <p>${esc(detail.description ?? FILE_STATUS_TEXT[detail.fileStatus])}</p>
+      <h2>${esc((detail.name ?? `Agent #${safeId(detail.id)}`).slice(0, 80))} <span class="badge ${modeBadge(detail.paymentMode)[1]}">${modeBadge(detail.paymentMode)[0]}</span></h2>
+      <p>${esc((detail.description ?? statusText(detail.fileStatus)).slice(0, 240))}</p>
       <dl>
-        <dt>Agent ID</dt><dd>#${detail.id} · ${AGENT_REGISTRIES[network].label}</dd>
-        <dt>Owner</dt><dd><code>${esc(detail.owner ?? "—")}</code></dd>
-        <dt>Agent wallet</dt><dd><code>${esc(detail.agentWallet ?? "not set")}</code></dd>
-        <dt>Registration URI</dt><dd><code>${esc(detail.uri || "—")}</code></dd>
-        <dt>Services</dt><dd>${detail.services.length ? esc(detail.services.join(", ")) : "—"}</dd>
-        <dt>Payment mode</dt><dd>${MODE_BADGE[detail.paymentMode][0]}${detail.paymentMode === "undeclared" ? " (no io.ownerz.payment extension in the registration file)" : ""}</dd>
+        <dt>Agent ID</dt><dd>#${safeId(detail.id)} · ${AGENT_REGISTRIES[network].label}</dd>
+        <dt>Owner</dt><dd><code>${esc((detail.owner ?? "—").slice(0, 80))}</code></dd>
+        <dt>Agent wallet</dt><dd><code>${esc((detail.agentWallet ?? "not set").slice(0, 80))}</code></dd>
+        <dt>Registration URI</dt><dd><code>${esc((detail.uri || "—").slice(0, AGENT_LIMITS.uriMaxChars))}</code></dd>
+        <dt>Services</dt><dd>${Array.isArray(detail.services) && detail.services.length ? esc(detail.services.slice(0, 6).map((s) => String(s).slice(0, 40)).join(", ")) : "—"}</dd>
+        <dt>Payment mode</dt><dd>${modeBadge(detail.paymentMode)[0]}${detail.paymentMode === "undeclared" ? " (no io.ownerz.payment extension in the registration file)" : ""}</dd>
       </dl>
     </section>` : "";
   return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: "Starknet Agents", description: "Read-only ERC-8004 agent explorer for Starknet, by Ownerz. Strict STRK20, both, or public payment modes.", origin, path: "/agents" })}
@@ -510,9 +576,9 @@ ${detailHtml}
 <p>Our own agent profile, shown exactly as it will appear once registration is approved. Skills are the live catalog capabilities; payment mode is configurable per listing: strict STRK20 only, or both.</p>
 <div class="services"><span>Private tools (MCP)</span><span>OCR</span><span>Redact PII</span><span>Clean metadata</span><span>Private channels</span><span>Payment links</span><span>Private agent (Lumo)</span><span>Translate (Proton)</span></div>
 <p class="note">Registration is gated: holder wallet, chain, gas budget and terms are owner decisions. Nothing is registered or paid from this preview.</p></section>
-<div class="grid">${data.agents.map((a) => cardHtml(a, network)).join("") || "<p>No agents readable right now. The registry RPC may be unavailable; nothing was charged or changed.</p>"}</div>
+<div class="grid">${agents.map((a) => cardHtml(a, network)).join("") || "<p>No agents readable right now. The registry RPC may be unavailable; nothing was charged or changed.</p>"}</div>
 <nav class="pager">${page > 1 ? `<a href="/agents?network=${network}&page=${page - 1}">← Newer</a>` : ""}<span>Page ${page} of ${pages}</span>${page < pages ? `<a href="/agents?network=${network}&page=${page + 1}">Older →</a>` : ""}</nav>
-<p class="note">Read-only preview. IdentityRegistry <code>${esc(data.registry)}</code> read via public RPC at ${esc(data.fetchedAt)}.
+<p class="note">Read-only preview. IdentityRegistry <code>${esc(String(data.registry ?? "").slice(0, 80))}</code> read via public RPC at ${esc(String(data.fetchedAt ?? "").slice(0, 40))}.
 Reputation is not shown as a trust signal: it is Sybil-farmable today. Strict STRK20 hides the payer inside the pool;
 amount, timing and payout edge stay public. No registration or payment happens on this page.</p>
 </div></body></html>`;
