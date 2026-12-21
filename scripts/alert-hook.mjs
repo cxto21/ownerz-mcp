@@ -40,34 +40,44 @@ export const ALERT_EVENTS = [
 export const ALERT_SEVERITIES = ["info", "warning", "high", "critical"];
 
 export function buildAlertPayload({ event, severity = "warning", environment = "unknown", now = new Date() } = {}) {
-  if (!ALERT_EVENTS.includes(event)) throw new Error(`unknown_alert_event:${event}`);
-  if (!ALERT_SEVERITIES.includes(severity)) throw new Error(`unknown_alert_severity:${severity}`);
+  if (!ALERT_EVENTS.includes(event)) throw new Error("unknown_alert_event");
+  if (!ALERT_SEVERITIES.includes(severity)) throw new Error("unknown_alert_severity");
+  // Environment is an operator label, never free-form text: allowlist its
+  // charset so a misconfigured env var cannot smuggle data into payloads.
+  const envLabel = /^[A-Za-z0-9._-]{1,32}$/.test(String(environment)) ? String(environment) : "unknown";
   return {
     schema_version: "ownerz.alert.v1",
     service: "ownerz-mcp",
     event,
     severity,
-    environment: String(environment).slice(0, 32),
+    environment: envLabel,
     occurred_at: now.toISOString(),
   };
 }
 
 export function alertConfig(env = process.env) {
-  const url = env.OWNERZ_ALERT_WEBHOOK_URL ?? "";
+  const url = typeof env.OWNERZ_ALERT_WEBHOOK_URL === "string" ? env.OWNERZ_ALERT_WEBHOOK_URL : "";
+  const token = typeof env.OWNERZ_ALERT_WEBHOOK_TOKEN === "string" ? env.OWNERZ_ALERT_WEBHOOK_TOKEN : "";
   let urlValid = false;
   try {
     const parsed = new URL(url);
+    // No embedded credentials or fragment: the bearer token travels in the
+    // header only, and a credentialed URL would leak via logs/history.
     urlValid =
-      parsed.protocol === "https:" ||
-      (parsed.protocol === "http:" && ["localhost", "127.0.0.1"].includes(parsed.hostname));
+      url.length <= 2048 &&
+      !parsed.username && !parsed.password && !parsed.hash &&
+      (parsed.protocol === "https:" ||
+        (parsed.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname)));
   } catch {
     urlValid = false;
   }
+  const tokenValid = token.length === 0 || (/^[!-~]{1,512}$/.test(token));
   return {
     enabled: env.OWNERZ_ALERTS_ENABLED === "true",
     webhook_configured: url.length > 0,
     webhook_url_valid: urlValid,
-    token_configured: Boolean(env.OWNERZ_ALERT_WEBHOOK_TOKEN),
+    token_configured: token.length > 0,
+    token_valid: tokenValid,
   };
 }
 
@@ -82,7 +92,7 @@ export async function dispatchAlert({ event, severity, send = false, env = proce
     environment: env.OWNERZ_ENVIRONMENT ?? "unknown",
   });
   const config = alertConfig(env);
-  const wouldSend = config.enabled && config.webhook_configured && config.webhook_url_valid;
+  const wouldSend = config.enabled && config.webhook_configured && config.webhook_url_valid && config.token_valid;
 
   if (!send) {
     return { ok: true, sent: false, dry_run: true, would_send: wouldSend, config, payload };
@@ -97,7 +107,9 @@ export async function dispatchAlert({ event, severity, send = false, env = proce
         ? "alerts_not_enabled"
         : !config.webhook_configured
           ? "webhook_not_configured"
-          : "webhook_url_invalid",
+          : !config.webhook_url_valid
+            ? "webhook_url_invalid"
+            : "webhook_token_invalid",
       config,
       payload,
     };
@@ -112,6 +124,8 @@ export async function dispatchAlert({ event, severity, send = false, env = proce
     headers,
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(5000),
+    // Never follow a redirect with the bearer token attached.
+    redirect: "error",
   });
   return {
     ok: response.ok,
@@ -125,12 +139,20 @@ export async function dispatchAlert({ event, severity, send = false, env = proce
 }
 
 function parseArgs(argv) {
+  if (argv.length > 8) throw new Error("too_many_arguments");
   const args = { event: null, severity: "warning", send: false };
+  const seen = new Set();
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === "--event") args.event = argv[++i];
-    else if (argv[i] === "--severity") args.severity = argv[++i];
-    else if (argv[i] === "--send") args.send = true;
-    else throw new Error(`unknown_argument:${argv[i]}`);
+    const flag = argv[i];
+    if (seen.has(flag)) throw new Error("duplicate_argument");
+    seen.add(flag);
+    if (flag === "--event" || flag === "--severity") {
+      const value = argv[++i];
+      if (!value || value.startsWith("--") || value.length > 64) throw new Error(`missing_value:${flag}`);
+      if (flag === "--event") args.event = value;
+      else args.severity = value;
+    } else if (flag === "--send") args.send = true;
+    else throw new Error("unknown_argument");
   }
   if (!args.event) throw new Error("missing_argument:--event");
   return args;

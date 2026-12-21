@@ -102,7 +102,7 @@ export const INTRO_JS = `
     try{localStorage.setItem(KEY,"1");}catch(e){}
     if(lastFocus&&lastFocus.focus)lastFocus.focus();
   }
-  function go(i){index=Math.max(0,Math.min(slides.length-1,i));render();}
+  function go(i){if(!isFinite(i))return;index=Math.max(0,Math.min(slides.length-1,i));render();}
   next.addEventListener("click",function(){if(index===slides.length-1)close();else go(index+1);});
   back.addEventListener("click",function(){go(index-1);});
   skip.addEventListener("click",close);
@@ -120,7 +120,7 @@ export const INTRO_JS = `
       else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
     }
   });
-  overlay.addEventListener("touchstart",function(e){touchX=e.touches[0].clientX;},{passive:true});
+  overlay.addEventListener("touchstart",function(e){if(e.touches&&e.touches[0])touchX=e.touches[0].clientX;},{passive:true});
   overlay.addEventListener("touchend",function(e){
     if(touchX===null)return;
     var dx=e.changedTouches[0].clientX-touchX;touchX=null;
@@ -131,7 +131,8 @@ export const INTRO_JS = `
   if(tag){
     var replay=document.createElement("button");
     replay.type="button";replay.className="intro-replay";
-    replay.innerHTML='<img src="/assets/ownerz-butterfly-favicon-32.png" alt="">Watch the intro';
+    var replayImg=document.createElement("img");replayImg.src="/assets/ownerz-butterfly-favicon-32.png";replayImg.alt="";
+    replay.append(replayImg,document.createTextNode("Watch the intro"));
     replay.addEventListener("click",open);
     tag.after(replay);
   }

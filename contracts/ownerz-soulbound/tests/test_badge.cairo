@@ -165,3 +165,12 @@ fn tampered_terms_are_a_different_badge() {
     claim_as(badge, alice(), 10);
     assert(badge.has_badge(alice(), honest), 'honest badge claimable');
 }
+
+#[test]
+#[should_panic(expected: 'BADGE_ISSUER_ZERO')]
+fn claim_with_zero_issuer_reverts() {
+    let badge = setup();
+    let zero: ContractAddress = 0.try_into().unwrap();
+    cheat_caller_address(badge.contract_address, alice(), CheatSpan::TargetCalls(1));
+    badge.claim(zero, METADATA, 10, EXPIRY, SALT);
+}

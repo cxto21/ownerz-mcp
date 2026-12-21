@@ -6,6 +6,18 @@ set -euo pipefail
 
 export PATH="$HOME/.local/share/scarb-2.22.0/bin:$HOME/.local/share/snfoundry-0.65.0/bin:$HOME/.local/share/usc-2.12.0/bin:$PATH"
 cd "$(dirname "$0")"
+# Pinned toolchain only, fail closed: a missing pinned binary must never
+# silently fall back to whatever scarb/sncast is on the system PATH.
+for tool in scarb sncast; do
+  case "$(command -v "$tool" || true)" in
+    "$HOME"/.local/share/*) ;;
+    *) echo "Pinned $tool not found under ~/.local/share; aborting." >&2; exit 1 ;;
+  esac
+done
+# Non-idempotent by design: every run declares/deploys NEW contracts.
+# Re-running orphans the previous deployment; the Worker config must be
+# pointed at the addresses printed by the run you keep.
+echo "WARNING: this deploys new contracts every run (not idempotent)."
 
 ACCOUNT="ownerz-sepolia-deployer"
 DEPLOYER="0x0727b250db4d293befed1d6b495e562faa13a90f4f4311d017ebdaae15998148"
@@ -33,6 +45,9 @@ HELPER_CLASS=$(sncast --account "$ACCOUNT" declare \
   --contract-name OwnerzStrk20Helper --network sepolia | grep -oiE 'class hash: 0x[0-9a-f]+' | awk '{print $3}')
 echo "Checkout class: $CHECKOUT_CLASS"
 echo "Helper class:   $HELPER_CLASS"
+# Empty parse = failed declare; never deploy with an empty class hash.
+[[ "$CHECKOUT_CLASS" =~ ^0x[0-9a-fA-F]{1,64}$ ]] || { echo "Checkout declare failed." >&2; exit 1; }
+[[ "$HELPER_CLASS" =~ ^0x[0-9a-fA-F]{1,64}$ ]] || { echo "Helper declare failed." >&2; exit 1; }
 
 # 3. Deploy escrow: constructor(owner, operator). Lab: deployer holds both
 #    roles; split owner/operator keys before any mainnet discussion.
@@ -41,6 +56,7 @@ CHECKOUT=$(sncast --account "$ACCOUNT" deploy \
   --constructor-calldata "$DEPLOYER" "$DEPLOYER" \
   --network sepolia | grep -oiE 'contract address: 0x[0-9a-f]+' | awk '{print $3}')
 echo "Checkout contract: $CHECKOUT"
+[[ "$CHECKOUT" =~ ^0x[0-9a-fA-F]{1,64}$ ]] || { echo "Checkout deploy failed." >&2; exit 1; }
 
 # 4. Deploy helper: constructor(owner, pool, checkout, expiry_window_secs).
 HELPER=$(sncast --account "$ACCOUNT" deploy \
@@ -48,6 +64,8 @@ HELPER=$(sncast --account "$ACCOUNT" deploy \
   --constructor-calldata "$DEPLOYER" "$POOL" "$CHECKOUT" "$EXPIRY_WINDOW_SECS" \
   --network sepolia | grep -oiE 'contract address: 0x[0-9a-f]+' | awk '{print $3}')
 echo "STRK20 helper: $HELPER"
+[[ "$HELPER" =~ ^0x[0-9a-fA-F]{1,64}$ ]] || { echo "Helper deploy failed." >&2; exit 1; }
+[ "$CHECKOUT" != "$HELPER" ] || { echo "Checkout and helper addresses collide." >&2; exit 1; }
 
 # 5. Authorize the helper in the escrow (enables the private path).
 sncast --account "$ACCOUNT" invoke \

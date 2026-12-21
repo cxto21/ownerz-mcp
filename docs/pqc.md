@@ -1,1 +1,76 @@
-IyBPd25lcnogUFFDLXJlYWR5IHBvc3R1cmUgKHYwLjMyLjE4KQoKT3duZXJ6IGlzICoqUFFDLXJlYWR5IGJ5IGxheWVyLCBub3QgZnVsbCBQUUMqKi4gRXZlcnkgbGF5ZXIgdGhhdCBjYW4KcHJlZmVyIHBvc3QtcXVhbnR1bSB0b2RheSBkb2VzOyBsYXllcnMgdGhhdCBjYW5ub3QgYXJlIG5hbWVkIGhvbmVzdGx5LgoKfCBMYXllciB8IFRvZGF5IHwgU3RhdHVzIHwKfC0tLXwtLS18LS0tfAp8IFZpc2l0b3IgVExTIHwgVExTIDEuMzsgQ2xvdWRmbGFyZSBlZGdlIG5lZ290aWF0ZXMgaHlicmlkICoqWDI1NTE5TUxLRU03NjgqKiB3aGVuIHRoZSBjbGllbnQgb2ZmZXJzIGl0IHwgTGl2ZSwgY2xpZW50LWRlcGVuZGVudCB8CnwgV29ya2VycyBXZWIgQ3J5cHRvIHwgYHdlYmNyeXB0b19tb2Rlcm5fYWxnb3JpdGhtc2AgZmxhZyB8IExpdmUgfAp8IEhvc3RlZC1tZW1vcnkgZW52ZWxvcGUgfCBBRVMtMjU2LUdDTTsgREVLIHdyYXBwZWQgYnkgKipNTC1LRU0tNzY4ICsgY2xhc3NpY2FsIG1hc3RlciB2aWEgSEtERioqICh2MikgfCBMaXZlIHdoZXJlIHJ1bnRpbWUgZXhwb3NlcyBNTC1LRU07IHYxIGZhbGxiYWNrIHwKfCBSZXN1bHRzIC8gbWFpbCBwZW5kaW5nIC8gcGFpZC1maWxlIGtleSBlc2Nyb3cgLyBwcml2YXRlIHRvcC11cCBzZWNyZXQgfCBTYW1lIGh5YnJpZCBNTC1LRU0tNzY4IGVudmVsb3BlIHZpYSBgZW5jcnlwdFJlc3VsdGAgfCBMaXZlIHYwLjI5OyBsZWdhY3kgQUVTLUdDTSByZWNvcmRzIHN0aWxsIGRlY3J5cHQgfAp8IFJlY2VpcHRzIHwgRWQyNTUxOSAqKnBsdXMgTUwtRFNBLTQ0IGNvLXNpZ25hdHVyZSoqIHwgTGl2ZSB3aGVyZSBNTC1EU0EgZXhpc3RzIHwKfCBQcml2YXRlIGNoYW5uZWxzIHwgQUVTLTI1Ni1HQ00gKyAqKkhLREYtU0hBLTUxMioqICh2MiksIGNpcGhlcnRleHQtb25seSBzZXJ2ZXIgfCBTeW1tZXRyaWMgYmVhcmVyIHNlY3JldCBpbiBmcmFnbWVudDogQUVTLTI1NiBpcyBQUS1yZXNpc3RhbnQgKEdyb3ZlciB+Ml4xMjgpLiBNTC1LRU0gYWRkcyBub3RoaW5nIHdoZW4gaXRzIHByaXZhdGUga2V5IHdvdWxkIHRyYXZlbCBpbiB0aGUgc2FtZSBsaW5rOyBLRU0gZXN0YWJsaXNobWVudCBvbmx5IGhlbHBzIHdpdGggc2VwYXJhdGUgcmVjaXBpZW50IGtleXMuIExlZ2FjeSB2MSBjaGFubmVscyBzdGlsbCBqb2luIHwKfCBQYWlkIGZpbGUgdW5sb2NrIHwgRmlsZSBBRVMtMjU2LUdDTSBpbiBicm93c2VyOyBrZXkgZXNjcm93ZWQgaW4gaHlicmlkIE1MLUtFTSBlbnZlbG9wZSB8IERlY2xhcmVkIG5vdCBFMkUgYWdhaW5zdCBPd25lcnogfAp8IFVzZXJuYW1lIGNyZWRlbnRpYWwgfCBFQ0RTQSBQLTI1NiAqKnBsdXMgb3B0aW9uYWwgTUwtRFNBLTQ0KiogZHVhbCBzaWduYXR1cmUgd2hlbiBicm93c2VyL2FnZW50IHN1cHBsaWVzIGl0IHwgQm90aCByZXF1aXJlZCB3aGVuIHJlZ2lzdGVyZWQ7IGNsYXNzaWNhbC1vbmx5IGxlZ2FjeSBuYW1lcyBzdGlsbCB2ZXJpZnkgfAp8IFNlc3Npb25zIC8gQVBJIGtleXMgLyBaT1IgLyBjbGFpbSB0b2tlbnMgfCAqKlNIQS01MTIqKiB0b2tlbiBoYXNoZXMgZm9yIG5ldyB0b2tlbnMgfCBMZWdhY3kgU0hBLTI1NiBoYXNoZXMgYWNjZXB0ZWQgb24gbG9va3VwLCBuZXZlciBuZXdseSBpc3N1ZWQgfAp8IEFnZW50IGF1dGggKE9BdXRoIDIuMSAvIEFQSSBrZXlzKSB8IENvZGVzL2FjY2Vzcy9yZWZyZXNoIHRva2VucyBzdG9yZWQgYXMgKipTSEEtNTEyKiogaGFzaGVzLCBzaG9ydC1saXZlZCwgc2NvcGVkLCBzcGVuZC1jYXBwZWQsIHJlZnJlc2ggcm90YXRpb247IHJlZ2lzdGVyZWQgc2NvcGUvZ3JhbnRfdHlwZXMgZW5mb3JjZWQgYXQgYXV0aG9yaXplIGFuZCB0b2tlbiAocmVmcmVzaCBvbmx5IHdoZW4gcmVnaXN0ZXJlZCwgc2NvcGUgbmFycm93aW5nIG9ubHkpOyBDSU1EIG1ldGFkYXRhIGZldGNoZWQgd2l0aCBtYW51YWwgcmVkaXJlY3QgcmV2YWxpZGF0aW9uIGFuZCBhIDY0IEtpQiBzdHJlYW1pbmcgY2FwOyBQS0NFIFMyNTYgcGVyIE1DUCBzdGFuZGFyZCAoaW50ZXJvcCwgY2xhc3NpY2FsKSB8IE9BdXRoIHByZWZlcnJlZDsgYE9XTkVSWl9BUElfS0VZYCBlbnYtdmFyIGZhbGxiYWNrIHwKfCBUb2tlbi1nYXRlZCBjaGFubmVscyB8IFNoaWVsZGVkIFNUUksyMCB0aHJlc2hvbGQgcHJvb2YgKFNlcG9saWEpLCBwZXJpb2RpYyByZWNoZWNrIHwgQ2xhc3NpY2FsIHBvb2wgY3J5cHRvZ3JhcGh5OyByZXZlYWxzIHRocmVzaG9sZC90aW1pbmcsIG5vdCBhZGRyZXNzIG9yIHRvdGFsIGJhbGFuY2UgfAp8IFByaXZhY3kgQnJpZGdlIHwgQmFzZS9FdGhlcmV1bSBTZXBvbGlhIFVTREMgdmlhIENDVFAgaW50byBTVFJLMjAgcHJpdmF0ZSBub3RlIGFuZCByZXZlcnNlIHwgVGVzdG5ldCBvbmx5OyBjbGFzc2ljYWwgRVZNL1N0YXJrbmV0IGF1dGhlbnRpY2F0aW9uIHwKfCBDaGFubmVsIEB1c2VybmFtZSBpZGVudGl0eSB8IE9wdGlvbmFsIHZlcmlmaWVkIEB1c2VybmFtZSwgYnV0dGVyZmx5IFBRQy1zaWduZWQgYmFkZ2Ugb25seSB3aXRoIE1MLURTQS00NCBkdWFsIHNpZ25hdHVyZSB8IEFub255bW91cyBieSBkZWZhdWx0OyBzZXJ2ZXIgc2VlcyB0aGUgdXNlcm5hbWUgZW50ZXJlZCBhIGNoYW5uZWwsIGNvbnRlbnQgc3RheXMgRTJFIHwKfCBTdGFya25ldCAvIFNUUksyMCB8IEVDRFNBIGFjY291bnRzLCBFQ0RIIHZpZXdpbmcga2V5czsgU1RBUksgaGFzaC1iYXNlZCB8IENsYXNzaWNhbCBhdXRoZW50aWNhdGlvbjsgRmFsY29uIGlzIHNpZ25hdHVyZSwgbm90IGVuY3J5cHRpb24sIG5vdCB1c2VkIHwKfCBQcm90b24gTWFpbCB8IEh5YnJpZCBPcGVuUEdQIFBRQyBvcHQtaW4sIFByb3RvbiBzaWRlIHwgUHJvdG9uLWNvbnRyb2xsZWQgfAp8IFByb3RvbiBEcml2ZSAvIFByaXZhdGUgQnJhaW4gfCBBRVMtMjU2IGNvbnRlbnQsIGNsYXNzaWNhbCB3cmFwIHwgTG9jYWwgdmF1bHQgfAoKS2V5IGRlcml2YXRpb246IE1MLUtFTS9NTC1EU0Ega2V5cyBIS0RGLWRlcml2ZWQgd2l0aCB2ZXJzaW9uZWQgbGFiZWxzCmZyb20gZXhpc3Rpbmcgb3BlcmF0b3Igc2VjcmV0cy4gUm90YXRpbmcgbWFzdGVyL3JlY2VpcHQgc2VjcmV0IHJvdGF0ZXMKUFFDIGtleXM7IHJlLXdyYXAgdjIgZW52ZWxvcGVzIGJlZm9yZSByb3RhdGlvbiAoc2VjcmV0LXJvdGF0aW9uLm1kKS4KRGVyaXZlZC1rZXkgY2FjaGVzIGFyZSBrZXllZCBieSBhIFNIQS01MTIgZmluZ2VycHJpbnQgb2YgdGhlIHNvdXJjZQpzZWNyZXQsIHNvIHJvdGF0aW9uIHRha2VzIGVmZmVjdCBpbnNpZGUgYSBsb25nLWxpdmVkIGlzb2xhdGUuIEVudmVsb3BlCmZpZWxkcyBhcmUgbGVuZ3RoLWJvdW5kZWQgYmVmb3JlIGRlY29kZSAoY2lwaGVydGV4dCBjYXAgMzIgTWlCIGJhc2U2NApjaGFycyk7IGhvc3RlZC1tZW1vcnkgaW5wdXQgY29tbWl0bWVudHMgYXJlIFNIQS01MTIgZm9yIG5ldyByb3dzCihsZWdhY3kgU0hBLTI1NiB2ZXJpZmllZCBjb25zdGFudC10aW1lLCBzdW5zZXQgcGVuZGluZykuIFBheW1lbnQgYW5kClByaXZhY3kgQnJpZGdlIHN0YXRlIHRyYW5zaXRpb25zIGFyZSBjb21wYXJlLWFuZC1zd2FwOyByZWNlaXB0CnZlcmlmaWNhdGlvbiBmYWlscyBjbG9zZWQgd2hlbiBhIGJvdW5kIHRyYW5zYWN0aW9uIGhhc2ggaXMgYWJzZW50LgoKQmVhcmVyIHRva2VucywgaG9uZXN0bHk6IEFQSSBrZXlzLCBPQXV0aCBhY2Nlc3MvcmVmcmVzaCB0b2tlbnMgYW5kIHdlYgpzZXNzaW9uIGNvb2tpZXMgYXJlIGNsYXNzaWNhbCBiZWFyZXIgc2VjcmV0cy4gU3RvcmluZyBvbmx5IHRoZWlyIFNIQS01MTIKaGFzaCBwcm90ZWN0cyB0aGVtIGF0IHJlc3QgaW4gRDEsIGJ1dCBwcmVzZW50YXRpb24gaXMgbm90IHBvc3QtcXVhbnR1bToKd2hvZXZlciBob2xkcyB0aGUgcGxhaW50ZXh0IGNhbiB1c2UgaXQgdW50aWwgZXhwaXJ5IG9yIHJldm9jYXRpb24sIGFuZAp0aGVyZSBpcyBubyBzZW5kZXIgY29uc3RyYWludCAoRFBvUC9tVExTKSB5ZXQg4oCUIHRoYXQgaXMgcm9hZG1hcCwgbm90IGEKbGl2ZSBwcm9wZXJ0eS4gU2hvcnQgbGlmZXRpbWVzLCBzY29wZXMsIHNwZW5kaW5nIGNhcHMsIHJvdGF0aW9uIGFuZApyZXZvY2F0aW9uIGFyZSB0aGUgbGl2ZSBtaXRpZ2F0aW9ucy4gU2lnbi1pbiBtaW50cyBubyBBUEkga2V5OyBrZXlzIGFyZQpjcmVhdGVkIGV4cGxpY2l0bHkgZnJvbSBhIGZyZXNoLXNpZ25hdHVyZSB3YWxsZXQgc2Vzc2lvbiwgYW5kIE9BdXRoCmdyYW50cyBhcmUgYXVkaWVuY2UtYm91bmQgdG8gL21jcCBhbmQgY2Fubm90IG1hbmFnZSBrZXlzLgoKSG9uZXN0IGxpbWl0czogbm8gZnVsbCBQUUMgY2xhaW0uIFN0YXJrbmV0L1NUUksyMCwgUHJvdG9uIERyaXZlLAp3YWxsZXQgc2lnbmF0dXJlcyBhbmQgYnJvd3NlcnMgd2l0aG91dCBuYXRpdmUgTUwtRFNBIHJlbWFpbiBjbGFzc2ljYWwuCkhvc3RlZCBwbGFpbnRleHQgc3RpbGwgdHJhbnNpdHMgV29ya2VyIG1lbW9yeS4K
+# Ownerz PQC-ready posture (v0.32.27)
+
+Ownerz is **PQC-ready by layer, not full PQC**. Every layer that can
+prefer post-quantum today does; layers that cannot are named honestly.
+
+| Layer | Today | Status |
+|---|---|---|
+| Visitor TLS | TLS 1.3; Cloudflare edge negotiates hybrid **X25519MLKEM768** when the client offers it | Live, client-dependent |
+| Workers Web Crypto | `webcrypto_modern_algorithms` flag | Live |
+| Hosted-memory envelope | AES-256-GCM; DEK wrapped by **ML-KEM-768 + classical master via HKDF** (v2) | Live where runtime exposes ML-KEM; v1 fallback |
+| Results / mail pending / paid-file key escrow / private top-up secret | Same hybrid ML-KEM-768 envelope via `encryptResult` | Live v0.29; legacy AES-GCM records still decrypt |
+| Receipts | Ed25519 **plus ML-DSA-44 co-signature** | Live where ML-DSA exists |
+| Private channels | AES-256-GCM + **HKDF-SHA-512** (v2), ciphertext-only server | Symmetric bearer secret in fragment: AES-256 is PQ-resistant (Grover ~2^128). ML-KEM adds nothing when its private key would travel in the same link; KEM establishment only helps with separate recipient keys. Legacy v1 channels still join |
+| Paid file unlock | File AES-256-GCM in browser; key escrowed in hybrid ML-KEM envelope | Declared not E2E against Ownerz |
+| Username credential | ECDSA P-256 **plus optional ML-DSA-44** dual signature when browser/agent supplies it | Both required when registered; classical-only legacy names still verify |
+| Sessions / API keys / ZOR / claim tokens | **SHA-512** token hashes for new tokens | Legacy SHA-256 hashes accepted on lookup, never newly issued |
+| Agent auth (OAuth 2.1 / API keys) | Codes/access/refresh tokens stored as **SHA-512** hashes, short-lived, scoped, spend-capped, refresh rotation; registered scope/grant_types enforced at authorize and token (refresh only when registered, scope narrowing only); CIMD metadata fetched with manual redirect revalidation and a 64 KiB streaming cap; PKCE S256 per MCP standard (interop, classical) | OAuth preferred; `OWNERZ_API_KEY` env-var fallback |
+| Token-gated channels | Shielded STRK20 threshold proof (Sepolia), periodic recheck | Classical pool cryptography; reveals threshold/timing, not address or total balance |
+| Privacy Bridge | Base/Ethereum Sepolia USDC via CCTP into STRK20 private note and reverse | Testnet only; classical EVM/Starknet authentication |
+| Channel @username identity | Optional verified @username, butterfly PQC-signed badge only with ML-DSA-44 dual signature | Anonymous by default; server sees the username entered a channel, content stays E2E |
+| Starknet / STRK20 | ECDSA accounts, ECDH viewing keys; STARK hash-based | Classical authentication; Falcon is signature, not encryption, not used |
+| Proton Mail | Hybrid OpenPGP PQC opt-in, Proton side | Proton-controlled |
+| Proton Drive / Private Brain | AES-256 content, classical wrap | Local vault |
+
+Key derivation: ML-KEM/ML-DSA keys HKDF-derived with versioned labels
+from existing operator secrets. Rotating master/receipt secret rotates
+PQC keys; re-wrap v2 envelopes before rotation (secret-rotation.md).
+Derived-key caches are keyed by a SHA-512 fingerprint of the source
+secret, so rotation takes effect inside a long-lived isolate. Envelope
+fields are length-bounded before decode (ciphertext cap 32 MiB base64
+chars); hosted-memory input commitments are SHA-512 for new rows
+(legacy SHA-256 verified constant-time, sunset pending). Payment and
+Privacy Bridge state transitions are compare-and-swap; receipt
+verification fails closed when a bound transaction hash is absent.
+
+Bounded-input posture (v0.32.27): every HTTP body is read through a
+capped streaming reader (256 KiB default, 1 MiB text, 16 MiB large
+tool/MCP payloads; 413 before charge); tool inputs are allowlisted
+against the manifest and size/depth/node capped before hashing, DB
+work or charging; provider responses are streaming-capped with
+timeouts; catalog/distribution manifests, usernames, wallet and
+security inputs are length-bounded before DB/RPC work and corrupt
+stored rows fail closed instead of downgrading. Catalog search and
+credit quotes are bounded and fail closed on a corrupt manifest
+(never a silent zero or negative quote); tool modules bound work
+before provider calls (linear-time extraction, rendered-page and
+output caps, fixed error codes without provider/parser echo);
+served pages escape and length-bound every interpolated value and
+validate payment addresses and support email fail-closed; wallet
+clients fail closed on fund-moving calls unless Starknet Sepolia
+is positively verified. Channel member,
+message and file caps are enforced atomically. Username
+proof-of-possession at registration, HMAC subject hashes, EC
+fingerprint lengthening and the legacy SHA-256 sunset remain open
+decisions, named here rather than silently changed. The agents
+explorer, Proton Translate, private-agent runtime, served web/intro
+clients, ops scripts, local context agent and Sepolia contract
+sources received the same bounded-input, fail-closed and
+negative-vector treatment (SSRF gates, streaming provider caps,
+no fallback from a malformed user key to the central key, DOM-only
+rendering of untrusted values); contract source caps apply only
+after a separate Sepolia redeploy, which has not happened.
+
+Bearer tokens, honestly: API keys, OAuth access/refresh tokens and web
+session cookies are classical bearer secrets. Storing only their SHA-512
+hash protects them at rest in D1, but presentation is not post-quantum:
+whoever holds the plaintext can use it until expiry or revocation, and
+there is no sender constraint (DPoP/mTLS) yet — that is roadmap, not a
+live property. Short lifetimes, scopes, spending caps, rotation and
+revocation are the live mitigations. Sign-in mints no API key; keys are
+created explicitly from a fresh-signature wallet session, and OAuth
+grants are audience-bound to /mcp and cannot manage keys.
+
+Honest limits: no full PQC claim. Starknet/STRK20, Proton Drive,
+wallet signatures and browsers without native ML-DSA remain classical.
+Hosted plaintext still transits Worker memory.

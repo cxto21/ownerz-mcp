@@ -216,9 +216,24 @@ export function homePage(
   turnstileSiteKey = "",
   payment: { checkoutContractAddress?: string | null; strk20HelperAddress?: string | null; paymentsEnabled?: boolean } = {},
 ): string {
-  const checkoutContractAddress = payment.checkoutContractAddress?.trim() || "";
+  // Fail closed on malformed static config: only a normalized http(s)
+  // origin, a bounded Turnstile site key, and felt-shaped contract
+  // addresses are interpolated into the page. Anything else disables
+  // the affected surface instead of reaching HTML.
+  try {
+    const parsedOrigin = new URL(origin);
+    origin = (parsedOrigin.protocol === "https:" || parsedOrigin.protocol === "http:") && !parsedOrigin.username && !parsedOrigin.password && origin.length <= 256
+      ? parsedOrigin.origin
+      : "https://ownerz.naiamstudio.com";
+  } catch { origin = "https://ownerz.naiamstudio.com"; }
+  turnstileSiteKey = /^[A-Za-z0-9_-]{1,128}$/.test(turnstileSiteKey) ? turnstileSiteKey : "";
+  const feltAddress = (value?: string | null): string => {
+    const text = value?.trim() || "";
+    return /^0x[0-9a-fA-F]{1,64}$/.test(text) && !/^0x0+$/.test(text) ? text : "";
+  };
+  const checkoutContractAddress = feltAddress(payment.checkoutContractAddress);
   const paymentsEnabled = payment.paymentsEnabled === true && Boolean(checkoutContractAddress);
-  const strk20HelperAddress = payment.strk20HelperAddress?.trim() || "";
+  const strk20HelperAddress = feltAddress(payment.strk20HelperAddress);
   const topupStatus = paymentsEnabled
     ? `Sepolia testnet top-ups are paid to the Ownerz Checkout contract ${checkoutContractAddress} in escrow, bound by intent hash. Never pay a personal wallet. Custom packs from 100 credits via API. Mainnet payments are disabled; no mainnet payment is requested here.`
     : "Sepolia top-ups are disabled: the Ownerz Checkout contract is pending deployment, so no contract or wallet receives funds and no personal treasury address is published. When enabled, payment goes to the checkout contract in escrow, never to a personal wallet. Mainnet payments are disabled.";
@@ -354,7 +369,7 @@ let turnstileToken = "";
 let turnstileIssuedAt = 0;
 let turnstileWaiters = [];
 function settleTurnstileWaiters(error) { const waiters = turnstileWaiters; turnstileWaiters = []; for (const waiter of waiters) error ? waiter.reject(error) : waiter.resolve(turnstileToken); }
-window.ownerzTurnstile = (token) => { turnstileToken = token; turnstileIssuedAt = Date.now(); settleTurnstileWaiters(); };
+window.ownerzTurnstile = (token) => { if (typeof token !== "string" || !token || token.length > 4096) { turnstileToken = ""; turnstileIssuedAt = 0; settleTurnstileWaiters(new Error("Turnstile returned an invalid token. Reload the page, complete the captcha, then retry.")); return; } turnstileToken = token; turnstileIssuedAt = Date.now(); settleTurnstileWaiters(); };
 window.ownerzTurnstileExpired = () => { turnstileToken = ""; turnstileIssuedAt = 0; };
 window.ownerzTurnstileError = () => { turnstileToken = ""; turnstileIssuedAt = 0; settleTurnstileWaiters(new Error("Turnstile could not load. Reload the page, complete the captcha, then retry.")); };
 async function freshTurnstileToken() {
@@ -382,14 +397,14 @@ let wallets = [];
 let flowBusy = false;
 let flowStep = "idle";
 const diagnostics = [];
-function diag(step, detail = "") { flowStep = step; const line = new Date().toISOString() + " " + step + (detail ? " " + detail : ""); diagnostics.push(line); if (diagnostics.length > 40) diagnostics.shift(); const box = document.querySelector("#walletDiagnosticsBox"); const pre = document.querySelector("#walletDiagnostics"); if (box && pre) { box.hidden = false; pre.textContent = diagnostics.join("\\n"); } console.info("[Ownerz wallet]", line); }
+function diag(step, detail = "") { flowStep = step; const line = (new Date().toISOString() + " " + step + (detail ? " " + detail : "")).slice(0, 512); diagnostics.push(line); if (diagnostics.length > 40) diagnostics.shift(); const box = document.querySelector("#walletDiagnosticsBox"); const pre = document.querySelector("#walletDiagnostics"); if (box && pre) { box.hidden = false; pre.textContent = diagnostics.join("\\n"); } console.info("[Ownerz wallet]", line); }
 function setFlowStatus(step, message) { diag(step); status.textContent = message; }
 function withTimeout(promise, ms, message) { return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms))]); }
-async function fetchJson(url, options, timeoutMs = 30000) { const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs); try { const response = await fetch(url, { ...options, headers: { "x-ownerz-csrf": "1", ...(options?.headers || {}) }, signal: controller.signal }); const data = await response.json().catch(() => ({})); return { response, data }; } catch (error) { if (error?.name === "AbortError") throw new Error("Ownerz server timed out at " + url + ". Retry; do not sign again until the status updates."); throw error; } finally { clearTimeout(timer); } }
-function errorText(error) { return String(error?.message || error?.error?.message || error || "Unknown wallet error"); }
-function signatureShape(value) { if (Array.isArray(value)) return "array:" + value.length; if (value && typeof value === "object") return "keys:" + Object.keys(value).sort().join(","); return typeof value; }
-function feltToHexClient(value) { let parsed; if (typeof value === "bigint") parsed = value; else if (typeof value === "number") { if (!Number.isSafeInteger(value)) throw new Error("unsafe"); parsed = BigInt(value); } else { const text = String(value).trim(); if (/^0x[0-9a-f]+$/i.test(text)) parsed = BigInt(text); else if (/^[0-9]+$/.test(text)) parsed = BigInt(text); else throw new Error("not felt"); } const prime = (1n << 251n) + 17n * (1n << 192n) + 1n; if (parsed < 0n || parsed >= prime) throw new Error("range"); return "0x" + parsed.toString(16); }
-function normalizeSignatureClient(input) { let value = input; for (let depth = 0; depth < 4; depth++) { if (Array.isArray(value)) break; if (value && typeof value === "object") { if ("signature" in value) { value = value.signature; continue; } if ("result" in value) { value = value.result; continue; } if ("r" in value && "s" in value) { value = [value.r, value.s]; break; } const keys = Object.keys(value); if (keys.length && keys.every((key) => /^[0-9]+$/.test(key))) { value = keys.sort((a, b) => Number(a) - Number(b)).map((key) => value[key]); break; } } break; } if (!Array.isArray(value) || !value.length || value.length > 32) throw new Error("Ready returned an empty or unsupported signature. Retry and approve the Ownerz challenge signing request."); return value.flatMap((part) => Array.isArray(part) ? part.map(feltToHexClient) : [feltToHexClient(part)]); }
+async function fetchJson(url, options, timeoutMs = 30000) { const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), timeoutMs); try { const response = await fetch(url, { ...options, headers: { "x-ownerz-csrf": "1", ...(options?.headers || {}) }, signal: controller.signal }); let data = {}; try { if (response.body?.getReader) { const reader = response.body.getReader(); const chunks = []; let total = 0; for (;;) { const { done, value } = await reader.read(); if (done) break; total += value.length; if (total > 1048576) { await reader.cancel().catch(() => {}); throw new Error("Ownerz server response was too large. Retry; do not sign again until the status updates."); } chunks.push(value); } const merged = new Uint8Array(total); let offset = 0; for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.length; } data = JSON.parse(new TextDecoder().decode(merged) || "{}"); } else data = await response.json(); } catch (error) { if (error?.name === "AbortError" || /too large/.test(String(error?.message || ""))) throw error; data = {}; } return { response, data }; } catch (error) { if (error?.name === "AbortError") throw new Error("Ownerz server timed out at " + url + ". Retry; do not sign again until the status updates."); throw error; } finally { clearTimeout(timer); } }
+function errorText(error) { return String(error?.message || error?.error?.message || error || "Unknown wallet error").slice(0, 1000); }
+function signatureShape(value) { if (Array.isArray(value)) return "array:" + value.length; if (value && typeof value === "object") return "keys:" + Object.keys(value).sort().slice(0, 16).join(",").slice(0, 256); return typeof value; }
+function feltToHexClient(value) { let parsed; if (typeof value === "bigint") parsed = value; else if (typeof value === "number") { if (!Number.isSafeInteger(value)) throw new Error("unsafe"); parsed = BigInt(value); } else { const text = String(value).trim(); if (text.length > 80) throw new Error("felt too long"); if (/^0x[0-9a-f]+$/i.test(text)) parsed = BigInt(text); else if (/^[0-9]+$/.test(text)) parsed = BigInt(text); else throw new Error("not felt"); } const prime = (1n << 251n) + 17n * (1n << 192n) + 1n; if (parsed < 0n || parsed >= prime) throw new Error("range"); return "0x" + parsed.toString(16); }
+function normalizeSignatureClient(input) { let value = input; for (let depth = 0; depth < 4; depth++) { if (Array.isArray(value)) break; if (value && typeof value === "object") { if ("signature" in value) { value = value.signature; continue; } if ("result" in value) { value = value.result; continue; } if ("r" in value && "s" in value) { value = [value.r, value.s]; break; } const keys = Object.keys(value); if (keys.length && keys.length <= 32 && keys.every((key) => /^[0-9]+$/.test(key))) { value = keys.sort((a, b) => Number(a) - Number(b)).map((key) => value[key]); break; } } break; } if (!Array.isArray(value) || !value.length || value.length > 32) throw new Error("Ready returned an empty or unsupported signature. Retry and approve the Ownerz challenge signing request."); if (value.some((part) => Array.isArray(part) && part.length > 32)) throw new Error("Ready returned an empty or unsupported signature. Retry and approve the Ownerz challenge signing request."); const parts = value.flatMap((part) => Array.isArray(part) ? part.map(feltToHexClient) : [feltToHexClient(part)]); if (!parts.length || parts.length > 32) throw new Error("Ready returned an empty or unsupported signature. Retry and approve the Ownerz challenge signing request."); return parts; }
 function problem(data, fallback) { return data.detail || data.title || data.error?.message || fallback; }
 // The persistent session is an httpOnly cookie (sign once, 7-day sliding
 // expiry). The API key is shown once for MCP use and never persisted here;
@@ -399,7 +414,10 @@ function problem(data, fallback) { return data.detail || data.title || data.erro
 // sessionStorage; drop it on sight and never restore it.
 try { sessionStorage.removeItem("ownerz_session_key"); } catch {}
 function clearSessionKey() { sessionActive = false; sessionWallet = ""; try { sessionStorage.removeItem("ownerz_session_key"); localStorage.removeItem("ownerz_wallet_address"); } catch {} }
-function authHeaders(extra) { return { ...(extra || {}) }; }
+// Cookie-only browser auth: no API key is ever retained on this page,
+  // so there is never a bearer key to replay.
+  function authKey() { return ""; }
+  function authHeaders(extra) { return { ...(extra || {}) }; }
 function sameWallet(a, b) { try { return Boolean(a && b) && BigInt(a) === BigInt(b); } catch { return false; } }
 function showSession(data, label) {
   sessionActive = true;
@@ -420,22 +438,22 @@ function showTrialKeyOnce(data, label) {
 let walletModules = null;
 let walletStore = null;
 let detectionStartedAt = Date.now();
-function walletKey(wallet) { return String(wallet.name || wallet.id || "").toLowerCase(); }
+function walletKey(wallet) { return String(wallet?.name || wallet?.id || "").slice(0, 128).toLowerCase(); }
 function renderWallets(found) {
   const byKey = new Map();
-  for (const wallet of found || []) { const key = walletKey(wallet); if (key && !byKey.has(key)) byKey.set(key, wallet); }
+  for (const wallet of (Array.isArray(found) ? found.slice(0, 32) : [])) { const key = walletKey(wallet); if (key && !byKey.has(key)) byKey.set(key, wallet); }
   const previous = wallets[Number(walletSelect.value || 0)];
   wallets = [...byKey.values(), ownerzReadyMobileEntry()];
   walletSelect.innerHTML = "";
   wallets.forEach((wallet, index) => {
     const option = document.createElement("option");
     option.value = String(index);
-    option.textContent = wallet.name || wallet.id || ("Wallet " + (index + 1));
+    option.textContent = String(wallet.name || wallet.id || ("Wallet " + (index + 1))).slice(0, 128);
     walletSelect.append(option);
   });
   if (previous) { const index = wallets.findIndex((wallet) => walletKey(wallet) === walletKey(previous)); if (index >= 0) walletSelect.value = String(index); }
   if (!flowBusy) { button.disabled = false; button.textContent = sessionActive ? "Wallet session active" : "Connect selected wallet"; }
-  if (!flowBusy && !sessionActive) status.textContent = "Detected: " + wallets.map((wallet) => wallet.name || wallet.id).join(", ") + ". Click Connect, approve connection, then sign once; your session then lasts 7 days.";
+  if (!flowBusy && !sessionActive) status.textContent = "Detected: " + wallets.map((wallet) => String(wallet.name || wallet.id || "Wallet").slice(0, 64)).join(", ") + ". Click Connect, approve connection, then sign once; your session then lasts 7 days.";
 }
 async function loadWalletModules() {
   if (walletModules) return walletModules;
@@ -446,17 +464,19 @@ async function loadWalletModules() {
 const injectedWalletCache = new Map();
 function directInjectedWallets(InjectedWallet) {
   const found = [];
+  const fallbackIcon = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=";
   for (const key of Object.getOwnPropertyNames(window)) {
+    if (found.length >= 32) break;
     if (!key.startsWith("starknet")) continue;
     const provider = window[key];
     if (!provider || typeof provider !== "object" || typeof provider.request !== "function") continue;
     if (injectedWalletCache.has(key)) { found.push(injectedWalletCache.get(key)); continue; }
     try {
       const wrapped = new InjectedWallet({
-        id: provider.id || key.replace(/^starknet_?/, "") || key,
-        name: provider.name || (key.includes("ready") || key.includes("argent") ? "Ready" : key.includes("xverse") ? "Xverse" : "Starknet wallet"),
-        version: provider.version || "1.0.0",
-        icon: provider.icon || "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+        id: String(provider.id || key.replace(/^starknet_?/, "") || key).slice(0, 128),
+        name: String(provider.name || (key.includes("ready") || key.includes("argent") ? "Ready" : key.includes("xverse") ? "Xverse" : "Starknet wallet")).slice(0, 128),
+        version: typeof provider.version === "string" && provider.version.length <= 32 ? provider.version : "1.0.0",
+        icon: typeof provider.icon === "string" && provider.icon.length <= 65536 && provider.icon.startsWith("data:image/") ? provider.icon : fallbackIcon,
         request: provider.request.bind(provider),
         on: typeof provider.on === "function" ? provider.on.bind(provider) : () => {},
         off: typeof provider.off === "function" ? provider.off.bind(provider) : () => {}
@@ -667,8 +687,9 @@ disconnectButton.addEventListener("click", async () => {
 // actions, the wallet handles approval/proving/submission, and recovery is
 // verify-by-receipt, never repay.
 let paymentBusy = false;
-function packUsdc() { return Number(document.querySelector("#topupCredits").value) / 100; }
-function payCurrency() { return document.querySelector("#topupCurrency")?.value || "USDC"; }
+function packCredits() { const credits = Number(document.querySelector("#topupCredits")?.value); return [100, 500, 1000, 5000].includes(credits) ? credits : 100; }
+function packUsdc() { return packCredits() / 100; }
+function payCurrency() { return document.querySelector("#topupCurrency")?.value === "STRK" ? "STRK" : "USDC"; }
 const TOKEN_CONFIG = {
   USDC: { address: "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343", decimals: 6, faucet: "https://faucet.circle.com", faucetLabel: "Circle faucet (Starknet Sepolia)" },
   STRK: { address: "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d", decimals: 18, faucet: "https://faucet.starknet.io/", faucetLabel: "Starknet faucet" },
@@ -682,20 +703,28 @@ function formatAtomic(amount, currency) {
   return frac ? whole + "." + frac : String(whole);
 }
 async function fetchTokenBalance(address, currency) {
-  const response = await fetch("https://starknet-sepolia-rpc.publicnode.com", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_call", params: [{ contract_address: TOKEN_CONFIG[currency].address, entry_point_selector: BALANCE_OF_SELECTOR, calldata: [address] }, "latest"] }) });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.error || !Array.isArray(data.result) || !data.result.length) throw new Error("Could not read " + currency + " Sepolia balance. Check your connection and refresh.");
-  return BigInt(data.result[0]) + (BigInt(data.result[1] || "0x0") << 128n);
+  const config = TOKEN_CONFIG[currency];
+  const account = String(address || "").trim();
+  if (!config || !/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,76})$/.test(account)) throw new Error("Could not read " + currency + " Sepolia balance. Reconnect your wallet and refresh.");
+  const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch("https://starknet-sepolia-rpc.publicnode.com", { method: "POST", headers: { "content-type": "application/json" }, signal: controller.signal, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_call", params: [{ contract_address: config.address, entry_point_selector: BALANCE_OF_SELECTOR, calldata: [account] }, "latest"] }) });
+    const data = await response.json().catch(() => ({}));
+    const felt = (value) => { const text = String(value ?? ""); if (!/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,78})$/.test(text)) throw new Error("Could not read " + currency + " Sepolia balance. Check your connection and refresh."); return BigInt(text); };
+    if (!response.ok || data.error || !Array.isArray(data.result) || !data.result.length || data.result.length > 4) throw new Error("Could not read " + currency + " Sepolia balance. Check your connection and refresh.");
+    return felt(data.result[0]) + (felt(data.result[1] ?? "0x0") << 128n);
+  } finally { clearTimeout(timer); }
 }
 async function refreshQuote() {
-  const currency = payCurrency(); const credits = Number(document.querySelector("#topupCredits").value);
+  const currency = payCurrency(); const credits = packCredits();
   const label = document.querySelector("#quoteLabel");
   try {
     const { response, data } = await fetchJson("/api/topup/quote?credits=" + credits + "&currency=" + currency);
     if (!response.ok) throw new Error(problem(data, "Quote unavailable"));
+    if (!data || typeof data.amount_display !== "string" || !data.amount_display || data.amount_display.length > 64 || !/^[0-9]{1,78}$/.test(String(data.amount_atomic ?? ""))) throw new Error("Quote unavailable");
     currentQuote = data;
     if (label) label.textContent = currency === "STRK" && data.rate
-      ? "Quote: " + data.amount_display + " for " + credits + " credits · STRK/USD $" + Number(data.rate.rate_usd).toFixed(4) + " via " + data.rate.source + (data.rate.stale ? " (cached rate, " + Math.max(1, Math.round((Date.now()/1000 - data.rate.fetched_at)/60)) + " min old, marked stale)" : "") + ", includes 1% buffer, quoted " + new Date(data.rate.fetched_at * 1000).toLocaleTimeString() + "."
+      ? "Quote: " + data.amount_display + " for " + credits + " credits · STRK/USD $" + Number(data.rate.rate_usd).toFixed(4) + " via " + String(data.rate.source || "").slice(0, 64) + (data.rate.stale ? " (cached rate, " + Math.max(1, Math.round((Date.now()/1000 - data.rate.fetched_at)/60)) + " min old, marked stale)" : "") + ", includes 1% buffer, quoted " + new Date(data.rate.fetched_at * 1000).toLocaleTimeString() + "."
       : "Quote: " + data.amount_display + " for " + credits + " credits (100 credits = 1 USDC = USD 1).";
     diag("quote", data.amount_display);
   } catch (error) {
@@ -720,15 +749,21 @@ async function refreshUsdcPreflight() {
     if (pub) pub.disabled = insufficient || !currentQuote;
     if (warning) {
       warning.hidden = !insufficient;
-      warning.innerHTML = insufficient ? "Not enough " + currency + " Sepolia for this pack: you have " + formatAtomic(tokenBalanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Get test " + currency + " at the <a href=\\"" + TOKEN_CONFIG[currency].faucet + "\\" target=\\"_blank\\" rel=\\"noopener\\" style=\\"color:var(--accent)\\">" + TOKEN_CONFIG[currency].faucetLabel + "</a>, then Refresh balance. Private STRK20 uses your shielded balance instead." : "";
+      warning.textContent = "";
+      if (insufficient) {
+        const faucetLink = document.createElement("a");
+        faucetLink.href = TOKEN_CONFIG[currency].faucet; faucetLink.target = "_blank"; faucetLink.rel = "noopener"; faucetLink.style.color = "var(--accent)"; faucetLink.textContent = TOKEN_CONFIG[currency].faucetLabel;
+        warning.append("Not enough " + currency + " Sepolia for this pack: you have " + formatAtomic(tokenBalanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Get test " + currency + " at the ", faucetLink, ", then Refresh balance. Private STRK20 uses your shielded balance instead.");
+      }
     }
     diag("balance_preflight", formatAtomic(tokenBalanceAtomic, currency) + " " + currency);
     return tokenBalanceAtomic;
   } catch (error) { if (label) label.textContent = currency + " Sepolia balance unavailable"; diag("balance_preflight_error", errorText(error)); return null; }
 }
-function walletErrorCode(error) { return String(error?.code || error?.error?.code || error?.data?.code || ""); }
-function walletErrorDetail(error) { const code = walletErrorCode(error); const data = error?.data || error?.error?.data; return (code ? code + " " : "") + errorText(error) + (data ? " " + JSON.stringify(data).slice(0, 300) : ""); }
-function canonicalFeltClient(value) { return "0x" + BigInt(value).toString(16); }
+function walletErrorCode(error) { return String(error?.code || error?.error?.code || error?.data?.code || "").slice(0, 128); }
+function walletErrorDetail(error) { const code = walletErrorCode(error); const data = error?.data || error?.error?.data; let detail = ""; try { detail = data ? " " + JSON.stringify(data).slice(0, 300) : ""; } catch { detail = ""; } return ((code ? code + " " : "") + errorText(error) + detail).slice(0, 1400); }
+function canonicalFeltClient(value) { const text = String(value ?? "").trim(); if (!/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,76})$/.test(text)) throw new Error("invalid felt"); return "0x" + BigInt(text).toString(16); }
+function boundedAtomicClient(value) { const text = String(value ?? "").trim(); if (!/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,78})$/.test(text)) throw new Error("Payment amount was malformed; nothing was submitted."); return BigInt(text); }
 function humanPayError(error) {
   const text = walletErrorDetail(error); const currency = payCurrency();
   if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Use Register in STRK20 pool and Check shielded balance above: you need the pack amount shielded plus 2 STRK shielded for the pool fee, on Starknet Sepolia, with Ready/Xverse updated. Diagnostics below carry the wallet error code and data, safe to copy.";
@@ -749,7 +784,7 @@ async function shieldedBalancesAtomic() {
   if (typeof connectedAccount?.strk20Balances !== "function") throw new Error("STRK20_UNSUPPORTED: this wallet does not expose strk20Balances. Update Ready/Xverse and reconnect.");
   const tokens = [canonicalFeltClient(TOKEN_CONFIG.USDC.address), canonicalFeltClient(TOKEN_CONFIG.STRK.address)];
   const entries = await withTimeout(connectedAccount.strk20Balances(tokens), 120000, "Shielded balance check timed out. Approve the balance read in your wallet, then retry.");
-  const byToken = new Map((entries || []).map((e) => [canonicalFeltClient(e.token), BigInt(e.balance)]));
+  const byToken = new Map((Array.isArray(entries) ? entries.slice(0, 16) : []).map((e) => [canonicalFeltClient(e?.token), boundedAtomicClient(e?.balance)]));
   return { USDC: byToken.get(tokens[0]) ?? 0n, STRK: byToken.get(tokens[1]) ?? 0n };
 }
 async function shieldedBalanceAtomic(currency) {
@@ -767,16 +802,16 @@ async function strk20CapabilityCheck() {
     const request = wallet?.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
     if (!request) return;
     const versions = await withTimeout(request({ type: "wallet_supportedWalletApi" }), 8000, "capability check timed out");
-    diag("wallet_api_versions", JSON.stringify(versions));
-    const ok = (versions || []).some((v) => { const p = String(v).split(".").map(Number); return p[0] > 0 || p[1] > 10 || (p[1] === 10 && p[2] >= 3); });
-    if (Array.isArray(versions) && versions.length && !ok) throw new Error("STRK20_UNSUPPORTED: wallet reports Wallet API " + versions.join(", ") + "; STRK20 needs 0.10.3 or newer. Update Ready/Xverse, then click Pay private again. No funds moved.");
+    diag("wallet_api_versions", JSON.stringify(Array.isArray(versions) ? versions.slice(0, 16) : []));
+    const ok = (Array.isArray(versions) ? versions.slice(0, 16) : []).some((v) => { const p = String(v).split(".").map(Number); return p[0] > 0 || p[1] > 10 || (p[1] === 10 && p[2] >= 3); });
+    if (Array.isArray(versions) && versions.length && !ok) throw new Error("STRK20_UNSUPPORTED: wallet reports Wallet API " + versions.slice(0, 16).map((v) => String(v).slice(0, 32)).join(", ") + "; STRK20 needs 0.10.3 or newer. Update Ready/Xverse, then click Pay private again. No funds moved.");
   } catch (error) { if (/STRK20_UNSUPPORTED/.test(errorText(error))) throw error; diag("capability_check_skipped", walletErrorDetail(error)); }
 }
 function refreshPayLabels() {
   const amount = currentQuote?.amount_display || (packUsdc() + " " + payCurrency());
-  const pub = document.querySelector("#topup"); const priv = document.querySelector("#privateTopup");
-  if (pub) pub.innerHTML = "Pay " + amount + " · Public<small>Approve + pay in one wallet transaction</small>";
-  if (priv) priv.innerHTML = "Pay " + amount + " · Private STRK20<small>Shielded balance to escrow, payer hidden</small>";
+  const render = (payButton, label, detail) => { if (!payButton) return; const small = document.createElement("small"); small.textContent = detail; payButton.textContent = "Pay " + amount + " · " + label; payButton.append(small); };
+  render(document.querySelector("#topup"), "Public", "Approve + pay in one wallet transaction");
+  render(document.querySelector("#privateTopup"), "Private STRK20", "Shielded balance to escrow, payer hidden");
 }
 document.querySelector("#topupCredits")?.addEventListener("change", () => refreshUsdcPreflight());
 document.querySelector("#topupCurrency")?.addEventListener("change", () => refreshUsdcPreflight());
@@ -787,14 +822,21 @@ function payStepsRender(steps, activeIndex) {
   steps.forEach((label, i) => { const li = document.createElement("li"); li.textContent = (i < activeIndex ? "✓ " : i === activeIndex ? "… " : "○ ") + label; li.className = i < activeIndex ? "done" : i === activeIndex ? "active" : "pending"; list.append(li); });
 }
 function buildPublicPayCalls(intent) {
-  const amount = BigInt(intent.amount_atomic ?? intent.amount_micro_usdc);
+  const amountText = String(intent?.amount_atomic ?? intent?.amount_micro_usdc ?? "").trim();
+  if (!/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,78})$/.test(amountText)) throw new Error("Payment intent was malformed; nothing was submitted.");
+  const amount = BigInt(amountText);
+  const boundedText = (value) => { const text = String(value ?? ""); if (!text || text.length > 128) throw new Error("Payment intent was malformed; nothing was submitted."); return text; };
+  const calldata = intent?.checkout_call?.calldata;
+  if (amount <= 0n || amount >= (1n << 256n) || !Array.isArray(calldata) || !calldata.length || calldata.length > 64 || calldata.some((part) => (typeof part !== "string" && typeof part !== "number" && typeof part !== "bigint") || String(part).length > 128)) throw new Error("Payment intent was malformed; nothing was submitted.");
+  const checkout = boundedText(intent.checkout_contract_address);
   return [
-    { contractAddress: intent.token_address, entrypoint: "approve", calldata: [intent.checkout_contract_address, "0x" + (amount & ((1n << 128n) - 1n)).toString(16), "0x" + (amount >> 128n).toString(16)] },
-    { contractAddress: intent.checkout_contract_address, entrypoint: "pay", calldata: intent.checkout_call.calldata }
+    { contractAddress: boundedText(intent.token_address), entrypoint: "approve", calldata: [checkout, "0x" + (amount & ((1n << 128n) - 1n)).toString(16), "0x" + (amount >> 128n).toString(16)] },
+    { contractAddress: checkout, entrypoint: "pay", calldata }
   ];
 }
-function savePendingPayment(pending) { try { pending ? sessionStorage.setItem("ownerz_pending_payment", JSON.stringify(pending)) : sessionStorage.removeItem("ownerz_pending_payment"); } catch {} document.querySelector("#checkPayment").hidden = !pending; }
-function pendingPayment() { try { return JSON.parse(sessionStorage.getItem("ownerz_pending_payment") || "null"); } catch { return null; } }
+function validPendingPayment(value) { return value && typeof value.intent_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value.intent_id) && typeof value.tx_hash === "string" && /^0x[0-9a-fA-F]{1,64}$/.test(value.tx_hash) ? { intent_id: value.intent_id, tx_hash: value.tx_hash } : null; }
+function savePendingPayment(pending) { const valid = pending ? validPendingPayment(pending) : null; try { valid ? sessionStorage.setItem("ownerz_pending_payment", JSON.stringify(valid)) : sessionStorage.removeItem("ownerz_pending_payment"); } catch {} document.querySelector("#checkPayment").hidden = !valid; }
+function pendingPayment() { try { const raw = sessionStorage.getItem("ownerz_pending_payment"); if (!raw || raw.length > 512) return null; return validPendingPayment(JSON.parse(raw)); } catch { return null; } }
 async function refreshBalance() {
   if (!authKey() && !sessionActive) return null;
   const { response, data } = await fetchJson("/api/balance", { headers: authHeaders() });
@@ -851,7 +893,7 @@ async function payOneClick(mode) {
   const steps = ["Creating intent", mode === "private" ? "Approve private payment in wallet" : "Approve payment in wallet", "Submitted", "Verifying on-chain", "Credits added"];
   try {
     if (!(await ensurePaySession())) throw new Error("Wallet verification did not complete. Finish the wallet steps above, then click Pay once.");
-    const credits = Number(document.querySelector("#topupCredits").value);
+    const credits = packCredits();
     const currency = payCurrency();
     const balanceAtomic = await refreshUsdcPreflight();
     if (!currentQuote) throw new Error("No fresh " + currency + " quote. Refresh and click Pay again; nothing was charged.");
@@ -888,9 +930,9 @@ async function payOneClick(mode) {
         throw new Error("Could not read shielded balance (" + walletErrorDetail(error) + "). Approve the balance read in your wallet and click Pay private again. No funds moved.");
       }
       diag("shielded_balance", formatAtomic(shielded[currency], currency) + " " + currency + ", " + formatAtomic(shielded.STRK, "STRK") + " STRK for pool fee");
-      const requiredAtomic = BigInt(intent.shielded_required_atomic || intent.amount_atomic);
+      const requiredAtomic = boundedAtomicClient(intent.shielded_required_atomic || intent.amount_atomic);
       if (shielded[currency] < requiredAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: shielded balance is " + formatAtomic(shielded[currency], currency) + " " + currency + ", need " + intent.amount_display + " plus 1 atomic unit of open-note dust. Shield " + currency + " Sepolia in Ready (Privacy / shield), wait about 10 blocks, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
-      const poolFeeAtomic = BigInt(intent.pool_fee_strk_atomic || "2000000000000000000");
+      const poolFeeAtomic = boundedAtomicClient(intent.pool_fee_strk_atomic || "2000000000000000000");
       const feeCoveredByPack = currency === "STRK" && shielded.STRK >= requiredAtomic + poolFeeAtomic;
       if (currency !== "STRK" && shielded.STRK < poolFeeAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: the pool fee is 2 STRK from shielded STRK, and your shielded STRK is " + formatAtomic(shielded.STRK, "STRK") + ". Shield at least 2 STRK Sepolia in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
       if (currency === "STRK" && !feeCoveredByPack) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: paying in STRK needs the pack amount plus the 2 STRK pool fee shielded. Shield more STRK Sepolia in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
@@ -974,7 +1016,9 @@ document.querySelector("#checkPayment")?.addEventListener("click", async () => {
 function returnToPath() {
   try {
     const value = new URLSearchParams(location.search).get("returnTo") || "";
-    return value.startsWith("/") && !value.startsWith("//") ? value : "";
+    if (!value.startsWith("/") || value.startsWith("//") || value.length > 512) return "";
+    for (let i = 0; i < value.length; i++) { const code = value.charCodeAt(i); if (code <= 32 || code === 34 || code === 39 || code === 60 || code === 62 || code === 92 || code === 96 || code === 127) return ""; }
+    return value;
   } catch { return ""; }
 }
 (function restoreSession() {
@@ -983,7 +1027,9 @@ function returnToPath() {
   if (target) {
     const banner = document.createElement("p");
     banner.className = "small";
-    banner.innerHTML = 'You came from the web app. <a href="' + target + '" style="color:var(--accent)">Return to the app</a> any time; your session is shared, no extra login there.';
+    const returnLink = document.createElement("a");
+    returnLink.href = target; returnLink.style.color = "var(--accent)"; returnLink.textContent = "Return to the app";
+    banner.append("You came from the web app. ", returnLink, " any time; your session is shared, no extra login there.");
     status.after(banner);
   }
   fetchJson("/api/session", {}).then(({ response, data }) => {

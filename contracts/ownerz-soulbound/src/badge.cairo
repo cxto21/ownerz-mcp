@@ -116,6 +116,9 @@ pub mod OwnerzSoulboundBadge {
             salt: felt252,
         ) -> u256 {
             let claimer = get_caller_address();
+            // A zero issuer could never revoke (no caller is the zero
+            // address), so such a badge would be uncorrectable forever.
+            assert(issuer != 0.try_into().unwrap(), 'BADGE_ISSUER_ZERO');
             assert(max_claims > 0, 'BADGE_MAX_CLAIMS_ZERO');
             assert(get_block_timestamp() < expiry, 'BADGE_CLAIM_EXPIRED');
             let badge_id = compute_badge_id(issuer, metadata_hash, max_claims, expiry, salt);

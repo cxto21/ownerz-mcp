@@ -16,6 +16,10 @@ from pathlib import Path
 
 from PIL import Image, ImageFilter
 
+# Decompression-bomb guard: source artwork is a few megapixels; a huge
+# image is the wrong asset and PIL must refuse it, not allocate for it.
+Image.MAX_IMAGE_PIXELS = 16_000_000
+
 ROOT = Path(__file__).resolve().parent.parent
 SIZES = [16, 32, 48, 180, 192, 512]
 MASTER = 1024

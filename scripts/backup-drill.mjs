@@ -95,6 +95,21 @@ export function sha256(data) {
   return createHash("sha256").update(data).digest("hex");
 }
 
+// SHA-512 is the Ownerz fingerprint hash (AGENTS.md); SHA-256 stays only
+// for the SHA256SUMS interop format and legacy bundle verification.
+// New bundles carry both, verifiers check SHA-512 whenever present.
+export function sha512(data) {
+  return createHash("sha512").update(data).digest("hex");
+}
+
+// A fixture bundle is kilobytes. Anything near these caps is not a drill
+// bundle, and the verifier refuses before parsing or executing SQL.
+export const BUNDLE_LIMITS = {
+  manifestBytes: 1_000_000,
+  fileBytes: 16_000_000,
+  rowsPerTable: 10_000,
+};
+
 function canonicalRow(row) {
   const sorted = {};
   for (const key of Object.keys(row).sort()) sorted[key] = row[key];
@@ -105,6 +120,11 @@ function canonicalRow(row) {
 export function tableHash(rows) {
   const canonical = rows.map(canonicalRow).sort((a, b) => String(a.id).localeCompare(String(b.id)));
   return sha256(JSON.stringify(canonical));
+}
+
+export function tableHash512(rows) {
+  const canonical = rows.map(canonicalRow).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  return sha512(JSON.stringify(canonical));
 }
 
 function sqlLiteral(value) {
@@ -124,7 +144,11 @@ function readTables(db) {
 function summarize(tables) {
   const summary = {};
   for (const table of REQUIRED_TABLES) {
-    summary[table] = { rows: tables[table].length, sha256: tableHash(tables[table]) };
+    summary[table] = {
+      rows: tables[table].length,
+      sha256: tableHash(tables[table]),
+      sha512: tableHash512(tables[table]),
+    };
   }
   return summary;
 }
@@ -191,8 +215,8 @@ function exportBundle(sourceDbPath, bundleDir) {
     tables: summarize(tables),
     ledger_total_credits: ledgerTotal(tables),
     files: {
-      "backup.json": { bytes: Buffer.byteLength(jsonText), sha256: sha256(jsonText) },
-      "backup.sql": { bytes: Buffer.byteLength(sqlText), sha256: sha256(sqlText) },
+      "backup.json": { bytes: Buffer.byteLength(jsonText), sha256: sha256(jsonText), sha512: sha512(jsonText) },
+      "backup.sql": { bytes: Buffer.byteLength(sqlText), sha256: sha256(sqlText), sha512: sha512(sqlText) },
     },
   };
   writeFileSync(join(bundleDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -221,10 +245,28 @@ export function verifyBundle(bundleDir) {
   };
   const failures = [];
   let manifest;
+  const readBounded = (name, maxBytes) => {
+    const path = join(bundleDir, name);
+    const info = statSync(path);
+    if (!info.isFile() || info.size > maxBytes) throw new Error("bundle_file_out_of_bounds");
+    return readFileSync(path, "utf8");
+  };
   try {
-    manifest = JSON.parse(readFileSync(join(bundleDir, "manifest.json"), "utf8"));
+    if (typeof bundleDir !== "string" || bundleDir.length > 512) throw new Error("bad_bundle_dir");
+    manifest = JSON.parse(readBounded("manifest.json", BUNDLE_LIMITS.manifestBytes));
     checks.manifest_readable = manifest?.schema_version === "ownerz.backup-bundle.v1";
     if (!checks.manifest_readable) failures.push("manifest_schema_unrecognized");
+    // Manifest shape is validated before it is trusted for counts/hashes:
+    // bounded row counts, hex hashes, integer ledger total.
+    const shapeOk = REQUIRED_TABLES.every((table) => {
+      const entry = manifest.tables?.[table];
+      return entry
+        && Number.isInteger(entry.rows) && entry.rows >= 0 && entry.rows <= BUNDLE_LIMITS.rowsPerTable
+        && /^[0-9a-f]{64}$/.test(entry.sha256 ?? "")
+        && (entry.sha512 === undefined || /^[0-9a-f]{128}$/.test(entry.sha512));
+    }) && Number.isInteger(manifest.ledger_total_credits)
+      && Math.abs(manifest.ledger_total_credits) <= 1_000_000_000;
+    if (!shapeOk) failures.push("manifest_shape_invalid");
   } catch {
     return { ok: false, fixture_only: true, checks, failures: ["manifest_unreadable"] };
   }
@@ -233,10 +275,12 @@ export function verifyBundle(bundleDir) {
   let checksumsOk = true;
   for (const name of ["backup.json", "backup.sql"]) {
     try {
-      const text = readFileSync(join(bundleDir, name), "utf8");
+      const text = readBounded(name, BUNDLE_LIMITS.fileBytes);
       fileTexts[name] = text;
       const expected = manifest.files?.[name];
-      if (!expected || expected.sha256 !== sha256(text) || expected.bytes !== statSync(join(bundleDir, name)).size) {
+      if (!expected || expected.sha256 !== sha256(text)
+        || (expected.sha512 !== undefined && expected.sha512 !== sha512(text))
+        || expected.bytes !== statSync(join(bundleDir, name)).size) {
         checksumsOk = false;
         failures.push(`checksum_mismatch:${name}`);
       }
@@ -248,7 +292,7 @@ export function verifyBundle(bundleDir) {
   checks.file_checksums_match = checksumsOk;
 
   try {
-    const sumsText = readFileSync(join(bundleDir, "SHA256SUMS"), "utf8");
+    const sumsText = readBounded("SHA256SUMS", BUNDLE_LIMITS.manifestBytes);
     checks.sha256sums_match = ["backup.json", "backup.sql"].every((name) =>
       sumsText.includes(`${manifest.files[name].sha256}  ${name}`),
     );
@@ -267,7 +311,10 @@ export function verifyBundle(bundleDir) {
       (table) =>
         Array.isArray(tables?.[table]) &&
         tables[table].length === manifest.tables?.[table]?.rows &&
-        tableHash(tables[table]) === manifest.tables?.[table]?.sha256,
+        tables[table].length <= BUNDLE_LIMITS.rowsPerTable &&
+        tableHash(tables[table]) === manifest.tables?.[table]?.sha256 &&
+        (manifest.tables?.[table]?.sha512 === undefined
+          || tableHash512(tables[table]) === manifest.tables[table].sha512),
     );
 
   try {
@@ -282,11 +329,28 @@ export function verifyBundle(bundleDir) {
     failures.push("json_export_unparseable");
   }
 
+  // The bundle SQL is executed for the restore proof, so it is allowlisted
+  // line by line first: only the fixture export shape (comment, BEGIN,
+  // CREATE/INSERT for required tables, COMMIT) may run. ATTACH, PRAGMA,
+  // DROP, or any other statement fails closed instead of executing.
+  const sqlAllowed = (fileTexts["backup.sql"] ?? "").split("\n").every((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("--")) return true;
+    if (trimmed === "BEGIN TRANSACTION;" || trimmed === "COMMIT;") return true;
+    const create = trimmed.match(/^CREATE TABLE ([a-z_]+) \(.*\);$/);
+    if (create) return REQUIRED_TABLES.includes(create[1]);
+    const insert = trimmed.match(/^INSERT INTO ([a-z_]+) \(.*\) VALUES \(.*\);$/);
+    if (insert) return REQUIRED_TABLES.includes(insert[1]);
+    return false;
+  });
+  if (!sqlAllowed) failures.push("sql_statement_not_allowlisted");
+
   const restoreDir = mkdtempSync(join(tmpdir(), "ownerz-restore-"));
   try {
     const restoredPath = join(restoreDir, "restored.sqlite");
     const db = new DatabaseSync(restoredPath);
     try {
+      if (!sqlAllowed) throw new Error("sql_not_allowlisted");
       db.exec(fileTexts["backup.sql"] ?? "");
       const restored = readTables(db);
       checks.sql_restore_counts_and_hashes_match = matchesManifest(restored);
@@ -339,13 +403,20 @@ export function runDrill({ outDir = null, keep = false } = {}) {
 }
 
 function parseArgs(argv) {
+  if (argv.length > 4) throw new Error("too_many_arguments");
   const args = { outDir: null, keep: false };
+  const seen = new Set();
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === "--out") args.outDir = argv[++i];
-    else if (argv[i] === "--keep") args.keep = true;
-    else throw new Error(`unknown_argument:${argv[i]}`);
+    if (seen.has(argv[i])) throw new Error("duplicate_argument");
+    seen.add(argv[i]);
+    if (argv[i] === "--out") {
+      args.outDir = argv[++i];
+      if (!args.outDir || args.outDir.startsWith("--") || args.outDir.length > 512) {
+        throw new Error("missing_value:--out");
+      }
+    } else if (argv[i] === "--keep") args.keep = true;
+    else throw new Error("unknown_argument");
   }
-  if (argv.includes("--out") && !args.outDir) throw new Error("missing_value:--out");
   return args;
 }
 

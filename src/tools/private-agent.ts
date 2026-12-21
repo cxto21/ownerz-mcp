@@ -1,1 +1,41 @@
-aW1wb3J0IHR5cGUgeyBUb29sTW9kdWxlIH0gZnJvbSAiLi90eXBlcyI7CgovLyBPd25lcnogUHJpdmF0ZSBBZ2VudDogYSBib3VuZGVkIEx1bW8gY2hhdCBzZXNzaW9uIGluIHRoZSBXb3JrZXIgd2l0aAovLyBPd25lcnogdG9vbHMgcHJlY29ubmVjdGVkLiBUd28ga2V5IG1vZGVzLCBkaXNjbG9zZWQgaW4gdGhlIFVJOgovLyBzZXNzaW9uIGtleSAodXNlciBwYXN0ZXMgdGhlaXIgb3duIEx1bW8ga2V5IGluIHRoZSB0YWI7IG1lbW9yeSBvbmx5LAovLyBzZW50IHBlciBtZXNzYWdlLCBuZXZlciBzdG9yZWQgb3IgbG9nZ2VkOyB1c2VyIHBheXMgUHJvdG9uKSBhbmQKLy8gT3duZXJ6IGtleSAoZ2F0ZWQgb24gdGhlIExVTU9fQVBJX0tFWSBXb3JrZXIgc2VjcmV0LCBub3Qgc2V0IHRvZGF5OwovLyBpbmZlcmVuY2UgYmlsbGVkIGluIGNyZWRpdHMsIHJlc2VydmUgd29yc3QgY2FzZSwgc2V0dGxlIG9uIHVzYWdlKS4KLy8gVGhlIGxvY2FsIGFnZW50IChjb250ZXh0LWFnZW50IC0tY2hhdCkgcmVtYWlucyB0aGUgemVyby1jdXN0b2R5IHBhdGguCi8vIEx1bW8gaW5mZXJlbmNlIHNlZXMgcHJvbXB0cyBwbGFpbnRleHQgYXQgUHJvdG9uOiBkZWNsYXJlZCBwcm9jZXNzb3IsCi8vIG5vdCBlbmQtdG8tZW5kIGVuY3J5cHRpb24sIG5vIGFubm91bmNlZCBQUUMgbGF5ZXIuCmV4cG9ydCBjb25zdCBwcml2YXRlQWdlbnRUb29sOiBUb29sTW9kdWxlID0gewogIG1hbmlmZXN0OiB7CiAgICBpZDogInByaXZhdGVfYWdlbnQiLAogICAgZmFtaWx5OiAicHJpdmF0ZS1icmFpbiIsCiAgICB0aXRsZTogIlByaXZhdGUgYWdlbnQgKEx1bW8pIiwKICAgIGRlc2NyaXB0aW9uOgogICAgICAiQ2hhdCB3aXRoIHlvdXIgcHJpdmF0ZSBhZ2VudCBpbiB0aGUgYnJvd3NlcjogYSBzZXNzaW9uIHdpdGggUHJvdG9uIEx1bW8gKGx1bW8tbGl0ZSBvciBsdW1vLW1heCkgcnVubmluZyBpbiB0aGUgT3duZXJ6IFdvcmtlciB3aXRoIE93bmVyeiB0b29scyBwcmVjb25uZWN0ZWQgKGNhdGFsb2cgc2VhcmNoIGZyZWUsIGhvc3RlZCB0b29scyBvbmx5IHVuZGVyIHlvdXIgY3JlZGl0IGNhcCwgcXVvdGVkIGJlZm9yZSBlYWNoIGNhbGwpLiBCcmluZyB5b3VyIG93biBMdW1vIEFQSSBrZXkgZm9yIHRoZSBzZXNzaW9uOiBpdCBsaXZlcyBpbiB0YWIgbWVtb3J5IG9ubHksIGlzIHNlbnQgd2l0aCBlYWNoIG1lc3NhZ2Ugb3ZlciBUTFMsIGFuZCBpcyBuZXZlciBzdG9yZWQgb3IgbG9nZ2VkIGJ5IE93bmVyejsgeW91IHBheSBQcm90b24gcGVyIHRva2VuIGFuZCBPd25lcnogY2hhcmdlcyBubyBjcmVkaXRzIGZvciBpbmZlcmVuY2UuIEFuIE93bmVyei1ob3N0ZWQgbW9kZSAobm8gUHJvdG9uIHBsYW4gbmVlZGVkLCBpbmZlcmVuY2UgaW4gY3JlZGl0cykgc3dpdGNoZXMgb24gb25seSB3aGVuIGl0cyBzZXJ2ZXIga2V5IGlzIGNvbmZpZ3VyZWQuIEJvdW5kZWQgcGVyIHR1cm46IDgsMDAwLWNoYXJhY3RlciBtZXNzYWdlLCBsYXN0IDIwIG1lc3NhZ2VzIG9mIGhpc3RvcnksIDYgc3RlcHMsIDQgdG9vbCBjYWxscywgMSwwMjQgb3V0cHV0IHRva2VucyBwZXIgc3RlcC4gSG9uZXN0IGxpbWl0czogeW91ciBzZXNzaW9uIGtleSBwYXNzZXMgdGhyb3VnaCB0aGUgV29ya2VyIGluIG1lbW9yeSAodGhlIGxvY2FsIGFnZW50IGlzIHRoZSB6ZXJvLWN1c3RvZHkgcGF0aCksIEx1bW8gc2VlcyBwcm9tcHRzIHBsYWludGV4dCBhdCBQcm90b24gKGRlY2xhcmVkIHByb2Nlc3Nvciwgbm90IGVuZC10by1lbmQgZW5jcnlwdGVkLCBubyBhbm5vdW5jZWQgUFFDIGxheWVyKSwgYW5kIGEgc2Vzc2lvbiBrZXkgbmVlZHMgYW4gZWxpZ2libGUgUHJvdG9uIHBsYW4gKEx1bW8gVWx0cmEsIFZpc2lvbmFyeSwgb3IgYSBMdW1vIGJ1c2luZXNzIHBsYW4pIHBsdXMgcHJlcGFpZCBjcmVkaXRzLiIsCiAgICB0YXNrS2V5d29yZHM6IFsibHVtbyIsICJwcm90b24iLCAicHJpdmF0ZSBhaSIsICJhZ2VudCIsICJsbG0iLCAiY2hhdCIsICJieW8ga2V5IiwgInByaXZhdGUgYWdlbnQiXSwKICAgIGJhc2VDcmVkaXRzOiAwLAogICAgdmFyaWFibGVVbml0OiAiY2FsbCIsCiAgICB2YXJpYWJsZUNyZWRpdHM6IDAsCiAgICBleGVjdXRpb246ICJob3N0ZWQiLAogICAgcHJpdmFjeUxldmVsOiAicHJvY2Vzc29yIiwKICAgIGNvbnRlbnRBY2Nlc3M6ICJlcGhlbWVyYWxfcGxhaW50ZXh0IiwKICAgIHJldGVudGlvbjogInVzZXJfb3duZWQiLAogICAgdHJhbnNwb3J0OiAiaHlicmlkX3Rsc193aGVyZV9uZWdvdGlhdGVkIiwKICAgIHByb3ZpZGVyOiAicHJvdG9uLWx1bW8iLAogICAgaW5wdXQ6IHsKICAgICAgbWVzc2FnZXM6ICJDaGF0IGhpc3RvcnksIGxhc3QgMjAgbWVzc2FnZXMsIDgsMDAwIGNoYXJhY3RlcnMgZWFjaCAoUE9TVCAvYXBpL3ByaXZhdGUtYWdlbnQvY2hhdCkiLAogICAgICBtb2RlbDogImx1bW8tbGl0ZSAoZGVmYXVsdCkgb3IgbHVtby1tYXgiLAogICAgICBtYXhfY3JlZGl0czogIkNhcCBmb3IgaG9zdGVkIE93bmVyeiB0b29scyBkdXJpbmcgdGhlIHR1cm47IDAga2VlcHMgcGFpZCB0b29scyBvZmYiLAogICAgICBsdW1vX2FwaV9rZXk6ICJPcHRpb25hbCBzZXNzaW9uIGtleSwgbWVtb3J5IG9ubHksIG5ldmVyIHN0b3JlZCBvciBsb2dnZWQiLAogICAgfSwKICAgIG91dHB1dDogewogICAgICBhbnN3ZXI6ICJBZ2VudCByZXBseSBmb3IgdGhpcyB0dXJuIiwKICAgICAgdHJhY2U6ICJUb29sIGNhbGxzIHVzZWQsIHdpdGggY3JlZGl0cyBjaGFyZ2VkIiwKICAgICAgdXNhZ2U6ICJMdW1vIHRva2VuIHVzYWdlIGFuZCBlc3RpbWF0ZWQgY29zdCIsCiAgICB9LAogIH0sCn07Cg==
+import type { ToolModule } from "./types";
+
+// Ownerz Private Agent: a bounded Lumo chat session in the Worker with
+// Ownerz tools preconnected. Two key modes, disclosed in the UI:
+// session key (user pastes their own Lumo key in the tab; memory only,
+// sent per message, never stored or logged; user pays Proton) and
+// Ownerz key (gated on the LUMO_API_KEY Worker secret, not set today;
+// inference billed in credits, reserve worst case, settle on usage).
+// The local agent (context-agent --chat) remains the zero-custody path.
+// Lumo inference sees prompts plaintext at Proton: declared processor,
+// not end-to-end encryption, no announced PQC layer.
+export const privateAgentTool: ToolModule = {
+  manifest: {
+    id: "private_agent",
+    family: "private-brain",
+    title: "Private agent (Lumo)",
+    description:
+      "Chat with your private agent in the browser: a session with Proton Lumo (lumo-lite or lumo-max) running in the Ownerz Worker with Ownerz tools preconnected (catalog search free, hosted tools only under your credit cap, quoted before each call). Bring your own Lumo API key for the session: it lives in tab memory only, is sent with each message over TLS, and is never stored or logged by Ownerz; you pay Proton per token and Ownerz charges no credits for inference. An Ownerz-hosted mode (no Proton plan needed, inference in credits) switches on only when its server key is configured. Bounded per turn: 8,000-character message, last 20 messages of history (16,000 characters total), 6 steps, 4 tool calls, 1,024 output tokens per step, a 20,000-character answer cap, capped provider responses read as a bounded stream, and per-step plus overall turn timeouts. Malformed model, credit cap, key shape, history, or tool calls fail closed before any charge. Honest limits: your session key passes through the Worker in memory (the local agent is the zero-custody path), Lumo sees prompts plaintext at Proton (declared processor, not end-to-end encrypted, no announced PQC layer), and a session key needs an eligible Proton plan (Lumo Ultra, Visionary, or a Lumo business plan) plus prepaid credits.",
+    taskKeywords: ["lumo", "proton", "private ai", "agent", "llm", "chat", "byo key", "private agent"],
+    baseCredits: 0,
+    variableUnit: "call",
+    variableCredits: 0,
+    execution: "hosted",
+    privacyLevel: "processor",
+    contentAccess: "ephemeral_plaintext",
+    retention: "user_owned",
+    transport: "hybrid_tls_where_negotiated",
+    provider: "proton-lumo",
+    input: {
+      messages: "Chat history, last 20 messages, 8,000 characters each, 16,000 total (POST /api/private-agent/chat)",
+      model: "lumo-lite (default) or lumo-max",
+      max_credits: "Whole-number cap (0-1,000) for hosted Ownerz tools during the turn; 0 keeps paid tools off",
+      lumo_api_key: "Optional session key (max 512 characters, no whitespace), memory only, never stored or logged; a malformed key never falls back to the Ownerz server key",
+    },
+    output: {
+      answer: "Agent reply for this turn",
+      trace: "Tool calls used, with credits charged",
+      usage: "Lumo token usage and estimated cost",
+    },
+  },
+};

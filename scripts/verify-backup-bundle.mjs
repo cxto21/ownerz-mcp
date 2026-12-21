@@ -14,7 +14,7 @@
 import { verifyBundle } from "./backup-drill.mjs";
 
 const bundleDir = process.argv[2];
-if (!bundleDir) {
+if (!bundleDir || process.argv.length !== 3 || bundleDir.length > 512) {
   console.error("Usage: node scripts/verify-backup-bundle.mjs <bundle-dir>");
   process.exit(2);
 }

@@ -10,6 +10,16 @@
 //!   call for the same key panics regardless of token, amount, or caller.
 //! - Pause blocks new payments only. Release and refund stay available
 //!   while paused so funds can never be trapped by the pause switch.
+//! - Expiry is capped at 30 days from payment: an intent can never lock
+//!   payer funds in escrow for longer than that before the permissionless
+//!   refund path opens (the operator release path is unaffected inside
+//!   the window).
+//! - The escrow balance delta is checked exactly on payment, so a
+//!   fee-on-transfer or rebasing token that delivers less than `amount`
+//!   reverts instead of silently under-funding the intent and letting a
+//!   later release draw on other payments' balance. Tokens are still not
+//!   allowlisted on-chain; the operator verifies token/amount off-chain
+//!   before releasing, and only standard ERC20s (USDC/STRK) are supported.
 //! - The operator is trusted to release to the correct beneficiary after
 //!   off-chain intent verification; the contract cannot verify the intent
 //!   preimage. Keep owner and operator on separate keys, ideally multisig.
@@ -286,7 +296,9 @@ pub mod OwnerzCheckout {
             assert(intent_hash != 0, 'intent is zero');
             assert_nonzero(token, 'token is zero');
             assert(amount > 0, 'amount is zero');
-            assert(expiry > get_block_timestamp(), 'expiry in past');
+            let now = get_block_timestamp();
+            assert(expiry > now, 'expiry in past');
+            assert(expiry <= now + 2_592_000, 'expiry too far'); // 30 days
             let existing = self.payments.read(intent_hash);
             assert(existing.status == STATUS_NONE, 'intent already used');
             // Effects before interactions: the intent is consumed before
@@ -297,11 +309,18 @@ pub mod OwnerzCheckout {
                     intent_hash,
                     Payment { payer, token, amount, expiry, status: STATUS_HELD, is_private },
                 );
+            let erc20 = IERC20Dispatcher { contract_address: token };
+            let balance_before = erc20.balance_of(get_contract_address());
             self.enter_lock();
-            let ok = IERC20Dispatcher { contract_address: token }
-                .transfer_from(payer, get_contract_address(), amount);
+            let ok = erc20.transfer_from(payer, get_contract_address(), amount);
             self.exit_lock();
             assert(ok, 'transfer_from failed');
+            // Exact-delta check: the escrow must have received the full
+            // recorded amount (see module docs on fee-on-transfer tokens).
+            assert(
+                erc20.balance_of(get_contract_address()) == balance_before + amount,
+                'received amount mismatch',
+            );
             self.emit(PaymentReceived { intent_hash, payer, token, amount, expiry, is_private });
         }
 

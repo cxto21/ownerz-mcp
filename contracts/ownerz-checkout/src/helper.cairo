@@ -125,6 +125,10 @@ pub mod OwnerzStrk20Helper {
         assert_nonzero(pool, 'pool is zero');
         assert_nonzero(checkout, 'checkout is zero');
         assert(expiry_window_secs > 0, 'window is zero');
+        // Bounded window (30 days, matching the escrow expiry cap): the
+        // refund path must open in bounded time, and timestamp + window
+        // can never overflow.
+        assert(expiry_window_secs <= 2_592_000, 'window too large');
         self.owner.write(owner);
         self.pool.write(pool);
         self.checkout.write(checkout);
@@ -211,6 +215,7 @@ pub mod OwnerzStrk20Helper {
         fn set_expiry_window(ref self: ContractState, window_secs: u64) {
             self.assert_owner();
             assert(window_secs > 0, 'window is zero');
+            assert(window_secs <= 2_592_000, 'window too large');
             let old_window_secs = self.expiry_window_secs.read();
             self.expiry_window_secs.write(window_secs);
             self.emit(ExpiryWindowUpdated { old_window_secs, new_window_secs: window_secs });

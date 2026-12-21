@@ -15,11 +15,43 @@ const PDF_EXTENSION = ".pdf";
 const IGNORED_DIRS = new Set([".git", "node_modules", INDEX_DIR, ".wrangler", "dist", "dist-min", "coverage"]);
 const MAX_FILE_BYTES = 1_000_000;
 const MAX_PDF_BYTES = 5_000_000;
+// Bounded everything (AGENTS.md): a vault, index, memory file, query, or
+// PDF that exceeds these caps fails closed with a clear error instead of
+// exhausting memory on the user's device.
+export const CONTEXT_LIMITS = {
+  maxFiles: 10_000,
+  maxDepth: 32,
+  maxIndexBytes: 64_000_000,
+  maxChunks: 200_000,
+  maxMemoryBytes: 8_000_000,
+  maxMemories: 10_000,
+  maxMemoryTextChars: 20_000,
+  maxQueryChars: 2_000,
+  maxPdfObjects: 10_000,
+  maxPdfPages: 1_000,
+  maxPdfStreamBytes: 8_000_000,
+  maxPdfTextChars: 2_000_000,
+};
 const CHUNK_LINES = 60;
 const CHUNK_CHARS = 4_000;
 const FIELD_WEIGHT = 2.5;
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
+// SHA-512 is the Ownerz fingerprint hash; SHA-256 fields stay for legacy
+// index lookup compatibility (scheme agility: new records carry both,
+// old indexes keep working and gain SHA-512 on re-index).
+const sha512 = (value) => createHash("sha512").update(value).digest("hex");
+
+function clampLimit(value, fallback, max) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(1, Math.min(max, Math.floor(n)));
+}
+function assertQueryBounded(query) {
+  if (String(query ?? "").length > CONTEXT_LIMITS.maxQueryChars) {
+    throw new Error(`query exceeds ${CONTEXT_LIMITS.maxQueryChars} characters`);
+  }
+}
 export const estimateTokens = (text) => Math.ceil(String(text).length / 4);
 export function tokenize(text) {
   return [...new Set(String(text).toLowerCase().match(/[\p{L}\p{N}_-]{2,}/gu) ?? [])];
@@ -168,6 +200,8 @@ export async function initVault(vaultInput) {
   await mkdir(path.join(vault, INDEX_DIR), { recursive: true });
   const configPath = path.join(vault, INDEX_DIR, "config.json");
   if (!(await exists(configPath))) {
+    // flag "wx": never overwrite an existing config/memory, even if a
+    // concurrent init created it after the existence check.
     await writeFile(configPath, `${JSON.stringify({
       schema_version: "ownerz.context.v1",
       created_at: new Date().toISOString(),
@@ -176,11 +210,12 @@ export async function initVault(vaultInput) {
       ownerz_backend_access: "none",
       ranking: RANKING,
       semantic_search: "local_tfidf_no_external_api",
-    }, null, 2)}\n`);
+    }, null, 2)}\n`, { flag: "wx" }).catch((e) => { if (e.code !== "EEXIST") throw e; });
   }
   const memoryPath = path.join(vault, MEMORY_FILE);
   if (!(await exists(memoryPath))) {
-    await writeFile(memoryPath, "# Ownerz memory\n\nUser-owned Ownerz Private Brain memory. Every entry carries provenance.\n");
+    await writeFile(memoryPath, "# Ownerz memory\n\nUser-owned Ownerz Private Brain memory. Every entry carries provenance.\n", { flag: "wx" })
+      .catch((e) => { if (e.code !== "EEXIST") throw e; });
   }
   const index = await buildIndex(vault);
   return {
@@ -190,17 +225,25 @@ export async function initVault(vaultInput) {
   };
 }
 
-async function walk(vault, dir = vault, out = []) {
+async function walk(vault, dir = vault, out = [], depth = 0) {
+  if (depth > CONTEXT_LIMITS.maxDepth) {
+    throw new Error(`vault nesting exceeds ${CONTEXT_LIMITS.maxDepth} levels; split the vault`);
+  }
   const entries = await readdir(dir, { withFileTypes: true });
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     if (entry.isSymbolicLink()) continue;
     const full = path.join(dir, entry.name);
     assertInside(vault, full);
     if (entry.isDirectory()) {
-      if (!IGNORED_DIRS.has(entry.name)) await walk(vault, full, out);
+      if (!IGNORED_DIRS.has(entry.name)) await walk(vault, full, out, depth + 1);
     } else if (entry.isFile()) {
       const ext = path.extname(entry.name).toLowerCase();
-      if (TEXT_EXTENSIONS.has(ext) || ext === PDF_EXTENSION) out.push(full);
+      if (TEXT_EXTENSIONS.has(ext) || ext === PDF_EXTENSION) {
+        out.push(full);
+        if (out.length > CONTEXT_LIMITS.maxFiles) {
+          throw new Error(`vault exceeds ${CONTEXT_LIMITS.maxFiles} indexable files; split the vault`);
+        }
+      }
     }
   }
   return out;
@@ -439,7 +482,11 @@ function parsePdfObjects(buffer) {
 function decodePdfStream(object) {
   if (!object?.stream) return null;
   if (/\/FlateDecode\b/.test(object.dict)) {
-    try { return inflateSync(object.stream); } catch { return null; }
+    // maxOutputLength caps decompression bombs: a 5 MB PDF must not
+    // expand into gigabytes of stream text.
+    try {
+      return inflateSync(object.stream, { maxOutputLength: CONTEXT_LIMITS.maxPdfStreamBytes });
+    } catch { return null; }
   }
   if (/\/Filter\b/.test(object.dict)) return null; // image/other filters: no text
   return object.stream;
@@ -486,6 +533,7 @@ export function extractPdfText(buffer) {
   if (/\/Encrypt\s+\d+\s+\d+\s+R/.test(latin)) return unsupported("encrypted_pdf");
 
   const objects = parsePdfObjects(buffer);
+  if (objects.size > CONTEXT_LIMITS.maxPdfObjects) return unsupported("too_many_pdf_objects");
   const pages = [];
   for (const [index, pageObject] of orderedPageObjects(objects).entries()) {
     const contents = pageObject.dict.match(/\/Contents\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/)?.[1] ?? "";
@@ -512,8 +560,10 @@ export function extractPdfText(buffer) {
     }
   }
   if (!pages.length) return unsupported("no_extractable_text");
+  if (pages.length > CONTEXT_LIMITS.maxPdfPages) return unsupported("too_many_pdf_pages");
 
   const text = pages.map((p) => p.text).join("\n\n");
+  if (text.length > CONTEXT_LIMITS.maxPdfTextChars) return unsupported("extracted_text_too_large");
   const printable = [...text].filter((ch) => /[\p{L}\p{N}\s.,;:!?'"()\-/]/u.test(ch)).length;
   if (text.length < 8 || printable / text.length < 0.7) {
     return unsupported("unsupported_text_encoding");
@@ -549,8 +599,15 @@ function ensureChunkTerms(chunk) {
 
 async function readPreviousIndex(vault) {
   try {
-    const parsed = JSON.parse(await readFile(path.join(vault, INDEX_DIR, "index.json"), "utf8"));
+    const indexPath = path.join(vault, INDEX_DIR, "index.json");
+    const info = await stat(indexPath);
+    if (!info.isFile() || info.size > CONTEXT_LIMITS.maxIndexBytes) return null;
+    const parsed = JSON.parse(await readFile(indexPath, "utf8"));
     if (!Array.isArray(parsed.files) || !Array.isArray(parsed.chunks)) return null;
+    if (parsed.files.length > CONTEXT_LIMITS.maxFiles) return null;
+    if (parsed.chunks.length > CONTEXT_LIMITS.maxChunks) return null;
+    if (!parsed.chunks.every((c) => c && typeof c.path === "string" && typeof c.text === "string"
+      && c.text.length <= CHUNK_CHARS * 2)) return null;
     return parsed;
   } catch {
     return null;
@@ -624,6 +681,7 @@ export async function buildIndex(vaultInput, { force = false } = {}) {
 
     const buffer = await readFile(file);
     const fileHash = sha256(buffer);
+    const fileHash512 = sha512(buffer);
 
     // Touched but identical content -> reuse chunks, refresh metadata.
     if (prevFile?.sha256 === fileHash && prevChunks.length) { reuseFile(prevFile, prevChunks, info); continue; }
@@ -639,7 +697,7 @@ export async function buildIndex(vaultInput, { force = false } = {}) {
       const extracted = extractPdfText(buffer);
       if (extracted.status !== "ok") {
         skipped.push({
-          path: relative, sha256: fileHash, bytes: info.size,
+          path: relative, sha256: fileHash, sha512: fileHash512, bytes: info.size,
           modified_at: info.mtime.toISOString(), kind,
           reason: extracted.reason, guidance: extracted.guidance,
         });
@@ -652,7 +710,7 @@ export async function buildIndex(vaultInput, { force = false } = {}) {
       const text = buffer.toString("utf8");
       if (text.includes("\0")) {
         skipped.push({
-          path: relative, sha256: fileHash, bytes: info.size,
+          path: relative, sha256: fileHash, sha512: fileHash512, bytes: info.size,
           modified_at: info.mtime.toISOString(), kind,
           reason: "binary_content",
           guidance: "This file contains binary data despite its extension. Export it as plain text locally, then re-run index.",
@@ -667,7 +725,7 @@ export async function buildIndex(vaultInput, { force = false } = {}) {
     const structure = kind === "pdf" ? { headings: [], symbols: [] } : structureOf(fullText);
     const fieldTerms = fieldTermsOf(relative, structure.headings, structure.symbols);
     files.push({
-      path: relative, sha256: fileHash, bytes: info.size,
+      path: relative, sha256: fileHash, sha512: fileHash512, bytes: info.size,
       modified_at: info.mtime.toISOString(), kind,
       ...(kind === "pdf" ? { pages: pages.length, extraction: "local_zero_dependency" } : {}),
       ...structure,
@@ -679,6 +737,7 @@ export async function buildIndex(vaultInput, { force = false } = {}) {
       for (const chunk of chunkText(page.text, lineOffset)) {
         chunkIndex += 1;
         const chunkHash = sha256(chunk.text);
+        const chunkHash512 = sha512(chunk.text);
         const surviving = prevChunkByHash.get(chunkHash);
         let terms;
         let chunkFieldTerms;
@@ -700,7 +759,9 @@ export async function buildIndex(vaultInput, { force = false } = {}) {
           start_line: chunk.start_line,
           end_line: chunk.end_line,
           sha256: chunkHash,
+          sha512: chunkHash512,
           file_sha256: fileHash,
+          file_sha512: fileHash512,
           headings: structure.headings,
           symbols: structure.symbols,
           terms,
@@ -716,6 +777,9 @@ export async function buildIndex(vaultInput, { force = false } = {}) {
     if (!seen.has(known)) sync.removed_files += 1;
   }
 
+  if (chunks.length > CONTEXT_LIMITS.maxChunks) {
+    throw new Error(`vault exceeds ${CONTEXT_LIMITS.maxChunks} chunks; split the vault`);
+  }
   const vocabulary = new Set();
   for (const chunk of chunks) {
     for (const term of Object.keys(chunk.terms ?? {})) vocabulary.add(term);
@@ -735,9 +799,16 @@ export async function buildIndex(vaultInput, { force = false } = {}) {
     chunks,
   };
   const indexPath = path.join(vault, INDEX_DIR, "index.json");
-  const tempPath = `${indexPath}.tmp-${process.pid}`;
-  await writeFile(tempPath, `${JSON.stringify(index, null, 2)}\n`);
-  await rename(tempPath, indexPath);
+  // Unique temp name + rename: concurrent indexers cannot clobber each
+  // other's temp file, and readers never see a half-written index.
+  const tempPath = `${indexPath}.tmp-${process.pid}-${randomUUID()}`;
+  try {
+    await writeFile(tempPath, `${JSON.stringify(index, null, 2)}\n`);
+    await rename(tempPath, indexPath);
+  } catch (error) {
+    await import("node:fs/promises").then(({ rm }) => rm(tempPath, { force: true })).catch(() => {});
+    throw error;
+  }
   return index;
 }
 
@@ -798,6 +869,7 @@ function combinedTerms(chunk) {
 }
 
 export async function contextSearch(vaultInput, query, { limit = 8 } = {}) {
+  assertQueryBounded(query);
   const index = await loadIndex(vaultInput);
   const queryCounts = analyzeText(query);
   const queryTerms = Object.keys(queryCounts);
@@ -851,7 +923,7 @@ export async function contextSearch(vaultInput, query, { limit = 8 } = {}) {
     .sort((a, b) => b.score - a.score
       || a.chunk.path.localeCompare(b.chunk.path)
       || a.chunk.start_line - b.chunk.start_line)
-    .slice(0, Math.max(1, Math.min(50, limit)))
+    .slice(0, clampLimit(limit, 8, 50))
     .map(({ chunk, score, cosine, coverage, matched }) => ({
       citation: `${chunk.path}:${chunk.start_line}-${chunk.end_line}`,
       path: chunk.path,
@@ -866,12 +938,15 @@ export async function contextSearch(vaultInput, query, { limit = 8 } = {}) {
       matched_terms: matched,
       ranking: RANKING,
       sha256: chunk.sha256,
+      sha512: chunk.sha512 ?? sha512(chunk.text),
       text: chunk.text,
     }));
 }
 
 export async function contextPack(vaultInput, query, { budgetTokens = 4000, limit = 20 } = {}) {
-  const results = await contextSearch(vaultInput, query, { limit });
+  assertQueryBounded(query);
+  budgetTokens = clampLimit(budgetTokens, 4000, 16_000);
+  const results = await contextSearch(vaultInput, query, { limit: clampLimit(limit, 20, 50) });
   const selected = [];
   let used = 0;
   for (const result of results) {
@@ -927,8 +1002,31 @@ export function parseMemories(markdown) {
   }).filter((m) => m.id && m.text);
 }
 async function readMemories(vault) {
-  try { return parseMemories(await readFile(memoryPath(vault), "utf8")); }
-  catch { return []; }
+  try {
+    const info = await stat(memoryPath(vault));
+    if (!info.isFile() || info.size > CONTEXT_LIMITS.maxMemoryBytes) {
+      throw new Error(`memory file exceeds ${CONTEXT_LIMITS.maxMemoryBytes} bytes; archive part of it`);
+    }
+    const memories = parseMemories(await readFile(memoryPath(vault), "utf8"));
+    if (memories.length > CONTEXT_LIMITS.maxMemories) {
+      throw new Error(`memory exceeds ${CONTEXT_LIMITS.maxMemories} entries; archive part of it`);
+    }
+    return memories;
+  } catch (error) {
+    if (error?.code === "ENOENT") return [];
+    throw error;
+  }
+}
+async function writeMemoriesAtomic(vault, memories) {
+  const target = memoryPath(vault);
+  const tempPath = `${target}.tmp-${process.pid}-${randomUUID()}`;
+  try {
+    await writeFile(tempPath, renderMemories(memories));
+    await rename(tempPath, target);
+  } catch (error) {
+    await import("node:fs/promises").then(({ rm }) => rm(tempPath, { force: true })).catch(() => {});
+    throw error;
+  }
 }
 function renderMemories(memories) {
   const blocks = memories.map((m) => [
@@ -946,21 +1044,29 @@ export async function remember(vaultInput, text, { source = "user", tags = [] } 
   const vault = path.resolve(vaultInput);
   await mkdir(vault, { recursive: true });
   if (!String(text).trim()) throw new Error("memory text is required");
+  if (String(text).length > CONTEXT_LIMITS.maxMemoryTextChars) {
+    throw new Error(`memory text exceeds ${CONTEXT_LIMITS.maxMemoryTextChars} characters`);
+  }
+  if (!Array.isArray(tags) || tags.length > 100) throw new Error("tags must be an array of at most 100 entries");
   const memory = {
     id: `mem_${randomUUID().replaceAll("-", "").slice(0, 16)}`,
     created_at: new Date().toISOString(),
     source: String(source).replace(/\s+/g, " ").slice(0, 200),
-    tags: tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 20),
+    tags: tags.map((t) => String(t).trim().slice(0, 64)).filter(Boolean).slice(0, 20),
     text: String(text).trim(),
   };
   const memories = await readMemories(vault);
+  if (memories.length >= CONTEXT_LIMITS.maxMemories) {
+    throw new Error(`memory exceeds ${CONTEXT_LIMITS.maxMemories} entries; archive part of it`);
+  }
   memories.push(memory);
-  await writeFile(memoryPath(vault), renderMemories(memories));
+  await writeMemoriesAtomic(vault, memories);
   await buildIndex(vault);
   return memory;
 }
 
 export async function recall(vaultInput, query = "", { limit = 10 } = {}) {
+  assertQueryBounded(query);
   const memories = await readMemories(vaultInput);
   const queryCounts = analyzeText(query);
   const queryTerms = Object.keys(queryCounts);
@@ -1005,15 +1111,16 @@ export async function recall(vaultInput, query = "", { limit = 10 } = {}) {
     })
     .filter((m) => m.score > 0)
     .sort((a, b) => b.score - a.score || String(b.created_at).localeCompare(String(a.created_at)))
-    .slice(0, Math.max(1, Math.min(100, limit)));
+    .slice(0, clampLimit(limit, 10, 100));
 }
 
 export async function forget(vaultInput, id) {
+  if (typeof id !== "string" || !/^mem_[0-9a-f]{16}$/.test(id)) throw new Error("invalid memory id");
   const vault = path.resolve(vaultInput);
   const memories = await readMemories(vault);
   const next = memories.filter((m) => m.id !== id);
   if (next.length === memories.length) throw new Error(`Memory not found: ${id}`);
-  await writeFile(memoryPath(vault), renderMemories(next));
+  await writeMemoriesAtomic(vault, next);
   await buildIndex(vault);
   return { forgotten: id, remaining: next.length };
 }

@@ -139,6 +139,8 @@ async function rpcBatch(network: AgentNetwork, calls: { selector: string; callda
         params: { request: { contract_address: identity, entry_point_selector: c.selector, calldata: c.calldata }, block_id: "latest" },
       }))),
       signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+      redirect: "error",
+      credentials: "omit",
     });
     if (!res.ok) { await res.body?.cancel().catch(() => {}); return none(); }
     const buf = await readBoundedBytes(res, AGENT_LIMITS.rpcMaxBytes);

@@ -270,3 +270,24 @@ fn test_helper_pause_blocks_privacy_invoke() {
     IOwnerzStrk20HelperDispatcher { contract_address: helper }.pause();
     pool_invoke(token, helper, 'commitment_1');
 }
+
+#[test]
+#[should_panic(expected: 'expiry too far')]
+fn test_pay_rejects_expiry_beyond_30_days() {
+    let (token, checkout, _) = setup();
+    cheat_caller_address(token, payer(), CheatSpan::TargetCalls(1));
+    IERC20Dispatcher { contract_address: token }.approve(checkout, AMOUNT);
+    cheat_caller_address(checkout, payer(), CheatSpan::TargetCalls(1));
+    IOwnerzCheckoutDispatcher { contract_address: checkout }
+        .pay('intent_far', token, AMOUNT, NOW + 2_592_001);
+}
+
+#[test]
+#[should_panic(expected: 'window too large')]
+fn test_helper_rejects_expiry_window_beyond_30_days() {
+    let (_, checkout, helper) = setup();
+    cheat_caller_address(helper, owner(), CheatSpan::TargetCalls(1));
+    IOwnerzStrk20HelperDispatcher { contract_address: helper }.set_expiry_window(2_592_001);
+    // Silence unused warning for checkout in this harness.
+    assert(checkout != helper, 'distinct contracts');
+}
