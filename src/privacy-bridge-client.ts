@@ -14,10 +14,16 @@ const PB_SELECTORS = {
   depositForBurn: "0x8e0250ee", depositForBurnWithHook: "0x779b432d",
   receiveMessage: "0x57ecfd28",
 };
-function pbWord(value) { return BigInt(value).toString(16).padStart(64, "0"); }
+function pbWord(value) {
+  // Exact uint256 only: a negative or overflowing value would silently
+  // shift every following calldata word.
+  const v = BigInt(value);
+  if (v < 0n || v >= (1n << 256n)) throw new Error("Value out of uint256 range.");
+  return v.toString(16).padStart(64, "0");
+}
 function pbAddressWord(address) {
   const clean = String(address).toLowerCase().replace(/^0x/, "");
-  if (!/^[0-9a-f]{40}$/.test(clean)) throw new Error("Invalid EVM address: " + address);
+  if (!/^[0-9a-f]{40}$/.test(clean)) throw new Error("Invalid EVM address.");
   return clean.padStart(64, "0");
 }
 function pbBytes32Word(value) {
@@ -27,7 +33,8 @@ function pbBytes32Word(value) {
 }
 function pbBytesTail(hex) {
   const clean = String(hex).toLowerCase().replace(/^0x/, "");
-  if (!/^[0-9a-f]*$/.test(clean) || clean.length % 2) throw new Error("Invalid bytes value.");
+  // CCTP messages/attestations are well under 8 KiB; bound the calldata.
+  if (clean.length > 16384 || !/^[0-9a-f]*$/.test(clean) || clean.length % 2) throw new Error("Invalid bytes value.");
   const padded = clean.padEnd(Math.ceil(clean.length / 64) * 64 || 0, "0");
   return pbWord(clean.length / 2) + padded;
 }
@@ -46,7 +53,8 @@ function pbEncodeReceiveMessage(message, attestation) {
 }
 function pbHumanError(error) {
   const code = error && (error.code || (error.error && error.error.code));
-  const message = String((error && error.message) || error || "");
+  // Bounded echo: wallet errors can carry unbounded provider text.
+  const message = String((error && error.message) || error || "").slice(0, 500);
   if (code === 4001 || /user (rejected|refused|denied)/i.test(message)) {
     return "You rejected the request in your wallet. Nothing was submitted for that step.";
   }
@@ -62,7 +70,7 @@ async function pbEvmProvider() {
   // EIP-6963 discovery first so a Starknet wallet injecting an EVM
   // provider cannot shadow MetaMask; fall back to window.ethereum.
   const announced = [];
-  const listener = (event) => { if (event.detail && event.detail.provider) announced.push(event.detail); };
+  const listener = (event) => { if (event.detail && event.detail.provider && announced.length < 32) announced.push(event.detail); };
   window.addEventListener("eip6963:announceProvider", listener);
   window.dispatchEvent(new Event("eip6963:requestProvider"));
   await new Promise((resolve) => setTimeout(resolve, 350));
@@ -83,7 +91,7 @@ async function pbConnectEvm(plan, scope, say) {
   say("Approve the EVM wallet connection. Testnet only: " + PB_EVM_TESTNET_CHAIN_IDS[chainId] + ".");
   const accounts = await provider.request({ method: "eth_requestAccounts" });
   const account = accounts && accounts[0];
-  if (!account) throw new Error("EVM wallet connected without an account. Allow this site in the wallet and retry.");
+  if (!account || !/^0x[0-9a-fA-F]{40}$/.test(String(account))) throw new Error("EVM wallet connected without a valid account. Allow this site in the wallet and retry.");
   const current = Number(await provider.request({ method: "eth_chainId" }));
   if (current !== chainId) {
     say("Approve switching your EVM wallet to " + PB_EVM_TESTNET_CHAIN_IDS[chainId] + "...");
@@ -91,11 +99,15 @@ async function pbConnectEvm(plan, scope, say) {
       await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + chainId.toString(16) }] });
     } catch (error) {
       if (error && error.code === 4902) {
+        // Only a bounded https RPC from the pinned server plan is ever
+        // offered to the wallet; anything else fails closed.
+        const rpcUrl = String(plan.execution_descriptor.evm_rpc_url || "");
+        if (rpcUrl.length > 512 || !/^https:\\/\\//.test(rpcUrl)) throw new Error("Refusing to add a chain with an invalid RPC URL. No funds moved.");
         await provider.request({ method: "wallet_addEthereumChain", params: [{
           chainId: "0x" + chainId.toString(16),
           chainName: PB_EVM_TESTNET_CHAIN_IDS[chainId],
           nativeCurrency: { name: "Sepolia ETH", symbol: "ETH", decimals: 18 },
-          rpcUrls: [plan.execution_descriptor.evm_rpc_url],
+          rpcUrls: [rpcUrl],
         }] });
       } else throw error;
     }
@@ -106,6 +118,7 @@ async function pbConnectEvm(plan, scope, say) {
 }
 async function pbEvmCall(provider, to, data) {
   const result = await provider.request({ method: "eth_call", params: [{ to, data }, "latest"] });
+  if (String(result || "0x0").length > 130) throw new Error("EVM wallet returned an oversized call result.");
   return BigInt(result || "0x0");
 }
 async function pbWaitEvmReceipt(provider, txHash, scope, say, label) {
@@ -132,11 +145,11 @@ async function pbConnectStarknet(scope, say) {
   say("Detecting your Starknet wallet...");
   const mod = await import("/assets/wallet.js?v=0.32.1");
   const store = mod.createStore();
-  let wallets = [...store.getWallets()];
+  let wallets = store.getWallets().slice(0, 16);
   for (let i = 0; i < 20 && !wallets.length; i++) {
     await new Promise((resolve) => setTimeout(resolve, 500));
     if (store._refreshInjectedWallets) store._refreshInjectedWallets();
-    wallets = [...store.getWallets()];
+    wallets = store.getWallets().slice(0, 16);
   }
   const wallet = wallets[0];
   if (!wallet) throw new Error("No Starknet wallet detected. Unlock Ready/Xverse, allow this site, then retry. No funds moved.");
@@ -144,19 +157,30 @@ async function pbConnectStarknet(scope, say) {
   say("Approve the Starknet wallet connection (Sepolia). Ownerz never asks for your viewing key.");
   const account = await mod.WalletAccountV6.connect(provider, wallet);
   if (!account || !account.address) throw new Error("Starknet wallet connected without an address. Allow this site and retry.");
+  // Fail closed: every later step moves funds, so Sepolia must be
+  // positively verified (and re-verified after a switch) before this
+  // connection is handed back. A wallet that cannot report its chain,
+  // or a refused/failed switch, stops here with no funds moved.
+  const feature = wallet.features && wallet.features["starknet:walletApi"];
+  const request = feature && feature.request && feature.request.bind(feature);
+  if (!request) {
+    throw new Error("This Starknet wallet does not expose wallet_requestChainId, so Ownerz cannot verify it is on Sepolia. Update Ready/Xverse and reconnect. No funds moved.");
+  }
+  const sepolia = "0x534e5f5345504f4c4941";
+  const isSepolia = (value) => String(value).toLowerCase() === sepolia || String(value) === "SN_SEPOLIA";
   try {
-    const feature = wallet.features && wallet.features["starknet:walletApi"];
-    const request = feature && feature.request && feature.request.bind(feature);
-    if (request) {
-      const chainId = await request({ type: "wallet_requestChainId" });
-      const sepolia = "0x534e5f5345504f4c4941";
-      if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") {
-        say("Approve switching your Starknet wallet to Sepolia...");
-        await request({ type: "wallet_switchStarknetChain", params: { chainId: sepolia } });
+    let chainId = await request({ type: "wallet_requestChainId" });
+    if (!isSepolia(chainId)) {
+      say("Approve switching your Starknet wallet to Sepolia...");
+      await request({ type: "wallet_switchStarknetChain", params: { chainId: sepolia } });
+      chainId = await request({ type: "wallet_requestChainId" });
+      if (!isSepolia(chainId)) {
+        throw new Error("Starknet wallet is not on Sepolia. Switch network in the wallet and retry. No funds moved.");
       }
     }
   } catch (error) {
-    if (/Sepolia/i.test(String((error && error.message) || error))) throw error;
+    if (/not on Sepolia/.test(String((error && error.message) || error))) throw error;
+    throw new Error("Could not verify Starknet Sepolia in your wallet (" + pbHumanError(error) + "). No funds moved.");
   }
   return { account, provider };
 }
@@ -177,12 +201,20 @@ async function pbPollAttestation(intentId, scope, say) {
     ". Nothing is lost: resume later with this intent ID in the Resume field. The recorded burn is verified, never re-paid.");
 }
 
-function pbFelt(value) { return "0x" + BigInt(value).toString(16); }
-function pbU256(value) { const v = BigInt(value); return [pbFelt(v & ((1n << 128n) - 1n)), pbFelt(v >> 128n)]; }
+function pbFelt(value) {
+  const v = BigInt(value);
+  if (v < 0n || v >= (1n << 251n)) throw new Error("Value out of felt range.");
+  return "0x" + v.toString(16);
+}
+function pbU256(value) {
+  const v = BigInt(value);
+  if (v < 0n || v >= (1n << 256n)) throw new Error("Value out of uint256 range.");
+  return [pbFelt(v & ((1n << 128n) - 1n)), pbFelt(v >> 128n)];
+}
 function pbByteArrayCalldata(hex) {
   // Cairo ByteArray: [full 31-byte words count, words..., pending word, pending len]
   const clean = String(hex).toLowerCase().replace(/^0x/, "");
-  if (!/^[0-9a-f]*$/.test(clean) || clean.length % 2) throw new Error("Invalid attested bytes from Circle.");
+  if (clean.length > 16384 || !/^[0-9a-f]*$/.test(clean) || clean.length % 2) throw new Error("Invalid attested bytes from Circle.");
   const bytes = clean.length / 2;
   const full = Math.floor(bytes / 31);
   const out = [String(full)];
@@ -242,6 +274,7 @@ async function pbPublicUsdcBalance(conn, usdcAddress) {
       contractAddress: usdcAddress, entrypoint: "balance_of", calldata: [conn.account.address],
     });
     const parts = (result && (result.result || result)) || [];
+    if (String(parts[0] || 0).length > 80 || String(parts[1] || 0).length > 80) return null;
     return BigInt(parts[0] || 0) + (BigInt(parts[1] || 0) << 128n);
   } catch { return null; }
 }
@@ -259,6 +292,17 @@ async function pbComplete(intentId, claimTxHash) {
 }
 async function pbRunBridge(params, scope) {
   const say = (text) => setStatus(text, scope);
+  // Exact decimal money only (no float path): at most 6 decimal places,
+  // matching micro-USDC. The server plan remains authoritative.
+  const checkAmountUsd = (value) => {
+    if (!/^\\d{1,12}(\\.\\d{1,6})?$/.test(String(value)) || Number(value) <= 0) {
+      throw new Error("Amount must be an exact USDC amount with at most 6 decimal places.");
+    }
+  };
+  if (params.resume_intent_id && String(params.resume_intent_id).length > 128) {
+    throw new Error("Intent ID is too long.");
+  }
+  if (!params.resume_intent_id) checkAmountUsd(params.amount_usd);
   let intent, plan;
   if (params.resume_intent_id) {
     say("Loading intent " + params.resume_intent_id + " and checking its recorded burn...");
@@ -282,7 +326,12 @@ async function pbRunBridge(params, scope) {
     });
     intent = data.intent; plan = data.plan;
   }
+  checkAmountUsd(plan.amount_usd);
+  if (typeof plan.amount_micro_usdc === "number" && !Number.isSafeInteger(plan.amount_micro_usdc)) {
+    throw new Error("Plan amount is not an exact integer. No funds moved.");
+  }
   const amount = BigInt(plan.amount_micro_usdc);
+  if (amount <= 0n) throw new Error("Plan amount must be positive. No funds moved.");
   const contracts = plan.contracts;
   const head = "Privacy Bridge intent " + intent.intent_id + ": " + plan.amount_usd + " USDC, " +
     plan.direction + ", " + plan.evm_chain + " <-> Starknet Sepolia (testnet only).\\n";
@@ -346,7 +395,7 @@ async function pbRunBridge(params, scope) {
       const evm = await pbConnectEvm(plan, scope, say);
       destination = evm.account;
     }
-    if (!/^0x[0-9a-fA-F]{40}$/.test(destination)) throw new Error("Destination EVM address is invalid: " + destination);
+    if (!/^0x[0-9a-fA-F]{40}$/.test(destination)) throw new Error("Destination EVM address is invalid.");
     const publicBalance = await pbPublicUsdcBalance(sn, contracts.starknet_usdc);
     if (publicBalance === null || publicBalance < amount) {
       if (typeof sn.account.strk20Balances === "function") {
@@ -356,7 +405,9 @@ async function pbRunBridge(params, scope) {
             sn.account.strk20Balances([contracts.starknet_usdc, contracts.starknet_strk]),
             new Promise((_, reject) => setTimeout(() => reject(new Error("Shielded balance check timed out. Approve the balance read in your wallet, then retry. No funds moved.")), 120000)),
           ]);
-          const byToken = new Map((entries || []).map((en) => [String(en.token).toLowerCase(), BigInt(en.balance)]));
+          const byToken = new Map((entries || []).slice(0, 16)
+            .filter((en) => /^\\d{1,78}$/.test(String(en.balance)))
+            .map((en) => [String(en.token).toLowerCase(), BigInt(en.balance)]));
           const shieldedUsdc = byToken.get(String(contracts.starknet_usdc).toLowerCase()) || 0n;
           const shieldedStrk = byToken.get(String(contracts.starknet_strk).toLowerCase()) || 0n;
           if (shieldedUsdc < amount) throw new Error("Not enough shielded USDC: need " + plan.amount_usd +
