@@ -82,7 +82,7 @@ context_search, context_pack, remember, recall, forget, export_context.
 
 ## Hosted catalog tools (run_tool)
 Paid: pdf_to_text, pdf_to_markdown, text_to_pdf, markdown_to_pdf,
-redact_pii, summarize, remove_background, image_resize, ocr_image,
+redact_pii, summarize, remove_background, image_resize, ocr_image, transcribe_video,
 website_screenshot, zor_proxy.
 Free (size/rate limited): verify_receipt, clean_metadata, secret_scan,
 detect_pii, json_validate_repair, extract_palette, qr_generate,
@@ -95,6 +95,7 @@ responsive preview, palette, MP4-to-MP3, Ownerz Node.
 pdf_to_text from $0.10, ocr_image $0.10, text_to_pdf $0.08,
 summarize $0.12, redact_pii $0.05, remove_background $0.05,
 website_screenshot $0.05, image_resize $0.02, zor_proxy $0.02/fetch,
+transcribe_video $0.05 first minute + $0.02/extra started minute (max 10 min / 10 MB, file or direct media URL),
 free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom from 100.
 Sepolia only; mainnet disabled. Top-ups and payment-link payouts go
 through the Ownerz Checkout escrow contract
@@ -1078,6 +1079,6 @@ description: Run private sensitive-file tools through Ownerz with quote-before-c
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
 8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
-Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, image_resize, ocr_image, and website_screenshot run on Cloudflare providers with daily caps; pdf_to_markdown, markdown_to_pdf, and qr_generate are live. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
+Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, image_resize, ocr_image, transcribe_video (Workers AI Whisper, file or direct media URL, per billed minute), and website_screenshot run on Cloudflare providers with daily caps; pdf_to_markdown, markdown_to_pdf, and qr_generate are live. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;
