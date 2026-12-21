@@ -12,7 +12,7 @@ import { normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./paymen
 import { DOWNLOAD_CLIENT_JS } from "./download-client";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { availableCredits, debitCredits, refundCredits } from "./core";
-import { authNetwork } from "./network";
+import { assertObjectNetwork, assertSameObjectNetwork, authNetwork, creationNetwork, objectNetwork } from "./network";
 
 /**
  * Paid file unlock (Starknet Sepolia only, mainnet disabled).
@@ -209,10 +209,21 @@ async function getUnlockRow(env: Env, unlockId: string) {
   return env.DB.prepare(
     `SELECT u.*, l.status AS link_status, l.paid_at AS link_paid_at, l.allowed_modes,
             l.currency, l.credits AS link_credits, l.amount_atomic, l.beneficiary_address,
-            l.paid_intent_id, l.active_intent_id, l.active_intent_expires_at
+            l.paid_intent_id, l.active_intent_id, l.active_intent_expires_at,
+            l.network AS link_network
        FROM paid_file_unlocks u JOIN payment_links l ON l.id = u.payment_link_id
       WHERE u.id = ?`,
   ).bind(unlockId).first<Record<string, unknown>>();
+}
+
+/** Slice 0.7: unlock and its payment link must share one enabled
+ *  network; a credential acting on it must match that network. */
+function assertUnlockNetwork(row: Record<string, unknown>, auth?: AuthContext | null) {
+  const network = assertObjectNetwork(row, auth);
+  if (row.link_network !== undefined) {
+    assertSameObjectNetwork(row, { network: row.link_network });
+  }
+  return network;
 }
 
 function unlockStatus(row: Record<string, unknown>): string {
@@ -246,8 +257,11 @@ async function publicView(env: Env, row: Record<string, unknown>, origin: string
       ? strictBase64(row.password_salt, 16, 32)?.canonical ?? null : null,
     password_iterations: row.password_verifier
       ? numericInput(row.password_iterations ?? PAID_FILE_UNLOCK.passwordIterationsDefault) : null,
-    network: "Starknet Sepolia testnet",
+    network: objectNetwork(row) === "starknet-mainnet"
+      ? "Starknet mainnet" : "Starknet Sepolia testnet",
+    network_id: objectNetwork(row),
     mainnet_enabled: false,
+    marginal_cost: "storage",
     crypto: CRYPTO_NOTE,
     escrow_note: link.escrow_note,
   };
@@ -264,6 +278,8 @@ export async function quotePaidFileUnlock(input: Record<string, unknown>) {
     chunk_bytes: PAID_FILE_UNLOCK.chunkBytes,
     chunk_count: Math.ceil(size / PAID_FILE_UNLOCK.chunkBytes),
     storage_credits: credits, usd_reference: credits / 100,
+    marginal_cost: "storage", networks: ["starknet-sepolia", "starknet-mainnet"],
+    testnet_cap: "File up to 5 MB, listing up to 30 days on Sepolia testnet.",
     pricing: "Seller storage listing fee: 2 credits base + 1 per started MiB per day listed. The sale price itself is paid by the buyer to the seller address via escrow; no credits are issued for the sale.",
     crypto: CRYPTO_NOTE,
   };
@@ -320,6 +336,7 @@ export async function createPaidFileUnlock(
   if (!auth.scopes.includes("topup:create")) {
     throw new OwnerzError("forbidden", "API key cannot create paid file unlocks (topup:create scope required)", 403);
   }
+  const network = creationNetwork(auth);
   if (!normalizeStarknetAddressOrNull(auth.walletAddress)) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to sell a file unlock; the payout goes to that address", 403);
   }
@@ -422,6 +439,7 @@ export async function createPaidFileUnlock(
   const replay = await existingReplay();
   if (replay) {
     const row = await getUnlockRow(env, String(replay.id));
+    if (row) assertUnlockNetwork(row, auth);
     return { ...(await publicView(env, row!, origin)), already_created: true, credits_charged: 0,
       balance_credits: await balanceOf(env, auth) };
   }
@@ -449,12 +467,12 @@ export async function createPaidFileUnlock(
            (id, seller_account_id, payment_link_id, idempotency_key, input_hash, title, description,
             plaintext_size, ciphertext_size, chunk_count, metadata_ciphertext, metadata_iv,
             wrapped_key_ciphertext, wrapped_key_iv, credits_paid, created_at, expires_at,
-            password_salt, password_verifier, password_iterations)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            password_salt, password_verifier, password_iterations, network)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(unlockId, auth.accountId, paymentLinkId, idempotencyKey, inputHash, title, description,
         size, ciphertextBytes, cleanChunks.length, metadataCiphertext, metadataIv,
         wrapped.ciphertext, wrapped.iv, credits, ts, ts + ttl,
-        passwordGate?.salt ?? null, passwordGate?.verifier ?? null, passwordGate?.iterations ?? null),
+        passwordGate?.salt ?? null, passwordGate?.verifier ?? null, passwordGate?.iterations ?? null, network),
       ...cleanChunks.map((chunk, index) => env.DB.prepare(
         "INSERT INTO paid_file_unlock_chunks (unlock_id, chunk_index, ciphertext, iv, byte_size) VALUES (?, ?, ?, ?, ?)",
       ).bind(unlockId, index, chunk.ciphertext, chunk.iv, chunk.ciphertext.length)),
@@ -524,6 +542,7 @@ export async function createPaidFileUnlockIntent(
 ) {
   const row = await getUnlockRow(env, unlockId);
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
+  assertUnlockNetwork(row);
   // Status and mode are public; settle them before spending a
   // password-proof attempt on a listing that cannot be paid anyway.
   const status = unlockStatus(row);
@@ -654,6 +673,7 @@ export async function downloadPaidFileUnlock(
 ) {
   const row = await getUnlockRow(env, unlockId);
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
+  assertUnlockNetwork(row, auth ?? null);
   const isSeller = Boolean(auth && String(row.seller_account_id) === auth.accountId);
   if (isSeller) return { ...(await downloadPayload(env, row)), released_to: "seller" };
   if (row.link_status !== "paid") {
@@ -696,6 +716,7 @@ export async function verifyPaidFileUnlock(
 ) {
   const row = await getUnlockRow(env, unlockId);
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
+  assertUnlockNetwork(row);
   for (const value of [input.intent_id, input.tx_hash, input.claim_token]) {
     if (value !== undefined && (typeof value !== "string" || value.length > 128)) {
       throw new OwnerzError("invalid_input", "intent_id, tx_hash, and claim_token must be strings of at most 128 characters");

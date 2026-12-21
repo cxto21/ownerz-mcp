@@ -5,6 +5,7 @@ import { normalizeStarknetAddressOrNull } from "./payments";
 import { pageShell, qrSvg } from "./payment-links";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { BRAMBLE_CLIENT_JS } from "./bramble-client";
+import { assertObjectNetwork, creationNetwork, objectNetwork } from "./network";
 
 /**
  * Soulbound badges (Starknet Sepolia only, mainnet disabled).
@@ -158,7 +159,9 @@ function publicBadge(row: Record<string, unknown>, origin: string, claims?: numb
     status: badgeStatus(row),
     expires_at: Number(row.expires_at),
     created_at: Number(row.created_at),
-    network: "Starknet Sepolia testnet",
+    network: objectNetwork(row) === "starknet-mainnet"
+      ? "Starknet mainnet" : "Starknet Sepolia testnet",
+    network_id: objectNetwork(row),
     mainnet_enabled: false,
     soulbound: true,
     privacy_note:
@@ -212,6 +215,7 @@ export async function createSoulboundBadge(
   if (!Number.isInteger(ttl) || ttl < BADGE_MIN_TTL_SECONDS || ttl > BADGE_MAX_TTL_SECONDS) {
     throw new OwnerzError("invalid_expiry", "expires_in_seconds must be between 3600 and 31536000 (1 hour to 365 days)");
   }
+  const network = creationNetwork(auth);
   assertSepoliaChain(env);
   const contract = soulboundContractAddress(env);
   if (!contract) {
@@ -225,7 +229,7 @@ export async function createSoulboundBadge(
   const expiresAt = createdAt + ttl;
   const metadata = JSON.stringify({
     name, event_name: eventName, description, image_url: imageUrl, issuer,
-    max_claims: maxClaims, expires_at: expiresAt, network: "starknet-sepolia",
+    max_claims: maxClaims, expires_at: expiresAt, network,
   });
   const metadataHash = metadataHashFelt(await sha256Hex(metadata));
   const salt = randomSalt();
@@ -236,13 +240,13 @@ export async function createSoulboundBadge(
   const inserted = await env.DB.prepare(
     `INSERT INTO soulbound_badges
        (id, creator_account_id, issuer_address, name, event_name, description, image_url,
-        metadata_hash, badge_id, salt, max_claims, expires_at, status, created_at)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?
+        metadata_hash, badge_id, salt, max_claims, expires_at, status, created_at, network)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?
      WHERE (SELECT COUNT(*) FROM soulbound_badges
             WHERE creator_account_id = ? AND status = 'active' AND expires_at > ?) < ?`,
   ).bind(
     linkId, auth.accountId, issuer, name, eventName, description, imageUrl,
-    metadataHash, badgeId, salt, maxClaims, expiresAt, createdAt,
+    metadataHash, badgeId, salt, maxClaims, expiresAt, createdAt, network,
     auth.accountId, createdAt, BADGE_MAX_ACTIVE,
   ).run();
   if (Number(inserted.meta?.changes ?? 0) !== 1) {
@@ -284,6 +288,7 @@ export async function getPublicBadge(env: Env, linkId: string, origin: string) {
   assertSepoliaChain(env);
   const row = await getBadgeRow(env, linkId);
   if (!row) throw new OwnerzError("badge_not_found", "Badge claim link not found", 404);
+  assertObjectNetwork(row);
   return {
     ...publicBadge(row, origin, await claimsCount(env, linkId)),
     contract_address: soulboundContractAddress(env),
@@ -375,6 +380,7 @@ export async function verifySoulboundBadge(
   assertSepoliaChain(env);
   const row = await getBadgeRow(env, linkId);
   if (!row) throw new OwnerzError("badge_not_found", "Badge claim link not found", 404);
+  const badgeNetwork = assertObjectNetwork(row);
   const address = validAddress(input.address);
   if (!address) throw new OwnerzError("invalid_address", "A valid Starknet address is required");
   const [has] = await contractCall(env, deps, "has_badge", [address, String(row.badge_id)]);
@@ -418,6 +424,7 @@ export async function recordSoulboundClaim(
   assertSepoliaChain(env);
   const row = await getBadgeRow(env, linkId);
   if (!row) throw new OwnerzError("badge_not_found", "Badge claim link not found", 404);
+  const badgeNetwork = assertObjectNetwork(row);
   const address = validAddress(input.address);
   if (!address) throw new OwnerzError("invalid_address", "A valid Starknet address is required");
   const txHash = feltOrNull(input.tx_hash, false);
@@ -467,10 +474,10 @@ export async function recordSoulboundClaim(
   }
   const tokenId = (BigInt(tokenLow) + (BigInt(tokenHigh) << 128n)).toString();
   await env.DB.prepare(
-    `INSERT INTO soulbound_claims (id, badge_link_id, claimer_address, token_id, tx_hash, claimed_at)
-     VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO soulbound_claims (id, badge_link_id, claimer_address, token_id, tx_hash, claimed_at, network)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(badge_link_id, claimer_address) DO NOTHING`,
-  ).bind(id("claim"), linkId, address, tokenId, txHash, now()).run();
+  ).bind(id("claim"), linkId, address, tokenId, txHash, now(), badgeNetwork).run();
   return {
     badge_link_id: linkId,
     badge_id: row.badge_id,

@@ -2,7 +2,7 @@ import { sha256Hex, timingSafeEqual } from "./crypto";
 import { consumeRateLimit } from "./security";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { availableCredits, debitCredits, refundCredits } from "./core";
-import { authNetwork } from "./network";
+import { assertObjectNetwork, assertSameObjectNetwork, authNetwork, creationNetwork, objectNetwork } from "./network";
 import { createPaymentLink, getPublicPaymentLink } from "./payment-links";
 import {
   canonicalFelt, normalizeStarknetAddressOrNull, SEPOLIA_STRK_ADDRESS, SEPOLIA_USDC_ADDRESS,
@@ -448,6 +448,8 @@ function channelView(row: Record<string, unknown>, origin: string, at = now(), e
   const expiresAt = Number(row.expires_at);
   return {
     channel_id: String(row.id),
+    network: row.network === undefined ? "starknet-sepolia" : objectNetwork(row),
+    marginal_cost: "storage",
     // Link without the fragment key: the creator's client appends
     // #k=<secret> locally. The server never sees or stores the secret.
     channel_url: `${origin}/channel/${String(row.id)}`,
@@ -497,6 +499,7 @@ export async function createPrivateChannel(
   env: Env, auth: AuthContext, input: Record<string, unknown>, origin: string,
 ) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
+  const network = creationNetwork(auth);
   const ttl = Number(input.expires_in_seconds ?? 86_400);
   const credits = channelCredits(ttl);
   const maxMembers = Math.floor(Number(input.max_members ?? 10));
@@ -535,6 +538,7 @@ export async function createPrivateChannel(
       if (existing.input_hash && !timingSafeEqual(String(existing.input_hash), inputHash)) {
         throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
       }
+      assertObjectNetwork(existing, auth);
       return { ...channelView(existing, origin, now(), env), already_created: true, credits_charged: 0,
         balance_credits: await balanceOf(env, auth),
         note: "Replay: no new charge. The fragment key is never stored server-side, so reuse the original link with its #k= secret." };
@@ -559,13 +563,13 @@ export async function createPrivateChannel(
          (id, account_id, api_key_id, idempotency_key, input_hash, access_verifier,
           name_ciphertext, name_iv, max_members, credits_paid, status, created_at, expires_at,
           allow_files, allow_payments, config_hash, message_ttl_seconds,
-          gate_mode, gate_threshold_strk, gate_recheck_seconds, gate_token, gate_threshold_atomic)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          gate_mode, gate_threshold_strk, gate_recheck_seconds, gate_token, gate_threshold_atomic, network)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(channelId, auth.accountId, auth.apiKeyId, idempotencyKey, inputHash, verifier,
       nameCiphertext, nameIv, maxMembers, credits, ts, ts + ttl,
       allowFiles ? 1 : 0, allowPayments ? 1 : 0, configHash, messageTtlSeconds,
       gate.mode, gate.thresholdStrk, gate.recheckSeconds, gate.token,
-      gate.mode === "off" ? null : gate.thresholdAtomic).run();
+      gate.mode === "off" ? null : gate.thresholdAtomic, network).run();
   } catch (error) {
     await refund(env, auth, credits, channelId, ts);
     // Idempotency race: a concurrent create with the same key won the
@@ -651,6 +655,9 @@ async function requireChannel(env: Env, channelId: string, accessToken: unknown)
   if (!token || !timingSafeEqual(presented, String(row.access_verifier))) {
     throw new OwnerzError("channel_access_denied", "Only holders of the full channel link can enter", 403);
   }
+  // Slice 0.7: the channel's own network must be enabled for any
+  // member action (join, messages, files, payments, token gate).
+  assertObjectNetwork(row);
   if (row.config_hash) {
     const expected = await channelConfigHash({
       channelId, allowFiles: Number(row.allow_files) === 1,
@@ -1034,6 +1041,7 @@ export async function quoteChannelFile(env: Env, channelId: string, input: Recor
     remaining_seconds: remaining,
     credits,
     usd_reference: credits / 100,
+    marginal_cost: "storage", network: objectNetwork(row),
     pricing: "2 credits base + 1 per started MiB per started day of channel lifetime remaining",
     crypto: "Encrypt each chunk and the filename/type metadata with the channel AES-256-GCM key in the browser; Ownerz stores ciphertext only.",
   };
@@ -1044,6 +1052,7 @@ export async function uploadChannelFile(
 ) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
   const { row, memberId } = await requireChannelMember(env, channelId, input);
+  assertObjectNetwork(row, auth);
   requireFeature(row, "allow_files");
   const size = Math.floor(Number(input.plaintext_size));
   const remaining = Math.max(0, Number(row.expires_at) - now());
@@ -1208,11 +1217,12 @@ export async function createChannelPaymentLink(
   env: Env, auth: AuthContext, channelId: string, input: Record<string, unknown>, origin: string,
 ) {
   const { row, memberId } = await requireChannelMember(env, channelId, input);
+  const channelNetwork = assertObjectNetwork(row, auth);
   requireFeature(row, "allow_payments");
   const link = await createPaymentLink(env, auth, input, origin) as Record<string, unknown>;
   await env.DB.prepare(
-    "INSERT INTO private_channel_payments (payment_link_id, channel_id, account_id, member_id, created_at) VALUES (?, ?, ?, ?, ?)",
-  ).bind(String(link.payment_link_id), channelId, auth.accountId, memberId, now()).run();
+    "INSERT INTO private_channel_payments (payment_link_id, channel_id, account_id, member_id, created_at, network) VALUES (?, ?, ?, ?, ?, ?)",
+  ).bind(String(link.payment_link_id), channelId, auth.accountId, memberId, now(), channelNetwork).run();
   return { ...link, channel_id: channelId,
     card_instruction: "Post an encrypted channel message {type:\"payment\", payment_link_id, url, amount_display, allowed_modes} so members see a Pay card." };
 }
@@ -1964,13 +1974,13 @@ export async function channelGateChallenge(env: Env, channelId: string, input: R
   // bound as identity challenges: 20 = two fixed windows of 10, so
   // it never binds before the rate limit does.
   const issued = await env.DB.prepare(
-    `INSERT INTO private_channel_gate_challenges (id, channel_id, member_id, nonce, threshold_strk, expires_at, created_at, gate_token, threshold_atomic)
-     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+    `INSERT INTO private_channel_gate_challenges (id, channel_id, member_id, nonce, threshold_strk, expires_at, created_at, gate_token, threshold_atomic, network)
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
       WHERE (SELECT COUNT(*) FROM private_channel_gate_challenges
               WHERE channel_id = ? AND member_id = ? AND used_at IS NULL AND expires_at > ?) < 20`,
   ).bind(challengeId, channelId, memberId, nonce,
     gate.token === "STRK" ? Number(gate.threshold) : 0, ts + 900, ts,
-    gate.token, gate.thresholdAtomic.toString(),
+    gate.token, gate.thresholdAtomic.toString(), objectNetwork(row),
     channelId, memberId, ts).run();
   if (!issued.meta.changes) {
     throw new OwnerzError("rate_limited",
@@ -2055,6 +2065,7 @@ export async function verifyChannelGate(env: Env, channelId: string, input: Reco
   if (!challenge || challenge.used_at || Number(challenge.expires_at) <= now()) {
     throw new OwnerzError("challenge_expired", "Gate challenge missing, used, or expired; request a new one", 409);
   }
+  assertSameObjectNetwork(row, challenge);
   const reused = await env.DB.prepare(
     "SELECT id FROM private_channel_gate_challenges WHERE tx_hash = ?",
   ).bind(txHash).first<Record<string, unknown>>();
