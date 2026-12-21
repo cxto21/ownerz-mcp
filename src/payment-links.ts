@@ -4,6 +4,7 @@ import { formatAtomicAmount, getStrkRateQuote, normalizeStarknetAddressOrNull, n
 import { verifyTopup } from "./wallet";
 import { COPY_SCRIPT, NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
+import { BRAMBLE_CLIENT_JS } from "./bramble-client";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 /**
@@ -453,7 +454,7 @@ export function payPage(link: ReturnType<typeof publicLink>, origin: string): st
     ${active ? `<div class="qr">${qrSvg(link.url)}</div>
     <p class="small"><code>${esc(link.url)}</code> <button type="button" class="copy-btn" data-copy="${esc(link.url)}" style="width:auto;margin:0">Copy link</button></p>
     ${buttons}
-    <p id="payStatus" class="status" role="status">Connect Ready/Xverse on Starknet Sepolia to pay. No signature is needed to view this page.</p>
+    <p id="payStatus" class="status" role="status">Connect Ready, Bramble (desktop), or Xverse on Starknet Sepolia to pay. No signature is needed to view this page.</p>
     <label style="text-align:left">Already paid? Verify by transaction hash
       <input id="manualTx" placeholder="0x..." autocomplete="off"></label>
     <button id="manualVerify" class="secondary" type="button">Check payment status</button>` : ""}
@@ -527,7 +528,7 @@ loadLinks();
  * insufficient shielded read stops here with shield guidance instead of
  * surfacing a raw wallet code such as INSUFFICIENT_PRIVATE_BALANCE.
  */
-export const PRIVATE_PAY_JS = `
+export const PRIVATE_PAY_JS = BRAMBLE_CLIENT_JS + `
 const STRK20_TOKENS={USDC:"0x0512feac6339ff7889822cb5aa2a86c848e9d392bb0e3e237c008674feed8343",STRK:"0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d"};
 function canonFelt(v){return "0x"+BigInt(v).toString(16)}
 function fmtAtomic(amount,currency){const d=currency==="STRK"?18:6;const base=10n**BigInt(d);const whole=amount/base;const frac=String(amount%base).padStart(d,"0").replace(/0+$/,"").slice(0,6);return frac?whole+"."+frac:String(whole)}
@@ -536,14 +537,14 @@ function humanPrivatePayError(e,intent){
   const text=walletErrText(e);const currency=intent?.currency||"USDC";const amount=intent?.amount_display||"the amount";
   if(/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text))return "Not enough shielded "+currency+" in the STRK20 pool for "+amount+". Shield "+currency+" Sepolia in Ready (Privacy / shield), plus 2 STRK shielded for the pool fee, wait about 10 blocks for the note to mature, then click Pay private again. Public balance does not count for the private rail. No funds moved.";
   if(/NOT_REGISTERED|not registered/i.test(text))return "This wallet is not registered in the STRK20 pool yet. Enable private tokens inside Ready (or click Pay private again and approve registration), shield "+amount+" plus 2 STRK for the pool fee, wait about 10 blocks, then retry. No funds moved.";
-  if(/INVALID_REQUEST_PAYLOAD/i.test(text))return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved. Check that you are on Starknet Sepolia with Ready/Xverse updated, that "+amount+" is shielded plus 2 STRK shielded for the pool fee, then click Pay private again.";
+  if(/INVALID_REQUEST_PAYLOAD/i.test(text))return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved. Check that you are on Starknet Sepolia with Ready/Xverse or Bramble updated, that "+amount+" is shielded plus 2 STRK shielded for the pool fee, then click Pay private again.";
   if(/USER_REFUSED|user refused|rejected/i.test(text))return "You rejected the request in the wallet. Nothing was submitted and no funds moved.";
   if(/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text))return "Not enough "+currency+" Sepolia in this wallet. Top up test "+currency+", then click Pay again. No funds moved.";
   return text;
 }
 async function preflightPrivatePayment(acct,intent,say){
   const currency=intent.currency||"USDC";
-  if(typeof acct.strk20Balances!=="function")throw new Error("This wallet does not expose the STRK20 shielded-balance read. Update Ready/Xverse and reconnect, then click Pay private again. No funds moved.");
+  if(typeof acct.strk20Balances!=="function")throw new Error("This wallet does not expose the STRK20 shielded-balance read. Update Ready/Xverse or Bramble and reconnect, then click Pay private again. No funds moved.");
   say("Checking shielded balance in your wallet (approve the balance read). Private payment needs "+intent.amount_display+" shielded plus 2 STRK shielded for the pool fee...");
   let entries;
   try{
@@ -567,7 +568,7 @@ async function preflightPrivatePayment(acct,intent,say){
   }
 }
 async function invokePrivatePayment(acct,intent,say){
-  if(typeof acct.strk20InvokeTransaction!=="function")throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse and reconnect. No funds were sent.");
+  if(typeof acct.strk20InvokeTransaction!=="function")throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse or Bramble and reconnect. No funds were sent.");
   try{await preflightPrivatePayment(acct,intent,say)}
   catch(e){e.releaseIntent=true;throw e}
   say("Approve the private STRK20 payment in your wallet. Proving can take a while.");
@@ -601,8 +602,9 @@ async function connect(){
   const mod=await import("/assets/wallet.js?v=0.15.2");
   const store=mod.createStore();let wallets=store.getWallets();
   for(let i=0;i<20&&!wallets.length;i++){await new Promise(r=>setTimeout(r,500));store._refreshInjectedWallets?.();wallets=store.getWallets()}
+  wallets=ownerzMergeBramble(mod,wallets);
   const wallet=wallets[0];
-  if(!wallet)throw new Error("No Starknet wallet detected. Unlock Ready/Xverse, allow this site, then retry.");
+  if(!wallet)throw new Error("No Starknet wallet detected. Unlock Ready, Bramble (desktop), or Xverse, allow this site, then retry.");
   const provider=new mod.RpcProvider({nodeUrl:"https://starknet-sepolia-rpc.publicnode.com"});
   say("Approve the connection in "+(wallet.name||"your wallet")+". This only connects the site.");
   account=await mod.WalletAccountV6.connect(provider,wallet);
