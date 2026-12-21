@@ -133,9 +133,9 @@ async function rpcBatch(
         signal: AbortSignal.timeout(EXTERNAL_LIMITS.rpcTimeoutMs),
         redirect: "manual",
       });
-      if (!res.ok) { rpcDiagnostics.push(`${new URL(rpc).hostname}:${res.status}`); await res.body?.cancel().catch(() => {}); continue; }
+      if (!res.ok) { await res.body?.cancel().catch(() => {}); continue; }
       const buf = await readBounded(res, EXTERNAL_LIMITS.rpcMaxBytes);
-      if (!buf) { rpcDiagnostics.push(`${new URL(rpc).hostname}:oversize`); continue; }
+      if (!buf) { continue; }
       const parsedRaw = JSON.parse(new TextDecoder().decode(buf)) as unknown;
       const parsed = Array.isArray(parsedRaw) ? parsedRaw : [parsedRaw];
       const out: (string | null)[] = calls.map(() => null);
@@ -147,8 +147,7 @@ async function rpcBatch(
         }
       }
       if (out.some((v) => v !== null)) return out;
-      rpcDiagnostics.push(`${new URL(rpc).hostname}:empty_or_error`);
-    } catch (e) { rpcDiagnostics.push(`${new URL(rpc).hostname}:${e instanceof Error ? e.name : "error"}`); }
+      } catch { }
   }
   return calls.map(() => null);
 }
@@ -204,7 +203,7 @@ async function rpcMulticall(
         signal: AbortSignal.timeout(EXTERNAL_LIMITS.rpcTimeoutMs),
         redirect: "manual",
       });
-      if (!res.ok) { rpcDiagnostics.push(`${new URL(rpc).hostname}:mc${res.status}`); await res.body?.cancel().catch(() => {}); continue; }
+      if (!res.ok) { await res.body?.cancel().catch(() => {}); continue; }
       const buf = await readBounded(res, EXTERNAL_LIMITS.rpcMaxBytes);
       if (!buf) continue;
       const parsed = JSON.parse(new TextDecoder().decode(buf)) as { result?: unknown };
@@ -212,8 +211,7 @@ async function rpcMulticall(
         const decoded = decodeAggregate3(parsed.result, calls.length);
         if (decoded.some((v) => v !== null)) return decoded;
       }
-      rpcDiagnostics.push(`${new URL(rpc).hostname}:mc_empty`);
-    } catch (e) { rpcDiagnostics.push(`${new URL(rpc).hostname}:mc_${e instanceof Error ? e.name : "error"}`); }
+      } catch { }
   }
   return calls.map(() => null);
 }
