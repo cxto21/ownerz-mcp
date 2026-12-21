@@ -30,7 +30,6 @@ import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./to
 import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridgeIntent, listPrivacyBridgeIntents, planPrivacyBridge, privacyBridgeStatus, recordPrivacyBridgeBurn } from "./privacy-bridge";
 import { privateAgentChat, privateAgentStatus } from "./private-agent-runtime";
 import { protonTranslate, protonTranslateStatus } from "./proton-translate";
-import { connectedApps, connectedAppsStatus } from "./connected-apps";
 import { redactSecrets } from "./secret-redaction";
 import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, ownerzRegistrationFile, type AgentNetwork } from "./agents-explorer";
 import { listTools, toolDetail, toolsPage } from "./tools-explorer";
@@ -38,7 +37,7 @@ import { freeToolsPage, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "
 import { externalToolDetail, listExternalTools } from "./external-tools";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.42";
+const VERSION = "0.32.43";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -1117,16 +1116,6 @@ app.post("/api/proton-translate", async (c) => {
     await guard(c.env, "tool_execution", c.req.raw, auth);
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await protonTranslate(c.env, auth, body));
-  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
-});
-app.get("/api/connected-apps/status", (c) => c.json(connectedAppsStatus(c.env)));
-app.post("/api/connected-apps", async (c) => {
-  try {
-    const auth = requireAuth(await authenticate(c.env, c.req.raw));
-    requireScope(auth, "tools:run");
-    await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
-    return c.json(await connectedApps(c.env, auth, body, new URL(c.req.raw.url).origin));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.post("/api/run", async (c) => {
