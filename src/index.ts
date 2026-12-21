@@ -15,7 +15,6 @@ import { altLandingPage } from "./alt-landings";
 import { checkFraming, RESPONSIVE_DEVICES, screenshotMode } from "./responsive";
 import { paymentDestination, pricingEquivalence } from "./pricing";
 import { OG_IMAGE_KV_KEY, SITE_TITLE, webManifest } from "./site-meta";
-import { OWNERZ_WALLET_JS_GZIP_BASE64 } from "./wallet-bundle";
 import { fromBase64, pqcStatus } from "./crypto";
 import { AGENT_INSTALL_MD, AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
@@ -181,7 +180,13 @@ app.get("/public/ownerz-erc-icon.png", ercImage("ownerz-erc-icon-v1.jpg.b64"));
 app.get("/public/ownerz-erc-featured.png", ercImage("ownerz-erc-featured-v1.jpg.b64"));
 app.get("/preview-flap", (c) => c.redirect("/", 302));
 app.get("/assets/ownerz-butterfly-animated.glb", (c) => c.redirect("/", 302));
-app.get("/assets/wallet.js", () => new Response(new Blob([fromBase64(OWNERZ_WALLET_JS_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }));
+// Wallet bundle lives in KV (gzip base64, source in src/wallet-bundle.ts)
+// to keep the Worker bundle under the deploy limit, like the assets above.
+app.get("/assets/wallet.js", async (c) => {
+  const b64 = await c.env.KV.get("ownerz-wallet-v1.js.gz.b64").catch(() => null);
+  if (!b64) return c.text("Not found", 404);
+  return new Response(new Blob([fromBase64(b64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } });
+});
 app.get("/preview-butterfly", (c) => c.redirect("/", 302));
 app.get("/preview-orbital", (c) => c.redirect("/", 302));
 app.get("/preview-scroll", (c) => c.redirect("/", 302));
