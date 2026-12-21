@@ -1,1 +1,369 @@
-aW1wb3J0IHsgYWZ0ZXJFYWNoLCBkZXNjcmliZSwgZXhwZWN0LCBpdCwgdmkgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgewogIGNhcFByb3ZpZGVyVGV4dCwgZGVjb2RlQmFzZTY0Q2FwcGVkLCByZWFkUmVzcG9uc2VCeXRlc0NhcHBlZCwKICByZWFkUmVzcG9uc2VCeXRlc1RydW5jYXRlZCwgcmVxdWlyZVRleHQsIHdpdGhQcm92aWRlclRpbWVvdXQsCn0gZnJvbSAiLi4vc3JjL3Rvb2xzL3NoYXJlZCI7CmltcG9ydCB7IE93bmVyekVycm9yIH0gZnJvbSAiLi4vc3JjL3R5cGVzIjsKaW1wb3J0IHsgaW1hZ2VSZXNpemVUb29sIH0gZnJvbSAiLi4vc3JjL3Rvb2xzL2ltYWdlLXJlc2l6ZSI7CmltcG9ydCB7IHJlbW92ZUJhY2tncm91bmRUb29sIH0gZnJvbSAiLi4vc3JjL3Rvb2xzL3JlbW92ZS1iYWNrZ3JvdW5kIjsKaW1wb3J0IHsgd2Vic2l0ZVNjcmVlbnNob3RUb29sIH0gZnJvbSAiLi4vc3JjL3Rvb2xzL3dlYnNpdGUtc2NyZWVuc2hvdCI7CmltcG9ydCB7IG9jckltYWdlVG9vbCB9IGZyb20gIi4uL3NyYy90b29scy9vY3ItaW1hZ2UiOwppbXBvcnQgeyBwZGZUb1RleHRUb29sIH0gZnJvbSAiLi4vc3JjL3Rvb2xzL3BkZi10by10ZXh0IjsKaW1wb3J0IHsgcGRmVG9NYXJrZG93blRvb2wgfSBmcm9tICIuLi9zcmMvdG9vbHMvcGRmLXRvLW1hcmtkb3duIjsKaW1wb3J0IHsgdHJhbnNjcmliZVZpZGVvVG9vbCwgZmV0Y2hUcmFuc2NyaWJlTWVkaWEgfSBmcm9tICIuLi9zcmMvdG9vbHMvdHJhbnNjcmliZS12aWRlbyI7CmltcG9ydCB7IGV4dHJhY3RSZWFkYWJsZSwgZmV0Y2hab3JQcm94eSwgZmV0Y2hab3JSYXcgfSBmcm9tICIuLi9zcmMvdG9vbHMvem9yLXByb3h5IjsKaW1wb3J0IHsgZXhlY3V0ZUNsZWFuTWV0YWRhdGEgfSBmcm9tICIuLi9zcmMvdG9vbHMvY2xlYW4tbWV0YWRhdGEiOwppbXBvcnQgeyBxckdlbmVyYXRlVG9vbCB9IGZyb20gIi4uL3NyYy90b29scy9xci1nZW5lcmF0ZSI7CmltcG9ydCB7IG1hcmtkb3duVG9QZGZUb29sIH0gZnJvbSAiLi4vc3JjL3Rvb2xzL21hcmtkb3duLXRvLXBkZiI7CmltcG9ydCB7IHRleHRUb1BkZlRvb2wgfSBmcm9tICIuLi9zcmMvdG9vbHMvdGV4dC10by1wZGYiOwoKLy8gTmVnYXRpdmUgdmVjdG9ycyBmcm9tIHRoZSBTdGFya25ldCBMMSBQUUMgYmVzdC1wcmFjdGljZXMgcmV2aWV3LAovLyBwcm92aWRlci90b29sIG91dHB1dCBib3VuZHMgc2xpY2U6IHByb3ZpZGVyIGFuZCBmZXRjaCByZXNwb25zZSBib2RpZXMKLy8gYXJlIHJlYWQgd2l0aCBzdHJlYW1pbmcgY2FwcyAoQ29udGVudC1MZW5ndGggZmFzdCBmYWlsLCBjYW5jZWwgb24KLy8gZXhjZWVkKSwgcHJvdmlkZXIgdGV4dC9udW1iZXJzIGFyZSBib3VuZGVkIGJlZm9yZSBwcm9jZXNzaW5nLCBiYXNlNjQKLy8gaXMgcmVqZWN0ZWQgZnJvbSBlbmNvZGVkIGxlbmd0aCBiZWZvcmUgZGVjb2RpbmcsIGFuZCBwcm92aWRlciBiaW5kaW5nCi8vIGNhbGxzIGNhcnJ5IGEgdGltZW91dC4gVmFsaWQgaW5wdXRzIGtlZXAgdGhlaXIgcHJldmlvdXMgYmVoYXZpb3IuCgpjb25zdCB0b29MYXJnZSA9ICgpID0+IG5ldyBPd25lcnpFcnJvcigicHJvdmlkZXJfb3V0cHV0X3Rvb19sYXJnZSIsICJ0b28gbGFyZ2UiLCA1MDIpOwoKLyoqIEVuZGxlc3MgYm9keTogcHJvdmVzIHRoZSByZWFkZXIgY2FuY2VscyBpbnN0ZWFkIG9mIGJ1ZmZlcmluZyBmb3JldmVyLiAqLwpmdW5jdGlvbiBlbmRsZXNzUmVzcG9uc2UoY2h1bmtCeXRlcyA9IDEwMjQsIGhlYWRlcnM6IFJlY29yZDxzdHJpbmcsIHN0cmluZz4gPSB7fSkgewogIGNvbnN0IHN0YXRlID0geyBjYW5jZWxsZWQ6IGZhbHNlLCBwdWxsczogMCB9OwogIGNvbnN0IHN0cmVhbSA9IG5ldyBSZWFkYWJsZVN0cmVhbTxVaW50OEFycmF5Pih7CiAgICBwdWxsKGNvbnRyb2xsZXIpIHsKICAgICAgc3RhdGUucHVsbHMgKz0gMTsKICAgICAgY29udHJvbGxlci5lbnF1ZXVlKG5ldyBVaW50OEFycmF5KGNodW5rQnl0ZXMpLmZpbGwoNykpOwogICAgfSwKICAgIGNhbmNlbCgpIHsgc3RhdGUuY2FuY2VsbGVkID0gdHJ1ZTsgfSwKICB9KTsKICByZXR1cm4geyByZXNwb25zZTogbmV3IFJlc3BvbnNlKHN0cmVhbSwgeyBoZWFkZXJzIH0pLCBzdGF0ZSB9Owp9CgpmdW5jdGlvbiBjaHVua2VkUmVzcG9uc2UoY2h1bmtzOiBVaW50OEFycmF5W10sIGhlYWRlcnM6IFJlY29yZDxzdHJpbmcsIHN0cmluZz4gPSB7fSkgewogIGNvbnN0IHN0YXRlID0geyBjYW5jZWxsZWQ6IGZhbHNlIH07CiAgbGV0IGluZGV4ID0gMDsKICBjb25zdCBzdHJlYW0gPSBuZXcgUmVhZGFibGVTdHJlYW08VWludDhBcnJheT4oewogICAgcHVsbChjb250cm9sbGVyKSB7CiAgICAgIGlmIChpbmRleCA8IGNodW5rcy5sZW5ndGgpIGNvbnRyb2xsZXIuZW5xdWV1ZShjaHVua3NbaW5kZXgrK10pOwogICAgICBlbHNlIGNvbnRyb2xsZXIuY2xvc2UoKTsKICAgIH0sCiAgICBjYW5jZWwoKSB7IHN0YXRlLmNhbmNlbGxlZCA9IHRydWU7IH0sCiAgfSk7CiAgcmV0dXJuIHsgcmVzcG9uc2U6IG5ldyBSZXNwb25zZShzdHJlYW0sIHsgaGVhZGVycyB9KSwgc3RhdGUgfTsKfQoKLyoqIE1pbmltYWwgUE5HIGhlYWRlciB3aXRoIHJlYWRhYmxlIDh4OCBkaW1lbnNpb25zIGZvciB2YWxpZGF0ZWRJbWFnZS4gKi8KZnVuY3Rpb24gcG5nQmFzZTY0KCk6IHN0cmluZyB7CiAgY29uc3QgYnl0ZXMgPSBuZXcgVWludDhBcnJheSgzMyk7CiAgYnl0ZXMuc2V0KFsweDg5LCAweDUwLCAweDRlLCAweDQ3LCAweDBkLCAweDBhLCAweDFhLCAweDBhXSwgMCk7CiAgY29uc3QgdmlldyA9IG5ldyBEYXRhVmlldyhieXRlcy5idWZmZXIpOwogIHZpZXcuc2V0VWludDMyKDgsIDEzKTsKICBieXRlcy5zZXQoWzB4NDksIDB4NDgsIDB4NDQsIDB4NTJdLCAxMik7IC8vIElIRFIKICB2aWV3LnNldFVpbnQzMigxNiwgOCk7CiAgdmlldy5zZXRVaW50MzIoMjAsIDgpOwogIHJldHVybiBCdWZmZXIuZnJvbShieXRlcykudG9TdHJpbmcoImJhc2U2NCIpOwp9Cgpjb25zdCBpbWFnZXNFbnYgPSAocmVzcG9uc2U6IFJlc3BvbnNlKSA9PiAoewogIElNQUdFUzogewogICAgaW5wdXQ6ICgpID0+ICh7IHRyYW5zZm9ybTogKCkgPT4gKHsgb3V0cHV0OiBhc3luYyAoKSA9PiAoeyByZXNwb25zZTogKCkgPT4gcmVzcG9uc2UgfSkgfSkgfSksCiAgfSwKICBSRU1PVkVfQkFDS0dST1VORF9FTkFCTEVEOiAidHJ1ZSIsCn0pIGFzIG5ldmVyOwoKYWZ0ZXJFYWNoKCgpID0+IHsgdmkudW5zdHViQWxsR2xvYmFscygpOyB2aS51c2VSZWFsVGltZXJzKCk7IH0pOwoKZGVzY3JpYmUoInJlYWRSZXNwb25zZUJ5dGVzQ2FwcGVkIiwgKCkgPT4gewogIGl0KCJyZXR1cm5zIGEgYm9keSB3aXRoaW4gdGhlIGNhcCB1bmNoYW5nZWQiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IHJlc3BvbnNlIH0gPSBjaHVua2VkUmVzcG9uc2UoW25ldyBVaW50OEFycmF5KFsxLCAyXSksIG5ldyBVaW50OEFycmF5KFszXSldKTsKICAgIGF3YWl0IGV4cGVjdChyZWFkUmVzcG9uc2VCeXRlc0NhcHBlZChyZXNwb25zZSwgMTAsIHRvb0xhcmdlKSkKICAgICAgLnJlc29sdmVzLnRvRXF1YWwobmV3IFVpbnQ4QXJyYXkoWzEsIDIsIDNdKSk7CiAgfSk7CgogIGl0KCJmYWlscyBmYXN0IG9uIGEgZGVjbGFyZWQgQ29udGVudC1MZW5ndGggb3ZlciB0aGUgY2FwLCB3aXRob3V0IHJlYWRpbmciLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IHJlc3BvbnNlLCBzdGF0ZSB9ID0gZW5kbGVzc1Jlc3BvbnNlKDEwMjQsIHsgImNvbnRlbnQtbGVuZ3RoIjogIjk5OTk5OSIgfSk7CiAgICBhd2FpdCBleHBlY3QocmVhZFJlc3BvbnNlQnl0ZXNDYXBwZWQocmVzcG9uc2UsIDEwMCwgdG9vTGFyZ2UpKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogInByb3ZpZGVyX291dHB1dF90b29fbGFyZ2UiLCBzdGF0dXM6IDUwMiB9KTsKICAgIGV4cGVjdChzdGF0ZS5wdWxscykudG9CZUxlc3NUaGFuT3JFcXVhbCgxKTsKICAgIGV4cGVjdChzdGF0ZS5jYW5jZWxsZWQpLnRvQmUodHJ1ZSk7CiAgfSk7CgogIGl0KCJjYW5jZWxzIGFuIGVuZGxlc3MgYm9keSBhcyBzb29uIGFzIHRoZSBzdHJlYW1lZCBjYXAgaXMgZXhjZWVkZWQiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IHJlc3BvbnNlLCBzdGF0ZSB9ID0gZW5kbGVzc1Jlc3BvbnNlKDEwMjQpOwogICAgYXdhaXQgZXhwZWN0KHJlYWRSZXNwb25zZUJ5dGVzQ2FwcGVkKHJlc3BvbnNlLCA0MDk2LCB0b29MYXJnZSkpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAicHJvdmlkZXJfb3V0cHV0X3Rvb19sYXJnZSIgfSk7CiAgICBleHBlY3Qoc3RhdGUuY2FuY2VsbGVkKS50b0JlKHRydWUpOwogICAgZXhwZWN0KHN0YXRlLnB1bGxzKS50b0JlTGVzc1RoYW4oMjApOwogIH0pOwoKICBpdCgiaWdub3JlcyBhIGx5aW5nIHNtYWxsIENvbnRlbnQtTGVuZ3RoOyB0aGUgc3RyZWFtZWQgY291bnQgd2lucyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgcmVzcG9uc2UsIHN0YXRlIH0gPSBlbmRsZXNzUmVzcG9uc2UoNTEyLCB7ICJjb250ZW50LWxlbmd0aCI6ICIxMCIgfSk7CiAgICBhd2FpdCBleHBlY3QocmVhZFJlc3BvbnNlQnl0ZXNDYXBwZWQocmVzcG9uc2UsIDEwMjQsIHRvb0xhcmdlKSkucmVqZWN0cy50b1Rocm93KCJ0b28gbGFyZ2UiKTsKICAgIGV4cGVjdChzdGF0ZS5jYW5jZWxsZWQpLnRvQmUodHJ1ZSk7CiAgfSk7CgogIGl0KCJpZ25vcmVzIGEgZ2FyYmFnZSBDb250ZW50LUxlbmd0aCBpbnN0ZWFkIG9mIHRydXN0aW5nIGl0IiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyByZXNwb25zZSB9ID0gY2h1bmtlZFJlc3BvbnNlKFtuZXcgVWludDhBcnJheShbOV0pXSwgeyAiY29udGVudC1sZW5ndGgiOiAiMWU5IiB9KTsKICAgIGF3YWl0IGV4cGVjdChyZWFkUmVzcG9uc2VCeXRlc0NhcHBlZChyZXNwb25zZSwgMTAsIHRvb0xhcmdlKSkKICAgICAgLnJlc29sdmVzLnRvRXF1YWwobmV3IFVpbnQ4QXJyYXkoWzldKSk7CiAgfSk7CgogIGl0KCJmYWlscyBjbG9zZWQgb24gYSBOYU4gY2FwIGluc3RlYWQgb2YgZGlzYWJsaW5nIHRoZSBib3VuZCIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgcmVzcG9uc2UgfSA9IGNodW5rZWRSZXNwb25zZShbbmV3IFVpbnQ4QXJyYXkoWzFdKV0pOwogICAgYXdhaXQgZXhwZWN0KHJlYWRSZXNwb25zZUJ5dGVzQ2FwcGVkKHJlc3BvbnNlLCBOdW1iZXIuTmFOLCB0b29MYXJnZSkpLnJlamVjdHMudG9UaHJvdygidG9vIGxhcmdlIik7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoInJlYWRSZXNwb25zZUJ5dGVzVHJ1bmNhdGVkIiwgKCkgPT4gewogIGl0KCJyZXR1cm5zIHRoZSBjYXBwZWQgcHJlZml4IGFuZCByZXBvcnRzIHRydW5jYXRpb24iLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IHJlc3BvbnNlLCBzdGF0ZSB9ID0gZW5kbGVzc1Jlc3BvbnNlKDEwMCk7CiAgICBjb25zdCBvdXQgPSBhd2FpdCByZWFkUmVzcG9uc2VCeXRlc1RydW5jYXRlZChyZXNwb25zZSwgMjUwKTsKICAgIGV4cGVjdChvdXQuYnl0ZXMpLnRvQmUoMjUwKTsKICAgIGV4cGVjdChvdXQuZGF0YS5sZW5ndGgpLnRvQmUoMjUwKTsKICAgIGV4cGVjdChvdXQudHJ1bmNhdGVkKS50b0JlKHRydWUpOwogICAgZXhwZWN0KHN0YXRlLmNhbmNlbGxlZCkudG9CZSh0cnVlKTsKICB9KTsKCiAgaXQoImEgTmFOIGNhcCByZWFkcyB6ZXJvIGJ5dGVzLCBuZXZlciB1bmJvdW5kZWQiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IHJlc3BvbnNlIH0gPSBjaHVua2VkUmVzcG9uc2UoW25ldyBVaW50OEFycmF5KFsxLCAyLCAzXSldKTsKICAgIGNvbnN0IG91dCA9IGF3YWl0IHJlYWRSZXNwb25zZUJ5dGVzVHJ1bmNhdGVkKHJlc3BvbnNlLCBOdW1iZXIuTmFOKTsKICAgIGV4cGVjdChvdXQuYnl0ZXMpLnRvQmUoMCk7CiAgICBleHBlY3Qob3V0LnRydW5jYXRlZCkudG9CZSh0cnVlKTsKICB9KTsKfSk7CgpkZXNjcmliZSgiYm91bmRlZCBpbnB1dCBoZWxwZXJzIiwgKCkgPT4gewogIGl0KCJkZWNvZGVCYXNlNjRDYXBwZWQgcmVqZWN0cyBmcm9tIGVuY29kZWQgbGVuZ3RoIGJlZm9yZSBkZWNvZGluZyIsICgpID0+IHsKICAgIGV4cGVjdCgoKSA9PiBkZWNvZGVCYXNlNjRDYXBwZWQoIkEiLnJlcGVhdCgxMF8wMDApLCAxMDAsICJwZGZfYmFzZTY0IikpCiAgICAgIC50b1Rocm93RXJyb3IoZXhwZWN0Lm9iamVjdENvbnRhaW5pbmcoeyBjb2RlOiAiaW5wdXRfdG9vX2xhcmdlIiwgc3RhdHVzOiA0MTMgfSkpOwogICAgZXhwZWN0KCgpID0+IGRlY29kZUJhc2U2NENhcHBlZCh7IHRvU3RyaW5nOiAoKSA9PiAiQUFBQSIgfSwgMTAwLCAicGRmX2Jhc2U2NCIpKQogICAgICAudG9UaHJvd0Vycm9yKGV4cGVjdC5vYmplY3RDb250YWluaW5nKHsgY29kZTogImludmFsaWRfaW5wdXQiIH0pKTsKICAgIGV4cGVjdChkZWNvZGVCYXNlNjRDYXBwZWQoQnVmZmVyLmZyb20oImhpIikudG9TdHJpbmcoImJhc2U2NCIpLCAxMDAsICJwZGZfYmFzZTY0IikpCiAgICAgIC50b0VxdWFsKG5ldyBVaW50OEFycmF5KFsxMDQsIDEwNV0pKTsKICB9KTsKCiAgaXQoInJlcXVpcmVUZXh0IGZhaWxzIGNsb3NlZCBvbiBzdHJ1Y3R1cmVkIHZhbHVlcywga2VlcHMgcGxhaW4gY29lcmNpb24iLCAoKSA9PiB7CiAgICBleHBlY3QoKCkgPT4gcmVxdWlyZVRleHQoeyB0ZXh0OiB7IHRvU3RyaW5nOiAoKSA9PiAieCIucmVwZWF0KDIwMF8wMDApIH0gfSkpCiAgICAgIC50b1Rocm93RXJyb3IoZXhwZWN0Lm9iamVjdENvbnRhaW5pbmcoeyBjb2RlOiAiaW52YWxpZF9pbnB1dCIgfSkpOwogICAgZXhwZWN0KCgpID0+IHJlcXVpcmVUZXh0KHsgdGV4dDogWyJhIl0gfSkpLnRvVGhyb3coL211c3QgYmUgYSBzdHJpbmcvKTsKICAgIGV4cGVjdChyZXF1aXJlVGV4dCh7IHRleHQ6IDQyIH0pKS50b0JlKCI0MiIpOwogIH0pOwoKICBpdCgiY2FwUHJvdmlkZXJUZXh0IGJvdW5kcyBzdHJpbmdzIGFuZCBkcm9wcyBub24tc3RyaW5ncyIsICgpID0+IHsKICAgIGV4cGVjdChjYXBQcm92aWRlclRleHQoImFiY2RlZiIsIDMpKS50b0JlKCJhYmMiKTsKICAgIGV4cGVjdChjYXBQcm92aWRlclRleHQoeyBldmlsOiB0cnVlIH0sIDMpKS50b0JlKCIiKTsKICAgIGV4cGVjdChjYXBQcm92aWRlclRleHQodW5kZWZpbmVkLCAzKSkudG9CZSgiIik7CiAgfSk7CgogIGl0KCJ3aXRoUHJvdmlkZXJUaW1lb3V0IHJlamVjdHMgYSBodW5nIHByb3ZpZGVyIGNhbGwiLCBhc3luYyAoKSA9PiB7CiAgICB2aS51c2VGYWtlVGltZXJzKCk7CiAgICBjb25zdCBwZW5kaW5nID0gd2l0aFByb3ZpZGVyVGltZW91dChuZXcgUHJvbWlzZSgoKSA9PiB7fSksIDFfMDAwLCAiUHJvdmlkZXIiKTsKICAgIGNvbnN0IGFzc2VydGlvbiA9IGV4cGVjdChwZW5kaW5nKS5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAicHJvdmlkZXJfZmFpbGVkIiwgc3RhdHVzOiA1MDIgfSk7CiAgICBhd2FpdCB2aS5hZHZhbmNlVGltZXJzQnlUaW1lQXN5bmMoMV8wMDEpOwogICAgYXdhaXQgYXNzZXJ0aW9uOwogIH0pOwp9KTsKCmRlc2NyaWJlKCJwcm92aWRlciBpbWFnZSB0b29scyBzdHJlYW0tY2FwIHRoZWlyIG91dHB1dCIsICgpID0+IHsKICBpdCgicmVtb3ZlX2JhY2tncm91bmQgY2FuY2VscyBhbiBvdmVyc2l6ZWQgcHJvdmlkZXIgYm9keSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgcmVzcG9uc2UsIHN0YXRlIH0gPSBlbmRsZXNzUmVzcG9uc2UoMV8wMDBfMDAwKTsKICAgIGF3YWl0IGV4cGVjdChyZW1vdmVCYWNrZ3JvdW5kVG9vbC5ydW4hKHsgaW1hZ2VfYmFzZTY0OiBwbmdCYXNlNjQoKSB9LCBpbWFnZXNFbnYocmVzcG9uc2UpKSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJwcm92aWRlcl9vdXRwdXRfdG9vX2xhcmdlIiwgc3RhdHVzOiA1MDIgfSk7CiAgICBleHBlY3Qoc3RhdGUuY2FuY2VsbGVkKS50b0JlKHRydWUpOwogIH0pOwoKICBpdCgiaW1hZ2VfcmVzaXplIGZhaWxzIGZhc3Qgb24gYSBkZWNsYXJlZCBvdmVyc2l6ZWQgQ29udGVudC1MZW5ndGgiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IHJlc3BvbnNlLCBzdGF0ZSB9ID0gZW5kbGVzc1Jlc3BvbnNlKDEwMjQsIHsgImNvbnRlbnQtbGVuZ3RoIjogIjUwMDAwMDAwIiB9KTsKICAgIGF3YWl0IGV4cGVjdChpbWFnZVJlc2l6ZVRvb2wucnVuISh7IGltYWdlX2Jhc2U2NDogcG5nQmFzZTY0KCkgfSwgaW1hZ2VzRW52KHJlc3BvbnNlKSkpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAicHJvdmlkZXJfb3V0cHV0X3Rvb19sYXJnZSIgfSk7CiAgICBleHBlY3Qoc3RhdGUucHVsbHMpLnRvQmVMZXNzVGhhbk9yRXF1YWwoMSk7CiAgfSk7CgogIGl0KCJ3ZWJzaXRlX3NjcmVlbnNob3QgY2FwcyB0aGUgUXVpY2sgQWN0aW9uIGJvZHkgYXQgdGhlIHNjcmVlbnNob3QgY2FwIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyByZXNwb25zZSwgc3RhdGUgfSA9IGVuZGxlc3NSZXNwb25zZSgxXzAwMF8wMDApOwogICAgY29uc3QgZW52ID0gewogICAgICBCUk9XU0VSOiB7IHF1aWNrQWN0aW9uOiBhc3luYyAoKSA9PiByZXNwb25zZSB9LAogICAgICBTQ1JFRU5TSE9UX0VOQUJMRUQ6ICJ0cnVlIiwKICAgIH0gYXMgbmV2ZXI7CiAgICBhd2FpdCBleHBlY3Qod2Vic2l0ZVNjcmVlbnNob3RUb29sLnJ1biEoeyB1cmw6ICJodHRwczovL2V4YW1wbGUuY29tIiB9LCBlbnYpKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogInByb3ZpZGVyX291dHB1dF90b29fbGFyZ2UiIH0pOwogICAgZXhwZWN0KHN0YXRlLmNhbmNlbGxlZCkudG9CZSh0cnVlKTsKICB9KTsKCiAgaXQoIndlYnNpdGVfc2NyZWVuc2hvdCBjYW5jZWxzIHRoZSBib2R5IG9mIGEgZmFpbGVkIFF1aWNrIEFjdGlvbiIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgcmVzcG9uc2UsIHN0YXRlIH0gPSBjaHVua2VkUmVzcG9uc2UoW25ldyBVaW50OEFycmF5KFsxXSldKTsKICAgIGNvbnN0IGZhaWxlZCA9IG5ldyBSZXNwb25zZShyZXNwb25zZS5ib2R5LCB7IHN0YXR1czogNTAwIH0pOwogICAgY29uc3QgZW52ID0gewogICAgICBCUk9XU0VSOiB7IHF1aWNrQWN0aW9uOiBhc3luYyAoKSA9PiBmYWlsZWQgfSwKICAgICAgU0NSRUVOU0hPVF9FTkFCTEVEOiAidHJ1ZSIsCiAgICB9IGFzIG5ldmVyOwogICAgYXdhaXQgZXhwZWN0KHdlYnNpdGVTY3JlZW5zaG90VG9vbC5ydW4hKHsgdXJsOiAiaHR0cHM6Ly9leGFtcGxlLmNvbSIgfSwgZW52KSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJwcm92aWRlcl9mYWlsZWQiIH0pOwogICAgZXhwZWN0KHN0YXRlLmNhbmNlbGxlZCkudG9CZSh0cnVlKTsKICB9KTsKfSk7CgpkZXNjcmliZSgib2NyX2ltYWdlIGJvdW5kcyBwcm92aWRlciB0ZXh0IiwgKCkgPT4gewogIGl0KCJjYXBzIGFuIG92ZXJzaXplZCBtb2RlbCByZXNwb25zZSBiZWZvcmUgcmV0dXJuaW5nIGl0IiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgZW52ID0gewogICAgICBBSTogeyBydW46IGFzeW5jICgpID0+ICh7IHJlc3BvbnNlOiAibGluZVxuIi5yZXBlYXQoNjBfMDAwKSB9KSB9LAogICAgICBPQ1JfRU5BQkxFRDogInRydWUiLAogICAgfSBhcyBuZXZlcjsKICAgIGNvbnN0IG91dCA9IGF3YWl0IG9jckltYWdlVG9vbC5ydW4hKHsgaW1hZ2VfYmFzZTY0OiBwbmdCYXNlNjQoKSB9LCBlbnYpIGFzIHsgdGV4dDogc3RyaW5nIH07CiAgICBleHBlY3Qob3V0LnRleHQubGVuZ3RoKS50b0JlTGVzc1RoYW5PckVxdWFsKDEwMF8wMDApOwogIH0pOwoKICBpdCgiYSBub24tc3RyaW5nIG1vZGVsIHJlc3BvbnNlIGZhaWxzIGNsb3NlZCBhcyBubyB0ZXh0IiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgZW52ID0gewogICAgICBBSTogeyBydW46IGFzeW5jICgpID0+ICh7IHJlc3BvbnNlOiB7IHRvU3RyaW5nOiAoKSA9PiAiaGVsbG8iIH0gfSkgfSwKICAgICAgT0NSX0VOQUJMRUQ6ICJ0cnVlIiwKICAgIH0gYXMgbmV2ZXI7CiAgICBhd2FpdCBleHBlY3Qob2NySW1hZ2VUb29sLnJ1biEoeyBpbWFnZV9iYXNlNjQ6IHBuZ0Jhc2U2NCgpIH0sIGVudikpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAicHJvdmlkZXJfZmFpbGVkIiB9KTsKICB9KTsKfSk7CgpkZXNjcmliZSgicGRmIHRvb2xzIHJlamVjdCBvdmVyc2l6ZWQgYmFzZTY0IGJlZm9yZSBkZWNvZGluZyIsICgpID0+IHsKICBjb25zdCBvdmVyc2l6ZWQgPSAiQSIucmVwZWF0KE1hdGguY2VpbCg1XzAwMF8wMDAgLyAzKSAqIDQgKyAxMDApOwogIGl0KCJwZGZfdG9fdGV4dCIsIGFzeW5jICgpID0+IHsKICAgIGF3YWl0IGV4cGVjdChwZGZUb1RleHRUb29sLnJ1biEoeyBwZGZfYmFzZTY0OiBvdmVyc2l6ZWQgfSkpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAiaW5wdXRfdG9vX2xhcmdlIiwgc3RhdHVzOiA0MTMgfSk7CiAgfSk7CiAgaXQoInBkZl90b19tYXJrZG93biIsIGFzeW5jICgpID0+IHsKICAgIGF3YWl0IGV4cGVjdChwZGZUb01hcmtkb3duVG9vbC5ydW4hKHsgcGRmX2Jhc2U2NDogb3ZlcnNpemVkIH0pKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogImlucHV0X3Rvb19sYXJnZSIsIHN0YXR1czogNDEzIH0pOwogIH0pOwogIGl0KCJub24tc3RyaW5nIHBkZl9iYXNlNjQgaXMgaW52YWxpZCwgbm90IGNvZXJjZWQiLCBhc3luYyAoKSA9PiB7CiAgICBhd2FpdCBleHBlY3QocGRmVG9UZXh0VG9vbC5ydW4hKHsgcGRmX2Jhc2U2NDogWyJBQUFBIl0gfSkpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAiaW52YWxpZF9pbnB1dCIgfSk7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoInRyYW5zY3JpYmVfdmlkZW8gYm91bmRzIiwgKCkgPT4gewogIGZ1bmN0aW9uIG1wM0Jhc2U2NChzZWNvbmRzID0gMzApOiBzdHJpbmcgewogICAgY29uc3QgZnJhbWVzID0gTWF0aC5jZWlsKHNlY29uZHMgLyAoMTE1MiAvIDQ0MTAwKSk7CiAgICBjb25zdCBieXRlcyA9IG5ldyBVaW50OEFycmF5KGZyYW1lcyAqIDQxNyk7CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IGZyYW1lczsgaSsrKSBieXRlcy5zZXQoWzB4ZmYsIDB4ZmIsIDB4OTAsIDB4MDBdLCBpICogNDE3KTsKICAgIHJldHVybiBCdWZmZXIuZnJvbShieXRlcykudG9TdHJpbmcoImJhc2U2NCIpOwogIH0KCiAgaXQoInNhbml0aXplcyBOYU4vSW5maW5pdHkgcHJvdmlkZXIgbnVtYmVycyBhbmQgY2FwcyB0ZXh0IGZpZWxkcyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IGVudiA9IHsKICAgICAgQUk6IHsKICAgICAgICBydW46IGFzeW5jICgpID0+ICh7CiAgICAgICAgICB0ZXh0OiAiaGVsbG8gIi5yZXBlYXQoNTBfMDAwKSwKICAgICAgICAgIHZ0dDogIldFQlZUVCAiLnJlcGVhdCg1MF8wMDApLAogICAgICAgICAgc2VnbWVudHM6IFsKICAgICAgICAgICAgeyBzdGFydDogTnVtYmVyLk5hTiwgZW5kOiBOdW1iZXIuUE9TSVRJVkVfSU5GSU5JVFksIHRleHQ6ICJzZWciIH0sCiAgICAgICAgICAgIHsgc3RhcnQ6IC01LCBlbmQ6IDk5OV85OTksIHRleHQ6ICJ4Ii5yZXBlYXQoNV8wMDApIH0sCiAgICAgICAgICAgIG51bGwsCiAgICAgICAgICBdLAogICAgICAgICAgdHJhbnNjcmlwdGlvbl9pbmZvOiB7IGxhbmd1YWdlOiAiZSIucmVwZWF0KDUwMCksIGR1cmF0aW9uOiBOdW1iZXIuTmFOIH0sCiAgICAgICAgfSksCiAgICAgIH0sCiAgICAgIFRSQU5TQ1JJQkVfRU5BQkxFRDogInRydWUiLAogICAgfSBhcyBuZXZlcjsKICAgIGNvbnN0IG91dCA9IGF3YWl0IHRyYW5zY3JpYmVWaWRlb1Rvb2wucnVuISh7IG1lZGlhX2Jhc2U2NDogbXAzQmFzZTY0KCkgfSwgZW52KSBhcyBhbnk7CiAgICBleHBlY3Qob3V0LnRleHQubGVuZ3RoKS50b0JlTGVzc1RoYW5PckVxdWFsKDIwMF8wMDApOwogICAgZXhwZWN0KG91dC52dHQubGVuZ3RoKS50b0JlTGVzc1RoYW5PckVxdWFsKDIwMF8wMDApOwogICAgZXhwZWN0KG91dC5zZWdtZW50c1swXSkudG9FcXVhbCh7IHN0YXJ0OiAwLCBlbmQ6IDAsIHRleHQ6ICJzZWciIH0pOwogICAgZXhwZWN0KG91dC5zZWdtZW50c1sxXS5zdGFydCkudG9CZSgwKTsKICAgIGV4cGVjdChvdXQuc2VnbWVudHNbMV0uZW5kKS50b0JlKDNfNjAwKTsKICAgIGV4cGVjdChvdXQuc2VnbWVudHNbMV0udGV4dC5sZW5ndGgpLnRvQmVMZXNzVGhhbk9yRXF1YWwoMl8wMDApOwogICAgZXhwZWN0KG91dC5sYW5ndWFnZS5sZW5ndGgpLnRvQmVMZXNzVGhhbk9yRXF1YWwoMzUpOwogICAgZXhwZWN0KE51bWJlci5pc0Zpbml0ZShvdXQuZHVyYXRpb25fc2Vjb25kcykpLnRvQmUodHJ1ZSk7CiAgfSk7CgogIGl0KCJtZWRpYSBVUkwgZmV0Y2ggZmFpbHMgZmFzdCBvbiBkZWNsYXJlZCBvdmVyc2l6ZWQgQ29udGVudC1MZW5ndGgiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IHJlc3BvbnNlLCBzdGF0ZSB9ID0gZW5kbGVzc1Jlc3BvbnNlKDEwMjQsIHsKICAgICAgImNvbnRlbnQtbGVuZ3RoIjogIjIwMDAwMDAwIiwKICAgICAgImNvbnRlbnQtdHlwZSI6ICJhdWRpby9tcGVnIiwKICAgIH0pOwogICAgdmkuc3R1Ykdsb2JhbCgiZmV0Y2giLCB2aS5mbihhc3luYyAoKSA9PiByZXNwb25zZSkpOwogICAgYXdhaXQgZXhwZWN0KGZldGNoVHJhbnNjcmliZU1lZGlhKCJodHRwczovL2V4YW1wbGUuY29tL3RhbGsubXAzIikpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAiaW5wdXRfdG9vX2xhcmdlIiwgc3RhdHVzOiA0MTMgfSk7CiAgICBleHBlY3Qoc3RhdGUucHVsbHMpLnRvQmVMZXNzVGhhbk9yRXF1YWwoMSk7CiAgICBleHBlY3Qoc3RhdGUuY2FuY2VsbGVkKS50b0JlKHRydWUpOwogIH0pOwoKICBpdCgibWVkaWEgVVJMIGZldGNoIGNhbmNlbHMgcmVkaXJlY3QgYm9kaWVzIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgcmVkaXJlY3QgPSBjaHVua2VkUmVzcG9uc2UoW25ldyBVaW50OEFycmF5KFsxXSldKTsKICAgIGNvbnN0IHJlZGlyZWN0UmVzcG9uc2UgPSBuZXcgUmVzcG9uc2UocmVkaXJlY3QucmVzcG9uc2UuYm9keSwgewogICAgICBzdGF0dXM6IDMwMiwKICAgICAgaGVhZGVyczogeyBsb2NhdGlvbjogImh0dHBzOi8vZXhhbXBsZS5jb20vZmluYWwubXAzIiB9LAogICAgfSk7CiAgICBjb25zdCBtZWRpYSA9IG5ldyBVaW50OEFycmF5KDQxNyk7CiAgICBtZWRpYS5zZXQoWzB4ZmYsIDB4ZmIsIDB4OTAsIDB4MDBdLCAwKTsKICAgIGNvbnN0IGZpbmFsUmVzcG9uc2UgPSBuZXcgUmVzcG9uc2UobWVkaWEsIHsgaGVhZGVyczogeyAiY29udGVudC10eXBlIjogImF1ZGlvL21wZWciIH0gfSk7CiAgICBjb25zdCBmZXRjaE1vY2sgPSB2aS5mbigpCiAgICAgIC5tb2NrUmVzb2x2ZWRWYWx1ZU9uY2UocmVkaXJlY3RSZXNwb25zZSkKICAgICAgLm1vY2tSZXNvbHZlZFZhbHVlT25jZShmaW5hbFJlc3BvbnNlKTsKICAgIHZpLnN0dWJHbG9iYWwoImZldGNoIiwgZmV0Y2hNb2NrKTsKICAgIGF3YWl0IGV4cGVjdChmZXRjaFRyYW5zY3JpYmVNZWRpYSgiaHR0cHM6Ly9leGFtcGxlLmNvbS90YWxrLm1wMyIpKS5yZXNvbHZlcy50b0hhdmVMZW5ndGgoNDE3KTsKICAgIGV4cGVjdChyZWRpcmVjdC5zdGF0ZS5jYW5jZWxsZWQpLnRvQmUodHJ1ZSk7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoInpvci1wcm94eSBib3VuZHMiLCAoKSA9PiB7CiAgaXQoImV4dHJhY3RSZWFkYWJsZSBjYXBzIHRpdGxlLCBkZXNjcmlwdGlvbiwgYW5kIGxpbmsgVVJMcyIsICgpID0+IHsKICAgIGNvbnN0IGh0bWwgPSBgPHRpdGxlPiR7InQiLnJlcGVhdCg1XzAwMCl9PC90aXRsZT5gICsKICAgICAgYDxtZXRhIG5hbWU9ImRlc2NyaXB0aW9uIiBjb250ZW50PSIkeyJkIi5yZXBlYXQoNV8wMDApfSI+YCArCiAgICAgIGA8YSBocmVmPSJodHRwczovL2V4YW1wbGUuY29tLyR7ImEiLnJlcGVhdCg1XzAwMCl9Ij5sb25nPC9hPmAgKwogICAgICBgPGEgaHJlZj0iaHR0cHM6Ly9leGFtcGxlLmNvbS9vayI+b2s8L2E+PHA+Ym9keTwvcD5gOwogICAgY29uc3Qgb3V0ID0gZXh0cmFjdFJlYWRhYmxlKGh0bWwsICJodHRwczovL2V4YW1wbGUuY29tLyIpOwogICAgZXhwZWN0KG91dC50aXRsZSEubGVuZ3RoKS50b0JlTGVzc1RoYW5PckVxdWFsKDUxMik7CiAgICBleHBlY3Qob3V0LmRlc2NyaXB0aW9uIS5sZW5ndGgpLnRvQmVMZXNzVGhhbk9yRXF1YWwoMV8wMjQpOwogICAgZXhwZWN0KG91dC5saW5rcykudG9FcXVhbChbeyB0ZXh0OiAib2siLCB1cmw6ICJodHRwczovL2V4YW1wbGUuY29tL29rIiB9XSk7CiAgfSk7CgogIGl0KCJhIE5hTiBzZXNzaW9uIGJvZHkgYnVkZ2V0IHJlYWRzIHplcm8gYnl0ZXMsIG5ldmVyIHVuYm91bmRlZCIsIGFzeW5jICgpID0+IHsKICAgIHZpLnN0dWJHbG9iYWwoImZldGNoIiwgdmkuZm4oYXN5bmMgKCkgPT4KICAgICAgbmV3IFJlc3BvbnNlKCI8cD5oZWxsbzwvcD4iLCB7IGhlYWRlcnM6IHsgImNvbnRlbnQtdHlwZSI6ICJ0ZXh0L2h0bWwiIH0gfSkpKTsKICAgIGNvbnN0IG91dCA9IGF3YWl0IGZldGNoWm9yUHJveHkoImh0dHBzOi8vZXhhbXBsZS5jb20vIiwgMjBfMDAwLCBOdW1iZXIuTmFOKTsKICAgIGV4cGVjdChvdXQuYnl0ZXNfcmVhZCkudG9CZSgwKTsKICAgIGV4cGVjdChvdXQudGV4dF90cnVuY2F0ZWQpLnRvQmUodHJ1ZSk7CiAgfSk7CgogIGl0KCJmZXRjaFpvclJhdyB0cnVuY2F0ZXMgYW4gZW5kbGVzcyBib2R5IGF0IHRoZSBidWRnZXQgYW5kIGNhbmNlbHMiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IHJlc3BvbnNlLCBzdGF0ZSB9ID0gZW5kbGVzc1Jlc3BvbnNlKDEwMCwgeyAiY29udGVudC10eXBlIjogInRleHQvaHRtbCIgfSk7CiAgICB2aS5zdHViR2xvYmFsKCJmZXRjaCIsIHZpLmZuKGFzeW5jICgpID0+IHJlc3BvbnNlKSk7CiAgICBjb25zdCBvdXQgPSBhd2FpdCBmZXRjaFpvclJhdygiaHR0cHM6Ly9leGFtcGxlLmNvbS8iLCB7IG1heEJvZHlCeXRlczogMjUwIH0pOwogICAgZXhwZWN0KG91dC5ieXRlc19yZWFkKS50b0JlKDI1MCk7CiAgICBleHBlY3Qob3V0LnRydW5jYXRlZCkudG9CZSh0cnVlKTsKICAgIGV4cGVjdChzdGF0ZS5jYW5jZWxsZWQpLnRvQmUodHJ1ZSk7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoImNsZWFuX21ldGFkYXRhIC8gcXIgLyBwZGYtcmVuZGVyIGJvdW5kcyIsICgpID0+IHsKICBpdCgicmVqZWN0cyBhIFBORyB3aXRoIGFuIGV4Y2Vzc2l2ZSBjaHVuayBjb3VudCIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IGNodW5rID0gbmV3IFVpbnQ4QXJyYXkoMTIpOwogICAgY2h1bmsuc2V0KFsweDc0LCAweDQ1LCAweDU4LCAweDc0XSwgNCk7IC8vIHRFWHQsIGxlbmd0aCAwLCBDUkMgaWdub3JlZAogICAgY29uc3QgYnl0ZXMgPSBuZXcgVWludDhBcnJheSg4ICsgY2h1bmsubGVuZ3RoICogNTBfMDAxKTsKICAgIGJ5dGVzLnNldChbMHg4OSwgMHg1MCwgMHg0ZSwgMHg0NywgMHgwZCwgMHgwYSwgMHgxYSwgMHgwYV0sIDApOwogICAgZm9yIChsZXQgaSA9IDA7IGkgPCA1MF8wMDE7IGkrKykgYnl0ZXMuc2V0KGNodW5rLCA4ICsgaSAqIGNodW5rLmxlbmd0aCk7CiAgICBhd2FpdCBleHBlY3QoZXhlY3V0ZUNsZWFuTWV0YWRhdGEoeyBpbWFnZV9iYXNlNjQ6IEJ1ZmZlci5mcm9tKGJ5dGVzKS50b1N0cmluZygiYmFzZTY0IikgfSkpCiAgICAgIC5yZWplY3RzLnRvVGhyb3coL3RvbyBtYW55IGNodW5rcy8pOwogIH0pOwoKICBpdCgic3RyaXBzIGF0IG1vc3QgMTAwIGxlYWRpbmcgSFRNTCBjb21tZW50cyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHRleHQgPSAiPCEtLSBub3RlIC0tPlxuIi5yZXBlYXQoMTUwKSArICJyZWFsIGNvbnRlbnQiOwogICAgY29uc3Qgb3V0ID0gYXdhaXQgZXhlY3V0ZUNsZWFuTWV0YWRhdGEoeyB0ZXh0IH0pIGFzIHsgdGV4dDogc3RyaW5nOyByZW1vdmVkOiBSZWNvcmQ8c3RyaW5nLCBudW1iZXI+IH07CiAgICBleHBlY3Qob3V0LnJlbW92ZWQuaHRtbF9jb21tZW50KS50b0JlKDEwMCk7CiAgICBleHBlY3Qob3V0LnRleHQpLnRvQ29udGFpbigicmVhbCBjb250ZW50Iik7CiAgfSk7CgogIGl0KCJxcl9nZW5lcmF0ZSByZWplY3RzIHN0cnVjdHVyZWQgdGV4dCBpbnN0ZWFkIG9mIGNvZXJjaW5nIGl0IiwgYXN5bmMgKCkgPT4gewogICAgYXdhaXQgZXhwZWN0KHFyR2VuZXJhdGVUb29sLnJ1biEoeyB0ZXh0OiB7IHRvU3RyaW5nOiAoKSA9PiAiaHR0cHM6Ly9leGFtcGxlLmNvbSIgfSB9KSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJpbnZhbGlkX2lucHV0IiB9KTsKICAgIGNvbnN0IG9rID0gYXdhaXQgcXJHZW5lcmF0ZVRvb2wucnVuISh7IHRleHQ6ICJodHRwczovL2V4YW1wbGUuY29tIiB9KSBhcyB7IGZvcm1hdDogc3RyaW5nIH07CiAgICBleHBlY3Qob2suZm9ybWF0KS50b0JlKCJwbmciKTsKICB9KTsKCiAgaXQoInBkZiByZW5kZXJlcnMgYm91bmQgdGhlIHRpdGxlIGJlZm9yZSByZWdleC9yZW5kZXIgd29yayIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IGh1Z2VUaXRsZSA9ICJbeF0oaHR0cHM6Ly9leGFtcGxlLmNvbSkgIi5yZXBlYXQoMTBfMDAwKTsKICAgIGNvbnN0IG1kID0gYXdhaXQgbWFya2Rvd25Ub1BkZlRvb2wucnVuISh7IHRleHQ6ICJoZWxsbyIsIHRpdGxlOiBodWdlVGl0bGUgfSkgYXMgeyBwZGZfYmFzZTY0OiBzdHJpbmcgfTsKICAgIGV4cGVjdChtZC5wZGZfYmFzZTY0Lmxlbmd0aCkudG9CZUdyZWF0ZXJUaGFuKDEwMCk7CiAgICBjb25zdCB0eHQgPSBhd2FpdCB0ZXh0VG9QZGZUb29sLnJ1biEoeyB0ZXh0OiAiaGVsbG8iLCB0aXRsZTogeyB0b1N0cmluZzogKCkgPT4gIngiIH0gfSkgYXMgeyBwZGZfYmFzZTY0OiBzdHJpbmcgfTsKICAgIGV4cGVjdCh0eHQucGRmX2Jhc2U2NC5sZW5ndGgpLnRvQmVHcmVhdGVyVGhhbigxMDApOwogIH0pOwp9KTsK
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  capProviderText, decodeBase64Capped, readResponseBytesCapped,
+  readResponseBytesTruncated, requireText, withProviderTimeout,
+} from "../src/tools/shared";
+import { OwnerzError } from "../src/types";
+import { imageResizeTool } from "../src/tools/image-resize";
+import { removeBackgroundTool } from "../src/tools/remove-background";
+import { websiteScreenshotTool } from "../src/tools/website-screenshot";
+import { ocrImageTool } from "../src/tools/ocr-image";
+import { pdfToTextTool } from "../src/tools/pdf-to-text";
+import { pdfToMarkdownTool } from "../src/tools/pdf-to-markdown";
+import { transcribeVideoTool, fetchTranscribeMedia } from "../src/tools/transcribe-video";
+import { extractReadable, fetchZorProxy, fetchZorRaw } from "../src/tools/zor-proxy";
+import { executeCleanMetadata } from "../src/tools/clean-metadata";
+import { qrGenerateTool } from "../src/tools/qr-generate";
+import { markdownToPdfTool } from "../src/tools/markdown-to-pdf";
+import { textToPdfTool } from "../src/tools/text-to-pdf";
+
+// Negative vectors from the Starknet L1 PQC best-practices review,
+// provider/tool output bounds slice: provider and fetch response bodies
+// are read with streaming caps (Content-Length fast fail, cancel on
+// exceed), provider text/numbers are bounded before processing, base64
+// is rejected from encoded length before decoding, and provider binding
+// calls carry a timeout. Valid inputs keep their previous behavior.
+
+const tooLarge = () => new OwnerzError("provider_output_too_large", "too large", 502);
+
+/** Endless body: proves the reader cancels instead of buffering forever. */
+function endlessResponse(chunkBytes = 1024, headers: Record<string, string> = {}) {
+  const state = { cancelled: false, pulls: 0 };
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      state.pulls += 1;
+      controller.enqueue(new Uint8Array(chunkBytes).fill(7));
+    },
+    cancel() { state.cancelled = true; },
+  });
+  return { response: new Response(stream, { headers }), state };
+}
+
+function chunkedResponse(chunks: Uint8Array[], headers: Record<string, string> = {}) {
+  const state = { cancelled: false };
+  let index = 0;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (index < chunks.length) controller.enqueue(chunks[index++]);
+      else controller.close();
+    },
+    cancel() { state.cancelled = true; },
+  });
+  return { response: new Response(stream, { headers }), state };
+}
+
+/** Minimal PNG header with readable 8x8 dimensions for validatedImage. */
+function pngBase64(): string {
+  const bytes = new Uint8Array(33);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(8, 13);
+  bytes.set([0x49, 0x48, 0x44, 0x52], 12); // IHDR
+  view.setUint32(16, 8);
+  view.setUint32(20, 8);
+  return Buffer.from(bytes).toString("base64");
+}
+
+const imagesEnv = (response: Response) => ({
+  IMAGES: {
+    input: () => ({ transform: () => ({ output: async () => ({ response: () => response }) }) }),
+  },
+  REMOVE_BACKGROUND_ENABLED: "true",
+}) as never;
+
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+describe("readResponseBytesCapped", () => {
+  it("returns a body within the cap unchanged", async () => {
+    const { response } = chunkedResponse([new Uint8Array([1, 2]), new Uint8Array([3])]);
+    await expect(readResponseBytesCapped(response, 10, tooLarge))
+      .resolves.toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  it("fails fast on a declared Content-Length over the cap, without reading", async () => {
+    const { response, state } = endlessResponse(1024, { "content-length": "999999" });
+    await expect(readResponseBytesCapped(response, 100, tooLarge))
+      .rejects.toMatchObject({ code: "provider_output_too_large", status: 502 });
+    expect(state.pulls).toBeLessThanOrEqual(1);
+    expect(state.cancelled).toBe(true);
+  });
+
+  it("cancels an endless body as soon as the streamed cap is exceeded", async () => {
+    const { response, state } = endlessResponse(1024);
+    await expect(readResponseBytesCapped(response, 4096, tooLarge))
+      .rejects.toMatchObject({ code: "provider_output_too_large" });
+    expect(state.cancelled).toBe(true);
+    expect(state.pulls).toBeLessThan(20);
+  });
+
+  it("ignores a lying small Content-Length; the streamed count wins", async () => {
+    const { response, state } = endlessResponse(512, { "content-length": "10" });
+    await expect(readResponseBytesCapped(response, 1024, tooLarge)).rejects.toThrow("too large");
+    expect(state.cancelled).toBe(true);
+  });
+
+  it("ignores a garbage Content-Length instead of trusting it", async () => {
+    const { response } = chunkedResponse([new Uint8Array([9])], { "content-length": "1e9" });
+    await expect(readResponseBytesCapped(response, 10, tooLarge))
+      .resolves.toEqual(new Uint8Array([9]));
+  });
+
+  it("fails closed on a NaN cap instead of disabling the bound", async () => {
+    const { response } = chunkedResponse([new Uint8Array([1])]);
+    await expect(readResponseBytesCapped(response, Number.NaN, tooLarge)).rejects.toThrow("too large");
+  });
+});
+
+describe("readResponseBytesTruncated", () => {
+  it("returns the capped prefix and reports truncation", async () => {
+    const { response, state } = endlessResponse(100);
+    const out = await readResponseBytesTruncated(response, 250);
+    expect(out.bytes).toBe(250);
+    expect(out.data.length).toBe(250);
+    expect(out.truncated).toBe(true);
+    expect(state.cancelled).toBe(true);
+  });
+
+  it("a NaN cap reads zero bytes, never unbounded", async () => {
+    const { response } = chunkedResponse([new Uint8Array([1, 2, 3])]);
+    const out = await readResponseBytesTruncated(response, Number.NaN);
+    expect(out.bytes).toBe(0);
+    expect(out.truncated).toBe(true);
+  });
+});
+
+describe("bounded input helpers", () => {
+  it("decodeBase64Capped rejects from encoded length before decoding", () => {
+    expect(() => decodeBase64Capped("A".repeat(10_000), 100, "pdf_base64"))
+      .toThrowError(expect.objectContaining({ code: "input_too_large", status: 413 }));
+    expect(() => decodeBase64Capped({ toString: () => "AAAA" }, 100, "pdf_base64"))
+      .toThrowError(expect.objectContaining({ code: "invalid_input" }));
+    expect(decodeBase64Capped(Buffer.from("hi").toString("base64"), 100, "pdf_base64"))
+      .toEqual(new Uint8Array([104, 105]));
+  });
+
+  it("requireText fails closed on structured values, keeps plain coercion", () => {
+    expect(() => requireText({ text: { toString: () => "x".repeat(200_000) } }))
+      .toThrowError(expect.objectContaining({ code: "invalid_input" }));
+    expect(() => requireText({ text: ["a"] })).toThrow(/must be a string/);
+    expect(requireText({ text: 42 })).toBe("42");
+  });
+
+  it("capProviderText bounds strings and drops non-strings", () => {
+    expect(capProviderText("abcdef", 3)).toBe("abc");
+    expect(capProviderText({ evil: true }, 3)).toBe("");
+    expect(capProviderText(undefined, 3)).toBe("");
+  });
+
+  it("withProviderTimeout rejects a hung provider call", async () => {
+    vi.useFakeTimers();
+    const pending = withProviderTimeout(new Promise(() => {}), 1_000, "Provider");
+    const assertion = expect(pending).rejects.toMatchObject({ code: "provider_failed", status: 502 });
+    await vi.advanceTimersByTimeAsync(1_001);
+    await assertion;
+  });
+});
+
+describe("provider image tools stream-cap their output", () => {
+  it("remove_background cancels an oversized provider body", async () => {
+    const { response, state } = endlessResponse(1_000_000);
+    await expect(removeBackgroundTool.run!({ image_base64: pngBase64() }, imagesEnv(response)))
+      .rejects.toMatchObject({ code: "provider_output_too_large", status: 502 });
+    expect(state.cancelled).toBe(true);
+  });
+
+  it("image_resize fails fast on a declared oversized Content-Length", async () => {
+    const { response, state } = endlessResponse(1024, { "content-length": "50000000" });
+    await expect(imageResizeTool.run!({ image_base64: pngBase64() }, imagesEnv(response)))
+      .rejects.toMatchObject({ code: "provider_output_too_large" });
+    expect(state.pulls).toBeLessThanOrEqual(1);
+  });
+
+  it("website_screenshot caps the Quick Action body at the screenshot cap", async () => {
+    const { response, state } = endlessResponse(1_000_000);
+    const env = {
+      BROWSER: { quickAction: async () => response },
+      SCREENSHOT_ENABLED: "true",
+    } as never;
+    await expect(websiteScreenshotTool.run!({ url: "https://example.com" }, env))
+      .rejects.toMatchObject({ code: "provider_output_too_large" });
+    expect(state.cancelled).toBe(true);
+  });
+
+  it("website_screenshot cancels the body of a failed Quick Action", async () => {
+    const { response, state } = chunkedResponse([new Uint8Array([1])]);
+    const failed = new Response(response.body, { status: 500 });
+    const env = {
+      BROWSER: { quickAction: async () => failed },
+      SCREENSHOT_ENABLED: "true",
+    } as never;
+    await expect(websiteScreenshotTool.run!({ url: "https://example.com" }, env))
+      .rejects.toMatchObject({ code: "provider_failed" });
+    expect(state.cancelled).toBe(true);
+  });
+});
+
+describe("ocr_image bounds provider text", () => {
+  it("caps an oversized model response before returning it", async () => {
+    const env = {
+      AI: { run: async () => ({ response: "line\n".repeat(60_000) }) },
+      OCR_ENABLED: "true",
+    } as never;
+    const out = await ocrImageTool.run!({ image_base64: pngBase64() }, env) as { text: string };
+    expect(out.text.length).toBeLessThanOrEqual(100_000);
+  });
+
+  it("a non-string model response fails closed as no text", async () => {
+    const env = {
+      AI: { run: async () => ({ response: { toString: () => "hello" } }) },
+      OCR_ENABLED: "true",
+    } as never;
+    await expect(ocrImageTool.run!({ image_base64: pngBase64() }, env))
+      .rejects.toMatchObject({ code: "provider_failed" });
+  });
+});
+
+describe("pdf tools reject oversized base64 before decoding", () => {
+  const oversized = "A".repeat(Math.ceil(5_000_000 / 3) * 4 + 100);
+  it("pdf_to_text", async () => {
+    await expect(pdfToTextTool.run!({ pdf_base64: oversized }))
+      .rejects.toMatchObject({ code: "input_too_large", status: 413 });
+  });
+  it("pdf_to_markdown", async () => {
+    await expect(pdfToMarkdownTool.run!({ pdf_base64: oversized }))
+      .rejects.toMatchObject({ code: "input_too_large", status: 413 });
+  });
+  it("non-string pdf_base64 is invalid, not coerced", async () => {
+    await expect(pdfToTextTool.run!({ pdf_base64: ["AAAA"] }))
+      .rejects.toMatchObject({ code: "invalid_input" });
+  });
+});
+
+describe("transcribe_video bounds", () => {
+  function mp3Base64(seconds = 30): string {
+    const frames = Math.ceil(seconds / (1152 / 44100));
+    const bytes = new Uint8Array(frames * 417);
+    for (let i = 0; i < frames; i++) bytes.set([0xff, 0xfb, 0x90, 0x00], i * 417);
+    return Buffer.from(bytes).toString("base64");
+  }
+
+  it("sanitizes NaN/Infinity provider numbers and caps text fields", async () => {
+    const env = {
+      AI: {
+        run: async () => ({
+          text: "hello ".repeat(50_000),
+          vtt: "WEBVTT ".repeat(50_000),
+          segments: [
+            { start: Number.NaN, end: Number.POSITIVE_INFINITY, text: "seg" },
+            { start: -5, end: 999_999, text: "x".repeat(5_000) },
+            null,
+          ],
+          transcription_info: { language: "e".repeat(500), duration: Number.NaN },
+        }),
+      },
+      TRANSCRIBE_ENABLED: "true",
+    } as never;
+    const out = await transcribeVideoTool.run!({ media_base64: mp3Base64() }, env) as any;
+    expect(out.text.length).toBeLessThanOrEqual(200_000);
+    expect(out.vtt.length).toBeLessThanOrEqual(200_000);
+    expect(out.segments[0]).toEqual({ start: 0, end: 0, text: "seg" });
+    expect(out.segments[1].start).toBe(0);
+    expect(out.segments[1].end).toBe(3_600);
+    expect(out.segments[1].text.length).toBeLessThanOrEqual(2_000);
+    expect(out.language.length).toBeLessThanOrEqual(35);
+    expect(Number.isFinite(out.duration_seconds)).toBe(true);
+  });
+
+  it("media URL fetch fails fast on declared oversized Content-Length", async () => {
+    const { response, state } = endlessResponse(1024, {
+      "content-length": "20000000",
+      "content-type": "audio/mpeg",
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => response));
+    await expect(fetchTranscribeMedia("https://example.com/talk.mp3"))
+      .rejects.toMatchObject({ code: "input_too_large", status: 413 });
+    expect(state.pulls).toBeLessThanOrEqual(1);
+    expect(state.cancelled).toBe(true);
+  });
+
+  it("media URL fetch cancels redirect bodies", async () => {
+    const redirect = chunkedResponse([new Uint8Array([1])]);
+    const redirectResponse = new Response(redirect.response.body, {
+      status: 302,
+      headers: { location: "https://example.com/final.mp3" },
+    });
+    const media = new Uint8Array(417);
+    media.set([0xff, 0xfb, 0x90, 0x00], 0);
+    const finalResponse = new Response(media, { headers: { "content-type": "audio/mpeg" } });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(redirectResponse)
+      .mockResolvedValueOnce(finalResponse);
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchTranscribeMedia("https://example.com/talk.mp3")).resolves.toHaveLength(417);
+    expect(redirect.state.cancelled).toBe(true);
+  });
+});
+
+describe("zor-proxy bounds", () => {
+  it("extractReadable caps title, description, and link URLs", () => {
+    const html = `<title>${"t".repeat(5_000)}</title>` +
+      `<meta name="description" content="${"d".repeat(5_000)}">` +
+      `<a href="https://example.com/${"a".repeat(5_000)}">long</a>` +
+      `<a href="https://example.com/ok">ok</a><p>body</p>`;
+    const out = extractReadable(html, "https://example.com/");
+    expect(out.title!.length).toBeLessThanOrEqual(512);
+    expect(out.description!.length).toBeLessThanOrEqual(1_024);
+    expect(out.links).toEqual([{ text: "ok", url: "https://example.com/ok" }]);
+  });
+
+  it("a NaN session body budget reads zero bytes, never unbounded", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response("<p>hello</p>", { headers: { "content-type": "text/html" } })));
+    const out = await fetchZorProxy("https://example.com/", 20_000, Number.NaN);
+    expect(out.bytes_read).toBe(0);
+    expect(out.text_truncated).toBe(true);
+  });
+
+  it("fetchZorRaw truncates an endless body at the budget and cancels", async () => {
+    const { response, state } = endlessResponse(100, { "content-type": "text/html" });
+    vi.stubGlobal("fetch", vi.fn(async () => response));
+    const out = await fetchZorRaw("https://example.com/", { maxBodyBytes: 250 });
+    expect(out.bytes_read).toBe(250);
+    expect(out.truncated).toBe(true);
+    expect(state.cancelled).toBe(true);
+  });
+});
+
+describe("clean_metadata / qr / pdf-render bounds", () => {
+  it("rejects a PNG with an excessive chunk count", async () => {
+    const chunk = new Uint8Array(12);
+    chunk.set([0x74, 0x45, 0x58, 0x74], 4); // tEXt, length 0, CRC ignored
+    const bytes = new Uint8Array(8 + chunk.length * 50_001);
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+    for (let i = 0; i < 50_001; i++) bytes.set(chunk, 8 + i * chunk.length);
+    await expect(executeCleanMetadata({ image_base64: Buffer.from(bytes).toString("base64") }))
+      .rejects.toThrow(/too many chunks/);
+  });
+
+  it("strips at most 100 leading HTML comments", async () => {
+    const text = "<!-- note -->\n".repeat(150) + "real content";
+    const out = await executeCleanMetadata({ text }) as { text: string; removed: Record<string, number> };
+    expect(out.removed.html_comment).toBe(100);
+    expect(out.text).toContain("real content");
+  });
+
+  it("qr_generate rejects structured text instead of coercing it", async () => {
+    await expect(qrGenerateTool.run!({ text: { toString: () => "https://example.com" } }))
+      .rejects.toMatchObject({ code: "invalid_input" });
+    const ok = await qrGenerateTool.run!({ text: "https://example.com" }) as { format: string };
+    expect(ok.format).toBe("png");
+  });
+
+  it("pdf renderers bound the title before regex/render work", async () => {
+    const hugeTitle = "[x](https://example.com) ".repeat(10_000);
+    const md = await markdownToPdfTool.run!({ text: "hello", title: hugeTitle }) as { pdf_base64: string };
+    expect(md.pdf_base64.length).toBeGreaterThan(100);
+    const txt = await textToPdfTool.run!({ text: "hello", title: { toString: () => "x" } }) as { pdf_base64: string };
+    expect(txt.pdf_base64.length).toBeGreaterThan(100);
+  });
+});
