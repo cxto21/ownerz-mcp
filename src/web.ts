@@ -5,6 +5,7 @@ import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
 import { FAMILY_RIVERS_CSS, FAMILY_RIVERS_JS, familyRiversHtml } from "./alt-landings";
 import { READY_MOBILE_CLIENT_JS, READY_MOBILE_STRK20_LABEL } from "./ready-mobile-client";
 import { BRAMBLE_CLIENT_JS } from "./bramble-client";
+import { SIGNING_SHEET_CSS, privatePreflightLadder, signingSheetHtml } from "./ux-p0";
 export const LLMS_TXT = `# ${SITE_TITLE}
 
 > Private tools for agents. PQC-ready by layer, agent-native.
@@ -330,19 +331,21 @@ ${NAVBAR_CSS}
 ${AGENT_PROMPT_CSS}
 ${INTRO_CSS}
 ${FAMILY_RIVERS_CSS}
+${SIGNING_SHEET_CSS}
+.hero{padding:28px 0 20px}.hero h1{font-size:clamp(34px,6vw,58px);margin-bottom:12px}.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 20px}.hero-cta a{display:inline-flex;align-items:center;min-height:48px;padding:12px 20px;border-radius:999px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;text-decoration:none;background:#eef2ff;color:#07102e}.hero-cta a.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}summary{display:flex;align-items:center;min-height:44px}
 </style>
 </head>
 <body>
 <main>
   ${navbarHtml("/")}
   <section class="hero">
-    <p class="tag">// Private tool registry</p>
+    <p class="tag">// Private tool registry · Starknet Sepolia testnet</p>
     <h1>Private tools for agents.</h1>
-    <p>Connect a Starknet wallet, create a capped MCP key, and run sensitive file tools with prepaid credits, encrypted results, and signed receipts.</p>
-    <p class="small">Network: Starknet Sepolia. Sign once: the challenge proves wallet ownership, does not move funds, and starts a 7-day session on this browser so reconnecting does not ask you to sign again. Signing in creates no API key: create one explicitly in the API key access panel above (spend-capped, shown once in a popup, revocable and rotatable).</p>
-    ${agentPromptHtml("home")}
+    <p>Free tools run with no payment. Paid tools quote exact credits before any charge. New wallets get 125 free testnet credits; mainnet is not open yet.</p>
+    <div class="hero-cta"><a href="/app">Run tools</a><a class="secondary" href="/free-tools">Free tools</a><a class="secondary" href="#connect-agent">Connect your agent</a></div>
     <div class="wallet-panel" id="walletPanel">
       <div class="steps"><span><b>01</b> Verify wallet</span><span>→</span><span><b>02</b> Claim trial</span><span>→</span><span><b>03</b> Run tools</span></div>
+      ${signingSheetHtml("session")}
       ${turnstileSiteKey ? `<div class="cf-turnstile" data-sitekey="${turnstileSiteKey}" data-theme="dark" data-callback="ownerzTurnstile" data-expired-callback="ownerzTurnstileExpired" data-error-callback="ownerzTurnstileError"></div>` : ""}
       <div class="actions">
         <select id="walletSelect" aria-label="Choose Starknet wallet"><option value="">Detecting wallets...</option></select>
@@ -372,7 +375,11 @@ ${FAMILY_RIVERS_CSS}
           <button id="topup" type="button"${paymentsEnabled ? "" : " disabled"}>Pay 1 USDC · Public<small>Approve + pay in one wallet transaction</small></button>
           <button id="privateTopup" class="secondary" type="button"${paymentsEnabled && strk20HelperAddress ? "" : " disabled"}>Pay 1 USDC · Private STRK20<small>Shielded balance to escrow, payer hidden</small></button>
         </div>
-        <p class="small" style="margin:8px 0 0">Private STRK20 prep, once: register in the pool, then shield the pack amount plus <strong>2 STRK</strong> for the pool fee in Ready (Privacy), and wait about 10 blocks. Amount, token and timing stay public; only the payer inside the pool is hidden. 1 atomic unit returns to your shielded balance as open-note dust.</p>
+        ${signingSheetHtml("topup_public")}
+        ${signingSheetHtml("topup_private")}
+        <div class="preflight-ladder"><strong>Private payment preflight</strong><ol>${privatePreflightLadder().map((rung) => `<li>${rung.replace(/^\d+ · /, "")}</li>`).join("")}</ol><p class="small" id="poolFeeLive" role="status">Pool fee: 2 STRK shielded (last verified on-chain; checking live…)</p></div>
+        <p class="small" style="margin:8px 0 0">Private STRK20 prep, once: register in the pool, then shield the pack amount plus the pool fee in Ready (Privacy), and wait about 10 blocks. Amount, token and timing stay public; only the payer inside the pool is hidden. 1 atomic unit returns to your shielded balance as open-note dust.</p>
+        <script>fetch("/api/pool-fee").then(function(r){return r.json()}).then(function(d){var el=document.getElementById("poolFeeLive");if(el)el.textContent="Pool fee: "+d.pool_fee_strk+" STRK shielded · "+(d.source==="live_rpc"?"read live from the pool":"last verified on-chain")+". "+d.note}).catch(function(){})</script>
         <div class="actions">
           <button id="strk20Register" class="secondary" type="button">Register in STRK20 pool</button>
           <button id="strk20Shielded" class="secondary" type="button">Check shielded balance</button>
@@ -390,9 +397,10 @@ ${FAMILY_RIVERS_CSS}
     </div>
   </section>
   ${familyRiversHtml()}
+  <section class="card" id="connect-agent"><h2>Connect your agent</h2>${agentPromptHtml("home")}<p class="small">Signing in creates no API key: create one explicitly in the API key access panel (spend-capped, shown once in a popup, revocable and rotatable).</p></section>
   <section class="card">
     <h2>Honest privacy boundary</h2>
-    <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private top-up intent and verification support is live on Sepolia; the first Ready/Xverse wallet payment proof is still pending. Payer inside the pool is hidden, while amount, timing, helper, checkout, and commitment are public.</p>
+    <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private payment is proven live on Sepolia with a real wallet payment; mainnet is not open yet. Payer inside the pool is hidden, while amount, timing, helper, checkout, and commitment are public.</p>
     <p class="small">Agent entry point: <a href="/llms.txt" style="color:var(--accent)">/llms.txt</a> · Catalog: <a href="/api/catalog" style="color:var(--accent)">/api/catalog</a></p>
   </section>
 </main>
