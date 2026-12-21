@@ -28,6 +28,7 @@ import { verifyReceiptTool } from "./verify-receipt";
 import { textToPdfTool } from "./text-to-pdf";
 import type { ToolManifest, ToolModule } from "./types";
 import { creditsToUsd, formatUsd } from "../pricing";
+import { toolCostClassification } from "../tool-cost";
 import { validateToolInput, validateToolInputStructure, validatedImage, validatedMedia } from "../tokenomics";
 
 export type { ToolManifest, ToolModule } from "./types";
@@ -43,7 +44,17 @@ export const TOOL_MODULES: ToolModule[] = [
 
 // Normalize availability for every catalog entry: tools that do not declare
 // it are live, so /api/catalog never mixes present and missing fields.
-export const TOOLS: ToolManifest[] = TOOL_MODULES.map(({manifest:m}) => ({...m,availability:m.availability??"live",baseUsdReference:creditsToUsd(m.baseCredits),variableUsdReference:creditsToUsd(m.variableCredits),priceLabel:m.baseCredits===0?"Free ($0)":`from ${formatUsd(m.baseCredits)} (${m.baseCredits} credits)`}));
+// Every served manifest carries its marginal-cost classification and
+// allowed networks (slice 0.6). toolCostClassification fails closed on
+// an unclassified tool, so a new tool cannot ship without declaring
+// what one run costs Ownerz and where it may run.
+export const TOOLS: ToolManifest[] = TOOL_MODULES.map(({manifest:m}) => {
+  const cost = toolCostClassification(m.id);
+  return {...m,availability:m.availability??"live",baseUsdReference:creditsToUsd(m.baseCredits),variableUsdReference:creditsToUsd(m.variableCredits),priceLabel:m.baseCredits===0?"Free ($0)":`from ${formatUsd(m.baseCredits)} (${m.baseCredits} credits)`,
+    marginal_cost:cost.marginal_cost,networks:[...cost.networks],
+    ...(cost.mainnet_only_modes?{mainnet_only_modes:[...cost.mainnet_only_modes]}:{}),
+    ...(cost.cost_note?{cost_note:cost.cost_note}:{})};
+});
 
 // Bounded registry surfaces (Starknet L1 PQC practice: bounded inputs,
 // fail closed). A catalog query is a short task phrase, never a document:

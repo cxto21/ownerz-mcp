@@ -30,12 +30,14 @@ import { toBase64 } from "./crypto";
 import { consumeRateLimit, recordAuditEvent } from "./security";
 import { insertSplitStatement, planToolRevenueSplit } from "./tool-revenue";
 import { assertLedgerReferenceNetwork } from "./balances";
+import { assertToolAvailableOnNetwork } from "./tool-cost";
 import {
   assertNetworkMatchesChainId,
   authNetwork,
   chainIdForNetwork,
   credentialNetwork,
   NETWORKS,
+  DEFAULT_NETWORK,
   requireNetworkEnabled,
   resolveNetworkConfig,
   type Network,
@@ -124,9 +126,18 @@ export async function getBalance(env: Env, auth: AuthContext) {
   };
 }
 
-export function quote(toolId: string, input: Record<string, unknown>) {
+export function quote(
+  toolId: string,
+  input: Record<string, unknown>,
+  network: Network = DEFAULT_NETWORK,
+) {
   const tool = findTool(toolId);
   if (!tool) throw new OwnerzError("tool_not_found", `Unknown tool: ${toolId}`, 404);
+  // Slice 0.6: metered-provider tools are mainnet-only. Quote rejects
+  // on Sepolia before pricing, exactly like run, with no charge. The
+  // network comes from the credential (or the Sepolia default for the
+  // public quote endpoint), never from the request body.
+  assertToolAvailableOnNetwork(tool.id, network);
   const credits = quoteCredits(tool, input);
   // A transcribe URL is not fetched at quote time (that would make the
   // quote endpoint an unauthenticated fetcher), so its quote is the
@@ -147,6 +158,9 @@ export function quote(toolId: string, input: Record<string, unknown>) {
     content_access: tool.contentAccess,
     retention: tool.retention,
     provider: tool.provider,
+    network,
+    marginal_cost: tool.marginal_cost,
+    networks: tool.networks,
     execution: tool.execution ?? "hosted",
     expires_at: now() + 300,
   };
@@ -199,6 +213,10 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   if (tool?.id === "private_agent") throw new OwnerzError("tool_not_executable", "private_agent is a chat session: use POST /api/private-agent/chat or open /app?tool=private_agent. It is not a one-shot run_tool.", 400);
   if (tool?.id === "proton_translate") throw new OwnerzError("tool_not_executable", "proton_translate runs via POST /api/proton-translate or /app?tool=proton_translate so the session key never enters a job record.", 400);
   if (!tool || tool.id === "get_balance" || tool.execution === "local") throw new OwnerzError("tool_not_executable", tool?.execution === "local" ? `${toolId} runs in the local Ownerz Private Brain agent over a user-owned vault; the hosted service has no Proton Drive access` : `Unknown executable tool: ${toolId}`, 400);
+  // Slice 0.6: metered-provider tools reject on Sepolia before input
+  // validation, idempotency lookup, reservation, or any provider call.
+  // No credits are charged and no job is created.
+  assertToolAvailableOnNetwork(tool.id, network);
   // Validate before hashing, any database lookup, the transcribe URL
   // fetch, or any charge: hostile input is rejected without touching
   // storage or the network. An idempotent replay carries the same input

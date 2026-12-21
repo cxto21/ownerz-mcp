@@ -18,6 +18,7 @@
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { debitCredits, refundCredits } from "./core";
 import { authNetwork } from "./network";
+import { assertToolAvailableOnNetwork } from "./tool-cost";
 import { redactSecrets } from "./secret-redaction";
 
 export const TRANSLATE_URL = "https://translate-api.proton.me/v1/translate";
@@ -49,7 +50,8 @@ export function protonTranslateStatus(env: Env) {
   return {
     same_key_as_lumo: true, shared_balance: true,
     central_key_configured: Boolean(central),
-    modes: central ? ["ownerz_key_credits", "session_key"] : ["session_key"],
+    modes: central ? ["ownerz_key_credits_mainnet_only", "session_key"] : ["session_key"],
+    ownerz_key_network: "starknet-mainnet (not open yet); session-key mode runs on Sepolia",
     limits: TRANSLATE_LIMITS,
     honest_limits: "Text is plaintext at Proton (declared processor, not end-to-end encrypted, no announced PQC layer). Session keys pass through the Worker in memory, never stored or logged.",
   };
@@ -174,6 +176,10 @@ export async function protonTranslate(env: Env, auth: AuthContext, input: Proton
   const context = typeof input.context === "string" && input.context.trim()
     ? clean(input.context) : undefined;
   const mode = rawKey ? "session_key" : "ownerz_key";
+  // Slice 0.6: Ownerz-key mode is metered and mainnet-only; reject on
+  // Sepolia before any debit or provider call. Session-key (BYO) mode
+  // pays Proton directly and stays on Sepolia.
+  assertToolAvailableOnNetwork("proton_translate", authNetwork(auth), mode);
   const credits = mode === "ownerz_key" ? Math.max(1, Math.ceil(totalChars / TRANSLATE_CHARS_PER_CREDIT)) : 0;
 
   const reference = `translate_${crypto.randomUUID()}`;

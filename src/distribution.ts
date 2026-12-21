@@ -753,6 +753,10 @@ export function buildErc8257Manifest(
       baseUsdReference: tool.baseUsdReference ?? tool.baseCredits / 100,
       variableUsdReference: tool.variableUsdReference ?? tool.variableCredits / 100,
       priceLabel: tool.priceLabel ?? "",
+      marginalCost: tool.marginal_cost ?? null,
+      networks: tool.networks ?? [],
+      mainnetOnlyModes: tool.mainnet_only_modes ?? [],
+      costNote: tool.cost_note ?? null,
       paymentDestination: "Ownerz Checkout escrow contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d on Starknet Sepolia. Never pay a personal wallet; the escrow beneficiary is server-side only. ERC-8257 creator/payTo is a separate EVM address.",
     },
   };

@@ -133,6 +133,12 @@ export function erc8257Manifest(tool: ToolManifest, origin: string) {
       receipt: tool.execution === "local" ? "local execution; no hosted receipt" : "Ed25519 + ML-DSA-44 co-signed where supported, content-free",
       execution: tool.execution ?? "hosted",
     },
+    "io.ownerz.networkCost": {
+      marginal_cost: tool.marginal_cost ?? null,
+      networks: tool.networks ?? [],
+      mainnet_only_modes: tool.mainnet_only_modes ?? [],
+      cost_note: tool.cost_note ?? null,
+    },
     "io.ownerz.registrationStatus": "pre-registration; creatorAddress and onchain ERC-8257 registration pending",
     "io.ownerz.mcpEndpoint": `${boundedOrigin}/mcp`,
     "io.ownerz.manifestSlug": slug,

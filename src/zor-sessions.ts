@@ -5,7 +5,15 @@ import { sanitizeCss, transformBrowseHtml } from "./zor-browse";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { availableCredits, debitCredits, refundCredits } from "./core";
 import { authNetwork } from "./network";
+import { assertToolAvailableOnNetwork } from "./tool-cost";
 
+// Slice 0.6: hosted ZOR is metered (Ownerz bandwidth/CPU per fetch),
+// so new session packs, extensions, and per-request zor_proxy runs are
+// mainnet-only and reject on Sepolia before any debit. A session pack
+// already paid for before this slice is honored until it expires
+// (bounded by its request/byte caps); it cannot be extended on
+// Sepolia. That honoring is declared, not a testnet sales channel.
+//
 // ZOR time-based pricing. Ethan's original ZOR billed per minute of
 // browsing; this is that model on Ownerz credits. A session pack buys a
 // wall-clock window plus hard request/bandwidth/rate caps. The caps are
@@ -125,6 +133,7 @@ export async function buyZorSession(
   input: { minutes?: unknown; idempotency_key?: unknown },
 ) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
+  assertToolAvailableOnNetwork("zor_proxy", authNetwork(auth));
   const pack = zorPack(input.minutes ?? 10);
   // Reject instead of silently truncating: two keys differing only after
   // char 128 must not collide into one purchase.
@@ -369,6 +378,7 @@ export async function zorFetch(
  * pack cap still applies, so extends cannot bypass tokenomics. */
 export async function extendZorSession(env: Env, auth: AuthContext, input: { session_token?: unknown }) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
+  assertToolAvailableOnNetwork("zor_proxy", authNetwork(auth));
   const token = boundedSessionToken(input.session_token);
   const timestamp = now();
   const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash IN (?, ?) AND account_id = ?")

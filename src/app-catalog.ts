@@ -3,6 +3,7 @@
 // are driven by one metadata source.
 
 import { TOOLS } from "./tools/registry";
+import { toolCostClassification, toolNetworkBadge } from "./tool-cost";
 
 export type WebParam = {
   name: string;
@@ -376,6 +377,10 @@ export function webCatalog() {
       privacyLevel: isLocalWeb ? "local" : tool.privacyLevel,
       provider: isLocalWeb ? "your-browser" : tool.provider,
       retention: isLocalWeb ? "none" : tool.retention,
+      marginal_cost: tool.marginal_cost, networks: tool.networks,
+      mainnet_only_modes: tool.mainnet_only_modes ?? null,
+      cost_note: tool.cost_note ?? null,
+      network_badge: toolNetworkBadge(tool.id),
       runMode: tool.id === "private_agent" ? "chat" : tool.id === "proton_translate" ? "panel" : isPrivateBrain ? "local-agent" : tool.id === "get_balance" ? "account" : isLocalWeb ? "local" : "hosted",
       runLabel: tool.id === "private_agent" ? "Open chat" : tool.id === "proton_translate" ? "Translate" : isPrivateBrain ? "How to run" : tool.id === "get_balance" ? "Check balance" : isLocalWeb ? "Run locally" : "Run tool",
       params: WEB_PARAMS[tool.id] ?? Object.entries(tool.input).map(([name, hint]) => ({
@@ -384,5 +389,11 @@ export function webCatalog() {
     };
   });
   // Web-only local tools sit in the same grid, in family order with the rest.
-  return [...catalog, ...WEB_ONLY_TOOLS, ...ACCOUNT_TOOLS];
+  const extras = [...WEB_ONLY_TOOLS, ...ACCOUNT_TOOLS].map((tool) => {
+    const cost = toolCostClassification(tool.id);
+    return { ...tool, marginal_cost: cost.marginal_cost, networks: [...cost.networks],
+      mainnet_only_modes: cost.mainnet_only_modes ?? null,
+      cost_note: cost.cost_note ?? null, network_badge: toolNetworkBadge(tool.id) };
+  });
+  return [...catalog, ...extras];
 }

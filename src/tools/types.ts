@@ -1,3 +1,6 @@
+import type { MarginalCost } from "../tool-cost";
+import type { Network } from "../network";
+
 export interface ToolManifest {
   id: string;
   family: "documents" | "media" | "account" | "private-brain" | "security" | "agents";
@@ -19,6 +22,15 @@ export interface ToolManifest {
   provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images" | "cloudflare-workers-ai" | "cloudflare-browser-rendering" | "crt.sh" | "wikimedia" | "proton-lumo" | "proton-translate" | "starknet-erc8004-registry";
   /** Third-party creator, present only for approved contributed tools. */
   contributor?: { name: string; revenueShareBps: number };
+  /**
+   * Marginal-cost classification (slice 0.6), merged from
+   * src/tool-cost.ts into every served manifest by the registry.
+   * Raw per-tool manifests omit it; TOOLS entries always carry it.
+   */
+  marginal_cost?: MarginalCost;
+  networks?: Network[];
+  mainnet_only_modes?: string[];
+  cost_note?: string;
   input: Record<string, string>;
   output: Record<string, string>;
 }

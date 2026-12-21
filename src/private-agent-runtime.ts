@@ -25,6 +25,7 @@
 
 import { debitCredits, quote, refundCredits, runTool } from "./core";
 import { authNetwork } from "./network";
+import { assertToolAvailableOnNetwork } from "./tool-cost";
 import { searchTools } from "./catalog";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { redactSecrets } from "./secret-redaction";
@@ -73,7 +74,8 @@ export function privateAgentStatus(env: Env) {
   return {
     runtime: "workers_remote_chat",
     central_key_configured: central,
-    modes: central ? ["ownerz_key_credits", "session_key"] : ["session_key"],
+    modes: central ? ["ownerz_key_credits_mainnet_only", "session_key"] : ["session_key"],
+    ownerz_key_network: "starknet-mainnet (not open yet); session-key mode runs on Sepolia",
     session_key_custody: "tab_memory_only_sent_per_message_never_stored_or_logged",
     local_zero_custody_path: "context-agent/bin/ownerz-agent.mjs --chat",
     tools_preconnected: ["ownerz_catalog_search", ...HOSTED_TOOL_ALLOWLIST.map((t) => `ownerz_tool:${t}`)],
@@ -376,6 +378,12 @@ export async function privateAgentChat(
   const secrets = [...new Set([sessionKey, rawCentralKey].filter(Boolean))];
   const clean = (text: string) => redactSecrets(text, secrets);
   const mode = sessionKey ? "session_key" : "ownerz_key";
+  // Slice 0.6: Ownerz-key inference is metered and mainnet-only;
+  // reject on Sepolia before reserve or provider call. Session-key
+  // (BYO) mode pays Proton directly and stays on Sepolia. Hosted
+  // tools invoked below still obey the credential network via
+  // quote/runTool.
+  if (key) assertToolAvailableOnNetwork("private_agent", authNetwork(auth), mode);
   if (!key) {
     throw new OwnerzError(
       "provider_not_enabled",
@@ -483,7 +491,7 @@ export async function privateAgentChat(
             throw new OwnerzError("invalid_input", "Catalog search needs a text query; chat turn stopped.", 400);
           }
           result = searchTools(cleanBounded(clean, args.query, 200)).slice(0, 8)
-            .map((t) => ({ id: t.id, title: t.title, price_credits: t.baseCredits, execution: t.execution ?? "hosted" }));
+            .map((t) => ({ id: t.id, title: t.title, price_credits: t.baseCredits, execution: t.execution ?? "hosted", marginal_cost: t.marginal_cost, networks: t.networks }));
         } else if (call.name === "ownerz_tool" && cap > 0) {
           const toolId = typeof args.tool_id === "string" ? args.tool_id : "";
           if (!HOSTED_TOOL_ALLOWLIST.includes(toolId)) {
@@ -498,7 +506,7 @@ export async function privateAgentChat(
             throw new OwnerzError("invalid_input", `Tool text exceeds ${AGENT_LIMITS.maxToolTextChars} characters; tool not run.`, 413);
           }
           const toolInput = { text: clean(args.text) };
-          const quoted = Number(quote(toolId, toolInput).credits);
+          const quoted = Number(quote(toolId, toolInput, authNetwork(auth)).credits);
           if (!Number.isInteger(quoted) || quoted < 0 || creditsSpent + quoted > cap) {
             throw new OwnerzError("spending_cap_exceeded", `Quote ${Number.isFinite(quoted) ? quoted : "unknown"} credits would exceed your ${cap}-credit cap; tool not run.`, 402);
           }
