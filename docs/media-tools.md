@@ -69,12 +69,18 @@ dashboard before promising zero retention in public copy.
   30 global. Input is exactly one of an uploaded audio/video file
   (`media_base64`, MP3/WAV/OGG/FLAC/WebM/MP4/M4A/MOV, max 10 MB) or a
   direct media `url` fetched server-side (SSRF guard, redirect
-  revalidation, 10 MB cap). Billed minutes are the greater of declared
-  `duration_seconds` (max 600) and a size floor of 1 minute per started
-  2 MB. Page links such as YouTube watch pages are not media files and
+  revalidation, 10 MB cap). Duration is auto-detected from the media
+  container structure before any charge or provider call
+  (`src/media-duration.ts`); media over the 10-minute hard cap or with
+  unprovable duration is rejected with no charge and no provider spend.
+  Declared `duration_seconds` is only a cross-check that can raise billed
+  minutes, never lower them. A URL quote is the 10-minute maximum; the
+  run path pre-analyzes the fetched media and charges exact detected
+  minutes. Page links such as YouTube watch pages are not media files and
   are rejected with guidance to upload the file. Returns text,
-  timestamped segments (capped at 500), VTT when provided, and detected
-  language. Provider cost is about USD 0.0005 per audio minute.
+  timestamped segments (capped at 500), VTT when provided, detected
+  language, and detected duration. Provider cost is USD 0.00051 per
+  audio minute (46.63 Neurons/min, checked 2026-12-21).
 - `website_screenshot` (5 credits): Browser Rendering Quick Actions
   (`env.BROWSER.quickAction("screenshot", ...)`), BROWSER binding +
   `SCREENSHOT_ENABLED=true`, daily caps 10/account and 40 global, 15s timeout, SSRF-validated public URLs only.
