@@ -243,7 +243,8 @@ export async function createPrivacyBridgeIntent(env: Env, auth: AuthContext, inp
       if (existing.direction !== direction || existing.evm_chain !== chain || existing.amount_micro_usdc !== amount.microUsdc) {
         throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
       }
-      return { intent: intentView(existing), plan: planPrivacyBridge(env, input).plan, duplicate: true };
+      const status = privacyBridgeStatus(env);
+      return { intent: intentView(existing), plan: planPrivacyBridge(env, input).plan, honest_limits: status.honest_limits, gates_before_mainnet: status.gates_before_mainnet, duplicate: true };
     }
   }
   const count = await env.DB.prepare(
@@ -264,7 +265,8 @@ export async function createPrivacyBridgeIntent(env: Env, auth: AuthContext, inp
        (id, account_id, idempotency_key, direction, evm_chain, amount_usd, amount_micro_usdc, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, 'created', ?, ?)`,
   ).bind(row.id, auth.accountId, idempotencyKey, direction, chain, amount.display, amount.microUsdc, ts, ts).run();
-  return { intent: intentView(row), plan: planPrivacyBridge(env, input).plan, duplicate: false };
+  const status = privacyBridgeStatus(env);
+  return { intent: intentView(row), plan: planPrivacyBridge(env, input).plan, honest_limits: status.honest_limits, gates_before_mainnet: status.gates_before_mainnet, duplicate: false };
 }
 
 export async function listPrivacyBridgeIntents(env: Env, auth: AuthContext) {
