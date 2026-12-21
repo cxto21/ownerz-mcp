@@ -23,6 +23,8 @@ the method and date that proved it; otherwise it says pending.
 | Token-gated channels | Starknet Sepolia | Pending | Clearing client live; shielded E2E pending | Bearer proof: borrowed capital passes |
 | Soulbound badges | Starknet Sepolia | Rehearsed | Claim flow live | One claim per wallet, testnet only |
 | Private agent chat | Browser + Worker runtime | Pending | Session-key flow live; no real provider run yet | Session key transits the Worker per message |
+| Wallet connect (Ready) | Starknet Sepolia, desktop + mobile in-app | Rehearsed | Real-device sign-in, private top-up receipt | STRK20 mobile Wallet API unproven |
+| Wallet connect (Bramble) | Starknet Sepolia, desktop extension | Pending | Mocked-provider tests only (detection, sign, invoke shape) | Real Bramble E2E pending: install, sign, private payment, token-gate |
 | Mainnet anything | — | Blocked | — | Explicit approval + legal review required |
 
 ## Evidence convention
