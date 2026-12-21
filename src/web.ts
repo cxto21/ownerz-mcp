@@ -4,6 +4,7 @@ import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
 import { FAMILY_RIVERS_CSS, FAMILY_RIVERS_JS, familyRiversHtml } from "./alt-landings";
 import { READY_MOBILE_CLIENT_JS, READY_MOBILE_STRK20_LABEL } from "./ready-mobile-client";
+import { BRAMBLE_CLIENT_JS } from "./bramble-client";
 export const LLMS_TXT = `# ${SITE_TITLE}
 
 > Private tools for agents. PQC-ready by layer, agent-native.
@@ -328,7 +329,7 @@ ${FAMILY_RIVERS_CSS}
         <button id="trial" class="secondary" disabled>Claim trial after wallet</button>
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
-      <p class="small">Desktop: Ready/Xverse extension. Phone: open Ownerz inside the Ready app browser and choose Ready mobile (in-app browser). ${READY_MOBILE_STRK20_LABEL}</p>
+      <p class="small">Desktop: Ready/Xverse extension (proven) or Bramble (desktop). Phone: open Ownerz inside the Ready app browser and choose Ready mobile (in-app browser). ${READY_MOBILE_STRK20_LABEL}</p>
       <p class="small">100 welcome credits ($1.00) + 25 trial credits ($0.25) = 125 initial credits ($1.25 reference value). 100 credits = 1 USDC = USD 1. No trial before wallet.</p>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -399,6 +400,7 @@ async function freshTurnstileToken() {
   turnstileToken = ""; turnstileIssuedAt = 0;
   return token;
 }
+${BRAMBLE_CLIENT_JS}
 ${READY_MOBILE_CLIENT_JS}
 const button = document.querySelector("#connect");
 const trialButton = document.querySelector("#trial");
@@ -453,12 +455,12 @@ function showTrialKeyOnce(data, label) {
 let walletModules = null;
 let walletStore = null;
 let detectionStartedAt = Date.now();
-function walletKey(wallet) { return String(wallet?.name || wallet?.id || "").slice(0, 128).toLowerCase(); }
+function walletKey(wallet) { const text = String(wallet?.name || wallet?.id || "").slice(0, 128).toLowerCase(); return text.includes("bramble") ? "bramble" : text; }
 function renderWallets(found) {
   const byKey = new Map();
   for (const wallet of (Array.isArray(found) ? found.slice(0, 32) : [])) { const key = walletKey(wallet); if (key && !byKey.has(key)) byKey.set(key, wallet); }
   const previous = wallets[Number(walletSelect.value || 0)];
-  wallets = [...byKey.values(), ownerzReadyMobileEntry()];
+  wallets = [...ownerzSortWallets([...byKey.values()]), ownerzReadyMobileEntry()];
   walletSelect.innerHTML = "";
   wallets.forEach((wallet, index) => {
     const option = document.createElement("option");
@@ -487,16 +489,18 @@ function directInjectedWallets(InjectedWallet) {
     if (!provider || typeof provider !== "object" || typeof provider.request !== "function") continue;
     if (injectedWalletCache.has(key)) { found.push(injectedWalletCache.get(key)); continue; }
     try {
+      const bramble = ownerzIsBramble(key, provider) ? ownerzWrapBrambleProvider(provider) : null;
       const wrapped = new InjectedWallet({
-        id: String(provider.id || key.replace(/^starknet_?/, "") || key).slice(0, 128),
-        name: String(provider.name || (key.includes("ready") || key.includes("argent") ? "Ready" : key.includes("xverse") ? "Xverse" : "Starknet wallet")).slice(0, 128),
+        id: bramble ? "bramble" : String(provider.id || key.replace(/^starknet_?/, "") || key).slice(0, 128),
+        name: ownerzWalletDisplayName(key, provider),
         version: typeof provider.version === "string" && provider.version.length <= 32 ? provider.version : "1.0.0",
         icon: typeof provider.icon === "string" && provider.icon.length <= 65536 && provider.icon.startsWith("data:image/") ? provider.icon : fallbackIcon,
-        request: provider.request.bind(provider),
+        request: bramble ? bramble.request : provider.request.bind(provider),
         on: typeof provider.on === "function" ? provider.on.bind(provider) : () => {},
         off: typeof provider.off === "function" ? provider.off.bind(provider) : () => {}
       });
       wrapped.__ownerzRaw = provider;
+      if (bramble) wrapped.__ownerzBramble = true;
       injectedWalletCache.set(key, wrapped);
       found.push(wrapped);
     } catch {}
@@ -522,6 +526,7 @@ detectionStartedAt = Date.now();
 refreshWallets();
 const detectionPoll = setInterval(() => { refreshWallets(); if (wallets.length > 1 || Date.now() - detectionStartedAt > 30000) clearInterval(detectionPoll); }, 700);
 window.addEventListener("wallet-standard:register-wallet", () => setTimeout(refreshWallets, 50));
+window.addEventListener("starknet#initialized", () => setTimeout(refreshWallets, 50));
 window.addEventListener("eip6963:announceProvider", () => setTimeout(refreshWallets, 50));
 window.addEventListener("focus", refreshWallets);
 
@@ -781,7 +786,7 @@ function canonicalFeltClient(value) { const text = String(value ?? "").trim(); i
 function boundedAtomicClient(value) { const text = String(value ?? "").trim(); if (!/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,78})$/.test(text)) throw new Error("Payment amount was malformed; nothing was submitted."); return BigInt(text); }
 function humanPayError(error) {
   const text = walletErrorDetail(error); const currency = payCurrency();
-  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Use Register in STRK20 pool and Check shielded balance above: you need the pack amount shielded plus 2 STRK shielded for the pool fee, on Starknet Sepolia, with Ready/Xverse updated. Diagnostics below carry the wallet error code and data, safe to copy.";
+  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Use Register in STRK20 pool and Check shielded balance above: you need the pack amount shielded plus 2 STRK shielded for the pool fee, on Starknet Sepolia, with Ready/Xverse or Bramble updated. Diagnostics below carry the wallet error code and data, safe to copy.";
   if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded " + currency + " in the STRK20 pool for this pack. Shield " + currency + " Sepolia in Ready first, wait about 10 blocks for the note to mature, then click Pay private again. No funds moved.";
   if (/NOT_REGISTERED|not registered/i.test(text)) return "This wallet is not registered in the STRK20 pool yet. Click Pay private again and approve the registration request in Ready first. No funds moved.";
   if (/USER_REFUSED|user refused|rejected/i.test(text)) return "You rejected the request in the wallet. Nothing was submitted and no credits were charged.";
@@ -796,7 +801,7 @@ function humanPayError(error) {
 async function shieldedBalancesAtomic() {
   const connectedWallet = window.__ownerzConnectedWallet;
   if (connectedWallet?.__ownerzMobile && !connectedWallet.__ownerzMobileInApp) throw new Error("STRK20_UNSUPPORTED: " + OWNERZ_READY_MOBILE_STRK20_LABEL);
-  if (typeof connectedAccount?.strk20Balances !== "function") throw new Error("STRK20_UNSUPPORTED: this wallet does not expose strk20Balances. Update Ready/Xverse and reconnect.");
+  if (typeof connectedAccount?.strk20Balances !== "function") throw new Error("STRK20_UNSUPPORTED: this wallet does not expose strk20Balances. Update Ready/Xverse or Bramble and reconnect.");
   const tokens = [canonicalFeltClient(TOKEN_CONFIG.USDC.address), canonicalFeltClient(TOKEN_CONFIG.STRK.address)];
   const entries = await withTimeout(connectedAccount.strk20Balances(tokens), 120000, "Shielded balance check timed out. Approve the balance read in your wallet, then retry.");
   const byToken = new Map((Array.isArray(entries) ? entries.slice(0, 16) : []).map((e) => [canonicalFeltClient(e?.token), boundedAtomicClient(e?.balance)]));
@@ -819,7 +824,7 @@ async function strk20CapabilityCheck() {
     const versions = await withTimeout(request({ type: "wallet_supportedWalletApi" }), 8000, "capability check timed out");
     diag("wallet_api_versions", JSON.stringify(Array.isArray(versions) ? versions.slice(0, 16) : []));
     const ok = (Array.isArray(versions) ? versions.slice(0, 16) : []).some((v) => { const p = String(v).split(".").map(Number); return p[0] > 0 || p[1] > 10 || (p[1] === 10 && p[2] >= 3); });
-    if (Array.isArray(versions) && versions.length && !ok) throw new Error("STRK20_UNSUPPORTED: wallet reports Wallet API " + versions.slice(0, 16).map((v) => String(v).slice(0, 32)).join(", ") + "; STRK20 needs 0.10.3 or newer. Update Ready/Xverse, then click Pay private again. No funds moved.");
+    if (Array.isArray(versions) && versions.length && !ok) throw new Error("STRK20_UNSUPPORTED: wallet reports Wallet API " + versions.slice(0, 16).map((v) => String(v).slice(0, 32)).join(", ") + "; STRK20 needs 0.10.3 or newer. Update Ready/Xverse or Bramble, then click Pay private again. No funds moved.");
   } catch (error) { if (/STRK20_UNSUPPORTED/.test(errorText(error))) throw error; diag("capability_check_skipped", walletErrorDetail(error)); }
 }
 function refreshPayLabels() {
@@ -927,12 +932,12 @@ async function payOneClick(mode) {
     payStepsRender(steps, 1);
     let txHash = "";
     if (mode === "public") {
-      if (typeof connectedAccount.execute !== "function") throw new Error("This wallet session cannot execute transactions. Reconnect Ready/Xverse, then click Pay.");
+      if (typeof connectedAccount.execute !== "function") throw new Error("This wallet session cannot execute transactions. Reconnect Ready/Xverse or Bramble, then click Pay.");
       topupStatus.textContent = "Approve in your wallet: one transaction approves " + currency + " and pays the Ownerz escrow contract.";
       const submitted = await withTimeout(connectedAccount.execute(buildPublicPayCalls(intent)), 300000, "Wallet approval timed out. Check wallet activity before retrying; do not pay again if a transaction was submitted.");
       txHash = submitted.transaction_hash || submitted.transactionHash || "";
     } else {
-      if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse, reconnect, then click Pay private. No funds were sent.");
+      if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse or Bramble, reconnect, then click Pay private. No funds were sent.");
       await strk20CapabilityCheck();
       // Preflight with consent: shielded pack amount + dust, and shielded
       // STRK for the 2 STRK pool fee the wallet adds as its fee action.
@@ -987,7 +992,7 @@ document.querySelector("#strk20Register")?.addEventListener("click", async () =>
   const topupStatus = document.querySelector("#topupStatus");
   try {
     if (!(await ensurePaySession())) throw new Error("Verify your wallet first, then register.");
-    if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse and reconnect.");
+    if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse or Bramble and reconnect.");
     await strk20CapabilityCheck();
     topupStatus.textContent = "Approve STRK20 pool registration in your wallet. Registration is its own request and moves no pack funds.";
     const result = await withTimeout(connectedAccount.strk20InvokeTransaction([{ type: "register" }]), 600000, "Registration timed out. Check wallet activity before retrying.");
