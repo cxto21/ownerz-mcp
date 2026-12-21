@@ -43,10 +43,11 @@ get_job, list_jobs, export_evidence, get_balance, get_trial_key,
 list_api_keys, revoke_api_key, rotate_api_key.
 Top-up (Sepolia, escrow contract, never a personal wallet):
 create_topup, create_private_topup (STRK20), verify_topup.
-Privacy Bridge (gated plan only, EVM USDC <-> STRK20 pool over Circle
-CCTP, testnet, mainnet off, no funds move): privacy_bridge_status,
+Privacy Bridge (live testnet, EVM Sepolia USDC <-> STRK20 pool over Circle
+CCTP V2, pinned bridge-core 0.1.24, mainnet off, recovery intents track
+burn + attestation, never re-pay): privacy_bridge_status,
 plan_privacy_bridge. HTTP: GET /api/privacy-bridge/status,
-POST /api/privacy-bridge/plan.
+POST /api/privacy-bridge/intents, GET /api/privacy-bridge/intents/:id.
 Collect money (payout to creator address, never credits):
 create_payment_link, list_payment_links (mode public/private/both),
 create_paid_file_unlock, list_paid_file_unlocks.

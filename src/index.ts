@@ -31,10 +31,10 @@ import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockInten
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./tool-revenue";
-import { planPrivacyBridge, privacyBridgeStatus } from "./privacy-bridge";
+import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridgeIntent, listPrivacyBridgeIntents, planPrivacyBridge, privacyBridgeStatus, recordPrivacyBridgeBurn } from "./privacy-bridge";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.7";
+const VERSION = "0.32.8";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -202,6 +202,42 @@ app.post("/api/privacy-bridge/plan", async (c) => {
     await guard(c.env, "quote", c.req.raw, auth);
     const body = await c.req.json().catch(() => ({})) as Record<string, any>;
     return c.json(planPrivacyBridge(c.env, body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/privacy-bridge/intents", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "quote", c.req.raw, auth);
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    return c.json(await createPrivacyBridgeIntent(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/privacy-bridge/intents", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listPrivacyBridgeIntents(c.env, auth));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/privacy-bridge/intents/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await getPrivacyBridgeIntent(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/privacy-bridge/intents/:id/burn", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "quote", c.req.raw, auth);
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    return c.json(await recordPrivacyBridgeBurn(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/privacy-bridge/intents/:id/complete", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "quote", c.req.raw, auth);
+    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    return c.json(await completePrivacyBridgeIntent(c.env, auth, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.get("/api/payment-links", async (c) => {
@@ -1630,12 +1666,12 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
 
   server.registerTool(
     "privacy_bridge_status",
-    { description: "Privacy Bridge status: gated plan-only integration of starkware-libs/privacy-bridge (Apache-2.0) moving USDC between EVM chains and the STRK20 pool over Circle CCTP. Execution and mainnet are off; no funds move and no key or viewing key is ever requested." },
+    { description: "Privacy Bridge status: testnet-live integration of pinned starkware-libs/privacy-bridge bridge-core 0.1.24 (Apache-2.0) moving USDC between EVM Sepolia chains and the STRK20 pool over Circle CCTP V2. Mainnet is off; execution signs in the user wallets and no key or viewing key is ever requested." },
     async () => { requireAuth(auth); return textResult(privacyBridgeStatus(env)); },
   );
   server.registerTool(
     "plan_privacy_bridge",
-    { description: "Build a gated, non-executable Privacy Bridge plan: direction evm_to_pool or pool_to_evm, testnet EVM chain (base_sepolia/ethereum_sepolia), amount_usd 1-1000. Mainnet chains are rejected until explicit approval and legal review. Returns steps, honest limits, and gates; charges 0 credits and moves nothing.",
+    { description: "Build an executable testnet Privacy Bridge plan with pinned contracts: direction evm_to_pool or pool_to_evm, testnet EVM chain (base_sepolia/ethereum_sepolia), amount_usd 1-1000. Mainnet chains are rejected. Charges 0 credits; create a recovery intent over HTTP before signing.",
       inputSchema: {
         direction: z.enum(["evm_to_pool", "pool_to_evm"]).default("evm_to_pool"),
         evm_chain: z.enum(["base_sepolia", "ethereum_sepolia", "base", "ethereum"]).default("base_sepolia"),

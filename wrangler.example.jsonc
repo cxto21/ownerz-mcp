@@ -20,6 +20,9 @@
     "STRK20_POOL_ADDRESS": "",
     "STRK20_HELPER_ADDRESS": "",
     "TOKEN_GATE_ANONYMIZER_ADDRESS": "",
+    // Privacy Bridge testnet execution (pinned bridge-core); mainnet stays off.
+    "PRIVACY_BRIDGE_ENABLED": "true",
+    "PRIVACY_BRIDGE_MAINNET_APPROVED": "false",
     // OwnerzSoulboundBadge contract on Starknet Sepolia; empty disables badges.
     "SOULBOUND_BADGE_CONTRACT_ADDRESS": "",
     // Escrow beneficiary, server-side only. Never published in pages,

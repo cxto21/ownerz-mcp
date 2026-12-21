@@ -260,11 +260,11 @@ const ACCOUNT_TOOLS = [
   },
   {
     id: "privacy_bridge", family: "payments", title: "Privacy Bridge",
-    description: "Plan moving USDC between an EVM wallet and the STRK20 privacy pool over Circle CCTP (starkware-libs/privacy-bridge, Apache-2.0), so EVM funds can become a shielded balance and later fund Ownerz credits privately, or exit back to EVM. Gated: plan only, testnet chains, no funds move, nothing is signed, mainnet is off, and Ownerz never asks for a private key or viewing key. Amounts and timing on the EVM/CCTP legs are public; STRK20 signatures remain classical, not PQC.",
+    description: "Move USDC between an EVM wallet and the STRK20 privacy pool over Circle CCTP V2 (pinned starkware-libs/privacy-bridge bridge-core 0.1.24, Apache-2.0), so EVM funds can become a shielded balance and later fund Ownerz credits privately, or exit back to EVM. Live on testnet only (Base/Ethereum Sepolia <-> Starknet Sepolia); mainnet is off. Execution signs in your own wallets, Ownerz never asks for a private key or viewing key, and a recovery intent tracks the burn and Circle attestation so a stalled transfer resumes without re-paying. Amounts and timing on the EVM/CCTP legs are public; STRK20 signatures remain classical, not PQC.",
     taskKeywords: ["privacy bridge", "cctp", "evm", "base", "usdc", "bridge", "strk20", "shield"],
-    baseCredits: 0, variableCredits: 0, variableUnit: "plan", priceLabel: "Free plan (gated)",
-    execution: "hosted", availability: "gated", privacyLevel: "account",
-    provider: "starkware-libs/privacy-bridge + Circle CCTP", retention: "none", runMode: "panel", runLabel: "Build gated bridge plan",
+    baseCredits: 0, variableCredits: 0, variableUnit: "plan", priceLabel: "Free (testnet)",
+    execution: "hosted", availability: "live", privacyLevel: "account",
+    provider: "starkware-libs/privacy-bridge + Circle CCTP", retention: "intent until account deletion", runMode: "panel", runLabel: "Start testnet bridge",
     params: [
       { name: "direction", type: "select", label: "Direction", defaultValue: "evm_to_pool", options: [
         { value: "evm_to_pool", label: "EVM USDC to STRK20 pool" },

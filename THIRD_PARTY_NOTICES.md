@@ -9,6 +9,7 @@ Runtime dependencies retain their own licences: Cloudflare Agents SDK (MIT), Mod
 Browser-loaded components, fetched on demand by the web app and not bundled in the Worker: almostnode (MIT) powers the Ownerz Node local runner; ffmpeg.wasm (@ffmpeg/ffmpeg MIT wrapper, @ffmpeg/core GPL-3.0-or-later build of FFmpeg) powers local MP4-to-MP3 conversion. Their licences apply to those components.
 
 Integration reference: `starkware-libs/privacy-bridge`, Apache License 2.0.
-The gated Privacy Bridge plan surface references its architecture
-(Inbound/Outbound anonymizer contracts over Circle CCTP); no upstream
-source code is copied or bundled, and execution is disabled.
+The live testnet Privacy Bridge surface pins bridge-core 0.1.24
+(commit 80277215ce66fffa148d7cb33217cfcf3b439bec) and its Sepolia
+Inbound/Outbound anonymizer deployments over Circle CCTP V2; no upstream
+source code is copied or bundled into the Worker, and mainnet is disabled.
