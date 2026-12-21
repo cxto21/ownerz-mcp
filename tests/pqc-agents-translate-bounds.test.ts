@@ -99,7 +99,7 @@ describe("agents explorer corrupt upstream data", () => {
     const capped = await rpcCall("sepolia", "0x1", [], (async (_u: string, i: any) => { init = i; return response; }) as any);
     expect(capped).toBeNull();
     expect(state.cancelled).toBe(true);
-    expect(init.redirect).toBe("error");
+    expect(init.redirect).toBe("manual"); // Workers rejects "error" without a compat flag
     expect(init.credentials).toBe("omit");
 
     const declared = endlessResponse(16, { "content-length": "999999999" });
@@ -203,7 +203,7 @@ describe("proton translate provider bounds", () => {
     await expect(call(async (_u: string, i: any) => { init = i; return response; }))
       .rejects.toThrow(/oversized/);
     expect(state.cancelled).toBe(true);
-    expect(init.redirect).toBe("error");
+    expect(init.redirect).toBe("manual"); // Workers rejects "error" without a compat flag
     expect(init.credentials).toBe("omit");
 
     const declared = endlessResponse(16, { "content-length": String(TRANSLATE_LIMITS.maxResponseBytes + 1) });
