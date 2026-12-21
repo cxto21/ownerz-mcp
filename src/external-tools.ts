@@ -153,6 +153,71 @@ async function rpcBatch(
   return calls.map(() => null);
 }
 
+
+const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11";
+const wordHex = (v: bigint | number) => BigInt(v).toString(16).padStart(64, "0");
+/** Multicall3 aggregate3((address,bool,bytes)[]) calldata. */
+export function encodeAggregate3(calls: string[]): string {
+  const tuples = calls.map((data) => {
+    const bytes = data.slice(2);
+    const padded = bytes.padEnd(Math.ceil(bytes.length / 64) * 64, "0");
+    return wordHex(BigInt(ERC8257_REGISTRY)) + wordHex(1) + wordHex(0x60)
+      + wordHex(bytes.length / 2) + padded;
+  });
+  let offset = calls.length * 32;
+  const offsets = tuples.map((t) => { const o = offset; offset += t.length / 2; return wordHex(o); });
+  return "0x82ad56cb" + wordHex(0x20) + wordHex(calls.length) + offsets.join("") + tuples.join("");
+}
+/** Decode aggregate3 return (bool,bytes)[]. */
+export function decodeAggregate3(hex: string, count: number): (string | null)[] {
+  const out: (string | null)[] = Array.from({ length: count }, () => null);
+  if (typeof hex !== "string" || !/^0x[0-9a-fA-F]+$/.test(hex)) return out;
+  const data = hex.slice(2);
+  const wordAt = (bytePos: number) => data.slice(bytePos * 2, bytePos * 2 + 64);
+  try {
+    const base = Number(BigInt("0x" + wordAt(0)));
+    const len = Number(BigInt("0x" + wordAt(base)));
+    if (len !== count) return out;
+    for (let i = 0; i < count; i++) {
+      const tuplePos = base + 32 + Number(BigInt("0x" + wordAt(base + 32 + i * 32)));
+      const ok = BigInt("0x" + wordAt(tuplePos)) !== 0n;
+      if (!ok) continue;
+      const bytesPos = tuplePos + Number(BigInt("0x" + wordAt(tuplePos + 32)));
+      const byteLen = Number(BigInt("0x" + wordAt(bytesPos)));
+      if (byteLen > 100_000) continue;
+      out[i] = "0x" + data.slice((bytesPos + 32) * 2, (bytesPos + 32) * 2 + byteLen * 2);
+    }
+  } catch { return out; }
+  return out;
+}
+async function rpcMulticall(
+  chain: ExternalChain, calls: string[], fetchImpl: typeof fetch,
+): Promise<(string | null)[]> {
+  for (const rpc of EXTERNAL_CHAINS[chain].rpcs) {
+    try {
+      const res = await fetchImpl(rpc, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 0, method: "eth_call",
+          params: [{ to: MULTICALL3, data: encodeAggregate3(calls) }, "latest"] }),
+        referrerPolicy: "no-referrer",
+        signal: AbortSignal.timeout(EXTERNAL_LIMITS.rpcTimeoutMs),
+        redirect: "manual",
+      });
+      if (!res.ok) { rpcDiagnostics.push(`${new URL(rpc).hostname}:mc${res.status}`); await res.body?.cancel().catch(() => {}); continue; }
+      const buf = await readBounded(res, EXTERNAL_LIMITS.rpcMaxBytes);
+      if (!buf) continue;
+      const parsed = JSON.parse(new TextDecoder().decode(buf)) as { result?: unknown };
+      if (typeof parsed?.result === "string") {
+        const decoded = decodeAggregate3(parsed.result, calls.length);
+        if (decoded.some((v) => v !== null)) return decoded;
+      }
+      rpcDiagnostics.push(`${new URL(rpc).hostname}:mc_empty`);
+    } catch (e) { rpcDiagnostics.push(`${new URL(rpc).hostname}:mc_${e instanceof Error ? e.name : "error"}`); }
+  }
+  return calls.map(() => null);
+}
+
 interface ChainCache { at: number; total: number; configs: ExternalToolConfig[] }
 const chainCache = new Map<ExternalChain, ChainCache>();
 const manifestCache = new Map<string, { at: number; entry: Partial<ExternalToolEntry> }>();
@@ -180,7 +245,7 @@ export async function externalConfigs(
     chunks.push(ids.slice(i, i + EXTERNAL_LIMITS.rpcBatch));
   }
   const perChunk = await Promise.all(chunks.map(async (slice) => {
-    const results = await rpcBatch(chain, slice.map((id) =>
+    const results = await rpcMulticall(chain, slice.map((id) =>
       SEL.getToolConfig + id.toString(16).padStart(64, "0")), fetchImpl);
     const out: ExternalToolConfig[] = [];
     slice.forEach((id, j) => {
