@@ -91,8 +91,9 @@ describe("Ready mobile linking (no WalletConnect)", () => {
     // Signing cannot be faked: clear desktop-extension guidance.
     await expect(ownerzReadyMobileRequest(provider, { type: "wallet_signTypedData", params: {} }))
       .rejects.toThrow(/does not implement SNIP-12 signing.*desktop extension.*No funds moved/);
+    // Fund-moving calls fail closed first when Sepolia cannot be verified.
     await expect(ownerzReadyMobileRequest(provider, { type: "wallet_addInvokeTransaction", params: {} }))
-      .rejects.toThrow(/does not implement sending transactions.*No funds moved/);
+      .rejects.toThrow(/cannot verify this wallet is on Starknet Sepolia.*No funds moved/);
     // A provider-reported mainnet chain is preserved, never masked as Sepolia.
     const mainnetProvider = { chainId: "SN_MAIN", request: async () => { throw new Error("This feature is not implemented yet"); } };
     await expect(ownerzReadyMobileRequest(mainnetProvider, { type: "wallet_requestChainId" })).resolves.toBe("0x534e5f4d41494e");

@@ -1,1 +1,40 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyByZWFkRmlsZVN5bmMgfSBmcm9tICJub2RlOmZzIjsKaW1wb3J0IHsgZmluZFRvb2wsIHF1b3RlQ3JlZGl0cyB9IGZyb20gIi4uL3NyYy90b29scy9yZWdpc3RyeSI7CmltcG9ydCB7IHdlYkNhdGFsb2cgfSBmcm9tICIuLi9zcmMvYXBwLWNhdGFsb2ciOwoKZGVzY3JpYmUoInByaXZhdGVfYWdlbnQgKEx1bW8gQllPIGtleSkiLCAoKSA9PiB7CiAgaXQoImlzIGEgaG9zdGVkIGNoYXQgY2F0YWxvZyB0b29sLCBwcm9jZXNzb3IgZGVjbGFyZWQiLCAoKSA9PiB7CiAgICBjb25zdCB0b29sID0gZmluZFRvb2woInByaXZhdGVfYWdlbnQiKTsKICAgIGV4cGVjdCh0b29sKS50b0JlVHJ1dGh5KCk7CiAgICBleHBlY3QodG9vbCEuZXhlY3V0aW9uKS50b0JlKCJob3N0ZWQiKTsKICAgIGV4cGVjdCh0b29sIS5wcm92aWRlcikudG9CZSgicHJvdG9uLWx1bW8iKTsKICAgIGV4cGVjdCh0b29sIS5wcml2YWN5TGV2ZWwpLnRvQmUoInByb2Nlc3NvciIpOwogICAgZXhwZWN0KHRvb2whLmJhc2VDcmVkaXRzKS50b0JlKDApOwogICAgZXhwZWN0KHF1b3RlQ3JlZGl0cyh0b29sISwgeyBtZXNzYWdlczogImhpIiB9KSkudG9CZSgwKTsKICAgIGV4cGVjdCh0b29sIS5kZXNjcmlwdGlvbikudG9Db250YWluKCJuZXZlciBzdG9yZWQgb3IgbG9nZ2VkIik7CiAgICBleHBlY3QodG9vbCEuZGVzY3JpcHRpb24pLnRvQ29udGFpbigibm90IGVuZC10by1lbmQgZW5jcnlwdGVkIik7CiAgfSk7CgogIGl0KCJ3ZWIgcG9wdXAgaXMgYSBicm93c2VyIGNoYXQgd2l0aCBzZXNzaW9uIGtleSwgbm8gY29weSBjb21tYW5kIiwgKCkgPT4gewogICAgY29uc3Qgd2ViID0gd2ViQ2F0YWxvZygpLmZpbmQoKHQpID0+IHQuaWQgPT09ICJwcml2YXRlX2FnZW50IikgYXMgYW55OwogICAgZXhwZWN0KHdlYikudG9CZVRydXRoeSgpOwogICAgZXhwZWN0KHdlYi5ydW5Nb2RlKS50b0JlKCJjaGF0Iik7CiAgICBleHBlY3Qod2ViLnJ1bkxhYmVsKS50b0JlKCJPcGVuIGNoYXQiKTsKICAgIGV4cGVjdCh3ZWIucGFyYW1zLm1hcCgocDogYW55KSA9PiBwLm5hbWUpKS50b0VxdWFsKFsidGFzayIsICJtb2RlbCIsICJtYXhfY3JlZGl0cyJdKTsKICAgIGNvbnN0IHBhZ2UgPSByZWFkRmlsZVN5bmMobmV3IFVSTCgiLi4vc3JjL2FwcC1wYWdlLnRzIiwgaW1wb3J0Lm1ldGEudXJsKSwgInV0ZjgiKQogICAgICArIHJlYWRGaWxlU3luYyhuZXcgVVJMKCIuLi9zcmMvcHJpdmF0ZS1hZ2VudC1jaGF0LnRzIiwgaW1wb3J0Lm1ldGEudXJsKSwgInV0ZjgiKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oImh0dHBzOi8vcHJvdG9uLm1lL2x1bW8vYXBpIik7CiAgICBleHBlY3QocGFnZSkudG9Db250YWluKCJodHRwczovL2RldmVsb3Blci5wcm90b24ubWUvbHVtby1jb2RlL2d1aWRlcy9wcml2YXRlLXJlcG9zaXRvcmllcyIpOwogICAgZXhwZWN0KHBhZ2UpLnRvQ29udGFpbigiVTJMIGVuY3J5cHRpb24gaXMgYSBMdW1vIENvZGUgZmVhdHVyZSIpOwogICAgZXhwZWN0KHBhZ2UpLnRvQ29udGFpbigib3duZXJ6LWFnZW50Lm1qcyIpOwogICAgZXhwZWN0KHBhZ2UpLnRvQ29udGFpbigiYWdlbnRDaGF0Iik7CiAgICBleHBlY3QocGFnZSkudG9Db250YWluKCJhZ2VudE1zZ3MiKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oImFnZW50S2V5Iik7CiAgICBleHBlY3QocGFnZSkudG9Db250YWluKCIvYXBpL3ByaXZhdGUtYWdlbnQvY2hhdCIpOwogICAgZXhwZWN0KHBhZ2UpLm5vdC50b0NvbnRhaW4oIkNvcHkgc2Vzc2lvbiBjb21tYW5kIik7CiAgICBleHBlY3QocGFnZSkubm90LnRvQ29udGFpbigiQWRkIHJlcGx5Iik7CiAgICBleHBlY3QocGFnZSkudG9Db250YWluKCIvbWNwIGFkZCBvd25lcnogaHR0cHM6Ly9vd25lcnoubmFpYW1zdHVkaW8uY29tL21jcCIpOwogICAgZXhwZWN0KHBhZ2UpLnRvQ29udGFpbigiZnggcHJvdmlkZXIgbHVtbyIpOwogIH0pOwp9KTsK
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { findTool, quoteCredits } from "../src/tools/registry";
+import { webCatalog } from "../src/app-catalog";
+
+describe("private_agent (Lumo BYO key)", () => {
+  it("is a hosted chat catalog tool, processor declared", () => {
+    const tool = findTool("private_agent");
+    expect(tool).toBeTruthy();
+    expect(tool!.execution).toBe("hosted");
+    expect(tool!.provider).toBe("proton-lumo");
+    expect(tool!.privacyLevel).toBe("processor");
+    expect(tool!.baseCredits).toBe(0);
+    expect(quoteCredits(tool!, { messages: "hi" })).toBe(0);
+    expect(tool!.description).toContain("never stored or logged");
+    expect(tool!.description).toContain("not end-to-end encrypted");
+  });
+
+  it("web popup is a browser chat with session key, no copy command", () => {
+    const web = webCatalog().find((t) => t.id === "private_agent") as any;
+    expect(web).toBeTruthy();
+    expect(web.runMode).toBe("chat");
+    expect(web.runLabel).toBe("Open chat");
+    expect(web.params.map((p: any) => p.name)).toEqual(["task", "model", "max_credits"]);
+    const page = readFileSync(new URL("../src/app-page.ts", import.meta.url), "utf8")
+      + readFileSync(new URL("../src/private-agent-chat.ts", import.meta.url), "utf8");
+    expect(page).toContain("https://proton.me/lumo/api");
+    expect(page).toContain("https://developer.proton.me/lumo-code/guides/private-repositories");
+    expect(page).toContain("U2L encryption is a Lumo Code feature");
+    expect(page).toContain("ownerz-agent.mjs");
+    expect(page).toContain("agentChat");
+    expect(page).toContain("agentMsgs");
+    expect(page).toContain("agentKey");
+    expect(page).toContain("/api/private-agent/chat");
+    expect(page).not.toContain("Copy session command");
+    expect(page).not.toContain("Add reply");
+    expect(page).toContain("/mcp add ownerz https://ownerz.naiamstudio.com/mcp");
+    expect(page).toContain("fx provider lumo");
+  });
+});
