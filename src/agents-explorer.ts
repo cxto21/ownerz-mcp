@@ -50,7 +50,7 @@ export const AGENTS_PAGE_SIZE = 12;
 // file is served from the canonical domain so any indexer can fetch
 // it; agentId is filled after the on-chain registration confirms.
 export const OWNERZ_AGENT = {
-  name: "Ownerz Private Tools",
+  name: "Ownerz Butterfly",
   description: "Private tools for agents: OCR, PII redaction, metadata cleaning, private channels and payment links over MCP, paid with prepaid credits bought publicly or privately via the STRK20 pool (both modes). PQC-ready by layer. Starknet Sepolia testnet.",
   network: "sepolia" as AgentNetwork,
   agentId: 209 as number | null,
@@ -107,7 +107,7 @@ export function ownerzAgentCard(origin: string): Record<string, unknown> {
     preferredTransport: "JSONRPC",
     additionalInterfaces: [{ url: `${o}/mcp`, transport: "MCP" }],
     provider: { organization: "Ownerz", url: o },
-    version: "0.32.33",
+    version: "0.32.34",
     documentationUrl: `${o}/developers`,
     capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false },
     defaultInputModes: ["text/plain", "application/json"],
@@ -774,7 +774,7 @@ ERC-8004 defines identity, not payments — the mode lives in the registration f
 <div class="stat"><b>${page} / ${pages}</b><span>page · ${AGENTS_PAGE_SIZE} per page, newest first</span></div></div>
 ${detailHtml}
 <section class="detail"><div class="eyebrow">// Ownerz agent · registered on Sepolia</div>
-<h2>Ownerz Private Tools <span class="badge mode-both">STRK20 + public</span> <span class="badge mode-private">Sepolia #209</span></h2>
+<h2>Ownerz Butterfly <span class="badge mode-both">STRK20 + public</span> <span class="badge mode-private">Sepolia #209</span></h2>
 <p>Our own agent, registered on Starknet Sepolia as #209 with a live registration file, MCP and A2A endpoints. Skills are the live catalog capabilities; payment mode both: public or private STRK20, strict private-only configurable per payment link.</p>
 <div class="services"><span>Private tools (MCP)</span><span>OCR</span><span>Redact PII</span><span>Clean metadata</span><span>Private channels</span><span>Payment links</span><span>Private agent (Lumo)</span><span>Translate (Proton)</span></div>
 <p class="note">Registration file: <a class="agent-link" href="/.well-known/agent-registration.json">/.well-known/agent-registration.json</a> · A2A card: <a class="agent-link" href="/.well-known/agent-card.json">/.well-known/agent-card.json</a> · Detail: <a class="agent-link" href="/agents?network=sepolia&id=209">agent #209</a>. Mainnet registration stays gated.</p></section>

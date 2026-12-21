@@ -52,7 +52,8 @@ describe("agents explorer", () => {
 describe("ownerz agent identity surfaces", () => {
   it("registration file declares reachable services, skills and both-mode payment", () => {
     const file = ownerzRegistrationFile("https://ownerz.naiamstudio.com") as any;
-    expect(file.name).toBe("Ownerz Private Tools");
+    expect(file.name).toBe("Ownerz Butterfly")
+    expect(ownerzAgentCard("https://ownerz.naiamstudio.com").name).toBe("Ownerz Butterfly");
     expect(file.x402Support).toBe(false);
     expect(file["io.ownerz.payment"].mode).toBe("both");
     expect(paymentModeFromFile(file)).toBe("both");

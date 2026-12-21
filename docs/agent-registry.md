@@ -1,6 +1,6 @@
 # Ownerz agent registry and explorer
 
-Status: live. Ownerz Private Tools is registered on Starknet Sepolia
+Status: live. Ownerz Butterfly is registered on Starknet Sepolia
 as agent #209 (2026-12-21), with a reachable registration file, MCP
 and A2A endpoints, and skills. Mainnet registration stays gated.
 
