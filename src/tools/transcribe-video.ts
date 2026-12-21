@@ -1,6 +1,6 @@
 import { toBase64 } from "../crypto";
 import { validatePreviewUrl } from "../responsive";
-import { LIMITS, mediaFormat, validatedMedia } from "../tokenomics";
+import { LIMITS, mediaFormat, validatedMedia, validatedMediaBytes } from "../tokenomics";
 import { OwnerzError } from "../types";
 import type { ToolModule } from "./types";
 
@@ -9,9 +9,18 @@ import type { ToolModule } from "./types";
 // media URL fetched server-side with the shared SSRF guard, redirect
 // revalidation, and a hard byte cap. Page URLs (YouTube watch pages and
 // similar) are not media files and fail with a clear error; uploading the
-// file is the supported path there. Price is per billed minute (see
-// validatedMedia); provider cost is about USD 0.0005 per audio minute.
-async function fetchMedia(rawUrl: string): Promise<Uint8Array> {
+// file is the supported path there.
+//
+// Pre-analysis before money moves: duration is proven from the media
+// container structure (media-duration.ts) and media over the 10-minute
+// hard cap, or with unprovable duration, is rejected before credits are
+// reserved and before any provider call. Nobody transcribes hours of
+// media for a cent: price is per proven billed minute (5 credits first
+// minute + 2 per extra started minute, max 23) against a provider cost
+// of about USD 0.00051 per audio minute (46.63 Neurons/min at
+// USD 0.011 per 1,000 Neurons, checked 2026-12-21), so every billed
+// minute keeps a >97% margin even after the free daily allocation.
+export async function fetchTranscribeMedia(rawUrl: string): Promise<Uint8Array> {
   const validated = validatePreviewUrl(rawUrl);
   if (!validated.ok) throw new OwnerzError("invalid_input", validated.error);
   let current = validated.url;
@@ -63,7 +72,7 @@ interface WhisperSegment { start?: number; end?: number; text?: string }
 export const transcribeVideoTool: ToolModule = {
   manifest: {
     id: "transcribe_video", family: "media", title: "Transcribe video / audio",
-    description: "Transcribe speech from an uploaded audio/video file or a direct media URL with Workers AI Whisper. Media is processed in plaintext by Cloudflare; this is not end-to-end encrypted. Page links (for example YouTube watch pages) are not media files; upload the file instead.",
+    description: "Transcribe speech from an uploaded audio/video file or a direct media URL with Workers AI Whisper. Duration is auto-detected from the file structure before charging; media over 10 minutes is rejected with no charge. Media is processed in plaintext by Cloudflare; this is not end-to-end encrypted. Page links (for example YouTube watch pages) are not media files; upload the file instead.",
     taskKeywords: ["transcribe", "transcription", "video", "audio", "speech", "whisper", "subtitles", "captions", "text"],
     baseCredits: 5, variableUnit: "extra started minute over 1", variableCredits: 2,
     execution: "hosted", availability: "live",
@@ -73,7 +82,7 @@ export const transcribeVideoTool: ToolModule = {
     input: {
       media_base64: "Base64 MP3/WAV/OGG/FLAC/WebM/MP4/M4A/MOV, maximum 10 MB (exactly one of media_base64 or url)",
       url: "Direct https media file URL, maximum 10 MB, fetched by Ownerz",
-      duration_seconds: "Optional declared duration, 0-600; billed minutes floor by file size",
+      duration_seconds: "Optional; duration is auto-detected from the media structure and billed per started minute (max 600 seconds). A declared value only raises billed minutes, never lowers them",
       language: "Optional ISO language code, for example en or es",
     },
     output: { text: "Transcript text", segments: "Timestamped segments (capped)", language: "Detected language" },
@@ -82,8 +91,14 @@ export const transcribeVideoTool: ToolModule = {
     if (!env?.AI || env.TRANSCRIBE_ENABLED !== "true") {
       throw new OwnerzError("provider_not_enabled", "transcribe_video is gated: the Workers AI provider is not enabled yet. No credits were charged.", 503);
     }
-    const media = validatedMedia(input);
-    const bytes = media.bytes ?? await fetchMedia(media.url!);
+    const declared = validatedMedia(input);
+    // URL media is fetched and pre-analyzed here too (the run path in
+    // core.ts already did so before reserving credits and passes bytes;
+    // direct tool calls still fail closed before the provider).
+    const media = declared.bytes
+      ? declared
+      : validatedMediaBytes(await fetchTranscribeMedia(declared.url!), declared.durationSeconds);
+    const bytes = media.bytes!;
     const model = env.TRANSCRIBE_MODEL || "@cf/openai/whisper-large-v3-turbo";
     const language = String(input.language ?? "").trim();
     const result = await env.AI.run(model, {
@@ -111,7 +126,8 @@ export const transcribeVideoTool: ToolModule = {
       segments,
       ...(result.vtt ? { vtt: String(result.vtt).slice(0, 200_000) } : {}),
       language: result.transcription_info?.language ?? (language || null),
-      duration_seconds: result.transcription_info?.duration ?? (media.durationSeconds || null),
+      duration_seconds: result.transcription_info?.duration ?? media.parsedDurationSeconds,
+      detected_duration_seconds: media.parsedDurationSeconds,
       billed_minutes: media.billedMinutes,
       model,
     };
