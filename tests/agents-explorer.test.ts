@@ -17,13 +17,13 @@ describe("agents explorer", () => {
     expect(paymentModeFromFile(null)).toBe("undeclared");
   });
 
-  it("renders bounded page with strict/both badges and gated own-agent preview", () => {
+  it("renders bounded page with strict/both badges and registered own agent", () => {
     const html = agentsPage({
       network: "sepolia", total: 208, page: 1, pageSize: 12, registry: "0xabc", fetchedAt: "now",
       agents: [{ id: 208, owner: "0x1234567890abcdef1234", agentWallet: null, uri: "https://example.com/a.json", name: "<b>X</b>", description: "d", services: ["MCP"], paymentMode: "private", fileStatus: "ok" }],
     }, "https://ownerz.naiamstudio.com");
     expect(html).toContain("Strict STRK20");
-    expect(html).toContain("Not registered yet");
+    expect(html).toContain("Sepolia #209");
     expect(html).toContain("&lt;b&gt;X&lt;/b&gt;");
     expect(html).toContain("208");
     expect(html).toContain("/agents?network=mainnet");
