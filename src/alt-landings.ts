@@ -44,7 +44,7 @@ function esc(value: string): string {
 
 function shortDescription(tool: AltTool): string {
   const first = tool.description.split(/(?<=[.!?])\s/)[0] ?? tool.description;
-  return first.length > 150 ? `${first.slice(0, 147).trimEnd()}…` : first;
+  return first.length > 80 ? `${first.slice(0, 79).trimEnd()}…` : first;
 }
 
 function familyLabel(family: string): string {
@@ -126,12 +126,12 @@ p{color:#dbe4ff;line-height:1.6}.lede{font-size:clamp(18px,2.6vw,23px);max-width
 .tool-family,.tool-meta{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
 .tool-price{font-family:"IBM Plex Mono",monospace;font-size:11px;color:#b8f5e8;white-space:nowrap}
 .tool strong{font-size:15px;line-height:1.35;letter-spacing:.03em}
-.tool-desc{color:var(--muted);font-size:14px;line-height:1.55;flex:1}
+.tool-desc{color:var(--muted);font-size:14px;line-height:1.5;flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .tool-meta{color:var(--faint)}
 .more{display:block;margin:22px auto 0;min-height:50px;padding:14px 24px;border-radius:999px;border:1px solid var(--line);background:rgba(10,16,48,.55);color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .stats{display:flex;flex-wrap:wrap;gap:10px}.stat{padding:14px 18px}.stat b{display:block;font-family:Orbitron,sans-serif;font-size:26px}.stat span{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 footer{margin-top:54px;padding:26px;color:var(--muted)}footer img{width:150px;height:auto}
-@media(max-width:760px){main{width:calc(100% - 28px);padding-top:14px}h1{font-size:clamp(34px,11vw,48px)}.cta{display:grid}.cta a{justify-content:center}.alt-switch{bottom:8px}}
+@media(max-width:760px){main{width:calc(100% - 28px);padding-top:14px}h1{font-size:clamp(34px,11vw,48px)}.cta{display:grid}.cta a{justify-content:center}.alt-switch{bottom:8px}.tool{padding:13px 14px;gap:6px;border-radius:15px}.tool strong{font-size:13px}.tool-desc{font-size:12.5px;line-height:1.4;-webkit-line-clamp:2;line-clamp:2}}
 @media(prefers-reduced-motion:reduce){.tool{transition:none}}
 ${NAVBAR_CSS}
 `;
@@ -220,7 +220,7 @@ function heroCopy(tools: AltTool[], families: [string, AltTool[]][]): string {
   <div class="stats">
     <div class="stat glass"><b>${tools.length}</b><span>Tools live</span></div>
     <div class="stat glass"><b>${families.length}</b><span>Families</span></div>
-    <div class="stat glass"><b>125</b><span>Trial credits</span></div>
+    <div class="stat glass"><b>125</b><span>Initial credits · 100 welcome + 25 trial = 125 initial credits</span></div>
     <div class="stat glass"><b>Sepolia</b><span>Testnet</span></div>
   </div>`;
 }
@@ -325,7 +325,7 @@ export const FAMILY_RIVERS_CSS = `
 .rivers .tool-family,.rivers .tool-meta{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
 .rivers .tool-price{font-family:"IBM Plex Mono",monospace;font-size:11px;color:#b8f5e8;white-space:nowrap}
 .rivers .tool strong{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:15px;line-height:1.35;letter-spacing:.03em}
-.rivers .tool-desc{color:var(--muted);font-size:14px;line-height:1.55;flex:1}
+.rivers .tool-desc{color:var(--muted);font-size:14px;line-height:1.5;flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .rivers .tool-meta{color:#93a3d4}
 .rivers .river{margin-top:34px}
 .rivers .river-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:14px}
@@ -337,7 +337,7 @@ export const FAMILY_RIVERS_CSS = `
 .rivers .stat{padding:14px 18px;border:1px solid rgba(143,216,255,.34);border-radius:18px;background:linear-gradient(145deg,rgba(16,24,68,.50),rgba(6,10,34,.42));backdrop-filter:blur(16px) saturate(1.45)}
 .rivers .stat b{display:block;font-family:Orbitron,sans-serif;font-size:26px}
 .rivers .stat span{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
-@media(max-width:560px){.rivers .track{grid-auto-columns:84vw}}
+@media(max-width:560px){.rivers .track{grid-auto-columns:78vw;gap:10px}.rivers .track .tool{min-height:0;padding:13px 14px;gap:6px}.rivers .tool strong{font-size:13px}.rivers .tool-desc{font-size:12.5px;line-height:1.4;-webkit-line-clamp:2;line-clamp:2}.rivers .river{margin-top:24px}}
 @media(prefers-reduced-motion:reduce){.rivers .tool{transition:none}}
 `;
 
@@ -352,7 +352,7 @@ export function familyRiversHtml(): string {
     <div class="stats">
       <div class="stat"><b>${tools.length}</b><span>Tools live</span></div>
       <div class="stat"><b>${families.length}</b><span>Families</span></div>
-      <div class="stat"><b>125</b><span>Trial credits</span></div>
+      <div class="stat"><b>125</b><span>Initial credits · 100 welcome + 25 trial = 125 initial credits</span></div>
       <div class="stat"><b>Sepolia</b><span>Testnet</span></div>
     </div>
     ${catalogControls(tools, families)}

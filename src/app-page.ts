@@ -77,9 +77,9 @@ a{color:var(--accent)}
 .tool-card:hover{border-color:var(--accent)}
 .tool-card[aria-pressed="true"]{border-color:var(--accent);background:rgba(20,34,92,.88);box-shadow:0 0 0 1px var(--accent) inset}
 .tool-card .tool-title{font-family:Orbitron,Inter,sans-serif;font-size:13px;text-transform:uppercase;letter-spacing:.03em;line-height:1.35}
-.tool-card .tool-desc{font-size:12.5px;color:var(--muted);line-height:1.5;flex:1}
+.tool-card .tool-desc{font-size:12.5px;color:var(--muted);line-height:1.45;flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .tool-card .tool-badges{margin-top:2px}
-@media(max-width:430px){.tool-card{padding:12px;min-height:148px}.tool-card .tool-desc{font-size:12px}}
+@media(max-width:640px){.tool-card{padding:11px 12px;min-height:0;gap:5px;border-radius:14px}.tool-card .tool-title{font-size:11.5px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}.tool-card .tool-desc{font-size:11.5px;line-height:1.4;-webkit-line-clamp:2;line-clamp:2}.tool-card .badge{padding:3px 7px;font-size:8.5px;margin:0 4px 4px 0}}
 .meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
 @media(max-width:760px){.meta-grid{grid-template-columns:repeat(2,1fr)}}
 .meta{border:1px solid #2d3972;border-radius:14px;padding:12px 14px;background:rgba(5,7,22,.6)}
@@ -299,7 +299,7 @@ function renderCatalog() {
     card.setAttribute("aria-pressed", tool.id === selectedId ? "true" : "false");
     card.innerHTML = '<span class="tool-title"></span><span class="tool-desc"></span><span class="tool-badges">' + badgesHtml(tool) + "</span>";
     card.querySelector(".tool-title").textContent = tool.title;
-    card.querySelector(".tool-desc").textContent = tool.description;
+    card.querySelector(".tool-desc").textContent = tool.description.length > 80 ? tool.description.slice(0, 79).trimEnd() + "…" : tool.description;
     card.addEventListener("click", () => selectTool(tool.id, true));
     grid.append(card);
   }

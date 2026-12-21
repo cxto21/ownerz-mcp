@@ -30,7 +30,7 @@ import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./to
 import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridgeIntent, listPrivacyBridgeIntents, planPrivacyBridge, privacyBridgeStatus, recordPrivacyBridgeBurn } from "./privacy-bridge";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.18";
+const VERSION = "0.32.19";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -77,6 +77,94 @@ export function billingStatusForError(error: unknown): "not_charged" | "unknown"
     : "unknown";
 }
 
+// Bounded request bodies (PQC best-practice: bounded inputs, fail closed).
+// Every route reads its body through readBoundedBody with a tier sized to
+// the largest legitimate payload downstream, so an oversize upload is
+// rejected before it is fully buffered or parsed, and never charged
+// (input_too_large is in NOT_CHARGED_CODES above).
+// - SMALL (256 KiB): auth, OAuth, session, keys, quotes, payment/channel
+//   creation and every other metadata-only route. The largest fields here
+//   are a 12,000-char channel-message ciphertext and a 4,000-char
+//   ML-DSA-44 public key, so 256 KiB is generous headroom.
+// - TEXT (1 MiB): routes whose payload is up to 100,000 characters of
+//   text (hosted memory, mail simulate/free-draft); worst-case JSON
+//   escaping of 100k chars stays under 1 MiB.
+// - LARGE (16 MiB): tool runs/quotes and /mcp (10 MB transcribe input is
+//   ~13.4 MB base64; 5 MB PDF/image is ~6.7 MB), mail import (one 5 MB
+//   PDF attachment as base64), paid-file-unlock create and channel file
+//   upload (20 ciphertext chunks x 360,000 chars = 7.2 MB).
+export const BODY_CAP_SMALL_BYTES = 256 * 1024;
+export const BODY_CAP_TEXT_BYTES = 1024 * 1024;
+export const BODY_CAP_LARGE_BYTES = 16 * 1024 * 1024;
+
+export async function readBoundedBody(request: Request, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
+  const tooLarge = () => new OwnerzError(
+    "input_too_large", `Request body exceeds ${maxBytes} bytes`, 413);
+  // Fast-fail on a declared length before reading any of the body.
+  const declared = request.headers.get("content-length");
+  if (declared !== null && /^\d+$/.test(declared.trim())
+      && Number(declared) > maxBytes) {
+    await request.body?.cancel().catch(() => undefined);
+    throw tooLarge();
+  }
+  if (!request.body) return new Uint8Array(0);
+  // Streaming cap: a missing or lying Content-Length cannot buffer more
+  // than maxBytes; the stream is cancelled as soon as the cap is crossed.
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw tooLarge();
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
+
+export async function readBoundedText(request: Request, maxBytes: number): Promise<string> {
+  return new TextDecoder().decode(await readBoundedBody(request, maxBytes));
+}
+
+export async function readBoundedJson<T = unknown>(request: Request, maxBytes: number): Promise<T> {
+  return JSON.parse(await readBoundedText(request, maxBytes)) as T;
+}
+
+// Routes that historically treated a missing/malformed JSON body as {}
+// keep that behavior, but an oversize body must fail closed, not be
+// swallowed into an empty object.
+export async function readBoundedJsonOrEmpty(
+  request: Request, maxBytes: number,
+): Promise<Record<string, any>> {
+  try {
+    return await readBoundedJson<Record<string, any>>(request, maxBytes);
+  } catch (error) {
+    if (error instanceof OwnerzError) throw error;
+    return {};
+  }
+}
+
+// Bounded structured error log: error name plus a truncated, single-line
+// message only. Raw error objects can carry request data, tokens, or
+// provider payloads and are never logged.
+export function logStructuredError(scope: string, error: unknown): void {
+  const name = error instanceof Error ? error.name : typeof error;
+  const message = error instanceof Error ? error.message : "";
+  console.error(JSON.stringify({
+    level: "error",
+    scope,
+    error_name: name.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 64),
+    message: message.replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200),
+  }));
+}
+
 function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
   if (error instanceof OwnerzError) {
     return Response.json(
@@ -95,7 +183,7 @@ function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
         ...(error.details.retry_after_seconds ? { "retry-after": String(error.details.retry_after_seconds) } : {}) } },
     );
   }
-  console.error(error);
+  logStructuredError("http", error);
   return Response.json(
     { type: "about:blank", title: "internal_error", status: 500, detail: "Internal error", code: "internal_error", request_id: requestId, retryable: false, billing_status: "unknown" },
     { status: 500, headers: { "content-type": "application/problem+json", "cache-control": "no-store", "x-request-id": requestId } },
@@ -205,7 +293,7 @@ app.post("/api/payment-links", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "topup", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await createPaymentLink(c.env, auth, body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
@@ -219,7 +307,7 @@ app.post("/api/privacy-bridge/plan", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "quote", c.req.raw, auth);
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(planPrivacyBridge(c.env, body));
   } catch (error) { return jsonError(error); }
 });
@@ -227,7 +315,7 @@ app.post("/api/privacy-bridge/intents", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "quote", c.req.raw, auth);
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(await createPrivacyBridgeIntent(c.env, auth, body));
   } catch (error) { return jsonError(error); }
 });
@@ -247,7 +335,7 @@ app.post("/api/privacy-bridge/intents/:id/burn", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "quote", c.req.raw, auth);
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(await recordPrivacyBridgeBurn(c.env, auth, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
@@ -255,7 +343,7 @@ app.post("/api/privacy-bridge/intents/:id/complete", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "quote", c.req.raw, auth);
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(await completePrivacyBridgeIntent(c.env, auth, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
@@ -272,21 +360,21 @@ app.get("/api/pay/:id", async (c) => {
 app.post("/api/pay/:id/intent", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await createPaymentLinkIntent(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/pay/:id/intent/release", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await releasePaymentLinkIntent(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/pay/:id/verify", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await verifyPaymentLink(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
@@ -298,14 +386,14 @@ app.get("/unlock/:id", async (c) => {
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/paid-file-unlocks/quote", async (c) => {
-  try { return c.json(await quotePaidFileUnlock(await c.req.json() as Record<string, any>)); }
+  try { return c.json(await quotePaidFileUnlock(await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>)); }
   catch (error) { return jsonError(error); }
 });
 app.post("/api/paid-file-unlocks", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_LARGE_BYTES) as Record<string, any>;
     return c.json(await createPaidFileUnlock(c.env, auth, body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
@@ -322,28 +410,28 @@ app.get("/api/unlock/:id", async (c) => {
 app.post("/api/unlock/:id/intent", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await createPaidFileUnlockIntent(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/unlock/:id/intent/release", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await releasePaidFileUnlockIntent(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/unlock/:id/verify", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await verifyPaidFileUnlock(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/unlock/:id/download", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_file_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     const auth = await authenticate(c.env, c.req.raw).catch(() => null);
     return c.json(await downloadPaidFileUnlock(c.env, c.req.param("id"), body, auth));
   } catch (error) { return jsonError(error); }
@@ -363,7 +451,7 @@ app.post("/api/usernames", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await registerUsername(c.env, auth, body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
@@ -386,7 +474,7 @@ app.post("/api/usernames/:name/challenge", async (c) => {
 app.post("/api/usernames/:name/verify", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_poll_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await verifyUsername(c.env, c.req.param("name"), body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
@@ -401,7 +489,7 @@ app.post("/api/soulbound-badges", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "topup", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await createSoulboundBadge(c.env, auth, body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
@@ -418,14 +506,14 @@ app.get("/api/claim/:id", async (c) => {
 app.post("/api/claim/:id/verify", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await verifySoulboundBadge(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/claim/:id/record", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await recordSoulboundClaim(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
@@ -436,7 +524,7 @@ app.post("/api/private-channels", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await createPrivateChannel(c.env, auth, body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
@@ -449,13 +537,13 @@ app.get("/api/private-channels", async (c) => {
 app.post("/api/channels/:id/join", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_join_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(await joinPrivateChannel(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/messages", async (c) => {
   try {
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     // Polling (every 2.5s) and posting have separate buckets so a live
     // chat can never starve its own sends or payment cards.
     await enforceRateLimitPolicy(c.env, body.ciphertext ? "channel_post_per_ip" : "channel_poll_per_ip", clientIp(c.req.raw), {});
@@ -469,21 +557,21 @@ app.post("/api/channels/:id/messages", async (c) => {
 app.post("/api/channels/:id/identity/challenge", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_join_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await channelIdentityChallenge(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/identity/verify", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_join_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await verifyChannelIdentity(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/identity/clear", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_join_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await clearChannelIdentity(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
@@ -491,21 +579,21 @@ app.post("/api/channels/:id/identity/clear", async (c) => {
 app.post("/api/channels/:id/gate/challenge", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_join_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await channelGateChallenge(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/gate/verify", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_join_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await verifyChannelGate(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/files/quote", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_file_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await quoteChannelFile(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
@@ -513,14 +601,14 @@ app.post("/api/channels/:id/files", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_LARGE_BYTES) as Record<string, any>;
     return c.json(await uploadChannelFile(c.env, auth, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/files/:fileId/download", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_file_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await downloadChannelFile(c.env, c.req.param("id"), c.req.param("fileId"), body));
   } catch (error) { return jsonError(error); }
 });
@@ -528,14 +616,14 @@ app.post("/api/channels/:id/payment-links", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "channel_payment", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await createChannelPaymentLink(c.env, auth, c.req.param("id"), body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/payments", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_poll_per_ip", clientIp(c.req.raw), {});
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     const auth = await authenticate(c.env, c.req.raw).catch(() => null);
     return c.json(await listChannelPayments(c.env, c.req.param("id"), body, new URL(c.req.url).origin, auth));
   } catch (error) { return jsonError(error); }
@@ -545,7 +633,7 @@ app.post("/api/zor/sessions", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(await buyZorSession(c.env, auth, body));
   } catch (error) { return jsonError(error); }
 });
@@ -559,7 +647,7 @@ app.post("/api/zor/fetch", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await zorFetch(c.env, auth, { ...body, session_token: body.session_token || c.req.header("x-zor-session") }));
   } catch (error) { return jsonError(error); }
 });
@@ -567,14 +655,14 @@ app.post("/api/zor/extend", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(await extendZorSession(c.env, auth, { session_token: body.session_token || c.req.header("x-zor-session") }));
   } catch (error) { return jsonError(error); }
 });
 
 app.post("/api/hosted-memory/quote", async (c) => {
   try {
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
     return c.json(quoteHostedMemory(body));
   } catch (error) { return jsonError(error); }
 });
@@ -582,7 +670,7 @@ app.post("/api/hosted-memory", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
     return c.json(await rememberHosted(c.env, auth, body));
   } catch (error) { return jsonError(error); }
 });
@@ -601,7 +689,7 @@ app.get("/api/hosted-memory/notifications", async (c) => {
 app.post("/api/hosted-memory/recall", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(await recallHosted(c.env, auth, body));
   } catch (error) { return jsonError(error); }
 });
@@ -609,14 +697,14 @@ app.post("/api/hosted-memory/extend", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await extendHostedMemory(c.env, auth, body));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/hosted-memory/forget", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await forgetHosted(c.env, auth, body));
   } catch (error) { return jsonError(error); }
 });
@@ -625,14 +713,14 @@ app.post("/api/zor/browse", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await zorBrowse(c.env, auth, { ...body, session_token: body.session_token || c.req.header("x-zor-session") }));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/zor/asset", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     const asset = await zorAsset(c.env, auth, { ...body, session_token: body.session_token || c.req.header("x-zor-session") });
     return new Response(asset.data.buffer as ArrayBuffer, { headers: {
       "content-type": asset.content_type, "cache-control": "private, no-store",
@@ -735,13 +823,19 @@ app.get("/.well-known/ai-tool/:slug", (c) => {
 
 // --- MCP OAuth 2.1 (RFC 9728 / 8414 / 7591 / 7009, PKCE S256) ---
 function oauthJsonError(error: unknown) {
+  if (error instanceof OwnerzError && error.code === "input_too_large") {
+    return Response.json(
+      { error: "invalid_request", error_description: "Request body too large" },
+      { status: 413, headers: { "cache-control": "no-store" } },
+    );
+  }
   if (error instanceof OAuthError) {
     return Response.json(
       { error: error.error, error_description: error.description },
       { status: error.status, headers: { "cache-control": "no-store" } },
     );
   }
-  console.error(error);
+  logStructuredError("oauth", error);
   return Response.json({ error: "server_error", error_description: "Internal error" }, { status: 500, headers: { "cache-control": "no-store" } });
 }
 app.get("/.well-known/oauth-protected-resource", (c) =>
@@ -753,7 +847,7 @@ app.get("/.well-known/oauth-authorization-server", (c) =>
 app.post("/oauth/register", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "oauth_register_per_ip", clientIp(c.req.raw));
-    const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, unknown>;
     return c.json(await registerClient(c.env, body), 201, { "cache-control": "no-store" });
   } catch (error) { return oauthJsonError(error); }
 });
@@ -776,10 +870,13 @@ app.post("/oauth/authorize", async (c) => {
   const origin = new URL(c.req.url).origin;
   try {
     await enforceRateLimitPolicy(c.env, "oauth_authorize_per_ip", clientIp(c.req.raw));
-    const form = new URLSearchParams(await c.req.text());
+    const form = new URLSearchParams(await readBoundedText(c.req.raw, BODY_CAP_SMALL_BYTES));
     return c.redirect(await approveAuthorize(c.env, c.req.raw, form), 302);
   } catch (error) {
-    const oauthError = error instanceof OAuthError ? error : new OAuthError("server_error", "Internal error", 500);
+    const oauthError = error instanceof OAuthError ? error
+      : error instanceof OwnerzError && error.code === "input_too_large"
+        ? new OAuthError("invalid_request", "Request body too large", 413)
+        : new OAuthError("server_error", "Internal error", 500);
     return new Response(oauthErrorPage(origin, oauthError),
       { status: oauthError.status, headers: { "content-type": "text/html; charset=utf-8" } });
   }
@@ -787,14 +884,14 @@ app.post("/oauth/authorize", async (c) => {
 app.post("/oauth/token", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "oauth_token_per_ip", clientIp(c.req.raw));
-    const form = new URLSearchParams(await c.req.text());
+    const form = new URLSearchParams(await readBoundedText(c.req.raw, BODY_CAP_SMALL_BYTES));
     return c.json(await tokenEndpoint(c.env, c.req.raw, form), 200, { "cache-control": "no-store" });
   } catch (error) { return oauthJsonError(error); }
 });
 app.post("/oauth/revoke", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "oauth_revoke_per_ip", clientIp(c.req.raw));
-    const form = new URLSearchParams(await c.req.text());
+    const form = new URLSearchParams(await readBoundedText(c.req.raw, BODY_CAP_SMALL_BYTES));
     await revokeEndpoint(c.env, c.req.raw, form);
     return c.json({}, 200, { "cache-control": "no-store" });
   } catch (error) { return oauthJsonError(error); }
@@ -818,7 +915,7 @@ app.post("/api/oauth/grants/:id/revoke", async (c) => {
 app.post("/api/trial-key", async (c) => {
   try {
     const auth = await authenticate(c.env, c.req.raw);
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     await verifyTurnstile(c.env, body.turnstile_token ?? c.req.header("x-turnstile-token"), clientIp(c.req.raw));
     await guard(c.env, "trial_key", c.req.raw, auth ?? undefined);
     return c.json(await claimTrialKey(c.env, auth, c.res.headers.get("x-request-id") ?? undefined));
@@ -828,7 +925,7 @@ app.post("/api/tools/:id", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_LARGE_BYTES) as Record<string, any>;
     if (c.req.param("id") === "get_balance") { requireScope(auth, "balance:read"); return c.json(await getBalance(c.env, auth)); }
     const input = body.input ?? body;
     const idempotencyKey = String(body.idempotency_key ?? c.req.header("idempotency-key") ?? "");
@@ -838,7 +935,7 @@ app.post("/api/tools/:id", async (c) => {
 
 app.post("/api/wallet/challenge", async (c) => {
   try {
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     await verifyTurnstile(c.env, body.turnstile_token ?? c.req.header("x-turnstile-token"), clientIp(c.req.raw));
     await assertOperationEnabled(c.env, "wallet_challenge");
     await enforceRateLimitPolicy(c.env, "wallet_challenge_per_ip", clientIp(c.req.raw));
@@ -851,7 +948,7 @@ app.post("/api/wallet/challenge", async (c) => {
 
 app.post("/api/wallet/verify", async (c) => {
   try {
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     await enforceRateLimitPolicy(c.env, "wallet_verify_per_ip", clientIp(c.req.raw));
     await enforceRateLimitPolicy(c.env, "wallet_verify_per_wallet", String(body.wallet_address ?? "unknown").toLowerCase());
     const issued = await verifyChallenge(c.env, String(body.challenge_id ?? ""), String(body.wallet_address ?? ""), body.signature, c.res.headers.get("x-request-id") ?? undefined);
@@ -901,7 +998,7 @@ app.post("/api/session/logout", async (c) => {
 app.post("/api/topup/verify", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await verifyTopup(
       c.env,
       auth.accountId,
@@ -916,7 +1013,7 @@ app.post("/api/topup/verify", async (c) => {
 
 app.post("/api/quote", async (c) => {
   try {
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_LARGE_BYTES) as Record<string, any>;
     await guard(c.env, "quote", c.req.raw);
     return c.json(quote(String(body.tool_id ?? ""), body.input ?? {}));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
@@ -925,7 +1022,7 @@ app.post("/api/run", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_LARGE_BYTES) as Record<string, any>;
     const idempotencyKey = String(body.idempotency_key ?? c.req.header("idempotency-key") ?? "");
     return c.json(await runTool(c.env, auth, String(body.tool_id ?? ""), body.input ?? {}, idempotencyKey));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
@@ -977,7 +1074,7 @@ app.post("/api/topup", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "topup", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await createTopup(c.env, auth, Number(body.credits), body.currency));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
@@ -992,7 +1089,7 @@ app.post("/api/topup/private", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "topup", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await createPrivateTopup(c.env, auth, Number(body.credits), body.currency));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
@@ -1000,7 +1097,7 @@ app.post("/api/topup/private", async (c) => {
 app.post("/api/proton/link", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await linkProtonEmail(c.env, auth, String(body.email ?? "")));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
@@ -1012,14 +1109,14 @@ app.post("/api/proton/mail/simulate", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "mail_simulation", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
     return c.json(await simulateMailOrder(c.env, auth, String(body.subject ?? ""), String(body.body ?? "")));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.post("/api/proton/receipt-draft", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await receiptEmailDraft(c.env, auth, String(body.job_id ?? "")));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
@@ -1033,7 +1130,7 @@ app.post("/api/proton/mail/import", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "mail_simulation", c.req.raw, auth);
-    return c.json(await importMailOrder(c.env, auth, await c.req.json() as MailImportInput));
+    return c.json(await importMailOrder(c.env, auth, await readBoundedJson(c.req.raw, BODY_CAP_LARGE_BYTES) as MailImportInput));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.get("/api/proton/mail/orders", async (c) => {
@@ -1064,7 +1161,7 @@ app.post("/api/keys", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     requireFreshSignature(auth);
     await enforceRateLimitPolicy(c.env, "keys_manage_per_account", auth.accountId, { accountId: auth.accountId });
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(await createApiKey(c.env, auth, {
       scopes: Array.isArray(body.scopes) ? body.scopes.map(String) : undefined,
       spendingCapCredits: body.spending_cap_credits === undefined ? undefined : Number(body.spending_cap_credits),
@@ -1087,7 +1184,7 @@ app.post("/api/keys/:id/revoke", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     requireFreshSignature(auth);
     await enforceRateLimitPolicy(c.env, "keys_manage_per_account", auth.accountId, { accountId: auth.accountId });
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     return c.json(await revokeApiKey(c.env, auth, c.req.param("id"), { confirmCurrent: body.confirm_current === true, requestId: c.res.headers.get("x-request-id") ?? undefined }));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
@@ -1096,7 +1193,7 @@ app.post("/api/keys/:id/rotate", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     requireFreshSignature(auth);
     await enforceRateLimitPolicy(c.env, "keys_manage_per_account", auth.accountId, { accountId: auth.accountId });
-    const body = await c.req.json().catch(() => ({})) as Record<string, any>;
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
     const rotated = await rotateApiKey(c.env, auth, c.req.param("id"), {
       scopes: Array.isArray(body.scopes) ? body.scopes.map(String) : undefined,
       spendingCapCredits: body.spending_cap_credits === undefined ? undefined : Number(body.spending_cap_credits),
@@ -1125,7 +1222,7 @@ app.post("/api/account/delete/request", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     requireFreshSignature(auth);
     await guard(c.env, "account_deletion", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await requestAccountDeletion(c.env, auth, {
       confirmation: String(body.confirmation ?? ""),
       exportAcknowledged: body.export_acknowledged === true,
@@ -1138,14 +1235,14 @@ app.post("/api/account/delete/confirm", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     requireFreshSignature(auth);
     await guard(c.env, "account_deletion", c.req.raw, auth);
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await confirmAccountDeletion(c.env, auth, { confirmationToken: String(body.confirmation_token ?? "") }));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 
 app.post("/api/proton/free-draft", async (c) => {
   try {
-    const body = await c.req.json() as Record<string, any>;
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
     return c.json(freeMailOrderDraft(
       String(body.to ?? "ownerz.tools@proton.me"),
       String(body.tool_id ?? "redact_pii"),
@@ -1729,7 +1826,27 @@ app.all("/mcp", async (c) => {
     corsOptions: { origin: "*" },
     allowedOriginHostnames: "*",
   });
-  return handler(c.req.raw, c.env, c.executionCtx as ExecutionContext);
+  // Tool runs over MCP carry the same base64 media as /api/run, so the
+  // large tier applies; GET/DELETE (SSE/session) have no body to cap.
+  let mcpRequest = c.req.raw;
+  if (c.req.method === "POST") {
+    try {
+      const bytes = await readBoundedBody(c.req.raw, BODY_CAP_LARGE_BYTES);
+      const headers = new Headers(c.req.raw.headers);
+      headers.delete("content-length");
+      headers.delete("transfer-encoding");
+      mcpRequest = new Request(c.req.raw, { body: bytes, headers });
+    } catch (error) {
+      if (error instanceof OwnerzError && error.code === "input_too_large") {
+        return Response.json(
+          { jsonrpc: "2.0", error: { code: -32600, message: "Request body too large" }, id: null },
+          { status: 413, headers: { "cache-control": "no-store" } },
+        );
+      }
+      throw error;
+    }
+  }
+  return handler(mcpRequest, c.env, c.executionCtx as ExecutionContext);
 });
 
 export default {
