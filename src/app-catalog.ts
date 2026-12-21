@@ -84,6 +84,13 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
     { name: "domain", type: "input", label: "Domain", placeholder: "example.com", hint: "Public Certificate Transparency records via crt.sh, queried from Ownerz. Free, cached 1 hour." },
     { name: "limit", type: "number", label: "Certificates (1-200)", optional: true, defaultValue: "50" , min: 1, max: 200, step: 1 },
   ],
+  agent_discovery: [
+    { name: "network", type: "select", label: "Network", defaultValue: "sepolia", options: [
+      { value: "sepolia", label: "Starknet Sepolia" }, { value: "mainnet", label: "Starknet Mainnet" }],
+      hint: "ERC-8004 agents with declared payment mode: strict STRK20, both, or public. Free, read-only." },
+    { name: "page", type: "number", label: "Page (12 per page, newest first)", optional: true, defaultValue: "1", min: 1, max: 10000, step: 1 },
+    { name: "agent_id", type: "number", label: "Or single agent ID", optional: true, min: 1, max: 1000000, step: 1 },
+  ],
   zor_proxy: [
     { name: "billing", type: "select", label: "Billing", defaultValue: "session", options: [
       { value: "session", label: "Time pack (session)" }, { value: "per_request", label: "Per request · 2 credits" }] },
