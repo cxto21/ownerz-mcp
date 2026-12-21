@@ -19,17 +19,28 @@ async function refreshAppWallets() {
   try {
     const mod = await loadWalletModules();
     const store = mod.createStore();
-    const found = [...store.getWallets()];
+    // Bounded discovery: injected providers are untrusted input, so cap
+    // the wallet list and every provider-supplied string before it
+    // reaches the DOM or the wallet constructor.
+    const found = [...store.getWallets()].slice(0, 16);
+    const boundedText = (value, fallback) =>
+      typeof value === "string" && value ? value.slice(0, 64) : fallback;
+    let scanned = 0;
     for (const key of Object.getOwnPropertyNames(window)) {
+      if (found.length >= 16 || ++scanned > 4096) break;
       if (!key.startsWith("starknet")) continue;
       const provider = window[key];
       if (!provider || typeof provider !== "object" || typeof provider.request !== "function") continue;
       if (found.some((w) => String(w.name || "").toLowerCase().includes(key.includes("xverse") ? "xverse" : "ready"))) continue;
       try {
         found.push(new mod.StarknetInjectedWallet({
-          id: provider.id || key, name: provider.name || (key.includes("xverse") ? "Xverse" : "Ready"),
-          version: provider.version || "1.0.0",
-          icon: provider.icon || "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+          id: boundedText(provider.id, key.slice(0, 64)),
+          name: boundedText(provider.name, key.includes("xverse") ? "Xverse" : "Ready"),
+          version: boundedText(provider.version, "1.0.0"),
+          icon: typeof provider.icon === "string" && provider.icon.length <= 8192
+            && /^(data:image\\/|https:\\/\\/)/.test(provider.icon)
+            ? provider.icon
+            : "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
           request: provider.request.bind(provider),
           on: typeof provider.on === "function" ? provider.on.bind(provider) : () => {},
           off: typeof provider.off === "function" ? provider.off.bind(provider) : () => {},
@@ -43,7 +54,7 @@ async function refreshAppWallets() {
     appWallets.forEach((wallet, index) => {
       const option = document.createElement("option");
       option.value = String(index);
-      option.textContent = wallet.name || wallet.id || ("Wallet " + (index + 1));
+      option.textContent = String(wallet.name || wallet.id || ("Wallet " + (index + 1))).slice(0, 64);
       select.append(option);
     });
     if (previousName) { const index = appWallets.findIndex((w) => w.name === previousName); if (index >= 0) select.value = String(index); }
@@ -58,12 +69,27 @@ function normalizeSignatureApp(input) {
       if ("result" in value) { value = value.result; continue; }
       if ("r" in value && "s" in value) { value = [value.r, value.s]; break; }
       const keys = Object.keys(value);
-      if (keys.length && keys.every((k) => /^[0-9]+$/.test(k))) { value = keys.sort((a, b) => Number(a) - Number(b)).map((k) => value[k]); break; }
+      if (keys.length && keys.length <= 32 && keys.every((k) => /^[0-9]{1,3}$/.test(k))) { value = keys.sort((a, b) => Number(a) - Number(b)).map((k) => value[k]); break; }
     }
     break;
   }
-  if (!Array.isArray(value) || !value.length) throw new Error("Wallet returned an unsupported signature. Retry Connect.");
-  return value.flatMap((part) => Array.isArray(part) ? part : [part]).map((part) => "0x" + BigInt(part).toString(16));
+  if (!Array.isArray(value) || !value.length || value.length > 32) throw new Error("Wallet returned an unsupported signature. Retry Connect.");
+  const parts = [];
+  for (const part of value) {
+    if (Array.isArray(part)) {
+      if (parts.length + part.length > 32) throw new Error("Wallet returned an unsupported signature. Retry Connect.");
+      parts.push(...part);
+    } else parts.push(part);
+  }
+  if (!parts.length || parts.length > 32) throw new Error("Wallet returned an unsupported signature. Retry Connect.");
+  return parts.map((part) => {
+    // Bound before BigInt: a felt is at most 64 hex or 76 decimal digits.
+    if (typeof part === "string" && part.length > 128) throw new Error("Wallet returned an unsupported signature. Retry Connect.");
+    if (typeof part !== "string" && typeof part !== "bigint" && typeof part !== "number") throw new Error("Wallet returned an unsupported signature. Retry Connect.");
+    const parsed = BigInt(part);
+    if (parsed < 0n || parsed.toString(16).length > 64) throw new Error("Wallet returned an unsupported signature. Retry Connect.");
+    return "0x" + parsed.toString(16);
+  });
 }
 async function connectWalletInline(options) {
   const forceSign = Boolean(options && options.forceSign);
@@ -131,6 +157,13 @@ $("#refreshBalance").addEventListener("click", refreshBalance);
 $("#useKey").addEventListener("click", () => {
   const key = $("#apiKeyInput").value.trim();
   if (!key) return;
+  // Issued keys are well under 128 chars; never retain or send an
+  // oversize paste as an Authorization header.
+  if (key.length > 256 || /\\s/.test(key)) {
+    $("#apiKeyInput").value = "";
+    setStatus("That does not look like an Ownerz API key. Paste the full key once, with no spaces.");
+    return;
+  }
   pastedApiKey = key; // memory only; cleared on disconnect or reload
   $("#apiKeyInput").value = "";
   refreshBalance();
