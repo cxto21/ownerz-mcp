@@ -89,7 +89,13 @@ export function seoTools() {
 }
 export function seoToolBySlug(slug: string) { return seoTools().find((t) => t.slug === slug); }
 const isFree = (t: ReturnType<typeof seoTools>[number]) => t.baseCredits === 0 && t.variableCredits === 0;
+const isMainnetOnly = (t: ReturnType<typeof seoTools>[number]) =>
+  t.networks?.length === 1 && t.networks[0] === "starknet-mainnet";
 function priceText(t: ReturnType<typeof seoTools>[number]) {
+  // Slice 0.6: a mainnet-only tool states its real price and network;
+  // it never promises free or testnet execution or trial credits.
+  if (isMainnetOnly(t)) return `Mainnet only: ${t.priceLabel} in mainnet credits (100 credits = $1 reference), quoted before anything is charged. Ownerz pays a provider for every run, so this tool does not run on Sepolia testnet and trial credits cannot pay for it. Starknet mainnet is not open on Ownerz yet. This page is free to read; execution is not free.${t.id === "image_resize" ? " Resizing in the web app is local in your browser and free; the hosted agent path is the mainnet-only one." : ""}`;
+  if (t.mainnet_only_modes?.length) return `Bring your own Lumo session key and you pay Proton directly; that mode runs on Sepolia testnet. Ownerz-key mode is mainnet only and mainnet is not open yet. This page is free to read.`;
   if (!isFree(t)) return `Paid tool: ${t.priceLabel}. Running it requires wallet sign-in and Ownerz credits (100 credits = $1), quoted before anything is charged; new wallets get 125 trial credits. This page is free to read, execution is not free.`;
   return t.execution === "local" ? (t.runMode === "local-agent" ? "Free, runs in the local Ownerz agent on your device. No payment; the hosted service receives no vault or Drive access." : "Free, runs locally in your browser. No payment and no sign-in needed.") : "Free to run, no payment needed. Hosted execution requires wallet sign-in (no email).";
 }
@@ -115,8 +121,8 @@ export function seoLandingPage(origin: string, slug: string): string | null {
 <h1>${esc(t.h1)}</h1><p class="lead">${esc(t.description)}</p>
 <p><strong>${esc(priceText(t))}</strong></p>
 <a class="cta" href="/app?tool=${t.id}">Use ${esc(t.title)} now</a>
-<section class="card"><h2>How it works</h2><ol><li>Open the tool — it loads ready to use, no install.</li><li>Add your input. Limits and privacy are stated on the tool before you run it.</li><li>Run it and download or copy the result. ${isFree(t) ? (t.execution === "local" ? "It is free and local; no sign-in or payment step." : "It is free; wallet sign-in only, no payment step.") : "Sign in with your wallet and confirm the exact credit quote before any charge."}</li></ol>
-<p class="muted">Execution: ${esc(t.execution)} · Privacy: ${esc(t.privacyLevel)} · Provider: ${esc(t.provider)} · Retention: ${esc(t.retention)}</p></section>
+<section class="card"><h2>How it works</h2><ol><li>Open the tool — it loads ready to use, no install.</li><li>Add your input. Limits and privacy are stated on the tool before you run it.</li><li>Run it and download or copy the result. ${isMainnetOnly(t) ? "Hosted execution is mainnet only and mainnet is not open yet; Sepolia quotes are rejected with no charge." : isFree(t) ? (t.execution === "local" ? "It is free and local; no sign-in or payment step." : "It is free; wallet sign-in only, no payment step.") : "Sign in with your wallet and confirm the exact credit quote before any charge."}</li></ol>
+<p class="muted">Execution: ${esc(t.execution)} · Privacy: ${esc(t.privacyLevel)} · Provider: ${esc(t.provider)} · Retention: ${esc(t.retention)} · Marginal cost: ${esc(String(t.marginal_cost ?? ""))} · Networks: ${esc((t.networks ?? []).join(", "))}</p></section>
 <section class="card"><h2>Frequently asked questions</h2>${faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</section>
 ${related.length ? `<section><h2>Related tools</h2><div class="grid">${related.map((r) => `<a class="card" href="/${r.slug}"><strong>${esc(r.h1)}</strong><br><span class="muted">${esc(r.priceLabel ?? "")}</span></a>`).join("")}</div></section>` : ""}`;
   const jsonLd = { "@context": "https://schema.org", "@graph": [

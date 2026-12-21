@@ -335,7 +335,7 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
       <td><strong>${escapeHtml(tool.title)}</strong><br><code>${escapeHtml(tool.id)}</code></td>
       <td>${escapeHtml(tool.description)}</td>
       <td><span class="price">${tool.baseCredits===0?"$0":formatUsd(tool.baseCredits)}</span><br>${tool.baseCredits} credits base<br>${variable}</td>
-      <td>${escapeHtml(tool.privacyLevel)}<br>${escapeHtml(tool.contentAccess.replaceAll("_", " "))}</td>
+      <td>${escapeHtml(tool.privacyLevel)}<br>${escapeHtml(tool.contentAccess.replaceAll("_", " "))}<br>${tool.networks?.length === 1 && tool.networks[0] === "starknet-mainnet" ? "<strong>Mainnet only</strong> (not open yet; no Sepolia/test-credit execution)" : tool.mainnet_only_modes?.length ? "Sepolia with your own key; Ownerz-key mode mainnet only" : "Sepolia testnet"}</td>
     </tr>`;
   }).join("");
 
@@ -352,7 +352,7 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
     <section class="section">
       <h2>Tool prices</h2>
       <div class="table-wrap"><table>
-        <thead><tr><th>Tool</th><th>Task</th><th>Price</th><th>Privacy</th></tr></thead>
+        <thead><tr><th>Tool</th><th>Task</th><th>Price</th><th>Privacy · Network</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
       <p class="fine-print">Quotes are integer credits and may vary with input size. The quote returned by <code>quote_tool</code> or <code>POST /api/quote</code> is authoritative for that request.</p>

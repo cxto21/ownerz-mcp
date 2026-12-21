@@ -278,6 +278,7 @@ function badgesHtml(tool) {
   let html = '<span class="badge">' + priceBadge(tool) + "</span>";
   html += '<span class="badge">' + (tool.execution === "local" ? "Local" : "Hosted") + "</span>";
   if (tool.availability === "gated") html += '<span class="badge gated">Gated</span>';
+  if (tool.network_badge) html += '<span class="badge gated">' + escHtml(tool.network_badge) + "</span>";
   return html;
 }
 function matchesFilter(tool) {

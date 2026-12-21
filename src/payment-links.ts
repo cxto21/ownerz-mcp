@@ -6,6 +6,9 @@ import { COPY_SCRIPT, NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 import { BRAMBLE_CLIENT_JS } from "./bramble-client";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import {
+  assertObjectNetwork, assertSameObjectNetwork, creationNetwork, objectNetwork,
+} from "./network";
 
 /**
  * Payment links (Starknet Sepolia only, mainnet disabled).
@@ -102,10 +105,12 @@ function publicLink(row: Record<string, unknown>, origin: string) {
     expires_at: Number(row.expires_at),
     created_at: Number(row.created_at),
     paid_at: row.paid_at ? Number(row.paid_at) : null,
-    network: "Starknet Sepolia testnet",
+    network: objectNetwork(row) === "starknet-mainnet"
+      ? "Starknet mainnet" : "Starknet Sepolia testnet",
+    network_id: objectNetwork(row),
     mainnet_enabled: false,
     escrow_note:
-      "Payment goes to the Ownerz Checkout escrow contract on Starknet Sepolia, then the payout is released to the creator address. Release is currently operator-executed, not automatic. Mainnet is disabled.",
+      "Payment goes to the Ownerz Checkout escrow contract on the link's network, then the payout is released to the creator address. Release is currently operator-executed, not automatic. Mainnet is disabled.",
   };
 }
 
@@ -116,6 +121,9 @@ export async function createPaymentLink(
   origin: string,
 ) {
   requireScope(auth, "topup:create");
+  // Slice 0.7: the link binds the creator credential's network;
+  // mainnet creation is rejected while mainnet is disabled.
+  const network = creationNetwork(auth);
   let currency: string;
   try { currency = normalizeTopupCurrency(input.currency ?? "USDC"); }
   catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
@@ -166,9 +174,9 @@ export async function createPaymentLink(
   const createdAt = now();
   await env.DB.prepare(
     `INSERT INTO payment_links
-       (id, creator_account_id, credits, currency, allowed_modes, note, beneficiary_address, status, expires_at, created_at, amount_atomic)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
-  ).bind(linkId, auth.accountId, referenceCents, currency, mode, note, beneficiary, createdAt + ttl, createdAt, amountAtomic?.toString() ?? null).run();
+       (id, creator_account_id, credits, currency, allowed_modes, note, beneficiary_address, status, expires_at, created_at, amount_atomic, network)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`,
+  ).bind(linkId, auth.accountId, referenceCents, currency, mode, note, beneficiary, createdAt + ttl, createdAt, amountAtomic?.toString() ?? null, network).run();
   const row = await getLinkRow(env, linkId);
   return { ...publicLink(row!, origin), qr_svg: qrSvg(`${origin}/pay/${linkId}`) };
 }
@@ -224,6 +232,9 @@ export async function createPaymentLinkIntent(
 ) {
   const row = await getLinkRow(env, linkId);
   if (!row) throw new OwnerzError("payment_link_not_found", "Payment link not found", 404);
+  // Slice 0.7: a link can only be paid on its own network; a mainnet
+  // link cannot be paid while mainnet is disabled.
+  const linkNetwork = assertObjectNetwork(row);
   const status = linkStatus(row);
   if (status !== "active") throw new OwnerzError("payment_link_not_active", `Payment link is ${status}`, status === "expired" ? 410 : 409);
   const requested = String(input.mode ?? "").trim().toLowerCase();
@@ -244,7 +255,7 @@ export async function createPaymentLinkIntent(
     walletAddress: String(creator?.wallet_address ?? row.beneficiary_address),
     scopes: ["topup:create"],
     spendingCapCredits: 0,
-    network: "starknet-sepolia",
+    network: linkNetwork,
   };
   const intentExpiresAt = Math.min(
     Number(row.expires_at),
@@ -363,6 +374,8 @@ export async function verifyPaymentLink(
     "SELECT * FROM payment_intents WHERE id = ? AND payment_link_id = ?",
   ).bind(intentId, linkId).first<Record<string, unknown>>();
   if (!intent) throw new OwnerzError("intent_not_found", "Payment intent not found for this link", 404);
+  assertObjectNetwork(row);
+  assertSameObjectNetwork(row, intent);
   const result = await verifyTopup(
     env,
     String(row.creator_account_id),

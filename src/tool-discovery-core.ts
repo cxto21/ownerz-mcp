@@ -41,6 +41,10 @@ export interface ToolDiscoveryEntry {
   appUrl: string;
   access: string;
   registrationStatus: string;
+  marginal_cost: string | null;
+  networks: string[];
+  mainnet_only_modes: string[];
+  cost_note: string | null;
   keywords: string[];
 }
 
@@ -62,8 +66,12 @@ export function toolEntry(tool: ToolManifest, origin: string): ToolDiscoveryEntr
     manifestUrl: `${origin}/.well-known/ai-tool/${slug}.json`,
     endpoint: local ? "local://ownerz-private-brain" : `${origin}/api/tools/${tool.id}`,
     appUrl: `${origin}/app?tool=${tool.id}`,
-    access: local ? "local, bring your own vault" : tool.baseCredits === 0 ? "free, daily caps" : "prepaid credits, quote before charge",
+    access: local ? "local, bring your own vault" : tool.networks?.length === 1 && tool.networks[0] === "starknet-mainnet" ? "mainnet only (not open yet), prepaid mainnet credits" : tool.baseCredits === 0 ? "free, daily caps" : "prepaid credits, quote before charge",
     registrationStatus: TOOL_DISCOVERY_STANDARD.registrationStatus,
+    marginal_cost: tool.marginal_cost ?? null,
+    networks: tool.networks ?? [],
+    mainnet_only_modes: tool.mainnet_only_modes ?? [],
+    cost_note: tool.cost_note ?? null,
     keywords: tool.taskKeywords.slice(0, 16),
   };
 }
