@@ -102,7 +102,6 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `website_screenshot` | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
 | `cert_search` | Certificate Transparency records for a domain/subdomains, proxied from crt.sh | 0 | processor |
 | `wikipedia_search` | Wikipedia articles with short extracts and links, proxied from the official Wikimedia API (12 editions); extracts CC BY-SA 4.0 with attribution | 0 | processor |
-| `connected_apps` | Closed read-only beta: GitHub/Linear/Notion/Calendar/Drive reads via Composio, isolated opaque subject per agent and app; gated by beta allowlist | 1/call | processor (not anonymous/PQC/E2E) |
 | `zor_proxy` | Fetch a public URL through Ownerz egress; clean text, title and links back. Or buy a ZOR time pack (10/30/60 min = 15/36/60 credits) and fetch inside the session, extend +10 min for 12 | 2 / pack | processor |
 | `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
 | `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance, user-owned vault | 0 local | local |
