@@ -84,6 +84,18 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
     { name: "domain", type: "input", label: "Domain", placeholder: "example.com", hint: "Public Certificate Transparency records via crt.sh, queried from Ownerz. Free, cached 1 hour." },
     { name: "limit", type: "number", label: "Certificates (1-200)", optional: true, defaultValue: "50" , min: 1, max: 200, step: 1 },
   ],
+  wikipedia_search: [
+    { name: "query", type: "input", label: "Search Wikipedia", placeholder: "Starknet, photosynthesis, Río Ceballos…",
+      hint: "Official Wikimedia API via Ownerz proxy: the query leaves from Ownerz, not your IP. Free, cached 1 hour. Extracts are CC BY-SA 4.0." },
+    { name: "language", type: "select", label: "Language", defaultValue: "en", options: [
+      { value: "en", label: "English" }, { value: "es", label: "Español" },
+      { value: "pt", label: "Português" }, { value: "fr", label: "Français" },
+      { value: "de", label: "Deutsch" }, { value: "it", label: "Italiano" },
+      { value: "nl", label: "Nederlands" }, { value: "ja", label: "日本語" },
+      { value: "zh", label: "中文" }, { value: "ru", label: "Русский" },
+      { value: "ar", label: "العربية" }, { value: "simple", label: "Simple English" }] },
+    { name: "limit", type: "number", label: "Articles (1-10)", optional: true, defaultValue: "5", min: 1, max: 10, step: 1 },
+  ],
   agent_discovery: [
     { name: "network", type: "select", label: "Network", defaultValue: "sepolia", options: [
       { value: "sepolia", label: "Starknet Sepolia" }, { value: "mainnet", label: "Starknet Mainnet" }],
@@ -93,7 +105,7 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
   ],
   tool_discovery: [
     { name: "query", type: "input", label: "Search tools", optional: true, placeholder: "ocr, redact, metadata…",
-      hint: "Ownerz manifests plus external ERC-8257 registry tools (not verified by Ownerz). Free, read-only. Explorer: /tools." },
+      hint: "Ownerz tools by default. External ERC-8257 EVM registry tools only on request: not verified by Ownerz, not STRK20, not payable here. Free, read-only. Explorer: /tools." },
     { name: "source", type: "select", label: "Source", defaultValue: "ownerz", options: [
       { value: "ownerz", label: "Ownerz tools" }, { value: "external", label: "External (not verified)" },
       { value: "all", label: "All" }] },
