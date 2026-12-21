@@ -270,7 +270,7 @@ const ACCOUNT_TOOLS = [
   },
   {
     id: "privacy_bridge", family: "payments", title: "Privacy Bridge",
-    description: "Move USDC between an EVM wallet and the STRK20 privacy pool over Circle CCTP V2 (pinned starkware-libs/privacy-bridge bridge-core 0.1.24, Apache-2.0), so EVM funds can become a shielded balance and later fund Ownerz credits privately, or exit back to EVM. Live on testnet only (Base/Ethereum Sepolia <-> Starknet Sepolia); mainnet is off. Execution signs in your own wallets, Ownerz never asks for a private key or viewing key, and a recovery intent tracks the burn and Circle attestation so a stalled transfer resumes without re-paying. Amounts and timing on the EVM/CCTP legs are public; STRK20 signatures remain classical, not PQC.",
+    description: "Move USDC between an EVM wallet and the STRK20 privacy pool over Circle CCTP V2, so EVM funds can become a shielded balance and later fund Ownerz credits privately, or exit back to EVM. Live on testnet only (Base/Ethereum Sepolia <-> Starknet Sepolia); mainnet is off and refused in the popup. Execution signs in your own EVM and Starknet wallets in this popup (burn, Circle attestation, claim, shield/unshield), Ownerz never asks for a private key or viewing key, and a recovery intent tracks the burn so a stalled transfer resumes without re-paying. Honest limit: the upstream anonymizer engine (pinned starkware-libs/privacy-bridge bridge-core 0.1.24, Apache-2.0) is gated on GitHub Packages/prover/paymaster access, so these wallet legs are publicly linked and only the pool note is private; STRK20 signatures remain classical, not PQC.",
     taskKeywords: ["privacy bridge", "cctp", "evm", "base", "usdc", "bridge", "strk20", "shield"],
     baseCredits: 0, variableCredits: 0, variableUnit: "plan", priceLabel: "Free (testnet)",
     execution: "hosted", availability: "live", privacyLevel: "account",
@@ -284,6 +284,12 @@ const ACCOUNT_TOOLS = [
         { value: "ethereum_sepolia", label: "Ethereum Sepolia" }],
         hint: "Mainnet chains are blocked until explicit approval and legal review." },
       { name: "amount_usd", type: "number", label: "Amount (USD, 1 to 1000)", defaultValue: "25", min: 1, max: 1000, step: 0.01 },
+      { name: "evm_address", type: "input", label: "Destination EVM address (pool to EVM)", optional: true,
+        placeholder: "0x... (leave empty to use the connected EVM wallet)",
+        hint: "Only for STRK20 pool to EVM USDC. Inbound, your EVM wallet signs the burn and your Starknet wallet claims the shielded note." },
+      { name: "resume_intent_id", type: "input", label: "Resume intent ID", optional: true,
+        placeholder: "pb_... (leave empty to start a new transfer)",
+        hint: "Resume a stalled transfer from its recorded burn. Recovery verifies the burn and never re-pays." },
     ] as WebParam[],
   },
 ];
