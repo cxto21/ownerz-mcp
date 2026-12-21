@@ -650,11 +650,12 @@ function toolSchemas(tool: ToolManifest): { inputs: Record<string, JsonValue>; o
         outputs: {
           type: "object",
           properties: {
+            network: { type: "string", enum: ["starknet-sepolia", "starknet-mainnet"] },
             available_credits: { type: "integer", minimum: 0 },
             reserved_credits: { type: "integer", minimum: 0 },
             spent_credits: { type: "integer", minimum: 0 },
           },
-          required: ["available_credits", "reserved_credits", "spent_credits"],
+          required: ["network", "available_credits", "reserved_credits", "spent_credits"],
         },
       };
     default:

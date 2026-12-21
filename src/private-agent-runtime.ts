@@ -23,7 +23,8 @@
 // string that leaves this module (answer, trace, errors) is length-capped
 // and secret-redacted. The key is never logged, echoed, or stored.
 
-import { quote, runTool } from "./core";
+import { debitCredits, quote, refundCredits, runTool } from "./core";
+import { authNetwork } from "./network";
 import { searchTools } from "./catalog";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { redactSecrets } from "./secret-redaction";
@@ -249,37 +250,32 @@ function assertCreditAmount(credits: number) {
 
 async function chargeCredits(env: Env, auth: AuthContext, credits: number, kind: string, reference: string) {
   assertCreditAmount(credits);
-  const debit = await env.DB.prepare(
-    "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
-  ).bind(credits, credits, auth.accountId, credits).run();
-  if (!debit.meta.changes) {
-    throw new OwnerzError("insufficient_balance", `This chat reserves ${credits} credits in Ownerz-key mode. Top up or use your own Lumo session key.`, 402);
-  }
-  const spendKey = await env.DB.prepare(
-    `UPDATE api_keys SET spent_credits = spent_credits + ?
-      WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
-  ).bind(credits, auth.apiKeyId, Math.floor(Date.now() / 1000), credits).run();
-  if (!spendKey.meta.changes) {
-    await env.DB.prepare(
-      "UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?",
-    ).bind(credits, credits, auth.accountId).run();
-    throw new OwnerzError("spending_cap_exceeded", "Spending cap exceeded for this session.", 402);
-  }
-  await env.DB.prepare(
-    "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-  ).bind(`led_${crypto.randomUUID()}`, auth.accountId, kind, -credits, reference, Math.floor(Date.now() / 1000)).run();
+  await debitCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    ledger: {
+      kind,
+      reference,
+      id: `led_${crypto.randomUUID()}`,
+      timestamp: Math.floor(Date.now() / 1000),
+    },
+    insufficientDetails: false,
+    insufficientMessage: `This chat reserves ${credits} credits in Ownerz-key mode. Top up or use your own Lumo session key.`,
+    spendingCapMessage: "Spending cap exceeded for this session.",
+  });
 }
 
-async function refundCredits(env: Env, auth: AuthContext, credits: number, kind: string, reference: string) {
+async function refundCreditsLocal(env: Env, auth: AuthContext, credits: number, kind: string, reference: string) {
   if (credits <= 0) return;
   assertCreditAmount(credits);
-  await env.DB.batch([
-    env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
-      .bind(credits, credits, auth.accountId),
-    env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
-    env.DB.prepare("INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(`led_${crypto.randomUUID()}`, auth.accountId, kind, credits, reference, Math.floor(Date.now() / 1000)),
-  ]);
+  await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    ledger: {
+      kind,
+      reference,
+      id: `led_${crypto.randomUUID()}`,
+      timestamp: Math.floor(Date.now() / 1000),
+    },
+  });
 }
 
 export interface PrivateAgentChatInput {
@@ -452,7 +448,7 @@ export async function privateAgentChat(
         let inferenceCredits = 0;
         if (reserve > 0) {
           inferenceCredits = Math.min(reserve, Math.max(1, Math.ceil(costUsd * 200))); // declared 2x markup
-          await refundCredits(env, auth, reserve - inferenceCredits, "private_agent_refund", reference);
+          await refundCreditsLocal(env, auth, reserve - inferenceCredits, "private_agent_refund", reference);
           reserveSettled = true;
         }
         return {
@@ -527,7 +523,7 @@ export async function privateAgentChat(
     }
     throw new OwnerzError("invalid_input", `Step cap reached (${AGENT_LIMITS.maxSteps}); chat turn stopped.`, 400);
   } catch (error) {
-    if (reserve > 0 && !reserveSettled) await refundCredits(env, auth, reserve, "private_agent_refund", reference).catch(() => {});
+    if (reserve > 0 && !reserveSettled) await refundCreditsLocal(env, auth, reserve, "private_agent_refund", reference).catch(() => {});
     // Last line of defense: no error leaving this runtime may carry the
     // key, whatever layer produced it (provider, tool, network, D1).
     if (error instanceof OwnerzError) {

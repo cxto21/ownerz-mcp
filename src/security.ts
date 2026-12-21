@@ -1139,6 +1139,9 @@ export async function confirmAccountDeletion(
           WHERE id = ? AND deleted_at IS NULL`,
       ).bind(anonymizedWallet, timestamp, timestamp, auth.accountId),
       env.DB.prepare(
+        "UPDATE account_balances SET available_credits = 0, reserved_credits = 0 WHERE account_id = ?",
+      ).bind(auth.accountId),
+      env.DB.prepare(
         "UPDATE api_keys SET revoked_at = COALESCE(revoked_at, ?), key_hash = 'deleted:' || id WHERE account_id = ?",
       ).bind(timestamp, auth.accountId),
       env.DB.prepare(

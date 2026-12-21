@@ -1,4 +1,8 @@
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { authNetwork, requireNetworkEnabled } from "./network";
+// Direct balances import (not via core): core imports this module for
+// job-settlement splits, so importing core here would be a cycle.
+import { ensureBalanceRow, syncMirrorStatement } from "./balances";
 
 /**
  * Third-party tool revenue sharing (gated).
@@ -288,14 +292,16 @@ export async function claimCreatorCredits(env: Env, auth: AuthContext) {
   // already consumed the accrual makes the balance guard fail; one
   // that lands after new accrual consumes exactly the target from
   // whatever is oldest then. Either way credited == consumed.
+  const network = requireNetworkEnabled(authNetwork(auth));
+  await ensureBalanceRow(env, auth.accountId, network);
   const statements = [
     env.DB.prepare(
-      `UPDATE accounts SET balance_credits = balance_credits + ?
-        WHERE id = ? AND (
+      `UPDATE account_balances SET available_credits = available_credits + ?
+        WHERE account_id = ? AND network = ? AND (
           SELECT COALESCE(SUM(creator_microcredits), 0) FROM tool_revenue_splits
            WHERE creator_account_id = ? AND status = 'accrued' AND payout_mode = 'credits'
         ) >= ?`,
-    ).bind(wholeCredits, auth.accountId, auth.accountId, targetMicro),
+    ).bind(wholeCredits, auth.accountId, network, auth.accountId, targetMicro),
     env.DB.prepare(
       `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
        SELECT ?, ?, 'tool_revenue', ?, ?, ? WHERE changes() > 0`,
@@ -339,6 +345,7 @@ export async function claimCreatorCredits(env: Env, auth: AuthContext) {
           AND ${ledgerGuard}`,
     ).bind(auth.accountId, boundaryMarker, claimId),
   ];
+  if (network === "starknet-sepolia") statements.push(syncMirrorStatement(env, auth.accountId));
   const results = await env.DB.batch(statements);
   if (!results[0]?.meta.changes || !results[1]?.meta.changes) {
     throw new OwnerzError("nothing_to_claim", "Earnings were already claimed", 409);
