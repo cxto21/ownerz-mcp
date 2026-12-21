@@ -598,6 +598,19 @@ async function buildInput(tool) {
   const text = paramValue("text", tool.id);
   if (tool.id === "pdf_to_text" || tool.id === "pdf_to_markdown") { if (!file) throw new Error("Choose a PDF file first."); return { pdf_base64: await fileToBase64(file) }; }
   if (tool.id === "remove_background" || tool.id === "ocr_image") { if (!file) throw new Error("Choose an image first."); return { image_base64: await fileToBase64(file) }; }
+  if (tool.id === "transcribe_video") {
+    const url = paramValue("url", tool.id).trim();
+    if (!file && !url) throw new Error("Choose an audio/video file or paste a direct media URL first.");
+    if (file && url) throw new Error("Use either a file or a URL, not both.");
+    const out = {};
+    if (file) out.media_base64 = await fileToBase64(file);
+    if (url) out.url = url;
+    const dur = paramValue("duration_seconds", tool.id).trim();
+    if (dur) out.duration_seconds = Number(dur);
+    const lang = paramValue("language", tool.id).trim();
+    if (lang) out.language = lang;
+    return out;
+  }
   if (tool.id === "zor_proxy") {
     if (!paramValue("url", tool.id).trim()) throw new Error("Enter a URL first.");
     return { url: paramValue("url", tool.id).trim(), max_chars: Number(paramValue("max_chars", tool.id) || 20000) };
