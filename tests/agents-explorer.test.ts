@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentsPage, decodeByteArray, encodeByteArray, paymentModeFromFile, registrationFile } from "../src/agents-explorer";
+import { agentsPage, decodeByteArray, encodeByteArray, listAgents, paymentModeFromFile, registrationFile } from "../src/agents-explorer";
 
 describe("agents explorer", () => {
   it("decodes Cairo ByteArray token URIs", () => {
@@ -46,5 +46,30 @@ describe("agents explorer", () => {
   it("encodes metadata keys as Cairo ByteArray calldata", () => {
     expect(encodeByteArray("name")).toEqual(["0x0", "0x6e616d65", "0x4"]);
     expect(decodeByteArray(encodeByteArray("description"))).toBe("description");
+  });
+});
+
+describe("agents explorer RPC reliability", () => {
+  it("falls back to the next RPC provider and batches a page", async () => {
+    const urls: string[] = [];
+    const fetchImpl = (async (url: string, init: any) => {
+      urls.push(String(url));
+      if (String(url).includes("publicnode")) return new Response("rate limited", { status: 429 });
+      const parsed = JSON.parse(init.body) as any;
+      const requests = Array.isArray(parsed) ? parsed : [parsed];
+      const rows = requests.map((r: any) => {
+        const selector = r.params.request.entry_point_selector as string;
+        if (selector.startsWith("0x2cd5")) return { id: r.id, result: ["0xd0", "0x0"] };
+        return { id: r.id, result: ["0x0", "0x0", "0x0"] };
+      });
+      return new Response(JSON.stringify(Array.isArray(parsed) ? rows : rows[0]),
+        { headers: { "content-type": "application/json" } });
+    }) as any;
+    const page = await listAgents("sepolia", 3, fetchImpl);
+    expect(page.total).toBe(208);
+    expect(page.agents).toHaveLength(12);
+    expect(urls.some((u) => u.includes("nodes.starknet.org"))).toBe(true);
+    // total (2 attempts) + 60 reads in 3 chunks of 20, not 12 parallel bursts
+    expect(urls.length).toBeLessThanOrEqual(6);
   });
 });

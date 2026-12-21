@@ -10,14 +10,26 @@ import { siteHeadHtml } from "./site-meta";
 
 export type AgentNetwork = "sepolia" | "mainnet";
 
-export const AGENT_REGISTRIES: Record<AgentNetwork, { rpc: string; identity: string; label: string }> = {
+export const AGENT_REGISTRIES: Record<AgentNetwork, { rpcs: string[]; identity: string; label: string }> = {
   sepolia: {
-    rpc: "https://starknet-sepolia-rpc.publicnode.com",
+    // Public RPCs rate-limit shared Worker egress; try independent
+    // providers in order instead of showing an empty registry.
+    rpcs: [
+      "https://starknet-sepolia-rpc.publicnode.com",
+      "https://sepolia.nodes.starknet.org/rpc/v0_10",
+      "https://sepolia.starkscan.co/rpc/v0_10/SN_SEPOLIA",
+      "https://starknet-sepolia.api.onfinality.io/public",
+    ],
     identity: "0x72eb37b0389e570bf8b158ce7f0e1e3489de85ba43ab3876a0594df7231631",
     label: "Starknet Sepolia",
   },
   mainnet: {
-    rpc: "https://starknet-rpc.publicnode.com",
+    rpcs: [
+      "https://starknet-rpc.publicnode.com",
+      "https://mainnet.nodes.starknet.org/rpc/v0_10",
+      "https://starkscan.co/rpc/v0_10/SN_MAIN",
+      "https://starknet.api.onfinality.io/public",
+    ],
     identity: "0x33653298d42aca87f9c004c834c6830a08e8f1c0bd694faaa1412ec8fe77595",
     label: "Starknet Mainnet",
   },
@@ -33,10 +45,11 @@ const SEL = {
 } as const;
 
 export const AGENTS_PAGE_SIZE = 12;
-const RPC_TIMEOUT_MS = 8_000;
+const RPC_TIMEOUT_MS = 4_000;
 const FILE_TIMEOUT_MS = 4_000;
 const FILE_MAX_BYTES = 65_536;
-const CACHE_TTL_MS = 60_000;
+const CACHE_TTL_MS = 300_000;
+const STALE_CACHE_MS = 86_400_000;
 // Bounds for everything the registry RPC or a registration file can
 // make this surface allocate, parse, or render. Corrupt or oversized
 // upstream data fails closed (empty/null), never truncated into a
@@ -80,6 +93,7 @@ export interface AgentsPage {
 const defaultFetch: typeof fetch = (input, init) => fetch(input, init);
 
 const cache = new Map<string, { at: number; value: AgentsPage }>();
+const preferredRpc = new Map<AgentNetwork, string>();
 
 function felt(n: number): string {
   return "0x" + n.toString(16);
@@ -126,29 +140,30 @@ async function readBoundedBytes(res: Response, maxBytes: number): Promise<Uint8A
  * another), duplicates fail closed, and every result entry must be
  * a canonical felt.
  */
-async function rpcBatch(network: AgentNetwork, calls: { selector: string; calldata: string[] }[], fetchImpl: typeof fetch = defaultFetch): Promise<(string[] | null)[]> {
+async function rpcBatchOnce(rpc: string, identity: string, calls: { selector: string; calldata: string[] }[], fetchImpl: typeof fetch): Promise<{ ok: boolean; results: (string[] | null)[] }> {
   const none = () => calls.map(() => null);
-  if (!calls.length || calls.length > 8) return none();
-  const { rpc, identity } = AGENT_REGISTRIES[normalizeNetwork(network)];
   try {
+    const payload = calls.map((c, i) => ({
+      jsonrpc: "2.0", id: i + 1, method: "starknet_call",
+      params: { request: { contract_address: identity, entry_point_selector: c.selector, calldata: c.calldata }, block_id: "latest" },
+    }));
     const res = await fetchImpl(rpc, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify(calls.map((c, i) => ({
-        jsonrpc: "2.0", id: i + 1, method: "starknet_call",
-        params: { request: { contract_address: identity, entry_point_selector: c.selector, calldata: c.calldata }, block_id: "latest" },
-      }))),
+      // Single reads go as a plain JSON-RPC object: some public
+      // providers reject or stall on one-element batches.
+      body: JSON.stringify(calls.length === 1 ? payload[0] : payload),
       signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
       redirect: "error",
       credentials: "omit",
     });
-    if (!res.ok) { await res.body?.cancel().catch(() => {}); return none(); }
+    if (!res.ok) { await res.body?.cancel().catch(() => {}); return { ok: false, results: none() }; }
     const buf = await readBoundedBytes(res, AGENT_LIMITS.rpcMaxBytes);
-    if (!buf) return none();
+    if (!buf) return { ok: false, results: none() };
     const json = JSON.parse(new TextDecoder().decode(buf)) as unknown;
     const rows = Array.isArray(json) ? json
       : calls.length === 1 && json && typeof json === "object" ? [json] : null;
-    if (!rows || rows.length > calls.length) return none();
+    if (!rows || rows.length > calls.length) return { ok: false, results: none() };
     const byId = new Map<number, string[] | null>();
     for (const row of rows as { id?: unknown; result?: unknown; error?: unknown }[]) {
       if (!row || typeof row !== "object" || Array.isArray(row)) continue;
@@ -160,10 +175,26 @@ async function rpcBatch(network: AgentNetwork, calls: { selector: string; callda
         && row.result.every((x) => typeof x === "string" && FELT_RE.test(x));
       byId.set(id as number, valid ? (row.result as string[]) : null);
     }
-    return calls.map((_, i) => byId.get(i + 1) ?? null);
+    const results = calls.map((_, i) => byId.get(i + 1) ?? null);
+    return { ok: results.some((r) => r !== null), results };
   } catch {
-    return none();
+    return { ok: false, results: none() };
   }
+}
+
+async function rpcBatch(network: AgentNetwork, calls: { selector: string; calldata: string[] }[], fetchImpl: typeof fetch = defaultFetch): Promise<(string[] | null)[]> {
+  if (!calls.length || calls.length > 64) return calls.map(() => null);
+  const net = normalizeNetwork(network);
+  const { rpcs, identity } = AGENT_REGISTRIES[net];
+  const preferred = preferredRpc.get(net);
+  const ordered = preferred ? [preferred, ...rpcs.filter((r) => r !== preferred)] : rpcs;
+  let last: (string[] | null)[] = calls.map(() => null);
+  for (const rpc of ordered) {
+    const attempt = await rpcBatchOnce(rpc, identity, calls, fetchImpl);
+    last = attempt.results;
+    if (attempt.ok) { preferredRpc.set(net, rpc); return attempt.results; }
+  }
+  return last;
 }
 
 export async function rpcCall(
@@ -394,15 +425,19 @@ function validAddress(felts: string[] | null): string | null {
   return v && FELT_RE.test(v) && BigInt(v) !== 0n ? v : null;
 }
 
-async function agentCard(network: AgentNetwork, id: number, fetchImpl: typeof fetch = defaultFetch): Promise<AgentCard> {
+function agentCalls(id: number) {
   const cd = [felt(id), "0x0"];
-  const [uriFelts, ownerFelts, walletFelts, nameFelts, descFelts] = await rpcBatch(network, [
+  return [
     { selector: SEL.tokenUri, calldata: cd },
     { selector: SEL.ownerOf, calldata: cd },
     { selector: SEL.agentWallet, calldata: cd },
     { selector: SEL.metadata, calldata: [...cd, ...encodeByteArray("name")] },
     { selector: SEL.metadata, calldata: [...cd, ...encodeByteArray("description")] },
-  ], fetchImpl);
+  ];
+}
+
+async function buildAgentCard(id: number, reads: (string[] | null)[], fetchImpl: typeof fetch): Promise<AgentCard> {
+  const [uriFelts, ownerFelts, walletFelts, nameFelts, descFelts] = reads;
   const uri = decodeByteArray(uriFelts);
   const { file, status } = await registrationFile(uri, fetchImpl);
   const services = Array.isArray(file?.services)
@@ -424,6 +459,10 @@ async function agentCard(network: AgentNetwork, id: number, fetchImpl: typeof fe
   };
 }
 
+async function agentCard(network: AgentNetwork, id: number, fetchImpl: typeof fetch = defaultFetch): Promise<AgentCard> {
+  return buildAgentCard(id, await rpcBatch(network, agentCalls(id), fetchImpl), fetchImpl);
+}
+
 function parseTotal(totalFelts: string[] | null): number | null {
   if (!totalFelts?.length || !FELT_RE.test(totalFelts[0])) return null;
   const total = BigInt(totalFelts[0]);
@@ -439,12 +478,25 @@ export async function listAgents(
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
   const parsedTotal = parseTotal(await rpcCall(network, SEL.totalAgents, [], fetchImpl));
+  if (parsedTotal === null && hit && Date.now() - hit.at < STALE_CACHE_MS) return hit.value;
   const total = parsedTotal ?? 0;
   // Agent ids start at 1; newest first.
   const start = total - (safePage - 1) * AGENTS_PAGE_SIZE;
   const ids: number[] = [];
   for (let id = start; id >= 1 && ids.length < AGENTS_PAGE_SIZE; id--) ids.push(id);
-  const agents = await Promise.all(ids.map((id) => agentCard(network, id, fetchImpl)));
+  // One batched RPC fetch per chunk of agents, not one parallel
+  // request per agent: parallel bursts get rate-limited on shared
+  // Worker egress and previously surfaced as an empty registry.
+  const calls = ids.flatMap((id) => agentCalls(id));
+  const reads: (string[] | null)[] = [];
+  for (let i = 0; i < calls.length; i += 20) {
+    reads.push(...await rpcBatch(network, calls.slice(i, i + 20), fetchImpl));
+  }
+  const agents: AgentCard[] = [];
+  for (let i = 0; i < ids.length; i += 4) {
+    agents.push(...await Promise.all(ids.slice(i, i + 4).map((id, j) =>
+      buildAgentCard(id, reads.slice((i + j) * 5, (i + j) * 5 + 5), fetchImpl))));
+  }
   const value: AgentsPage = {
     network, total, page: safePage, pageSize: AGENTS_PAGE_SIZE, agents,
     registry: AGENT_REGISTRIES[network].identity, fetchedAt: new Date().toISOString(),

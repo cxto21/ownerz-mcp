@@ -12,7 +12,10 @@ with skills/capabilities. Registration is gated on owner decisions.
 - `/api/agents?network=sepolia|mainnet&page=n`: same data as JSON.
 - Reads only: `total_agents`, `token_uri`, `owner_of`,
   `get_agent_wallet`, `get_metadata` (name/description fallback) via
-  public RPC, 60 s cache. No registration, no signing, no payment on
+  public RPC with independent-provider fallback (publicnode,
+  Starknet Foundation nodes, Starkscan, OnFinality), one batched
+  fetch per chunk of reads instead of parallel per-agent bursts,
+  5 min cache, and stale-cache serving when every provider fails. No registration, no signing, no payment on
   this surface.
 - Registration files resolve from `data:` JSON, valid `ipfs://` CIDs
   (public gateway), and public http/https hosts with per-hop SSRF
