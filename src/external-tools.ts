@@ -115,6 +115,7 @@ export function decodeToolConfig(toolId: number, hex: string): ExternalToolConfi
   return { toolId, creator, metadataURI, manifestHash, accessPredicate };
 }
 
+export const rpcDiagnostics: string[] = [];
 async function rpcBatch(
   chain: ExternalChain, calls: string[], fetchImpl: typeof fetch,
 ): Promise<(string | null)[]> {
@@ -132,9 +133,9 @@ async function rpcBatch(
         signal: AbortSignal.timeout(EXTERNAL_LIMITS.rpcTimeoutMs),
         redirect: "manual",
       });
-      if (!res.ok) { await res.body?.cancel().catch(() => {}); continue; }
+      if (!res.ok) { rpcDiagnostics.push(`${new URL(rpc).hostname}:${res.status}`); await res.body?.cancel().catch(() => {}); continue; }
       const buf = await readBounded(res, EXTERNAL_LIMITS.rpcMaxBytes);
-      if (!buf) continue;
+      if (!buf) { rpcDiagnostics.push(`${new URL(rpc).hostname}:oversize`); continue; }
       const parsedRaw = JSON.parse(new TextDecoder().decode(buf)) as unknown;
       const parsed = Array.isArray(parsedRaw) ? parsedRaw : [parsedRaw];
       const out: (string | null)[] = calls.map(() => null);
@@ -146,7 +147,8 @@ async function rpcBatch(
         }
       }
       if (out.some((v) => v !== null)) return out;
-    } catch { /* try next provider */ }
+      rpcDiagnostics.push(`${new URL(rpc).hostname}:empty_or_error`);
+    } catch (e) { rpcDiagnostics.push(`${new URL(rpc).hostname}:${e instanceof Error ? e.name : "error"}`); }
   }
   return calls.map(() => null);
 }
@@ -266,6 +268,7 @@ export async function listExternalTools(
   origin: string, q: ExternalQuery = {}, fetchImpl: typeof fetch = defaultFetch,
 ) {
   const chain: ExternalChain = q.chain === "ethereum" ? "ethereum" : "base";
+  rpcDiagnostics.length = 0;
   const limit = Math.min(24, Math.max(1, Math.floor(Number(q.limit ?? EXTERNAL_LIMITS.pageSize)) || EXTERNAL_LIMITS.pageSize));
   const page = Math.min(10_000, Math.max(1, Math.floor(Number(q.page ?? 1)) || 1));
   const terms = String(q.query ?? "").slice(0, 512).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).slice(0, 32);
@@ -299,6 +302,7 @@ export async function listExternalTools(
     warning: "External ERC-8257 tools are listed from the public EVM registry and are NOT verified by Ownerz. Ownerz does not invoke, proxy, or endorse them; check the creator, manifest hash, and endpoint before any use or payment.",
     chain, chainId: EXTERNAL_CHAINS[chain].chainId, registry: ERC8257_REGISTRY,
     registryTotal: total, scanned: configs.length, truncated, rpcOk,
+    rpcDiagnostics: rpcDiagnostics.slice(-8),
     searchScope: "Query matches tool ID, creator, and manifest URI across scanned registry records; names/descriptions load per page from each manifest.",
     total: filtered.length, page, limit, pages: Math.max(1, Math.ceil(filtered.length / limit)),
     tools,
