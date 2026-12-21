@@ -148,6 +148,11 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   }
   const tool = findTool(toolId);
   if (!tool || tool.id === "get_balance" || tool.execution === "local") throw new OwnerzError("tool_not_executable", tool?.execution === "local" ? `${toolId} runs in the local Ownerz Private Brain agent over a user-owned vault; the hosted service has no Proton Drive access` : `Unknown executable tool: ${toolId}`, 400);
+  // Validate before hashing, any database lookup, the transcribe URL
+  // fetch, or any charge: hostile input is rejected without touching
+  // storage or the network. An idempotent replay carries the same input
+  // that already passed this check when the job was created.
+  validateToolInput(tool, input);
   const inputHash = await sha256Hex(JSON.stringify(input));
   const existing = await env.DB.prepare("SELECT * FROM jobs WHERE account_id = ? AND idempotency_key = ?")
     .bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
@@ -889,7 +894,7 @@ export async function protonStatus(env: Env, auth: AuthContext) {
     },
     drive: { mode: "bring_your_own_account", sdk_commercial_status: "not_ready_for_third_party_commercial_apps", backup_manifest: "available" },
     pass: { mode: "operator_secrets_only", secret_references: ["pass://ownerz/result-encryption-key", "pass://ownerz/receipt-signing-key", "pass://ownerz/paymaster-api-key"] },
-    lumo: { mode: "external_ai_provider", enabled: false, requires: "Proton plan with API access and prepaid credits" },
+    lumo: { mode: "bring_your_own_key_local_agent", enabled: true, tool: "private_agent", key_custody: "user_device_only_never_ownerz", requires: "Proton plan with API access (Lumo Ultra, Visionary, or Lumo business) and prepaid credits", connect: "https://proton.me/lumo/api" },
   };
 }
 

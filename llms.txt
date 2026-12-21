@@ -79,6 +79,11 @@ approval.
 Local Private Brain (free, user-owned vault incl. user-synced Proton
 Drive folder; hosted service has no Drive access): context_status,
 context_search, context_pack, remember, recall, forget, export_context.
+Private agent (Lumo): private_agent runs locally with the user's own
+Lumo API key (never sent to Ownerz, never in client-side code); bounded
+precise tasks, user pays Proton per token, Ownerz charges no credits for
+inference. Connect: https://proton.me/lumo/api . Lumo Code private
+repositories guide: https://developer.proton.me/lumo-code/guides/private-repositories
 
 ## Hosted catalog tools (run_tool)
 Paid: pdf_to_text, pdf_to_markdown, text_to_pdf, markdown_to_pdf,

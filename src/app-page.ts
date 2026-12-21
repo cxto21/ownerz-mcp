@@ -1313,8 +1313,17 @@ $("#runButton").addEventListener("click", async () => {
         "Cost: you pay Proton per token (" + model + "); Ownerz charges no credits for inference.",
         "Honest limits: Lumo sees the prompt plaintext at Proton (declared processor, not end-to-end encrypted, no announced PQC layer).",
         "",
+        "",
+        "Chat with fx + Ownerz MCP preconnected (awesome mode): fx is a terminal agent that speaks MCP and OpenAI-compatible models, so Lumo is the model and Ownerz tools arrive over MCP with your OAuth spend cap or OWNERZ_API_KEY.",
+        "1. In ~/.fx/settings.json add a lumo connection: protocol openai-chat-completions, base_url https://lumo-api.proton.me/v1, auth bearer env LUMO_API_KEY, model " + model + " with max_output_tokens 1024 and supports_tool_use true. Then: fx provider lumo",
+        "2. Connect Ownerz MCP once inside fx: /mcp add ownerz https://ownerz.naiamstudio.com/mcp  (browser sign-in, consent scopes + spend cap). Headless instead: ~/.fx/mcp.json entry ownerz type http, url https://ownerz.naiamstudio.com/mcp, bearer_token_env OWNERZ_API_KEY.",
+        "3. Chat: run fx and ask. fx finds Ownerz tools as it works; permission rules still apply, and Ownerz quotes before charging credits.",
+        "",
+        "libfx instead of the fx terminal: install libfx locally and add --libfx to the Ownerz agent command above; same Lumo model, same bounds, key supplied by callback and never written to a saved session.",
+        "Proton MCP: there is no standalone official Proton MCP server. Inside Lumo Code, Proton Mail is in the MCP catalog (lumo mcp add proton-mail, through Proton Mail Bridge on your machine; model can list, search, read, and send, asking first in ask mode). Add Ownerz there too: lumo mcp add ownerz https://ownerz.naiamstudio.com/mcp . Guide: https://developer.proton.me/lumo-code/guides/mcp",
+        "",
         "Working on a private repository instead? Lumo Code is Proton's terminal agent: requests are U2L-encrypted to Lumo, it stays inside your project folder, privacy mode masks personal data, and API-key sessions are never saved to your account. Note: U2L encryption is a Lumo Code feature; the raw API used by the Ownerz local agent is TLS only. Guide: https://developer.proton.me/lumo-code/guides/private-repositories",
-      ].join("\n");
+      ].join("\\n");
       showResult(text, null, null, "Local agent. No key entered, no upload to Ownerz, no credits charged.", command, scope);
       setStatus("Copy the command and run it on your device. Your Lumo key stays there.", scope);
       return;

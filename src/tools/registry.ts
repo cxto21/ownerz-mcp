@@ -14,6 +14,7 @@ import { pdfToTextTool } from "./pdf-to-text";
 import { qrGenerateTool } from "./qr-generate";
 import { websiteScreenshotTool } from "./website-screenshot";
 import { privateBrainTools } from "./private-brain";
+import { privateAgentTool } from "./private-agent";
 import { redactPiiTool } from "./redact-pii";
 import { removeBackgroundTool } from "./remove-background";
 import { secretScanTool } from "./secret-scan";
@@ -23,7 +24,7 @@ import { verifyReceiptTool } from "./verify-receipt";
 import { textToPdfTool } from "./text-to-pdf";
 import type { ToolManifest, ToolModule } from "./types";
 import { creditsToUsd, formatUsd } from "../pricing";
-import { validateToolInput, validatedImage, validatedMedia } from "../tokenomics";
+import { validateToolInput, validateToolInputStructure, validatedImage, validatedMedia } from "../tokenomics";
 
 export type { ToolManifest, ToolModule } from "./types";
 
@@ -33,7 +34,7 @@ export const TOOL_MODULES: ToolModule[] = [
   pdfToTextTool, pdfToMarkdownTool, textToPdfTool, markdownToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
   verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, extractPaletteTool, removeBackgroundTool,
   imageResizeTool, qrGenerateTool, ocrImageTool, transcribeVideoTool, websiteScreenshotTool, certSearchTool, zorProxyTool,
-  ...privateBrainTools,
+  ...privateBrainTools, privateAgentTool,
 ];
 
 // Normalize availability for every catalog entry: tools that do not declare
@@ -77,5 +78,11 @@ export function quoteCredits(tool: ToolManifest, input: Record<string, unknown>)
 export async function runDeterministicTool(toolId: string, input: Record<string, unknown>, env?: import("../types").Env): Promise<unknown> {
   const tool = TOOL_MODULES.find((item) => item.manifest.id === toolId);
   if (!tool?.run) throw new OwnerzError("tool_not_executable", `Tool ${toolId} cannot be executed through run_tool`, 400);
+  // Structural bounds before execution, so direct callers cannot bypass
+  // the allowlist/size/finite checks by skipping quoteCredits. Per-field
+  // semantic validation stays in quoteCredits/core and inside run(),
+  // preserving each tool's existing error precedence (provider gating
+  // before payload decoding).
+  validateToolInputStructure(tool.manifest, input);
   return tool.run(input, env);
 }

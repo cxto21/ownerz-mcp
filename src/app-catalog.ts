@@ -89,6 +89,18 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
     { name: "url", type: "url", label: "Site URL", placeholder: "example.com", hint: "Fetched through Ownerz: the target sees Ownerz, not your IP. Clean text and links back; JavaScript is not executed." },
     { name: "max_chars", type: "number", label: "Text characters (1000-20000)", optional: true, defaultValue: "20000" , min: 1000, max: 20000, step: 1 },
   ],
+  private_agent: [
+    { name: "task", type: "text", label: "Task (one precise task, max 8,000 characters)", placeholder: "Search my vault for the launch notes and draft a 5-line summary" },
+    { name: "model", type: "select", label: "Lumo model", defaultValue: "lumo-lite", options: [
+      { value: "lumo-lite", label: "Lumo Lite · USD 0.25 / 1M in, 1.00 out" },
+      { value: "lumo-max", label: "Lumo Max · USD 1.50 / 1M in, 5.00 out" }],
+      hint: "You pay Proton per token with your own key; Ownerz charges no credits for inference. A bounded run is about USD 0.007 on Lite." },
+    { name: "max_credits", type: "select", label: "Hosted-tool credit cap", defaultValue: "0", options: [
+        { value: "0", label: "0 · paid tools off" }, { value: "10", label: "10 credits" },
+        { value: "25", label: "25 credits" }, { value: "50", label: "50 credits" },
+        { value: "100", label: "100 credits" }],
+      hint: "Local Private Brain search is free. Hosted Ownerz tools run only under this cap, each quoted before it runs." },
+  ],
   get_balance: [],
 };
 
@@ -310,7 +322,7 @@ export function webCatalog() {
       provider: isLocalWeb ? "your-browser" : tool.provider,
       retention: isLocalWeb ? "none" : tool.retention,
       runMode: isPrivateBrain ? "local-agent" : tool.id === "get_balance" ? "account" : isLocalWeb ? "local" : "hosted",
-      runLabel: isPrivateBrain ? "How to run" : tool.id === "get_balance" ? "Check balance" : isLocalWeb ? "Run locally" : "Run tool",
+      runLabel: tool.id === "private_agent" ? "Connect Lumo" : isPrivateBrain ? "How to run" : tool.id === "get_balance" ? "Check balance" : isLocalWeb ? "Run locally" : "Run tool",
       params: WEB_PARAMS[tool.id] ?? Object.entries(tool.input).map(([name, hint]) => ({
         name, type: "input" as const, label: name.replaceAll("_", " "), hint, optional: true,
       })),
