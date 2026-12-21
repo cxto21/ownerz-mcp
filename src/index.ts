@@ -35,7 +35,7 @@ import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./to
 import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridgeIntent, listPrivacyBridgeIntents, planPrivacyBridge, privacyBridgeStatus, recordPrivacyBridgeBurn } from "./privacy-bridge";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.10";
+const VERSION = "0.32.11";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -1594,8 +1594,10 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
         allow_files: z.boolean().default(false).describe("Enable encrypted file sending in chat. Chosen at creation, immutable afterwards, default off."),
         allow_payments: z.boolean().default(false).describe("Enable in-chat payment requests. Chosen at creation, immutable afterwards, default off."),
         message_ttl_seconds: z.union([z.literal(0), z.literal(300), z.literal(3600)]).default(0).describe("Ephemeral messages: 0 off, 300 auto-delete after 5 minutes, 3600 after 1 hour. Chosen at creation, immutable afterwards."),
-        token_gate_mode: z.enum(["off", "read_write", "public_read_write"]).default("off").describe("Shielded-STRK token gate, immutable: read_write = clearance to read and write; public_read_write = link holders read, only cleared members write. Clearance (live on Sepolia when the gate anonymizer is configured) mobilises exactly the threshold in shielded STRK through the anonymizer and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK. Bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially; threshold and timing are public, wallet is not shown to members, and no viewing key is ever requested."),
-        token_gate_threshold_strk: z.number().int().min(0).max(10000000).default(0).describe("Shielded STRK threshold, e.g. 200000. Required when token_gate_mode is not off."),
+        token_gate_mode: z.enum(["off", "read_write", "public_read_write"]).default("off").describe("Shielded token gate (creator chooses STRK or USDC), immutable: read_write = clearance to read and write; public_read_write = link holders read, only cleared members write. Clearance (live on Sepolia when the gate anonymizer is configured) mobilises exactly the threshold in the chosen shielded gate token through that token's anonymizer and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK. Bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially; threshold and timing are public, wallet is not shown to members, and no viewing key is ever requested."),
+        token_gate_token: z.enum(["STRK", "USDC"]).default("STRK").describe("Gate token, chosen at creation and immutable. Each token has its own Sepolia gate anonymizer instance pinning that token."),
+        token_gate_threshold: z.union([z.string(), z.number()]).default("0").describe("Exact decimal threshold in the chosen shielded gate token, e.g. 200000 STRK or 1000 USDC. Required when token_gate_mode is not off. The 2 STRK pool fee is always paid from shielded STRK on top."),
+        token_gate_threshold_strk: z.number().int().min(0).max(10000000).default(0).describe("Legacy STRK-only threshold alias; prefer token_gate_token + token_gate_threshold."),
         token_gate_recheck_seconds: z.union([z.literal(3600), z.literal(86400), z.literal(604800)]).default(86400).describe("Periodic clearance recheck. Per-message re-proof is not offered: each clearance is a paid pool transaction."),
         name_ciphertext: z.string().max(2000).optional(),
         name_iv: z.string().max(64).optional(),
