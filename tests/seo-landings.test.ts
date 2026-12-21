@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { freeToolsPage, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "../src/seo-landings";
+import { freeToolsPage, RESERVED_SEO_SLUGS, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "../src/seo-landings";
+import { webCatalog } from "../src/app-catalog";
 const O = "https://ownerz.naiamstudio.com";
 describe("seo landings", () => {
   it("mp4 intent page is indexable, canonical, structured, CTA to tool", () => {
@@ -19,6 +20,19 @@ describe("seo landings", () => {
     expect(sitemapXml(O)).toContain(`${O}/convert-mp4-to-mp3`);
     expect(robotsTxt(O)).toContain("Disallow: /api/"); expect(robotsTxt(O)).toContain(`${O}/sitemap.xml`);
     expect(freeToolsPage(O)).toContain("/convert-mp4-to-mp3");
-    expect(seoTools().length).toBeGreaterThanOrEqual(20);
+    expect(seoTools().length).toBe(webCatalog().length); // automatic: every tool, no gaps
+  });
+  it("slugs are unique and never collide with reserved routes or tool ids", () => {
+    const tools = seoTools(), slugs = tools.map((t) => t.slug), ids = new Set(webCatalog().map((t) => t.id));
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const slug of slugs) {
+      expect(RESERVED_SEO_SLUGS.has(slug)).toBe(false);
+      expect(ids.has(slug)).toBe(false);
+      expect(slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+      expect(seoLandingPage(O, slug)).toContain(`rel="canonical" href="${O}/${slug}"`);
+      expect(sitemapXml(O)).toContain(`${O}/${slug}`);
+    }
+    // every catalog id covered exactly once
+    expect(new Set(tools.map((t) => t.id))).toEqual(ids);
   });
 });

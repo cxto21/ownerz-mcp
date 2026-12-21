@@ -34,22 +34,70 @@ const INTENT: Record<string, { slug: string; h1: string; query: string }> = {
   payment_links: { slug: "private-payment-links", h1: "Create a private payment link", query: "payment link generator" },
   private_channels: { slug: "private-encrypted-chat", h1: "Create a private encrypted chat link", query: "private encrypted chat" },
   zor_proxy: { slug: "private-web-fetch", h1: "Fetch a web page privately", query: "private web proxy fetch" },
+  verify_receipt: { slug: "verify-ownerz-receipt", h1: "Verify an Ownerz receipt, free", query: "verify signed receipt" },
+  agent_discovery: { slug: "discover-starknet-agents", h1: "Discover Starknet ERC-8004 agents, free", query: "discover starknet agents" },
+  tool_discovery: { slug: "discover-agent-tools", h1: "Discover agent tools, free", query: "discover agent tools" },
+  local_node: { slug: "run-javascript-online", h1: "Run JavaScript online locally, free", query: "run javascript online" },
+  paid_file_unlock: { slug: "sell-a-file-download", h1: "Sell a file download with a paid unlock link", query: "sell digital file download" },
+  soulbound_badges: { slug: "soulbound-badge-generator", h1: "Create a soulbound badge claim link", query: "soulbound badge generator" },
+  usernames: { slug: "private-username-credential", h1: "Register a private @username credential", query: "private username credential" },
+  hosted_memory: { slug: "encrypted-hosted-memory", h1: "Store encrypted hosted memory", query: "encrypted hosted memory" },
+  privacy_bridge: { slug: "privacy-bridge-testnet", h1: "Privacy Bridge: EVM USDC to STRK20 pool (testnet)", query: "privacy bridge strk20" },
+  get_balance: { slug: "check-ownerz-credit-balance", h1: "Check your Ownerz credit balance", query: "check credit balance" },
+  context_status: { slug: "private-brain-status", h1: "Private Brain vault status, local and free", query: "private brain vault status" },
+  context_search: { slug: "private-brain-search", h1: "Search your private vault locally, free", query: "search private vault locally" },
+  context_pack: { slug: "private-brain-context-pack", h1: "Build a local context pack with citations, free", query: "build context pack citations" },
+  remember: { slug: "private-brain-remember", h1: "Remember locally in your own vault, free", query: "local private memory" },
+  recall: { slug: "private-brain-recall", h1: "Recall private memories locally, free", query: "recall private memories" },
+  forget: { slug: "private-brain-forget", h1: "Delete a private memory locally, free", query: "delete private memory" },
+  export_context: { slug: "export-private-brain", h1: "Export your Private Brain locally, free", query: "export private brain" },
 };
+// First path segments already owned by product/API/asset routes. A generated
+// SEO slug must never shadow one (routes are registered after these in
+// index.ts, but a collision would silently make one surface unreachable).
+export const RESERVED_SEO_SLUGS = new Set([
+  "", "app", "free-tools", "sitemap.xml", "robots.txt", "agents", "8004",
+  "tools", "8257", "api", "links", "pay", "unlock", "u", "badges", "claim",
+  "channel", "status", "pricing", "developers", "support", "terms",
+  "privacy", "health", "llms.txt", "agent-install.md", "auth.md", "skills",
+  "oauth", "mcp", "a2a", "assets", "public", "favicon.ico",
+  "manifest.webmanifest", "preview-flap", "preview-butterfly",
+  "preview-orbital", "preview-scroll",
+]);
+const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "tool";
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 export function seoTools() {
-  return webCatalog().filter((t) => INTENT[t.id]).map((t) => ({ ...t, ...INTENT[t.id] }));
+  // Automatic coverage: every catalog tool gets a landing. Curated INTENT
+  // entries win; any future tool without one is generated from its manifest
+  // title/keywords, so adding a tool can never silently miss SEO coverage.
+  const catalog = webCatalog();
+  const toolIds = new Set(catalog.map((t) => t.id));
+  const used = new Set<string>();
+  return catalog.map((t) => {
+    const curated = INTENT[t.id];
+    let slug = curated?.slug ?? slugify(t.title);
+    if (RESERVED_SEO_SLUGS.has(slug) || toolIds.has(slug) || slug.startsWith("alt")) slug = `tool-${slug}`;
+    if (used.has(slug)) slug = `${slug}-${slugify(t.id)}`;
+    let n = 2; const base = slug;
+    while (used.has(slug) || RESERVED_SEO_SLUGS.has(slug)) slug = `${base}-${n++}`;
+    used.add(slug);
+    const free = t.baseCredits === 0 && t.variableCredits === 0;
+    return { ...t, slug,
+      h1: curated?.h1 ?? `${t.title}${free ? ", free" : " online"}`,
+      query: curated?.query ?? (t.taskKeywords?.slice(0, 4).join(" ") || t.title.toLowerCase()) };
+  });
 }
 export function seoToolBySlug(slug: string) { return seoTools().find((t) => t.slug === slug); }
 const isFree = (t: ReturnType<typeof seoTools>[number]) => t.baseCredits === 0 && t.variableCredits === 0;
 function priceText(t: ReturnType<typeof seoTools>[number]) {
   if (!isFree(t)) return `Paid tool: ${t.priceLabel}. Running it requires wallet sign-in and Ownerz credits (100 credits = $1), quoted before anything is charged; new wallets get 125 trial credits. This page is free to read, execution is not free.`;
-  return t.execution === "local" ? "Free, runs locally in your browser. No payment and no sign-in needed." : "Free to run, no payment needed. Hosted execution requires wallet sign-in (no email).";
+  return t.execution === "local" ? (t.runMode === "local-agent" ? "Free, runs in the local Ownerz agent on your device. No payment; the hosted service receives no vault or Drive access." : "Free, runs locally in your browser. No payment and no sign-in needed.") : "Free to run, no payment needed. Hosted execution requires wallet sign-in (no email).";
 }
 function faq(t: ReturnType<typeof seoTools>[number]) {
   return [
     [`How do I ${t.query}?`, `Open the tool, add your input, and run it. ${t.description}`],
     [`Is ${t.title} free?`, priceText(t)],
-    ["Do I need an account or email?", isFree(t) && t.execution === "local" ? "No. This tool runs locally in your browser tab, with no sign-in and no payment." : "No email or name, but hosted execution requires Starknet wallet sign-in" + (isFree(t) ? "; running it is free." : " and enough Ownerz credits for the quoted price.")],
+    ["Do I need an account or email?", isFree(t) && t.execution === "local" ? t.runMode === "local-agent" ? "No email. It runs in the local Ownerz agent on your device, with no payment." : "No. This tool runs locally in your browser tab, with no sign-in and no payment." : "No email or name, but hosted execution requires Starknet wallet sign-in" + (isFree(t) ? "; running it is free." : " and enough Ownerz credits for the quoted price.")],
     ["What happens to my file or text?", `Privacy level: ${t.privacyLevel}. Provider: ${t.provider}. Retention: ${t.retention}. The tool page states this before you run it, and hosted results are encrypted for one hour.`],
   ] as const;
 }
