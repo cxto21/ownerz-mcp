@@ -47,6 +47,10 @@ paid in its registration file extension:
   (Starknet Sepolia), agentId 209, owner/agent wallet = the Ownerz
   Sepolia deployer lab account. Registration tx:
   `0x01fad074398c7dd138f637f116df4b1ad1c8cef998b9d636352a2568e93034ab`.
+  On-chain `name` metadata set to "Ownerz Butterfly" via
+  `set_metadata` tx
+  `0x02c66d50cf1f8c5bd98d53c6e5c38e5f757268dc03c2d77d011ac3336fa563b3`
+  (2026-12-21, v0.32.34).
 - Registration file (token URI):
   `https://ownerz.naiamstudio.com/.well-known/agent-registration.json`
   declaring MCP (`/mcp`), A2A card, web and llms.txt services, skills
