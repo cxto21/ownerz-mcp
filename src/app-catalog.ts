@@ -14,6 +14,12 @@ export type WebParam = {
   defaultValue?: string;
   options?: { value: string; label: string }[];
   hint?: string;
+  // Conditional field: only shown (and enabled) when another param has
+  // this exact value. Hidden fields keep their saved value but are not
+  // presented as applicable to the current selection.
+  showWhen?: { param: string; equals: string };
+  // Label that follows another param's value, e.g. source vs destination.
+  labelByValue?: { param: string; labels: Record<string, string> };
   min?: number;
   max?: number;
   step?: number;
@@ -303,14 +309,15 @@ const ACCOUNT_TOOLS = [
       { name: "direction", type: "select", label: "Direction", defaultValue: "evm_to_pool", options: [
         { value: "evm_to_pool", label: "EVM USDC to STRK20 pool" },
         { value: "pool_to_evm", label: "STRK20 pool to EVM USDC" }] },
-      { name: "evm_chain", type: "select", label: "EVM chain (testnet)", defaultValue: "base_sepolia", options: [
+      { name: "evm_chain", type: "select", label: "Source EVM chain (testnet)", labelByValue: { param: "direction", labels: { evm_to_pool: "Source EVM chain (testnet)", pool_to_evm: "Destination EVM chain (testnet)" } }, defaultValue: "base_sepolia", options: [
         { value: "base_sepolia", label: "Base Sepolia" },
         { value: "ethereum_sepolia", label: "Ethereum Sepolia" }],
         hint: "Mainnet chains are blocked until explicit approval and legal review." },
-      { name: "amount_usd", type: "number", label: "Amount (USD, 1 to 1000)", defaultValue: "25", min: 1, max: 1000, step: 0.01 },
-      { name: "evm_address", type: "input", label: "Destination EVM address (pool to EVM)", optional: true,
+      { name: "amount_usd", type: "number", label: "Amount to shield (USD, 1 to 1000)", labelByValue: { param: "direction", labels: { evm_to_pool: "Amount to shield (USD, 1 to 1000)", pool_to_evm: "Amount to unshield (USD, 1 to 1000)" } }, defaultValue: "25", min: 1, max: 1000, step: 0.01 },
+      { name: "evm_address", type: "input", label: "Destination EVM address", optional: true,
+        showWhen: { param: "direction", equals: "pool_to_evm" },
         placeholder: "0x... (leave empty to use the connected EVM wallet)",
-        hint: "Only for STRK20 pool to EVM USDC. Inbound, your EVM wallet signs the burn and your Starknet wallet claims the shielded note." },
+        hint: "Where the unshielded USDC lands on the destination EVM chain." },
       { name: "resume_intent_id", type: "input", label: "Resume intent ID", optional: true,
         placeholder: "pb_... (leave empty to start a new transfer)",
         hint: "Resume a stalled transfer from its recorded burn. Recovery verifies the burn and never re-pays." },
