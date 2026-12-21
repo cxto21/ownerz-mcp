@@ -1,1 +1,273 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQsIHZpIH0gZnJvbSAidml0ZXN0IjsKaW1wb3J0IHsKICBhZ2VudHNQYWdlLCBkZWNvZGVCeXRlQXJyYXksIGVuY29kZUJ5dGVBcnJheSwgaXNGZXRjaGFibGUsIGlzUHVibGljSG9zdCwKICBsaXN0QWdlbnRzLCByZWdpc3RyYXRpb25GaWxlLCBycGNDYWxsLAp9IGZyb20gIi4uL3NyYy9hZ2VudHMtZXhwbG9yZXIiOwppbXBvcnQgeyBwcm90b25UcmFuc2xhdGUsIHByb3RvblRyYW5zbGF0ZVN0YXR1cywgVFJBTlNMQVRFX0xJTUlUUyB9IGZyb20gIi4uL3NyYy9wcm90b24tdHJhbnNsYXRlIjsKCi8vIE5lZ2F0aXZlIHZlY3RvcnMgZnJvbSB0aGUgU3RhcmtuZXQgTDEgUFFDIGJlc3QtcHJhY3RpY2VzIHJldmlldywKLy8gZmluYWwgc2xpY2UgMSAobmV3IHN1cmZhY2VzKTogYWdlbnRzIGV4cGxvcmVyICsgUHJvdG9uIFRyYW5zbGF0ZS4KLy8gVXBzdHJlYW0gUlBDL3JlZ2lzdHJhdGlvbi9wcm92aWRlciBkYXRhIGlzIGJvdW5kZWQgYnkgc3RyZWFtaW5nCi8vIGNhcHMsIGNvcnJ1cHQgc2hhcGVzIGZhaWwgY2xvc2VkIGluc3RlYWQgb2YgdHJ1bmNhdGluZy9jb2VyY2luZywKLy8gYWdlbnQtY29udHJvbGxlZCBVUklzIHBhc3MgYW4gU1NSRiBnYXRlIHBlciByZWRpcmVjdCBob3AsIGFuZCBubwovLyBzZWNyZXQgaXMgZWNob2VkIHRocm91Z2ggb3V0cHV0LCBlcnJvcnMsIG9yIHByb3ZpZGVyIGZpZWxkcy4KCmNvbnN0IEtFWSA9ICJ0ZXN0LXNlc3Npb24ta2V5LTEyMzQ1Njc4OTAiOwpjb25zdCBhdXRoID0geyBhY2NvdW50SWQ6ICJhY2NfdGVzdCIsIGFwaUtleUlkOiAia2V5X3Rlc3QiIH0gYXMgYW55OwoKZnVuY3Rpb24gZW5kbGVzc1Jlc3BvbnNlKGNodW5rQnl0ZXMgPSA4MTkyLCBoZWFkZXJzOiBSZWNvcmQ8c3RyaW5nLCBzdHJpbmc+ID0ge30sIHN0YXR1cyA9IDIwMCkgewogIGNvbnN0IHN0YXRlID0geyBjYW5jZWxsZWQ6IGZhbHNlLCBwdWxsczogMCB9OwogIGNvbnN0IHN0cmVhbSA9IG5ldyBSZWFkYWJsZVN0cmVhbTxVaW50OEFycmF5Pih7CiAgICBwdWxsKGNvbnRyb2xsZXIpIHsgc3RhdGUucHVsbHMgKz0gMTsgY29udHJvbGxlci5lbnF1ZXVlKG5ldyBVaW50OEFycmF5KGNodW5rQnl0ZXMpLmZpbGwoNykpOyB9LAogICAgY2FuY2VsKCkgeyBzdGF0ZS5jYW5jZWxsZWQgPSB0cnVlOyB9LAogIH0pOwogIHJldHVybiB7IHJlc3BvbnNlOiBuZXcgUmVzcG9uc2Uoc3RyZWFtLCB7IHN0YXR1cywgaGVhZGVycyB9KSwgc3RhdGUgfTsKfQoKY29uc3QganNvblJlcyA9IChib2R5OiB1bmtub3duLCBzdGF0dXMgPSAyMDAsIGhlYWRlcnM6IFJlY29yZDxzdHJpbmcsIHN0cmluZz4gPSB7fSkgPT4KICBuZXcgUmVzcG9uc2UoSlNPTi5zdHJpbmdpZnkoYm9keSksIHsgc3RhdHVzLCBoZWFkZXJzOiB7ICJjb250ZW50LXR5cGUiOiAiYXBwbGljYXRpb24vanNvbiIsIC4uLmhlYWRlcnMgfSB9KTsKCmRlc2NyaWJlKCJhZ2VudHMgZXhwbG9yZXIgU1NSRiBnYXRlIiwgKCkgPT4gewogIGl0KCJibG9ja3MgcHJpdmF0ZSwgbG9vcGJhY2ssIGNyZWRlbnRpYWxlZCwgYW5kIHNlcnZpY2UtcG9ydCBVUklzIiwgKCkgPT4gewogICAgY29uc3QgYmxvY2tlZCA9IFsKICAgICAgImh0dHA6Ly8xMjcuMC4wLjEvYWdlbnQuanNvbiIsICJodHRwOi8vMjEzMDcwNjQzMy9hZ2VudC5qc29uIiwKICAgICAgImh0dHA6Ly8weDdmLjEvYWdlbnQuanNvbiIsICJodHRwOi8vMTAuMC4wLjUvYWdlbnQuanNvbiIsCiAgICAgICJodHRwOi8vMTcyLjE2LjAuOS9hZ2VudC5qc29uIiwgImh0dHA6Ly8xOTIuMTY4LjEuMS9hZ2VudC5qc29uIiwKICAgICAgImh0dHA6Ly8xNjkuMjU0LjE2OS4yNTQvbGF0ZXN0L21ldGEtZGF0YSIsICJodHRwOi8vMTAwLjY0LjAuMS9hZ2VudC5qc29uIiwKICAgICAgImh0dHBzOi8vbG9jYWxob3N0L2FnZW50Lmpzb24iLCAiaHR0cHM6Ly9mb28ubG9jYWxob3N0L2FnZW50Lmpzb24iLAogICAgICAiaHR0cHM6Ly9sb2NhbGhvc3QuL2FnZW50Lmpzb24iLCAiaHR0cHM6Ly9ob3N0LmludGVybmFsL2FnZW50Lmpzb24iLAogICAgICAiaHR0cHM6Ly9ob3N0LmxvY2FsL2FnZW50Lmpzb24iLCAiaHR0cHM6Ly9tZXRhZGF0YS5nb29nbGUuaW50ZXJuYWwvIiwKICAgICAgImh0dHBzOi8vWzo6MV0vYWdlbnQuanNvbiIsICJodHRwczovL3VzZXI6cGFzc0BhZ2VudHMuZXhhbXBsZS5vcmcvYS5qc29uIiwKICAgICAgImh0dHBzOi8vYWdlbnRzLmV4YW1wbGUub3JnOjIyL2EuanNvbiIsICJodHRwOi8vYWdlbnRzLmV4YW1wbGUub3JnOjIzNzUvYS5qc29uIiwKICAgICAgImZ0cDovL2FnZW50cy5leGFtcGxlLm9yZy9hLmpzb24iLCAiaHR0cHM6Ly9pbnRyYW5ldC9hLmpzb24iLAogICAgICAiaHR0cHM6Ly9iYWRfaG9zdC5leGFtcGxlLm9yZy9hLmpzb24iLAogICAgXTsKICAgIGZvciAoY29uc3QgdXJpIG9mIGJsb2NrZWQpIGV4cGVjdChpc0ZldGNoYWJsZShuZXcgVVJMKHVyaSkpLCB1cmkpLnRvQmUoZmFsc2UpOwogICAgZXhwZWN0KGlzUHVibGljSG9zdCgiOC44LjguOCIpKS50b0JlKHRydWUpOwogICAgZXhwZWN0KGlzRmV0Y2hhYmxlKG5ldyBVUkwoImh0dHBzOi8vYWdlbnRzLmV4YW1wbGUub3JnL2EuanNvbiIpKSkudG9CZSh0cnVlKTsKICAgIGV4cGVjdChpc0ZldGNoYWJsZShuZXcgVVJMKCJodHRwOi8vOC44LjguODo4MDgwL2EuanNvbiIpKSkudG9CZSh0cnVlKTsKICB9KTsKCiAgaXQoInJldmFsaWRhdGVzIGV2ZXJ5IHJlZGlyZWN0IGhvcCBhbmQgY2FwcyB0aGUgcmVnaXN0cmF0aW9uIGZpbGUiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCBzZWVuOiBzdHJpbmdbXSA9IFtdOwogICAgY29uc3QgdG9Qcml2YXRlID0gKGFzeW5jICh1cmw6IFVSTCkgPT4gewogICAgICBzZWVuLnB1c2goU3RyaW5nKHVybCkpOwogICAgICByZXR1cm4gbmV3IFJlc3BvbnNlKG51bGwsIHsgc3RhdHVzOiAzMDIsIGhlYWRlcnM6IHsgbG9jYXRpb246ICJodHRwOi8vMTY5LjI1NC4xNjkuMjU0L2xhdGVzdCIgfSB9KTsKICAgIH0pIGFzIGFueTsKICAgIGNvbnN0IHJlcyA9IGF3YWl0IHJlZ2lzdHJhdGlvbkZpbGUoImh0dHBzOi8vYWdlbnRzLmV4YW1wbGUub3JnL2EuanNvbiIsIHRvUHJpdmF0ZSk7CiAgICBleHBlY3QocmVzLnN0YXR1cykudG9CZSgidW5zdXBwb3J0ZWRfc2NoZW1lIik7CiAgICBleHBlY3Qoc2VlbikudG9IYXZlTGVuZ3RoKDEpOyAvLyBwcml2YXRlIGhvcCBuZXZlciBmZXRjaGVkCgogICAgY29uc3QgeyByZXNwb25zZSwgc3RhdGUgfSA9IGVuZGxlc3NSZXNwb25zZSgpOwogICAgY29uc3Qgb3ZlcnNpemUgPSBhd2FpdCByZWdpc3RyYXRpb25GaWxlKCJodHRwczovL2FnZW50cy5leGFtcGxlLm9yZy9hLmpzb24iLCAoYXN5bmMgKCkgPT4gcmVzcG9uc2UpIGFzIGFueSk7CiAgICBleHBlY3Qob3ZlcnNpemUuc3RhdHVzKS50b0JlKCJpbnZhbGlkX2pzb24iKTsKICAgIGV4cGVjdChzdGF0ZS5jYW5jZWxsZWQpLnRvQmUodHJ1ZSk7CgogICAgY29uc3QgYXJyYXlKc29uID0gYXdhaXQgcmVnaXN0cmF0aW9uRmlsZSgiaHR0cHM6Ly9hZ2VudHMuZXhhbXBsZS5vcmcvYS5qc29uIiwKICAgICAgKGFzeW5jICgpID0+IGpzb25SZXMoW3sgbmFtZTogIngiIH1dKSkgYXMgYW55KTsKICAgIGV4cGVjdChhcnJheUpzb24uc3RhdHVzKS50b0JlKCJpbnZhbGlkX2pzb24iKTsKCiAgICBjb25zdCBub0ZldGNoID0gdmkuZm4oYXN5bmMgKCkgPT4ganNvblJlcyh7IG5hbWU6ICJ4IiB9KSk7CiAgICBleHBlY3QoKGF3YWl0IHJlZ2lzdHJhdGlvbkZpbGUoImh0dHBzOi8vdXNlcjpwYXNzQGFnZW50cy5leGFtcGxlLm9yZy9hLmpzb24iLCBub0ZldGNoIGFzIGFueSkpLnN0YXR1cykKICAgICAgLnRvQmUoInVuc3VwcG9ydGVkX3NjaGVtZSIpOwogICAgZXhwZWN0KChhd2FpdCByZWdpc3RyYXRpb25GaWxlKCJpcGZzOi8vUW0iICsgIjEiLnJlcGVhdCg0NCkgKyAiLy4uL3NlY3JldCIsIG5vRmV0Y2ggYXMgYW55KSkuc3RhdHVzKQogICAgICAudG9CZSgiaW52YWxpZF9pcGZzIik7CiAgICBleHBlY3QoKGF3YWl0IHJlZ2lzdHJhdGlvbkZpbGUoImh0dHBzOi8vYWdlbnRzLmV4YW1wbGUub3JnLjEyMy9hLmpzb24iLCBub0ZldGNoIGFzIGFueSkpLnN0YXR1cykKICAgICAgLnRvQmUoInVuc3VwcG9ydGVkX3NjaGVtZSIpOwogICAgZXhwZWN0KChhd2FpdCByZWdpc3RyYXRpb25GaWxlKCJkYXRhOmFwcGxpY2F0aW9uL2pzb24sWzEsMl0iKSkuc3RhdHVzKS50b0JlKCJpbnZhbGlkX2pzb24iKTsKICAgIGV4cGVjdChub0ZldGNoKS5ub3QudG9IYXZlQmVlbkNhbGxlZCgpOwogIH0pOwp9KTsKCmRlc2NyaWJlKCJhZ2VudHMgZXhwbG9yZXIgY29ycnVwdCB1cHN0cmVhbSBkYXRhIiwgKCkgPT4gewogIGl0KCJkZWNvZGVCeXRlQXJyYXkgcmVqZWN0cyBub24tY2Fub25pY2FsIHNoYXBlcyBpbnN0ZWFkIG9mIHRydW5jYXRpbmciLCAoKSA9PiB7CiAgICBleHBlY3QoZGVjb2RlQnl0ZUFycmF5KFsiMHgwIiwgIjB4NjEiLCAiMHgxIiwgIjB4MCJdKSkudG9CZSgiIik7IC8vIGV4dHJhIGZlbHQKICAgIGV4cGVjdChkZWNvZGVCeXRlQXJyYXkoWyIweDEiLCAiMHgxIiArICIwIi5yZXBlYXQoNjIpLCAiMHgwIiwgIjB4MCJdKSkudG9CZSgiIik7IC8vIHdvcmQgPiAzMSBieXRlcwogICAgZXhwZWN0KGRlY29kZUJ5dGVBcnJheShbIjB4MCIsICIweDYxNjIiLCAiMHgxIl0pKS50b0JlKCIiKTsgLy8gcGVuZGluZyB3aWRlciB0aGFuIGRlY2xhcmVkCiAgICBleHBlY3QoZGVjb2RlQnl0ZUFycmF5KFsiMHgwIiwgIjB4NjEiLCAiMHgyMCJdKSkudG9CZSgiIik7IC8vIHBlbmRpbmdfbGVuIDMyCiAgICBleHBlY3QoZGVjb2RlQnl0ZUFycmF5KFsiMHgwIiwgIjB4ZmYiLCAiMHgxIl0pKS50b0JlKCIiKTsgLy8gaW52YWxpZCBVVEYtOAogICAgZXhwZWN0KGRlY29kZUJ5dGVBcnJheShbIjB4MCIsICIweCIgKyAiZiIucmVwZWF0KDEwMF8wMDApLCAiMHgxIl0pKS50b0JlKCIiKTsgLy8gZ2lhbnQgZmVsdAogICAgY29uc3Qgd29yZCA9ICIweCIgKyAiNjEiLnJlcGVhdCgzMSk7CiAgICBleHBlY3QoZGVjb2RlQnl0ZUFycmF5KFsiMHg0MyIsIC4uLkFycmF5KDY3KS5maWxsKHdvcmQpLCAiMHgwIiwgIjB4MCJdKSkudG9CZSgiIik7IC8vID4gMjA0OCBieXRlcwogICAgZXhwZWN0KGRlY29kZUJ5dGVBcnJheShbIjB4MCIsICIweDYxIiwgIjB4MSJdKSkudG9CZSgiYSIpOwogICAgZXhwZWN0KCgpID0+IGVuY29kZUJ5dGVBcnJheSgieCIucmVwZWF0KDEwMjUpKSkudG9UaHJvdyhSYW5nZUVycm9yKTsKICB9KTsKCiAgaXQoInJwY0NhbGwgY2FwcyB0aGUgcmVzcG9uc2Ugc3RyZWFtIGFuZCByZWplY3RzIG1hbGZvcm1lZCBmZWx0cyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgcmVzcG9uc2UsIHN0YXRlIH0gPSBlbmRsZXNzUmVzcG9uc2UoNjVfNTM2KTsKICAgIGxldCBpbml0OiBhbnk7CiAgICBjb25zdCBjYXBwZWQgPSBhd2FpdCBycGNDYWxsKCJzZXBvbGlhIiwgIjB4MSIsIFtdLCAoYXN5bmMgKF91OiBzdHJpbmcsIGk6IGFueSkgPT4geyBpbml0ID0gaTsgcmV0dXJuIHJlc3BvbnNlOyB9KSBhcyBhbnkpOwogICAgZXhwZWN0KGNhcHBlZCkudG9CZU51bGwoKTsKICAgIGV4cGVjdChzdGF0ZS5jYW5jZWxsZWQpLnRvQmUodHJ1ZSk7CiAgICBleHBlY3QoaW5pdC5yZWRpcmVjdCkudG9CZSgibWFudWFsIik7IC8vIFdvcmtlcnMgcmVqZWN0cyAiZXJyb3IiIHdpdGhvdXQgYSBjb21wYXQgZmxhZwogICAgZXhwZWN0KGluaXQuY3JlZGVudGlhbHMpLnRvQmUoIm9taXQiKTsKCiAgICBjb25zdCBkZWNsYXJlZCA9IGVuZGxlc3NSZXNwb25zZSgxNiwgeyAiY29udGVudC1sZW5ndGgiOiAiOTk5OTk5OTk5IiB9KTsKICAgIGV4cGVjdChhd2FpdCBycGNDYWxsKCJzZXBvbGlhIiwgIjB4MSIsIFtdLCAoYXN5bmMgKCkgPT4gZGVjbGFyZWQucmVzcG9uc2UpIGFzIGFueSkpLnRvQmVOdWxsKCk7CiAgICBleHBlY3QoZGVjbGFyZWQuc3RhdGUuY2FuY2VsbGVkKS50b0JlKHRydWUpOwoKICAgIGZvciAoY29uc3QgYm9keSBvZiBbCiAgICAgIHsgcmVzdWx0OiBbIjB4enoiXSB9LCB7IHJlc3VsdDogWyI8c2NyaXB0PiJdIH0sIHsgcmVzdWx0OiAiMHgxIiB9LAogICAgICB7IGVycm9yOiB7IGNvZGU6IC0xIH0sIHJlc3VsdDogWyIweDEiXSB9LCB7IHJlc3VsdDogQXJyYXkoNjAxKS5maWxsKCIweDEiKSB9LAogICAgXSkgewogICAgICBleHBlY3QoYXdhaXQgcnBjQ2FsbCgic2Vwb2xpYSIsICIweDEiLCBbXSwgKGFzeW5jICgpID0+IGpzb25SZXMoYm9keSkpIGFzIGFueSkpLnRvQmVOdWxsKCk7CiAgICB9CiAgICBleHBlY3QoYXdhaXQgcnBjQ2FsbCgic2Vwb2xpYSIsICIweDEiLCBbXSwgKGFzeW5jICgpID0+IGpzb25SZXMoeyByZXN1bHQ6IFsiMHgyYSJdIH0pKSBhcyBhbnkpKQogICAgICAudG9FcXVhbChbIjB4MmEiXSk7CiAgfSk7CgogIGl0KCJsaXN0QWdlbnRzIGZhaWxzIGNsb3NlZCBvbiBhIGNvcnJ1cHQgdG90YWwgYW5kIG1hbGZvcm1lZCBhZGRyZXNzZXMiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCBodWdlVG90YWwgPSAoYXN5bmMgKCkgPT4ganNvblJlcyh7IHJlc3VsdDogWyIweGZmZmZmZmZmZmZmZmZmZmYiXSB9KSkgYXMgYW55OwogICAgY29uc3QgZW1wdHkgPSBhd2FpdCBsaXN0QWdlbnRzKCJzZXBvbGlhIiwgOSwgaHVnZVRvdGFsKTsKICAgIGV4cGVjdChlbXB0eS50b3RhbCkudG9CZSgwKTsKICAgIGV4cGVjdChlbXB0eS5hZ2VudHMpLnRvRXF1YWwoW10pOwoKICAgIGNvbnN0IGJ5U2VsZWN0b3IgPSAoYXN5bmMgKF91OiBzdHJpbmcsIGluaXQ6IGFueSkgPT4gewogICAgICBjb25zdCBwYXJzZWQgPSBKU09OLnBhcnNlKGluaXQuYm9keSkgYXMgYW55OwogICAgICBjb25zdCByZXF1ZXN0cyA9IChBcnJheS5pc0FycmF5KHBhcnNlZCkgPyBwYXJzZWQgOiBbcGFyc2VkXSkgYXMgYW55W107CiAgICAgIGNvbnN0IHJvd3MgPSByZXF1ZXN0cy5tYXAoKHIpID0+IHsKICAgICAgICBjb25zdCBzZWxlY3RvciA9IHIucGFyYW1zLnJlcXVlc3QuZW50cnlfcG9pbnRfc2VsZWN0b3IgYXMgc3RyaW5nOwogICAgICAgIGlmIChzZWxlY3Rvci5zdGFydHNXaXRoKCIweDJjZDUiKSkgcmV0dXJuIHsgaWQ6IHIuaWQsIHJlc3VsdDogWyIweDEiXSB9OyAvLyB0b3RhbF9hZ2VudHMKICAgICAgICBpZiAoc2VsZWN0b3Iuc3RhcnRzV2l0aCgiMHgzNTUyIikpIHJldHVybiB7IGlkOiByLmlkLCByZXN1bHQ6IFsiMHh6eiJdIH07IC8vIG93bmVyX29mIG1hbGZvcm1lZAogICAgICAgIHJldHVybiB7IGlkOiByLmlkLCByZXN1bHQ6IFsiMHgwIiwgIjB4MCIsICIweDAiXSB9OyAvLyBlbXB0eSBCeXRlQXJyYXkgLyB6ZXJvIHdhbGxldAogICAgICB9KTsKICAgICAgcmV0dXJuIGpzb25SZXMoQXJyYXkuaXNBcnJheShwYXJzZWQpID8gcm93cyA6IHJvd3NbMF0pOwogICAgfSkgYXMgYW55OwogICAgY29uc3QgcGFnZSA9IGF3YWl0IGxpc3RBZ2VudHMoIm1haW5uZXQiLCAxLCBieVNlbGVjdG9yKTsKICAgIGV4cGVjdChwYWdlLmFnZW50cykudG9IYXZlTGVuZ3RoKDEpOwogICAgZXhwZWN0KHBhZ2UuYWdlbnRzWzBdLm93bmVyKS50b0JlTnVsbCgpOwogICAgZXhwZWN0KHBhZ2UuYWdlbnRzWzBdLmFnZW50V2FsbGV0KS50b0JlTnVsbCgpOwogIH0pOwoKICBpdCgicmVuZGVyaW5nIGVzY2FwZXMgYWRkcmVzc2VzIGFuZCBib3VuZHMgY2FsbGVyLXN1cHBsaWVkIGRhdGEiLCAoKSA9PiB7CiAgICBjb25zdCBjYXJkID0gewogICAgICBpZDogMSwgb3duZXI6ICI8c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ+IiwgYWdlbnRXYWxsZXQ6ICciPjxzdmcgb25sb2FkPXg+JywKICAgICAgdXJpOiAiaHR0cHM6Ly9hZ2VudHMuZXhhbXBsZS5vcmcvYS5qc29uIiwgbmFtZTogIm4iLnJlcGVhdCg1MDApLAogICAgICBkZXNjcmlwdGlvbjogbnVsbCwgc2VydmljZXM6IEFycmF5KDUwKS5maWxsKCJzIi5yZXBlYXQoMTAwKSksCiAgICAgIHBheW1lbnRNb2RlOiAiYm9ndXMiLCBmaWxlU3RhdHVzOiAiYm9ndXMiLAogICAgfSBhcyBhbnk7CiAgICBjb25zdCBodG1sID0gYWdlbnRzUGFnZSh7CiAgICAgIG5ldHdvcms6ICJib2d1cyIsIHRvdGFsOiBOdW1iZXIuUE9TSVRJVkVfSU5GSU5JVFksIHBhZ2U6IC0zLCBwYWdlU2l6ZTogMTIsCiAgICAgIHJlZ2lzdHJ5OiAiMHhhYmMiLCBmZXRjaGVkQXQ6ICJub3ciLCBhZ2VudHM6IEFycmF5KDUwKS5maWxsKGNhcmQpLAogICAgfSBhcyBhbnksICJodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20iLCBjYXJkKTsKICAgIGV4cGVjdChodG1sKS5ub3QudG9Db250YWluKCI8c2NyaXB0PmFsZXJ0KDEpIik7CiAgICBleHBlY3QoaHRtbCkubm90LnRvQ29udGFpbigiPHN2ZyBvbmxvYWQiKTsKICAgIGV4cGVjdChodG1sLm1hdGNoKC88YXJ0aWNsZSBjbGFzcz0iYWdlbnQtY2FyZCI+L2cpKS50b0hhdmVMZW5ndGgoMTIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiUGF5bWVudCBub3QgZGVjbGFyZWQiKTsKICB9KTsKfSk7CgpkZXNjcmliZSgicHJvdG9uIHRyYW5zbGF0ZSBpbnB1dCBib3VuZHMiLCAoKSA9PiB7CiAgaXQoInJlamVjdHMgaW5zdGVhZCBvZiB0cnVuY2F0aW5nLCBkcm9wcGluZywgb3IgY29lcmNpbmciLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCBlbnYgPSB7IExVTU9fQVBJX0tFWTogImNlbnRyYWwtdGVzdC1rZXktMTIzNDU2IiB9IGFzIGFueTsKICAgIGNvbnN0IG5vRmV0Y2ggPSB2aS5mbihhc3luYyAoKSA9PiBqc29uUmVzKHsgdHJhbnNsYXRpb25zOiBbeyB0ZXh0OiAieCIgfV0gfSkpOwogICAgY29uc3QgY2FzZXM6IGFueVtdID0gWwogICAgICB7IHRleHRzOiBBcnJheSgzMykuZmlsbCgiaG9sYSIpLCB0YXJnZXQ6ICJlbiIsIGx1bW9fYXBpX2tleTogS0VZIH0sCiAgICAgIHsgdGV4dDogImhvbGEiLCB0ZXh0czogWyJob2xhIl0sIHRhcmdldDogImVuIiwgbHVtb19hcGlfa2V5OiBLRVkgfSwKICAgICAgeyB0ZXh0czogWyJob2xhIiwgIiAgICJdLCB0YXJnZXQ6ICJlbiIsIGx1bW9fYXBpX2tleTogS0VZIH0sCiAgICAgIHsgdGV4dHM6IFsiaG9sYSIsIDQyXSwgdGFyZ2V0OiAiZW4iLCBsdW1vX2FwaV9rZXk6IEtFWSB9LAogICAgICB7IHRleHQ6ICJob2xhIiwgdGFyZ2V0OiAiZW4iLCBjb250ZXh0OiAieCIucmVwZWF0KDUwMSksIGx1bW9fYXBpX2tleTogS0VZIH0sCiAgICAgIHsgdGV4dDogImhvbGEiLCB0YXJnZXQ6ICJlbiIsIGNvbnRleHQ6IDQyLCBsdW1vX2FwaV9rZXk6IEtFWSB9LAogICAgICB7IHRleHQ6ICJob2xhIiwgdGFyZ2V0OiAiZW4iLCBmb3JtYWxpdHk6ICJjYXN1YWwiLCBsdW1vX2FwaV9rZXk6IEtFWSB9LAogICAgICB7IHRleHQ6ICJob2xhIiwgdGFyZ2V0OiAiZW4iLCBzb3VyY2U6IDQyLCBsdW1vX2FwaV9rZXk6IEtFWSB9LAogICAgICB7IHRleHQ6ICJob2xhIiwgdGFyZ2V0OiA0MiwgbHVtb19hcGlfa2V5OiBLRVkgfSwKICAgICAgeyB0ZXh0OiAiaG9sYSIsIHRhcmdldDogImVuIiwgbHVtb19hcGlfa2V5OiA0MiB9LCAvLyBtdXN0IG5vdCBmYWxsIGJhY2sgdG8gY2VudHJhbCBrZXkKICAgICAgeyB0ZXh0OiAiaG9sYSIsIHRhcmdldDogImVuIiwgbHVtb19hcGlfa2V5OiAic2hvcnQiIH0sCiAgICAgIHsgdGV4dDogImhvbGEiLCB0YXJnZXQ6ICJlbiIsIGx1bW9fYXBpX2tleTogImhhcyBzcGFjZSBpbiBrZXkgdmFsdWUiIH0sCiAgICAgIG51bGwsIFsiaG9sYSJdLAogICAgXTsKICAgIGZvciAoY29uc3QgaW5wdXQgb2YgY2FzZXMpIHsKICAgICAgYXdhaXQgZXhwZWN0KHByb3RvblRyYW5zbGF0ZShlbnYsIGF1dGgsIGlucHV0LCBub0ZldGNoIGFzIGFueSkpLnJlamVjdHMudG9UaHJvdygpOwogICAgfQogICAgZXhwZWN0KG5vRmV0Y2gpLm5vdC50b0hhdmVCZWVuQ2FsbGVkKCk7CiAgICBleHBlY3QocHJvdG9uVHJhbnNsYXRlU3RhdHVzKHsgTFVNT19BUElfS0VZOiAiICAgIiB9IGFzIGFueSkuY2VudHJhbF9rZXlfY29uZmlndXJlZCkudG9CZShmYWxzZSk7CiAgICBleHBlY3QocHJvdG9uVHJhbnNsYXRlU3RhdHVzKHsgTFVNT19BUElfS0VZOiAiYmFkIGtleSB3aXRoIHNwYWNlcyIgfSBhcyBhbnkpLm1vZGVzKS50b0VxdWFsKFsic2Vzc2lvbl9rZXkiXSk7CiAgfSk7CgogIGl0KCJhY2NlcHRzIGEgZnJvemVuIGlucHV0IG9iamVjdCBpbiBzZXNzaW9uIG1vZGUiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCBvayA9IChhc3luYyAoKSA9PiBqc29uUmVzKHsgdHJhbnNsYXRpb25zOiBbeyB0ZXh0OiAiSGVsbG8iLCBzb3VyY2U6ICJlcyIgfV0gfSkpIGFzIGFueTsKICAgIGNvbnN0IG91dDogYW55ID0gYXdhaXQgcHJvdG9uVHJhbnNsYXRlKHt9IGFzIGFueSwgYXV0aCwKICAgICAgT2JqZWN0LmZyZWV6ZSh7IHRleHQ6ICJIb2xhIiwgdGFyZ2V0OiAiZW4iLCBsdW1vX2FwaV9rZXk6IEtFWSB9KSwgb2spOwogICAgZXhwZWN0KG91dC50cmFuc2xhdGlvbnNbMF0udGV4dCkudG9CZSgiSGVsbG8iKTsKICAgIGV4cGVjdChvdXQuY3JlZGl0cykudG9CZSgwKTsKICB9KTsKfSk7CgpkZXNjcmliZSgicHJvdG9uIHRyYW5zbGF0ZSBwcm92aWRlciBib3VuZHMiLCAoKSA9PiB7CiAgY29uc3QgY2FsbCA9IChmZXRjaEltcGw6IGFueSwgaW5wdXQ6IGFueSA9IHsgdGV4dDogIkhvbGEiLCB0YXJnZXQ6ICJlbiIsIGx1bW9fYXBpX2tleTogS0VZIH0sIGVudjogYW55ID0ge30pID0+CiAgICBwcm90b25UcmFuc2xhdGUoZW52LCBhdXRoLCBpbnB1dCwgZmV0Y2hJbXBsKTsKCiAgaXQoImNhcHMgdGhlIHByb3ZpZGVyIHJlc3BvbnNlIHN0cmVhbSBhbmQgZGlzY2FyZHMgb3ZlcnNpemVkIG91dHB1dCIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgcmVzcG9uc2UsIHN0YXRlIH0gPSBlbmRsZXNzUmVzcG9uc2UoNjVfNTM2KTsKICAgIGxldCBpbml0OiBhbnk7CiAgICBhd2FpdCBleHBlY3QoY2FsbChhc3luYyAoX3U6IHN0cmluZywgaTogYW55KSA9PiB7IGluaXQgPSBpOyByZXR1cm4gcmVzcG9uc2U7IH0pKQogICAgICAucmVqZWN0cy50b1Rocm93KC9vdmVyc2l6ZWQvKTsKICAgIGV4cGVjdChzdGF0ZS5jYW5jZWxsZWQpLnRvQmUodHJ1ZSk7CiAgICBleHBlY3QoaW5pdC5yZWRpcmVjdCkudG9CZSgibWFudWFsIik7IC8vIFdvcmtlcnMgcmVqZWN0cyAiZXJyb3IiIHdpdGhvdXQgYSBjb21wYXQgZmxhZwogICAgZXhwZWN0KGluaXQuY3JlZGVudGlhbHMpLnRvQmUoIm9taXQiKTsKCiAgICBjb25zdCBkZWNsYXJlZCA9IGVuZGxlc3NSZXNwb25zZSgxNiwgeyAiY29udGVudC1sZW5ndGgiOiBTdHJpbmcoVFJBTlNMQVRFX0xJTUlUUy5tYXhSZXNwb25zZUJ5dGVzICsgMSkgfSk7CiAgICBhd2FpdCBleHBlY3QoY2FsbChhc3luYyAoKSA9PiBkZWNsYXJlZC5yZXNwb25zZSkpLnJlamVjdHMudG9UaHJvdygvb3ZlcnNpemVkLyk7CiAgICBleHBlY3QoZGVjbGFyZWQuc3RhdGUuY2FuY2VsbGVkKS50b0JlKHRydWUpOwoKICAgIGF3YWl0IGV4cGVjdChjYWxsKGFzeW5jICgpID0+IGpzb25SZXMoeyB0cmFuc2xhdGlvbnM6IFt7IHRleHQ6ICJ4Ii5yZXBlYXQoMTAwXzAwMSkgfV0gfSkpKQogICAgICAucmVqZWN0cy50b1Rocm93KC9vdmVyc2l6ZWQvKTsKICB9KTsKCiAgaXQoImZhaWxzIGNsb3NlZCBvbiBjb3JydXB0IHByb3ZpZGVyIGRhdGEgYW5kIG5ldmVyIGVjaG9lcyB0aGUga2V5IiwgYXN5bmMgKCkgPT4gewogICAgYXdhaXQgZXhwZWN0KGNhbGwoYXN5bmMgKCkgPT4ganNvblJlcyh7IHRyYW5zbGF0aW9uczogW10gfSkpKS5yZWplY3RzLnRvVGhyb3coL21pc21hdGNoZWQvKTsKICAgIGF3YWl0IGV4cGVjdChjYWxsKGFzeW5jICgpID0+IGpzb25SZXMoeyB0cmFuc2xhdGlvbnM6IFt7IHRleHQ6ICJhIiB9LCB7IHRleHQ6ICJiIiB9XSB9KSkpCiAgICAgIC5yZWplY3RzLnRvVGhyb3coL21pc21hdGNoZWQvKTsKICAgIGF3YWl0IGV4cGVjdChjYWxsKGFzeW5jICgpID0+IGpzb25SZXMoeyB0cmFuc2xhdGlvbnM6IFt7IHRleHQ6IHsgbmVzdGVkOiBLRVkgfSB9XSB9KSkpCiAgICAgIC5yZWplY3RzLnRvVGhyb3coL21hbGZvcm1lZC8pOwogICAgYXdhaXQgZXhwZWN0KGNhbGwoYXN5bmMgKCkgPT4gbmV3IFJlc3BvbnNlKCJub3QganNvbiIsIHsgc3RhdHVzOiA0MDEgfSkpKS5yZWplY3RzLnRvVGhyb3coLzQwMS8pOwogICAgYXdhaXQgZXhwZWN0KGNhbGwoYXN5bmMgKCkgPT4ganNvblJlcyh7IGVycm9yOiB7IG1lc3NhZ2U6IGBiYWQgJHtLRVl9YCB9IH0sIDQyOSkpKQogICAgICAucmVqZWN0cy5ub3QudG9UaHJvdyhLRVkpOwoKICAgIGNvbnN0IG91dDogYW55ID0gYXdhaXQgY2FsbChhc3luYyAoKSA9PiBqc29uUmVzKHsKICAgICAgdHJhbnNsYXRpb25zOiBbeyB0ZXh0OiAiSGVsbG8iLCBzb3VyY2U6IGBlbiAke0tFWX0gJHsieCIucmVwZWF0KDUwMCl9YCB9XSwKICAgICAgdXNhZ2U6IHsgaW5wdXRfdG9rZW5zOiAxZTEyLCBvdXRwdXRfdG9rZW5zOiAiOSIgfSwKICAgIH0pKTsKICAgIGV4cGVjdChvdXQudHJhbnNsYXRpb25zWzBdLnNvdXJjZSkudG9CZU51bGwoKTsKICAgIGV4cGVjdChKU09OLnN0cmluZ2lmeShvdXQpKS5ub3QudG9Db250YWluKEtFWSk7CiAgICBleHBlY3Qob3V0LnVzYWdlKS50b0VxdWFsKHsgaW5wdXRfdG9rZW5zOiAxMF8wMDBfMDAwLCBvdXRwdXRfdG9rZW5zOiAwIH0pOwogIH0pOwoKICBmdW5jdGlvbiBmYWtlRGIoZmFpbExlZGdlckluc2VydCA9IGZhbHNlKSB7CiAgICBjb25zdCBjYWxsczogc3RyaW5nW10gPSBbXTsKICAgIGNvbnN0IGRiID0gewogICAgICBwcmVwYXJlKHNxbDogc3RyaW5nKSB7CiAgICAgICAgcmV0dXJuIHsKICAgICAgICAgIGJpbmQ6ICgpID0+ICh7CiAgICAgICAgICAgIHNxbCwKICAgICAgICAgICAgcnVuOiBhc3luYyAoKSA9PiB7CiAgICAgICAgICAgICAgY2FsbHMucHVzaChzcWwpOwogICAgICAgICAgICAgIGlmIChmYWlsTGVkZ2VySW5zZXJ0ICYmIHNxbC5zdGFydHNXaXRoKCJJTlNFUlQgSU5UTyBsZWRnZXJfZW50cmllcyIpKSB0aHJvdyBuZXcgRXJyb3IoImQxIGRvd24iKTsKICAgICAgICAgICAgICByZXR1cm4geyBtZXRhOiB7IGNoYW5nZXM6IDEgfSB9OwogICAgICAgICAgICB9LAogICAgICAgICAgfSksCiAgICAgICAgfTsKICAgICAgfSwKICAgICAgYmF0Y2g6IGFzeW5jIChzdG10czogYW55W10pID0+IHsgY2FsbHMucHVzaCguLi5zdG10cy5tYXAoKHMpID0+IGBiYXRjaDoke3Muc3FsfWApKTsgfSwKICAgIH07CiAgICByZXR1cm4geyBkYiwgY2FsbHMgfTsKICB9CgogIGl0KCJyZWZ1bmRzIE93bmVyei1rZXkgY3JlZGl0cyBvbiBjb3JydXB0IHByb3ZpZGVyIGRhdGEiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGRiLCBjYWxscyB9ID0gZmFrZURiKCk7CiAgICBjb25zdCBlbnYgPSB7IExVTU9fQVBJX0tFWTogImNlbnRyYWwtdGVzdC1rZXktMTIzNDU2IiwgREI6IGRiIH0gYXMgYW55OwogICAgYXdhaXQgZXhwZWN0KGNhbGwoYXN5bmMgKCkgPT4ganNvblJlcyh7IHRyYW5zbGF0aW9uczogW10gfSksCiAgICAgIHsgdGV4dDogIkhvbGEiLCB0YXJnZXQ6ICJlbiIgfSwgZW52KSkucmVqZWN0cy50b1Rocm93KC9taXNtYXRjaGVkLyk7CiAgICBleHBlY3QoY2FsbHMuc29tZSgocykgPT4gcy5pbmNsdWRlcygiYmFsYW5jZV9jcmVkaXRzID0gYmFsYW5jZV9jcmVkaXRzIC0gPyIpKSkudG9CZSh0cnVlKTsKICAgIGV4cGVjdChjYWxscy5zb21lKChzKSA9PiBzLnN0YXJ0c1dpdGgoImJhdGNoOiIpICYmIHMuaW5jbHVkZXMoImJhbGFuY2VfY3JlZGl0cyA9IGJhbGFuY2VfY3JlZGl0cyArID8iKSkpLnRvQmUodHJ1ZSk7CiAgfSk7CgogIGl0KCJyZXZlcnNlcyB0aGUgZGViaXQgd2hlbiB0aGUgbGVkZ2VyIGVudHJ5IGNhbm5vdCBiZSByZWNvcmRlZCIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZGIsIGNhbGxzIH0gPSBmYWtlRGIodHJ1ZSk7CiAgICBjb25zdCBlbnYgPSB7IExVTU9fQVBJX0tFWTogImNlbnRyYWwtdGVzdC1rZXktMTIzNDU2IiwgREI6IGRiIH0gYXMgYW55OwogICAgY29uc3Qgbm9GZXRjaCA9IHZpLmZuKGFzeW5jICgpID0+IGpzb25SZXMoeyB0cmFuc2xhdGlvbnM6IFt7IHRleHQ6ICJIZWxsbyIgfV0gfSkpOwogICAgYXdhaXQgZXhwZWN0KGNhbGwobm9GZXRjaCwgeyB0ZXh0OiAiSG9sYSIsIHRhcmdldDogImVuIiB9LCBlbnYpKS5yZWplY3RzLnRvVGhyb3coL3JldmVyc2VkLyk7CiAgICBleHBlY3Qobm9GZXRjaCkubm90LnRvSGF2ZUJlZW5DYWxsZWQoKTsKICAgIGV4cGVjdChjYWxscy5zb21lKChzKSA9PiBzLmluY2x1ZGVzKCJiYWxhbmNlX2NyZWRpdHMgPSBiYWxhbmNlX2NyZWRpdHMgKyA/IikpKS50b0JlKHRydWUpOwogIH0pOwp9KTsK
+import { describe, expect, it, vi } from "vitest";
+import {
+  agentsPage, decodeByteArray, encodeByteArray, isFetchable, isPublicHost,
+  listAgents, registrationFile, rpcCall,
+} from "../src/agents-explorer";
+import { protonTranslate, protonTranslateStatus, TRANSLATE_LIMITS } from "../src/proton-translate";
+
+// Negative vectors from the Starknet L1 PQC best-practices review,
+// final slice 1 (new surfaces): agents explorer + Proton Translate.
+// Upstream RPC/registration/provider data is bounded by streaming
+// caps, corrupt shapes fail closed instead of truncating/coercing,
+// agent-controlled URIs pass an SSRF gate per redirect hop, and no
+// secret is echoed through output, errors, or provider fields.
+
+const KEY = "test-session-key-1234567890";
+const auth = { accountId: "acc_test", apiKeyId: "key_test" } as any;
+
+function endlessResponse(chunkBytes = 8192, headers: Record<string, string> = {}, status = 200) {
+  const state = { cancelled: false, pulls: 0 };
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) { state.pulls += 1; controller.enqueue(new Uint8Array(chunkBytes).fill(7)); },
+    cancel() { state.cancelled = true; },
+  });
+  return { response: new Response(stream, { status, headers }), state };
+}
+
+const jsonRes = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+
+describe("agents explorer SSRF gate", () => {
+  it("blocks private, loopback, credentialed, and service-port URIs", () => {
+    const blocked = [
+      "http://127.0.0.1/agent.json", "http://2130706433/agent.json",
+      "http://0x7f.1/agent.json", "http://10.0.0.5/agent.json",
+      "http://172.16.0.9/agent.json", "http://192.168.1.1/agent.json",
+      "http://169.254.169.254/latest/meta-data", "http://100.64.0.1/agent.json",
+      "https://localhost/agent.json", "https://foo.localhost/agent.json",
+      "https://localhost./agent.json", "https://host.internal/agent.json",
+      "https://host.local/agent.json", "https://metadata.google.internal/",
+      "https://[::1]/agent.json", "https://user:pass@agents.example.org/a.json",
+      "https://agents.example.org:22/a.json", "http://agents.example.org:2375/a.json",
+      "ftp://agents.example.org/a.json", "https://intranet/a.json",
+      "https://bad_host.example.org/a.json",
+    ];
+    for (const uri of blocked) expect(isFetchable(new URL(uri)), uri).toBe(false);
+    expect(isPublicHost("8.8.8.8")).toBe(true);
+    expect(isFetchable(new URL("https://agents.example.org/a.json"))).toBe(true);
+    expect(isFetchable(new URL("http://8.8.8.8:8080/a.json"))).toBe(true);
+  });
+
+  it("revalidates every redirect hop and caps the registration file", async () => {
+    const seen: string[] = [];
+    const toPrivate = (async (url: URL) => {
+      seen.push(String(url));
+      return new Response(null, { status: 302, headers: { location: "http://169.254.169.254/latest" } });
+    }) as any;
+    const res = await registrationFile("https://agents.example.org/a.json", toPrivate);
+    expect(res.status).toBe("unsupported_scheme");
+    expect(seen).toHaveLength(1); // private hop never fetched
+
+    const { response, state } = endlessResponse();
+    const oversize = await registrationFile("https://agents.example.org/a.json", (async () => response) as any);
+    expect(oversize.status).toBe("invalid_json");
+    expect(state.cancelled).toBe(true);
+
+    const arrayJson = await registrationFile("https://agents.example.org/a.json",
+      (async () => jsonRes([{ name: "x" }])) as any);
+    expect(arrayJson.status).toBe("invalid_json");
+
+    const noFetch = vi.fn(async () => jsonRes({ name: "x" }));
+    expect((await registrationFile("https://user:pass@agents.example.org/a.json", noFetch as any)).status)
+      .toBe("unsupported_scheme");
+    expect((await registrationFile("ipfs://Qm" + "1".repeat(44) + "/../secret", noFetch as any)).status)
+      .toBe("invalid_ipfs");
+    expect((await registrationFile("https://agents.example.org.123/a.json", noFetch as any)).status)
+      .toBe("unsupported_scheme");
+    expect((await registrationFile("data:application/json,[1,2]")).status).toBe("invalid_json");
+    expect(noFetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("agents explorer corrupt upstream data", () => {
+  it("decodeByteArray rejects non-canonical shapes instead of truncating", () => {
+    expect(decodeByteArray(["0x0", "0x61", "0x1", "0x0"])).toBe(""); // extra felt
+    expect(decodeByteArray(["0x1", "0x1" + "0".repeat(62), "0x0", "0x0"])).toBe(""); // word > 31 bytes
+    expect(decodeByteArray(["0x0", "0x6162", "0x1"])).toBe(""); // pending wider than declared
+    expect(decodeByteArray(["0x0", "0x61", "0x20"])).toBe(""); // pending_len 32
+    expect(decodeByteArray(["0x0", "0xff", "0x1"])).toBe(""); // invalid UTF-8
+    expect(decodeByteArray(["0x0", "0x" + "f".repeat(100_000), "0x1"])).toBe(""); // giant felt
+    const word = "0x" + "61".repeat(31);
+    expect(decodeByteArray(["0x43", ...Array(67).fill(word), "0x0", "0x0"])).toBe(""); // > 2048 bytes
+    expect(decodeByteArray(["0x0", "0x61", "0x1"])).toBe("a");
+    expect(() => encodeByteArray("x".repeat(1025))).toThrow(RangeError);
+  });
+
+  it("rpcCall caps the response stream and rejects malformed felts", async () => {
+    const { response, state } = endlessResponse(65_536);
+    let init: any;
+    const capped = await rpcCall("sepolia", "0x1", [], (async (_u: string, i: any) => { init = i; return response; }) as any);
+    expect(capped).toBeNull();
+    expect(state.cancelled).toBe(true);
+    expect(init.redirect).toBe("manual"); // Workers rejects "error" without a compat flag
+    expect(init.credentials).toBe("omit");
+
+    const declared = endlessResponse(16, { "content-length": "999999999" });
+    expect(await rpcCall("sepolia", "0x1", [], (async () => declared.response) as any)).toBeNull();
+    expect(declared.state.cancelled).toBe(true);
+
+    for (const body of [
+      { result: ["0xzz"] }, { result: ["<script>"] }, { result: "0x1" },
+      { error: { code: -1 }, result: ["0x1"] }, { result: Array(601).fill("0x1") },
+    ]) {
+      expect(await rpcCall("sepolia", "0x1", [], (async () => jsonRes(body)) as any)).toBeNull();
+    }
+    expect(await rpcCall("sepolia", "0x1", [], (async () => jsonRes({ result: ["0x2a"] })) as any))
+      .toEqual(["0x2a"]);
+  });
+
+  it("listAgents fails closed on a corrupt total and malformed addresses", async () => {
+    const hugeTotal = (async () => jsonRes({ result: ["0xffffffffffffffff"] })) as any;
+    const empty = await listAgents("sepolia", 9, hugeTotal);
+    expect(empty.total).toBe(0);
+    expect(empty.agents).toEqual([]);
+
+    const bySelector = (async (_u: string, init: any) => {
+      const parsed = JSON.parse(init.body) as any;
+      const requests = (Array.isArray(parsed) ? parsed : [parsed]) as any[];
+      const rows = requests.map((r) => {
+        const selector = r.params.request.entry_point_selector as string;
+        if (selector.startsWith("0x2cd5")) return { id: r.id, result: ["0x1"] }; // total_agents
+        if (selector.startsWith("0x3552")) return { id: r.id, result: ["0xzz"] }; // owner_of malformed
+        return { id: r.id, result: ["0x0", "0x0", "0x0"] }; // empty ByteArray / zero wallet
+      });
+      return jsonRes(Array.isArray(parsed) ? rows : rows[0]);
+    }) as any;
+    const page = await listAgents("mainnet", 1, bySelector);
+    expect(page.agents).toHaveLength(1);
+    expect(page.agents[0].owner).toBeNull();
+    expect(page.agents[0].agentWallet).toBeNull();
+  });
+
+  it("rendering escapes addresses and bounds caller-supplied data", () => {
+    const card = {
+      id: 1, owner: "<script>alert(1)</script>", agentWallet: '"><svg onload=x>',
+      uri: "https://agents.example.org/a.json", name: "n".repeat(500),
+      description: null, services: Array(50).fill("s".repeat(100)),
+      paymentMode: "bogus", fileStatus: "bogus",
+    } as any;
+    const html = agentsPage({
+      network: "bogus", total: Number.POSITIVE_INFINITY, page: -3, pageSize: 12,
+      registry: "0xabc", fetchedAt: "now", agents: Array(50).fill(card),
+    } as any, "https://ownerz.naiamstudio.com", card);
+    expect(html).not.toContain("<script>alert(1)");
+    expect(html).not.toContain("<svg onload");
+    expect(html.match(/<article class="agent-card">/g)).toHaveLength(12);
+    expect(html).toContain("Payment not declared");
+  });
+});
+
+describe("proton translate input bounds", () => {
+  it("rejects instead of truncating, dropping, or coercing", async () => {
+    const env = { LUMO_API_KEY: "central-test-key-123456" } as any;
+    const noFetch = vi.fn(async () => jsonRes({ translations: [{ text: "x" }] }));
+    const cases: any[] = [
+      { texts: Array(33).fill("hola"), target: "en", lumo_api_key: KEY },
+      { text: "hola", texts: ["hola"], target: "en", lumo_api_key: KEY },
+      { texts: ["hola", "   "], target: "en", lumo_api_key: KEY },
+      { texts: ["hola", 42], target: "en", lumo_api_key: KEY },
+      { text: "hola", target: "en", context: "x".repeat(501), lumo_api_key: KEY },
+      { text: "hola", target: "en", context: 42, lumo_api_key: KEY },
+      { text: "hola", target: "en", formality: "casual", lumo_api_key: KEY },
+      { text: "hola", target: "en", source: 42, lumo_api_key: KEY },
+      { text: "hola", target: 42, lumo_api_key: KEY },
+      { text: "hola", target: "en", lumo_api_key: 42 }, // must not fall back to central key
+      { text: "hola", target: "en", lumo_api_key: "short" },
+      { text: "hola", target: "en", lumo_api_key: "has space in key value" },
+      null, ["hola"],
+    ];
+    for (const input of cases) {
+      await expect(protonTranslate(env, auth, input, noFetch as any)).rejects.toThrow();
+    }
+    expect(noFetch).not.toHaveBeenCalled();
+    expect(protonTranslateStatus({ LUMO_API_KEY: "   " } as any).central_key_configured).toBe(false);
+    expect(protonTranslateStatus({ LUMO_API_KEY: "bad key with spaces" } as any).modes).toEqual(["session_key"]);
+  });
+
+  it("accepts a frozen input object in session mode", async () => {
+    const ok = (async () => jsonRes({ translations: [{ text: "Hello", source: "es" }] })) as any;
+    const out: any = await protonTranslate({} as any, auth,
+      Object.freeze({ text: "Hola", target: "en", lumo_api_key: KEY }), ok);
+    expect(out.translations[0].text).toBe("Hello");
+    expect(out.credits).toBe(0);
+  });
+});
+
+describe("proton translate provider bounds", () => {
+  const call = (fetchImpl: any, input: any = { text: "Hola", target: "en", lumo_api_key: KEY }, env: any = {}) =>
+    protonTranslate(env, auth, input, fetchImpl);
+
+  it("caps the provider response stream and discards oversized output", async () => {
+    const { response, state } = endlessResponse(65_536);
+    let init: any;
+    await expect(call(async (_u: string, i: any) => { init = i; return response; }))
+      .rejects.toThrow(/oversized/);
+    expect(state.cancelled).toBe(true);
+    expect(init.redirect).toBe("manual"); // Workers rejects "error" without a compat flag
+    expect(init.credentials).toBe("omit");
+
+    const declared = endlessResponse(16, { "content-length": String(TRANSLATE_LIMITS.maxResponseBytes + 1) });
+    await expect(call(async () => declared.response)).rejects.toThrow(/oversized/);
+    expect(declared.state.cancelled).toBe(true);
+
+    await expect(call(async () => jsonRes({ translations: [{ text: "x".repeat(100_001) }] })))
+      .rejects.toThrow(/oversized/);
+  });
+
+  it("fails closed on corrupt provider data and never echoes the key", async () => {
+    await expect(call(async () => jsonRes({ translations: [] }))).rejects.toThrow(/mismatched/);
+    await expect(call(async () => jsonRes({ translations: [{ text: "a" }, { text: "b" }] })))
+      .rejects.toThrow(/mismatched/);
+    await expect(call(async () => jsonRes({ translations: [{ text: { nested: KEY } }] })))
+      .rejects.toThrow(/malformed/);
+    await expect(call(async () => new Response("not json", { status: 401 }))).rejects.toThrow(/401/);
+    await expect(call(async () => jsonRes({ error: { message: `bad ${KEY}` } }, 429)))
+      .rejects.not.toThrow(KEY);
+
+    const out: any = await call(async () => jsonRes({
+      translations: [{ text: "Hello", source: `en ${KEY} ${"x".repeat(500)}` }],
+      usage: { input_tokens: 1e12, output_tokens: "9" },
+    }));
+    expect(out.translations[0].source).toBeNull();
+    expect(JSON.stringify(out)).not.toContain(KEY);
+    expect(out.usage).toEqual({ input_tokens: 10_000_000, output_tokens: 0 });
+  });
+
+  function fakeDb(failLedgerInsert = false) {
+    const calls: string[] = [];
+    const db = {
+      prepare(sql: string) {
+        return {
+          bind: () => ({
+            sql,
+            run: async () => {
+              calls.push(sql);
+              if (failLedgerInsert && sql.startsWith("INSERT INTO ledger_entries")) throw new Error("d1 down");
+              return { meta: { changes: 1 } };
+            },
+          }),
+        };
+      },
+      batch: async (stmts: any[]) => { calls.push(...stmts.map((s) => `batch:${s.sql}`)); },
+    };
+    return { db, calls };
+  }
+
+  it("refunds Ownerz-key credits on corrupt provider data", async () => {
+    const { db, calls } = fakeDb();
+    const env = { LUMO_API_KEY: "central-test-key-123456", DB: db } as any;
+    await expect(call(async () => jsonRes({ translations: [] }),
+      { text: "Hola", target: "en" }, env)).rejects.toThrow(/mismatched/);
+    expect(calls.some((s) => s.includes("balance_credits = balance_credits - ?"))).toBe(true);
+    expect(calls.some((s) => s.startsWith("batch:") && s.includes("balance_credits = balance_credits + ?"))).toBe(true);
+  });
+
+  it("reverses the debit when the ledger entry cannot be recorded", async () => {
+    const { db, calls } = fakeDb(true);
+    const env = { LUMO_API_KEY: "central-test-key-123456", DB: db } as any;
+    const noFetch = vi.fn(async () => jsonRes({ translations: [{ text: "Hello" }] }));
+    await expect(call(noFetch, { text: "Hola", target: "en" }, env)).rejects.toThrow(/reversed/);
+    expect(noFetch).not.toHaveBeenCalled();
+    expect(calls.some((s) => s.includes("balance_credits = balance_credits + ?"))).toBe(true);
+  });
+});
