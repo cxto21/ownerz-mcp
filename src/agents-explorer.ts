@@ -29,6 +29,7 @@ const SEL = {
   tokenUri: "0x226ad7e84c1fe08eb4c525ed93cccadf9517670341304571e66f7c4f95cbe54",
   ownerOf: "0x3552df12bdc6089cf963c40c4cf56fbfd4bd14680c244d1c5494c2790f1ea5c",
   agentWallet: "0x12eb95f7c3462d09420bce440c6f5d79b9a94d6f9fcb65b06cd077b9c19d2d4",
+  metadata: "0x1334620d7b5d5e2e7141779f6830d5c43a843d1f23553b90f3107dd86b7b6aa",
 } as const;
 
 export const AGENTS_PAGE_SIZE = 12;
@@ -36,6 +37,15 @@ const RPC_TIMEOUT_MS = 8_000;
 const FILE_TIMEOUT_MS = 4_000;
 const FILE_MAX_BYTES = 65_536;
 const CACHE_TTL_MS = 60_000;
+// Bounds for everything the registry RPC or a registration file can
+// make this surface allocate, parse, or render. Corrupt or oversized
+// upstream data fails closed (empty/null), never truncated into a
+// different value and never thrown into the page.
+export const AGENT_LIMITS = {
+  rpcMaxBytes: 262_144, rpcMaxFelts: 600, uriMaxChars: 2_048,
+  fileMaxBytes: FILE_MAX_BYTES, maxTotal: 10_000_000, maxId: 1_000_000,
+} as const;
+const FELT_RE = /^0x[0-9a-fA-F]{1,64}$/;
 
 export type PaymentMode = "private" | "both" | "public" | "undeclared";
 
@@ -48,7 +58,12 @@ export interface AgentCard {
   description: string | null;
   services: string[];
   paymentMode: PaymentMode;
+  fileStatus: FileStatus;
 }
+
+export type FileStatus =
+  | "ok" | "empty_uri" | "placeholder_uri" | "invalid_ipfs"
+  | "unsupported_scheme" | "unreachable" | "invalid_json";
 
 export interface AgentsPage {
   network: AgentNetwork;
@@ -66,21 +81,64 @@ function felt(n: number): string {
   return "0x" + n.toString(16);
 }
 
-async function rpcCall(network: AgentNetwork, selector: string, calldata: string[]): Promise<string[] | null> {
-  const { rpc, identity } = AGENT_REGISTRIES[network];
+function normalizeNetwork(network: unknown): AgentNetwork {
+  return network === "mainnet" ? "mainnet" : "sepolia";
+}
+
+/** Streaming byte cap: Content-Length fast fail, cancel on exceed. */
+async function readBoundedBytes(res: Response, maxBytes: number): Promise<Uint8Array | null> {
+  const declared = Number(res.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await res.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (!res.body) return null;
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
   try {
-    const res = await fetch(rpc, {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > maxBytes) { await reader.cancel().catch(() => {}); return null; }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const buf = new Uint8Array(size);
+  let off = 0;
+  for (const c of chunks) { buf.set(c, off); off += c.length; }
+  return buf;
+}
+
+export async function rpcCall(
+  network: AgentNetwork, selector: string, calldata: string[], fetchImpl: typeof fetch = fetch,
+): Promise<string[] | null> {
+  const { rpc, identity } = AGENT_REGISTRIES[normalizeNetwork(network)];
+  try {
+    const res = await fetchImpl(rpc, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
         jsonrpc: "2.0", id: 1, method: "starknet_call",
         params: { request: { contract_address: identity, entry_point_selector: selector, calldata }, block_id: "latest" },
       }),
+      redirect: "error",
+      credentials: "omit",
       signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
     });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { result?: unknown };
-    return Array.isArray(json.result) ? json.result.filter((x): x is string => typeof x === "string") : null;
+    if (!res.ok) { await res.body?.cancel().catch(() => {}); return null; }
+    const buf = await readBoundedBytes(res, AGENT_LIMITS.rpcMaxBytes);
+    if (!buf) return null;
+    const json = JSON.parse(new TextDecoder().decode(buf)) as { result?: unknown; error?: unknown };
+    if (!json || typeof json !== "object" || json.error || !Array.isArray(json.result)) return null;
+    if (json.result.length > AGENT_LIMITS.rpcMaxFelts) return null;
+    // Every entry must be a canonical felt; one malformed entry makes
+    // the whole answer corrupt rather than silently shifting positions.
+    return json.result.every((x) => typeof x === "string" && FELT_RE.test(x))
+      ? (json.result as string[]) : null;
   } catch {
     return null;
   }
@@ -88,36 +146,35 @@ async function rpcCall(network: AgentNetwork, selector: string, calldata: string
 
 /** Decode a Cairo ByteArray: [word_count, ...words, pending_word, pending_len]. */
 export function decodeByteArray(felts: string[] | null): string {
-  if (!felts || felts.length < 3) return "";
+  if (!felts || felts.length < 3 || felts.length > 515) return "";
+  // Length-check every felt before BigInt so a giant hex string cannot
+  // burn CPU, and require the exact canonical shape: extra felts, a
+  // word wider than 31 bytes, or a pending word wider than its declared
+  // length are corrupt data, not values to truncate into a URI.
+  if (!felts.every((f) => typeof f === "string" && FELT_RE.test(f))) return "";
   try {
     const words = Number(BigInt(felts[0]));
-    if (!Number.isInteger(words) || words < 0 || words > 512 || felts.length < words + 3) return "";
+    if (!Number.isInteger(words) || words < 0 || words > 512 || felts.length !== words + 3) return "";
     const bytes: number[] = [];
     for (let i = 0; i < words; i++) {
       let v = BigInt(felts[1 + i]);
+      if (v >= 1n << 248n) return "";
       const chunk: number[] = [];
       for (let b = 0; b < 31; b++) { chunk.unshift(Number(v & 0xffn)); v >>= 8n; }
       bytes.push(...chunk);
     }
     const pendingLen = Number(BigInt(felts[words + 2]));
-    if (pendingLen > 0 && pendingLen <= 31) {
-      let v = BigInt(felts[words + 1]);
-      const chunk: number[] = [];
-      for (let b = 0; b < pendingLen; b++) { chunk.unshift(Number(v & 0xffn)); v >>= 8n; }
-      bytes.push(...chunk);
-    }
-    return new TextDecoder().decode(new Uint8Array(bytes)).slice(0, 2_048);
+    if (!Number.isInteger(pendingLen) || pendingLen < 0 || pendingLen > 31) return "";
+    let pending = BigInt(felts[words + 1]);
+    if (pending >= 1n << BigInt(pendingLen * 8)) return "";
+    const chunk: number[] = [];
+    for (let b = 0; b < pendingLen; b++) { chunk.unshift(Number(pending & 0xffn)); pending >>= 8n; }
+    bytes.push(...chunk);
+    if (bytes.length > AGENT_LIMITS.uriMaxChars) return "";
+    return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(bytes));
   } catch {
     return "";
   }
-}
-
-function isPublicHttps(url: URL): boolean {
-  if (url.protocol !== "https:") return false;
-  const host = url.hostname.toLowerCase();
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return false;
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(":")) return false;
-  return host.includes(".");
 }
 
 export function paymentModeFromFile(file: unknown): PaymentMode {
@@ -125,31 +182,169 @@ export function paymentModeFromFile(file: unknown): PaymentMode {
   return mode === "private" || mode === "both" || mode === "public" ? mode : "undeclared";
 }
 
-async function registrationFile(uri: string): Promise<Record<string, unknown> | null> {
-  let url: URL;
-  try { url = new URL(uri); } catch { return null; }
-  if (!isPublicHttps(url)) return null;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(FILE_TIMEOUT_MS), redirect: "error" });
-    if (!res.ok || !res.body) return null;
-    const reader = res.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let size = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > FILE_MAX_BYTES) { await reader.cancel(); return null; }
-      chunks.push(value);
-    }
-    const buf = new Uint8Array(size);
-    let off = 0;
-    for (const c of chunks) { buf.set(c, off); off += c.length; }
-    const parsed = JSON.parse(new TextDecoder().decode(buf)) as unknown;
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    return null;
+/**
+ * SSRF gate for agent-controlled registration URIs. The URL parser
+ * already normalizes hex/decimal/octal IPv4 forms to dotted quad, so
+ * the range checks below see the real address. Public http/https
+ * hosts only (live mainnet agents host files on plain http/IP):
+ * no localhost/private-use suffixes, no single-label or numeric-TLD
+ * names, no IPv6 literals. Residual: a public name can still resolve
+ * to a private address (DNS rebinding); Workers fetch offers no
+ * resolve-time pinning, so fetches stay byte-capped, per-hop
+ * revalidated, and credential-free.
+ */
+export function isPublicHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (!host || host.length > 253 || host.includes("_")) return false;
+  if (host.includes(":")) return false; // IPv6 literals: not fetched (SSRF surface)
+  const ip = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+  if (ip) {
+    const [a, b, c] = [Number(ip[1]), Number(ip[2]), Number(ip[3])];
+    if ([a, b, c, Number(ip[4])].some((o) => o > 255)) return false;
+    if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && (b === 168 || b === 0)) return false;
+    if (a === 169 && b === 254) return false;
+    if (a === 100 && b >= 64 && b <= 127) return false;
+    if (a === 198 && (b === 18 || b === 19)) return false;
+    if (a === 192 && b === 88 && c === 99) return false; // 6to4 relay anycast, deprecated
+    if ((a === 192 && b === 0 && c === 2) || (a === 198 && b === 51 && c === 100)
+      || (a === 203 && b === 0 && c === 113)) return false; // TEST-NET documentation ranges
+    return true;
   }
+  const labels = host.split(".");
+  if (labels.length < 2) return false;
+  if (labels.some((l) => !/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(l))) return false;
+  if (/^\d+$/.test(labels[labels.length - 1])) return false;
+  const blocked = [".localhost", ".local", ".internal", ".home.arpa", ".invalid", ".test", ".example", ".onion"];
+  return host !== "localhost" && !blocked.some((s) => host.endsWith(s));
+}
+
+export function isFetchable(url: URL): boolean {
+  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+  if (url.username || url.password) return false; // credentials never leave in a fetched URI
+  // Agent files live on 80/443 or a high port; well-known service
+  // ports below 1024 are never a registration file.
+  const port = url.port === "" ? (url.protocol === "https:" ? 443 : 80) : Number(url.port);
+  if (!Number.isInteger(port) || (port < 1024 && port !== 80 && port !== 443)) return false;
+  return isPublicHost(url.hostname);
+}
+
+export interface RegistrationResult {
+  file: Record<string, unknown> | null;
+  status: FileStatus;
+}
+
+function parseJsonBytes(bytes: Uint8Array): RegistrationResult {
+  if (bytes.length > FILE_MAX_BYTES) return { file: null, status: "invalid_json" };
+  try {
+    const parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? { file: parsed as Record<string, unknown>, status: "ok" }
+      : { file: null, status: "invalid_json" };
+  } catch {
+    return { file: null, status: "invalid_json" };
+  }
+}
+
+async function fetchBounded(url: URL, fetchImpl: typeof fetch = fetch): Promise<RegistrationResult> {
+  let current = url;
+  for (let hop = 0; hop <= 3; hop++) {
+    if (!isFetchable(current)) return { file: null, status: "unsupported_scheme" };
+    let res: Response;
+    try {
+      res = await fetchImpl(current, {
+        headers: { accept: "application/json" },
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: AbortSignal.timeout(FILE_TIMEOUT_MS),
+        redirect: "manual",
+      });
+    } catch {
+      return { file: null, status: "unreachable" };
+    }
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      await res.body?.cancel().catch(() => {});
+      if (!loc || loc.length > AGENT_LIMITS.uriMaxChars || hop === 3) return { file: null, status: "unreachable" };
+      try { current = new URL(loc, current); } catch { return { file: null, status: "unreachable" }; }
+      continue; // revalidated at the top of the loop (SSRF guard per hop)
+    }
+    if (!res.ok) { await res.body?.cancel().catch(() => {}); return { file: null, status: "unreachable" }; }
+    let buf: Uint8Array | null;
+    try {
+      buf = await readBoundedBytes(res, FILE_MAX_BYTES);
+    } catch {
+      return { file: null, status: "unreachable" };
+    }
+    return buf ? parseJsonBytes(buf) : { file: null, status: "invalid_json" };
+  }
+  return { file: null, status: "unreachable" };
+}
+
+/**
+ * Resolve a token URI to its registration file. Live registry reality
+ * (verified 2026-12-21): most Sepolia URIs are example.com placeholders
+ * or empty, a few are data: JSON or fake ipfs:// names, and the real
+ * mainnet hosts are plain http/IP. Each case gets an honest status
+ * instead of one generic "not readable".
+ */
+export async function registrationFile(uri: string): Promise<RegistrationResult> {
+  const trimmed = uri.trim();
+  if (!trimmed) return { file: null, status: "empty_uri" };
+  if (trimmed.startsWith("data:")) {
+    const m = trimmed.match(/^data:application\/json(;base64)?,([\s\S]*)$/);
+    if (!m || m[2].length > FILE_MAX_BYTES * 2) return { file: null, status: "invalid_json" };
+    try {
+      const text = m[1] ? atob(m[2]) : decodeURIComponent(m[2]);
+      return parseJsonBytes(new TextEncoder().encode(text));
+    } catch {
+      // Raw (non percent-encoded) JSON after the comma.
+      return parseJsonBytes(new TextEncoder().encode(m[2]));
+    }
+  }
+  if (trimmed.startsWith("ipfs://")) {
+    const rest = trimmed.slice("ipfs://".length).replace(/^ipfs\//, "");
+    const [cid, ...path] = rest.split("/");
+    const validCid = /^Qm[1-9A-HJ-NP-Za-km-z]{44}$/.test(cid) || /^ba[a-z2-7]{30,}$/.test(cid);
+    if (!validCid || path.some((seg) => !/^[A-Za-z0-9._~-]+$/.test(seg))) {
+      return { file: null, status: "invalid_ipfs" };
+    }
+    return fetchBounded(new URL(`https://ipfs.io/ipfs/${rest}`));
+  }
+  let url: URL;
+  try { url = new URL(trimmed); } catch { return { file: null, status: "unsupported_scheme" }; }
+  if (url.hostname === "example.com" || url.hostname.endsWith(".example.com")) {
+    return { file: null, status: "placeholder_uri" };
+  }
+  if (!isFetchable(url)) return { file: null, status: "unsupported_scheme" };
+  return fetchBounded(url);
+}
+
+export const FILE_STATUS_TEXT: Record<FileStatus, string> = {
+  ok: "",
+  empty_uri: "Registered without a token URI, so there is no registration file to read.",
+  placeholder_uri: "Token URI is an example.com placeholder; no real registration file behind it.",
+  invalid_ipfs: "Token URI is ipfs:// but not a valid content ID, so nothing can be fetched.",
+  unsupported_scheme: "Token URI uses a scheme the explorer does not fetch.",
+  unreachable: "Registration file host did not respond.",
+  invalid_json: "Registration file was reachable but is not valid JSON.",
+};
+
+/** Encode a short string as a Cairo ByteArray calldata tail. */
+export function encodeByteArray(text: string): string[] {
+  const bytes = new TextEncoder().encode(text);
+  const words: string[] = [];
+  let i = 0;
+  while (bytes.length - i >= 31) {
+    let v = 0n;
+    for (let j = 0; j < 31; j++) v = (v << 8n) | BigInt(bytes[i + j]);
+    words.push("0x" + v.toString(16));
+    i += 31;
+  }
+  let pending = 0n;
+  for (let j = i; j < bytes.length; j++) pending = (pending << 8n) | BigInt(bytes[j]);
+  return ["0x" + words.length.toString(16), ...words, "0x" + pending.toString(16), "0x" + (bytes.length - i).toString(16)];
 }
 
 function boundedString(v: unknown, max: number): string | null {
@@ -158,13 +353,15 @@ function boundedString(v: unknown, max: number): string | null {
 
 async function agentCard(network: AgentNetwork, id: number): Promise<AgentCard> {
   const cd = [felt(id), "0x0"];
-  const [uriFelts, ownerFelts, walletFelts] = await Promise.all([
+  const [uriFelts, ownerFelts, walletFelts, nameFelts, descFelts] = await Promise.all([
     rpcCall(network, SEL.tokenUri, cd),
     rpcCall(network, SEL.ownerOf, cd),
     rpcCall(network, SEL.agentWallet, cd),
+    rpcCall(network, SEL.metadata, [...cd, ...encodeByteArray("name")]),
+    rpcCall(network, SEL.metadata, [...cd, ...encodeByteArray("description")]),
   ]);
   const uri = decodeByteArray(uriFelts);
-  const file = uri ? await registrationFile(uri) : null;
+  const { file, status } = await registrationFile(uri);
   const services = Array.isArray(file?.services)
     ? file.services.slice(0, 6).map((s) => boundedString((s as { name?: unknown })?.name ?? s, 40)).filter((s): s is string => !!s)
     : [];
@@ -174,10 +371,11 @@ async function agentCard(network: AgentNetwork, id: number): Promise<AgentCard> 
     owner: ownerFelts?.[0] ?? null,
     agentWallet: wallet,
     uri,
-    name: boundedString(file?.name, 80),
-    description: boundedString(file?.description, 240),
+    name: boundedString(file?.name, 80) ?? boundedString(decodeByteArray(nameFelts), 80),
+    description: boundedString(file?.description, 240) ?? boundedString(decodeByteArray(descFelts), 240),
     services,
     paymentMode: paymentModeFromFile(file),
+    fileStatus: status,
   };
 }
 
@@ -230,7 +428,7 @@ function cardHtml(a: AgentCard, network: AgentNetwork): string {
   return `<article class="agent-card">
     <div class="agent-top"><span class="agent-id">#${a.id}</span><span class="badge ${cls}">${label}</span></div>
     <h3>${esc(a.name ?? `Agent #${a.id}`)}</h3>
-    <p>${esc(a.description ?? "No registration file readable at the token URI.")}</p>
+    <p>${esc(a.description ?? FILE_STATUS_TEXT[a.fileStatus])}</p>
     ${a.services.length ? `<div class="services">${a.services.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}
     <div class="agent-meta"><span>Owner <code>${shortAddr(a.owner)}</code></span><span>Wallet <code>${shortAddr(a.agentWallet)}</code></span></div>
     <a class="agent-link" href="/agents?network=${network}&id=${a.id}">View agent →</a>
@@ -245,7 +443,7 @@ export function agentsPage(data: AgentsPage, origin: string, detail?: AgentCard 
   const detailHtml = detail ? `<section class="detail">
       <a class="agent-link" href="/agents?network=${network}">← All agents</a>
       <h2>${esc(detail.name ?? `Agent #${detail.id}`)} <span class="badge ${MODE_BADGE[detail.paymentMode][1]}">${MODE_BADGE[detail.paymentMode][0]}</span></h2>
-      <p>${esc(detail.description ?? "No registration file readable at the token URI.")}</p>
+      <p>${esc(detail.description ?? FILE_STATUS_TEXT[detail.fileStatus])}</p>
       <dl>
         <dt>Agent ID</dt><dd>#${detail.id} · ${AGENT_REGISTRIES[network].label}</dd>
         <dt>Owner</dt><dd><code>${esc(detail.owner ?? "—")}</code></dd>
@@ -257,7 +455,7 @@ export function agentsPage(data: AgentsPage, origin: string, detail?: AgentCard 
     </section>` : "";
   return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: "Starknet Agents", description: "Read-only ERC-8004 agent explorer for Starknet, by Ownerz. Strict STRK20, both, or public payment modes.", origin, path: "/agents" })}
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef2ff;background:#050716 url("/assets/ownerz_cosmic_background.png") center/cover fixed}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef2ff;background:#050716 url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed}
 .wrap{max-width:1120px;margin:0 auto;padding:18px 18px 64px}
 ${NAVBAR_CSS}
 .hero{padding:44px 4px 10px}.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;color:#8fd8ff;text-transform:uppercase}
