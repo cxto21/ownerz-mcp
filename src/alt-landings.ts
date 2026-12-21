@@ -1,4 +1,6 @@
 // Landing design alternatives for visual review (/alt1../alt6, noindex).
+// Alt 5 "Family Rivers" was approved and promoted to the production
+// home (familyRiversHtml below); the alternatives stay for review.
 // Same original assets, glass transparency and typography as production;
 // only component arrangement differs. The catalog is rendered from the
 // live web catalog, grouped by family with search, so it stays visible
@@ -301,6 +303,67 @@ function bodyFor(
       <div class="chip-grid">${list.map((t) => toolCard(t, "chip")).join("")}</div></details>`,
       )
       .join("")}`;
+}
+
+
+// --- Family Rivers, promoted to the production home -------------------
+// Catalog-only section (controls + one horizontal river per family) so
+// the home keeps its wallet/trial panel in the hero above it. Rendered
+// from the live catalog, so new tools appear without a design change.
+export const FAMILY_RIVERS_CSS = `
+.rivers{margin-top:18px}
+.rivers .controls{margin:26px 0 18px}.rivers .search{display:block}
+.rivers .search span{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);margin-bottom:9px}
+.rivers .search input{width:100%;min-height:54px;border-radius:999px;border:1px solid rgba(143,216,255,.34);background:rgba(4,7,26,.62);backdrop-filter:blur(12px);color:var(--ink);font-size:16px;padding:14px 20px}
+.rivers .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.rivers .chips button{min-height:42px;border-radius:999px;border:1px solid rgba(143,216,255,.34);background:rgba(10,16,48,.42);color:var(--muted);font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:10px 15px;cursor:pointer}
+.rivers .chips button[aria-pressed="true"]{background:#eef2ff;color:#07102e;border-color:#eef2ff}
+.rivers .count{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#93a3d4}
+.rivers .tool{display:flex;flex-direction:column;gap:8px;color:var(--ink);text-decoration:none;border:1px solid rgba(143,216,255,.34);border-radius:18px;padding:18px;background:linear-gradient(145deg,rgba(16,24,68,.50),rgba(6,10,34,.42));backdrop-filter:blur(16px) saturate(1.45);transition:transform .2s,border-color .2s;min-width:0}
+.rivers .tool:hover{transform:translateY(-3px);border-color:rgba(143,216,255,.65)}
+.rivers .tool-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.rivers .tool-family,.rivers .tool-meta{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.rivers .tool-price{font-family:"IBM Plex Mono",monospace;font-size:11px;color:#b8f5e8;white-space:nowrap}
+.rivers .tool strong{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:15px;line-height:1.35;letter-spacing:.03em}
+.rivers .tool-desc{color:var(--muted);font-size:14px;line-height:1.55;flex:1}
+.rivers .tool-meta{color:#93a3d4}
+.rivers .river{margin-top:34px}
+.rivers .river-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:14px}
+.rivers .river-head h2{margin:0;font-size:clamp(24px,3.6vw,40px);line-height:1.12}
+.rivers .river-head span{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#93a3d4;white-space:nowrap}
+.rivers .track{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,330px);gap:14px;overflow-x:auto;padding:4px 2px 18px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.rivers .track .tool{scroll-snap-align:start;min-height:210px}
+.rivers .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.rivers .stat{padding:14px 18px;border:1px solid rgba(143,216,255,.34);border-radius:18px;background:linear-gradient(145deg,rgba(16,24,68,.50),rgba(6,10,34,.42));backdrop-filter:blur(16px) saturate(1.45)}
+.rivers .stat b{display:block;font-family:Orbitron,sans-serif;font-size:26px}
+.rivers .stat span{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+@media(max-width:560px){.rivers .track{grid-auto-columns:84vw}}
+@media(prefers-reduced-motion:reduce){.rivers .tool{transition:none}}
+`;
+
+export const FAMILY_RIVERS_JS = FILTER_JS;
+
+export function familyRiversHtml(): string {
+  const tools = webCatalog();
+  const families = grouped(tools);
+  return `<section class="rivers" aria-label="Tool catalog by family">
+    <p class="tag">// Family Rivers · ${tools.length} tools</p>
+    <h2 style="font-size:clamp(24px,3.6vw,40px);margin:10px 0 0">Every tool, by family.</h2>
+    <div class="stats">
+      <div class="stat"><b>${tools.length}</b><span>Tools live</span></div>
+      <div class="stat"><b>${families.length}</b><span>Families</span></div>
+      <div class="stat"><b>125</b><span>Trial credits</span></div>
+      <div class="stat"><b>Sepolia</b><span>Testnet</span></div>
+    </div>
+    ${catalogControls(tools, families)}
+    ${families
+      .map(
+        ([family, list]) => `<section class="river" data-group>
+      <div class="river-head"><h2>${esc(familyLabel(family))}</h2><span>${list.length} tools · swipe</span></div>
+      <div class="track">${list.map((t) => toolCard(t, "card")).join("")}</div></section>`,
+      )
+      .join("")}
+  </section>`;
 }
 
 export function altLandingPage(alt: number, origin: string): string {
