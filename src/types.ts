@@ -67,12 +67,6 @@ export interface Env {
   /** Central Lumo key for the private-agent chat. Absent = session-key
    *  mode only; setting it is a spend decision (Ownerz pays Proton). */
   LUMO_API_KEY?: string;
-  /** Connected apps (processor) closed beta: Worker-only key from a
-   *  SEPARATE Composio project. Absent/disabled = fail closed. */
-  COMPOSIO_API_KEY?: string;
-  COMPOSIO_CONNECTED_APPS_ENABLED?: string;
-  /** Comma-separated Ownerz account ids admitted to the closed beta. */
-  COMPOSIO_BETA_ACCOUNT_IDS?: string;
 }
 
 export interface AuthContext {

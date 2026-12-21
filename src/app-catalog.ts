@@ -155,19 +155,6 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
       placeholder: "Same key as the Lumo API",
       hint: "Same key and balance as Lumo. Tab memory only, sent per request, never stored or logged; you pay Proton. Leave empty only if Ownerz-hosted mode is on." },
   ],
-  connected_apps: [
-    { name: "action", type: "select", label: "Action", defaultValue: "list", options: [
-      { value: "list", label: "List my connections" }, { value: "connect", label: "Connect app (read-only)" },
-      { value: "execute", label: "Run read-only tool · 1 credit" }, { value: "disconnect", label: "Disconnect app" }],
-      hint: "Closed beta via Composio (processor): not anonymous, not PQC, not end-to-end encrypted. Composio custodies tokens and sees call content. Read-only: nothing can be created, changed, sent, or deleted." },
-    { name: "agent_id", type: "input", label: "Agent label", optional: true, defaultValue: "default", hint: "Each agent gets isolated connections; Composio only sees a random opaque id per agent and app." },
-    { name: "app", type: "select", label: "App", defaultValue: "github", options: [
-      { value: "github", label: "GitHub" }, { value: "linear", label: "Linear" },
-      { value: "notion", label: "Notion" }, { value: "googlecalendar", label: "Google Calendar" },
-      { value: "googledrive", label: "Google Drive" }] },
-    { name: "tool", type: "input", label: "Read-only tool (execute only)", optional: true, placeholder: "GITHUB_LIST_REPOSITORIES_FOR_THE_AUTHENTICATED_USER" },
-    { name: "arguments", type: "text", label: "Arguments JSON (execute only)", optional: true, placeholder: "{}" },
-  ],
   get_balance: [],
 };
 
@@ -389,8 +376,8 @@ export function webCatalog() {
       privacyLevel: isLocalWeb ? "local" : tool.privacyLevel,
       provider: isLocalWeb ? "your-browser" : tool.provider,
       retention: isLocalWeb ? "none" : tool.retention,
-      runMode: tool.id === "private_agent" ? "chat" : (tool.id === "proton_translate" || tool.id === "connected_apps") ? "panel" : isPrivateBrain ? "local-agent" : tool.id === "get_balance" ? "account" : isLocalWeb ? "local" : "hosted",
-      runLabel: tool.id === "private_agent" ? "Open chat" : tool.id === "proton_translate" ? "Translate" : tool.id === "connected_apps" ? "Connected apps" : isPrivateBrain ? "How to run" : tool.id === "get_balance" ? "Check balance" : isLocalWeb ? "Run locally" : "Run tool",
+      runMode: tool.id === "private_agent" ? "chat" : tool.id === "proton_translate" ? "panel" : isPrivateBrain ? "local-agent" : tool.id === "get_balance" ? "account" : isLocalWeb ? "local" : "hosted",
+      runLabel: tool.id === "private_agent" ? "Open chat" : tool.id === "proton_translate" ? "Translate" : isPrivateBrain ? "How to run" : tool.id === "get_balance" ? "Check balance" : isLocalWeb ? "Run locally" : "Run tool",
       params: WEB_PARAMS[tool.id] ?? Object.entries(tool.input).map(([name, hint]) => ({
         name, type: "input" as const, label: name.replaceAll("_", " "), hint, optional: true,
       })),
