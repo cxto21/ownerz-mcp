@@ -27,7 +27,7 @@ export const EXTERNAL_CHAINS: Record<ExternalChain, { chainId: number; label: st
 export const EXTERNAL_LIMITS = {
   pageSize: 12,
   maxScan: 2_000, // newest tool IDs whose configs are scanned per chain
-  rpcBatch: 50,
+  rpcBatch: 100,
   rpcMaxBytes: 2_000_000,
   manifestMaxBytes: 65_536,
   manifestTimeoutMs: 4_000,
@@ -189,10 +189,14 @@ export function decodeAggregate3(hex: string, count: number): (string | null)[] 
   } catch { return out; }
   return out;
 }
+const stickyProvider = new Map<ExternalChain, number>();
 async function rpcMulticall(
   chain: ExternalChain, calls: string[], fetchImpl: typeof fetch,
 ): Promise<(string | null)[]> {
-  for (const rpc of EXTERNAL_CHAINS[chain].rpcs) {
+  const rpcs = EXTERNAL_CHAINS[chain].rpcs;
+  const start = stickyProvider.get(chain) ?? 0;
+  for (let k = 0; k < rpcs.length; k++) {
+    const rpc = rpcs[(start + k) % rpcs.length];
     try {
       const res = await fetchImpl(rpc, {
         method: "POST",
@@ -209,7 +213,7 @@ async function rpcMulticall(
       const parsed = JSON.parse(new TextDecoder().decode(buf)) as { result?: unknown };
       if (typeof parsed?.result === "string") {
         const decoded = decodeAggregate3(parsed.result, calls.length);
-        if (decoded.some((v) => v !== null)) return decoded;
+        if (decoded.some((v) => v !== null)) { stickyProvider.set(chain, (start + k) % rpcs.length); return decoded; }
       }
       } catch { }
   }
@@ -243,8 +247,8 @@ export async function externalConfigs(
     chunks.push(ids.slice(i, i + EXTERNAL_LIMITS.rpcBatch));
   }
   const perChunk: ExternalToolConfig[][] = [];
-  for (let i = 0; i < chunks.length; i += 4) {
-    perChunk.push(...await Promise.all(chunks.slice(i, i + 4).map(async (slice) => {
+  for (let i = 0; i < chunks.length; i += 2) {
+    perChunk.push(...await Promise.all(chunks.slice(i, i + 2).map(async (slice) => {
     const results = await rpcMulticall(chain, slice.map((id) =>
       SEL.getToolConfig + id.toString(16).padStart(64, "0")), fetchImpl);
     const out: ExternalToolConfig[] = [];
