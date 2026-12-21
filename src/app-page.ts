@@ -1157,7 +1157,7 @@ async function runPanel(tool, scope) {
     headline = "Privacy Bridge testnet intent " + data.intent.intent_id + ": " + data.plan.amount_usd + " USDC · " +
       data.plan.direction + " · " + data.plan.evm_chain + " <-> Starknet " + data.plan.starknet_network +
       "\\n\\n" + data.plan.steps.map((step, i) => (i + 1) + ". " + step).join("\\n") +
-      "\\n\\n" + data.plan.next_action + "\\n" + data.honest_limits.join("\\n");
+      "\\n\\n" + data.plan.next_action + "\\n" + (data.honest_limits || []).join("\\n");
   } else {
     if (!paramValue("name", tool.id).trim()) throw new Error("Give the badge a name first.");
     data = await fetchJson("/api/soulbound-badges", { method: "POST", headers: { "content-type": "application/json" },
@@ -1182,8 +1182,8 @@ async function listPanel(tool, scope) {
   const lines = items.slice(0, 20).map((item) => tool.id === "privacy_bridge"
     ? "Status: " + data.status + " · execution " + (data.execution_enabled ? "on" : "off") +
       " · mainnet " + (data.mainnet_enabled ? "on" : "off") + "\\nUpstream: " + data.upstream.repo +
-      " (" + data.upstream.license + ", " + data.upstream.maturity + ")\\n\\n" +
-      data.honest_limits.join("\\n") + "\\n\\nGates:\\n" + data.gates_before_execution.join("\\n")
+      " (" + data.upstream.license + ", " + (data.upstream.maturity || ("pinned " + (data.upstream.pinned?.version || "testnet"))) + ")\\n\\n" +
+      (data.honest_limits || []).join("\\n") + "\\n\\nGates:\\n" + (data.gates_before_mainnet || data.gates_before_execution || []).join("\\n")
     : tool.id === "hosted_memory"
     ? item.memory_id + " · " + item.status + " · " + item.byte_size + " bytes · expires " +
       new Date(item.expires_at * 1000).toISOString() + " (" + item.days_remaining + " days left)" +
