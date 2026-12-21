@@ -1,5 +1,6 @@
 import {
   dedupeSpans,
+  FREE_MAX_SPANS,
   freeManifest,
   freeQuote,
   makeFreeTool,
@@ -77,14 +78,27 @@ export async function executeSecretScan(input: Record<string, unknown>): Promise
   const spans: SpanMatch[] = [];
   for (const { type, pattern, priority, group, rejectPlaceholder } of PATTERNS) {
     pattern.lastIndex = 0;
+    let accepted = 0;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(text)) !== null) {
+      // Advance past a zero-length match before any continue, so a pattern
+      // that can match empty text can never spin in place.
+      if (match[0].length === 0) {
+        pattern.lastIndex += 1;
+        continue;
+      }
       const value = group ? match[group] : match[0];
       if (!value) continue;
       if (rejectPlaceholder && isPlaceholder(value)) continue;
       const index = group ? match.index + match[0].indexOf(value) : match.index;
       spans.push({ type, index, length: value.length, priority });
-      if (match[0].length === 0) pattern.lastIndex += 1;
+      accepted += 1;
+      // Per-pattern cap: unreachable within the 50,000-character input
+      // limit, but bounds span memory if that limit ever grows. Match
+      // lengths themselves are bounded by that same input limit, and the
+      // prefix-anchored patterns scan each character a bounded number of
+      // times, so no per-pattern length cap is needed to stay linear.
+      if (accepted >= FREE_MAX_SPANS) break;
     }
   }
   const summary = summarizeFindings(text, dedupeSpans(spans), (span, location) => ({

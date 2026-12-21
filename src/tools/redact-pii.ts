@@ -24,7 +24,12 @@ export const redactPiiTool: ToolModule = {
         return replacement.replace(/\$(\d+)/g, (_ref, group: string) => String(args[Number(group)] ?? ""));
       });
     };
-    apply("email", /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
+    // Bounded local part (64) and domain (253) per RFC limits: the
+    // unbounded form backtracks quadratically over a long run with no "@".
+    // Input is already capped at 100,000 characters by requireText, and
+    // every other pattern here is anchored or repetition-bounded, so each
+    // replace pass stays linear in that bounded input.
+    apply("email", /[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]{1,253}\.[A-Z]{2,63}/gi, "[EMAIL]");
     apply("phone", /\+\d[\d -]{7,}\d/g, "[PHONE]");
     apply("card", /\b(?:\d[ -]*?){13,19}\b/g, "[CARD]");
     apply("phone", /(?<!\w)(?:\+?\d{1,3}[ -]?)?(?:\(?\d{2,4}\)?[ -]?){2,4}\d{3,4}(?!\w)/g, "[PHONE]");

@@ -1,5 +1,6 @@
 import {
   dedupeSpans,
+  FREE_MAX_SPANS,
   freeManifest,
   freeQuote,
   makeFreeTool,
@@ -71,7 +72,9 @@ interface PiiPattern {
 }
 
 const PATTERNS: PiiPattern[] = [
-  { type: "email", pattern: /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, priority: 90 },
+  // Bounded local part (64) and domain (253) per RFC limits: the unbounded
+  // form backtracks quadratically over a long run with no "@".
+  { type: "email", pattern: /[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]{1,253}\.[A-Z]{2,63}/gi, priority: 90 },
   {
     type: "iban",
     pattern: /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?\b/g,
@@ -80,7 +83,7 @@ const PATTERNS: PiiPattern[] = [
   },
   {
     type: "credit_card",
-    pattern: /\b(?:\d[ -]?){12,18}\d\b/g,
+    pattern: /(?<!\+)(?<!\d)\b(?:\d[ -]?){12,18}\d\b/g,
     priority: 95,
     validate: (value) => luhnValid(value.replace(/\D/g, "")),
   },
@@ -94,7 +97,7 @@ const PATTERNS: PiiPattern[] = [
   },
   // International format, or grouped national format with separators/parens.
   // Bare digit runs are left to the card/SSN patterns to avoid flagging IDs.
-  { type: "phone", pattern: /\+\d{1,3}(?:[ -]?\(?\d{2,4}\)?){2,4}(?:[ -]?\d{3,4})?\b/g, priority: 50 },
+  { type: "phone", pattern: /\+\d{1,3}(?:[ -]?\(?\d{1,4}\)?){2,5}\b/g, priority: 50 },
   // Guards keep a grouped card/ID number from being re-reported as a phone.
   { type: "phone", pattern: /(?<!\d)(?<!\d[ -])(?:\(\d{2,4}\)[ -]?|\d{2,4}[ -])\d{3,4}[ -]\d{3,4}(?![ -]?\d)/g, priority: 50 },
 ];
@@ -104,19 +107,51 @@ export async function executeDetectPii(input: Record<string, unknown>): Promise<
   const spans: SpanMatch[] = [];
   for (const { type, pattern, priority, validate } of PATTERNS) {
     pattern.lastIndex = 0;
+    let accepted = 0;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(text)) !== null) {
       const value = match[0];
       if (value && (!validate || validate(value))) {
         // Phone matches need a plausible digit count once separators go.
-        if (type !== "phone" || (value.replace(/\D/g, "").length >= 7 && value.replace(/\D/g, "").length <= 15)) {
+        const digits = type === "phone" ? value.replace(/\D/g, "").length : 0;
+        if (type !== "phone" || (digits >= 7 && digits <= 15)) {
           spans.push({ type, index: match.index, length: value.length, priority });
+          accepted += 1;
+          // Per-pattern cap: unreachable within the 50,000-character input
+          // limit, but bounds span memory if that limit ever grows.
+          if (accepted >= FREE_MAX_SPANS) break;
         }
       }
       if (value.length === 0) pattern.lastIndex += 1;
     }
   }
-  const summary = summarizeFindings(text, dedupeSpans(spans), (span, location) => ({
+  // A phone with country code can contain a Luhn-valid digit run; the
+  // explicit "+" phone wins over a card span inside it. Sort phones by
+  // start and keep a prefix maximum of phone end positions, so each card
+  // containment check is a binary search instead of a scan over all phones
+  // (which was quadratic on a text full of phones and cards). A card is
+  // contained exactly when some phone starting at or before it ends at or
+  // after the card's end.
+  const phoneSpans = spans
+    .filter((span) => span.type === "phone")
+    .sort((a, b) => a.index - b.index);
+  const phonePrefixMaxEnd: number[] = [];
+  for (const phone of phoneSpans) {
+    const end = phone.index + phone.length;
+    phonePrefixMaxEnd.push(Math.max(end, phonePrefixMaxEnd[phonePrefixMaxEnd.length - 1] ?? 0));
+  }
+  const containedInPhone = (span: SpanMatch): boolean => {
+    let lo = 0;
+    let hi = phoneSpans.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (phoneSpans[mid].index <= span.index) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo > 0 && phonePrefixMaxEnd[lo - 1] >= span.index + span.length;
+  };
+  const filtered = spans.filter((span) => span.type !== "credit_card" || !containedInPhone(span));
+  const summary = summarizeFindings(text, dedupeSpans(filtered), (span, location) => ({
     type: span.type,
     ...location,
   }));

@@ -19,7 +19,9 @@ export const jsonValidateRepairManifest: ToolManifest = freeManifest({
   description:
     "Free JSON check with deterministic syntax repairs: markdown fences, comments, single quotes, unquoted keys, True/False/None literals, trailing commas, missing closing brackets, and trailing garbage. Reports every repair applied.",
   taskKeywords: ["json", "validate", "repair", "fix", "parse", "syntax"],
-  input: { text: "JSON text, maximum 50,000 characters (json accepted as an alias)" },
+  input: {
+    text: "JSON text, maximum 50,000 characters, nesting depth 100, 10,000 nodes (json accepted as an alias)",
+  },
   output: {
     valid: "Boolean: the (possibly repaired) text parses as JSON",
     repaired: "Boolean: any repair was needed",
@@ -29,6 +31,65 @@ export const jsonValidateRepairManifest: ToolManifest = freeManifest({
     error: "Parse error when invalid, otherwise null",
   },
 });
+
+// Bounded-input caps, checked iteratively after JSON.parse so deeply
+// nested or node-heavy input cannot blow the stack in JSON.stringify or
+// amplify into an unbounded pretty-printed response. The 50,000-character
+// input cap alone allows ~25,000 nesting levels or nodes.
+export const JSON_MAX_DEPTH = 100;
+export const JSON_MAX_NODES = 10_000;
+export const JSON_MAX_STRING_CHARS = 50_000;
+// Repairs may expand the text (quoted keys, escaped quotes, added closers);
+// bound the candidate too so the repair path stays proportional to the input.
+const JSON_MAX_REPAIRED_CHARS = 150_000;
+
+/**
+ * Return an error message when a parsed value exceeds the depth, node, or
+ * total string caps, otherwise null. Iterative with early exit: nodes are
+ * counted as they are queued, so the work stack never exceeds the node cap.
+ * Object keys count as nodes and toward the string total.
+ */
+export function jsonBoundsError(value: unknown): string | null {
+  let nodes = 0;
+  let stringChars = 0;
+  const countNode = (): boolean => {
+    nodes += 1;
+    return nodes <= JSON_MAX_NODES;
+  };
+  if (!countNode()) return `invalid JSON: node count exceeds ${JSON_MAX_NODES.toLocaleString("en-US")}`;
+  const stack: Array<{ value: unknown; depth: number }> = [{ value, depth: 1 }];
+  while (stack.length) {
+    const { value: current, depth } = stack.pop() as { value: unknown; depth: number };
+    if (typeof current === "string") {
+      stringChars += current.length;
+      if (stringChars > JSON_MAX_STRING_CHARS) {
+        return `invalid JSON: total string length exceeds ${JSON_MAX_STRING_CHARS.toLocaleString("en-US")} characters`;
+      }
+    } else if (Array.isArray(current)) {
+      if (depth > JSON_MAX_DEPTH) return `invalid JSON: nesting depth exceeds ${JSON_MAX_DEPTH}`;
+      for (const item of current) {
+        if (!countNode()) return `invalid JSON: node count exceeds ${JSON_MAX_NODES.toLocaleString("en-US")}`;
+        stack.push({ value: item, depth: depth + 1 });
+      }
+    } else if (current !== null && typeof current === "object") {
+      if (depth > JSON_MAX_DEPTH) return `invalid JSON: nesting depth exceeds ${JSON_MAX_DEPTH}`;
+      for (const [key, item] of Object.entries(current)) {
+        if (!countNode()) return `invalid JSON: node count exceeds ${JSON_MAX_NODES.toLocaleString("en-US")}`;
+        stringChars += key.length;
+        if (stringChars > JSON_MAX_STRING_CHARS) {
+          return `invalid JSON: total string length exceeds ${JSON_MAX_STRING_CHARS.toLocaleString("en-US")} characters`;
+        }
+        if (!countNode()) return `invalid JSON: node count exceeds ${JSON_MAX_NODES.toLocaleString("en-US")}`;
+        stack.push({ value: item, depth: depth + 1 });
+      }
+    }
+  }
+  return null;
+}
+
+function invalidResult(repairs: string[], error: string): Record<string, unknown> {
+  return { valid: false, repaired: false, repairs, value: null, json: null, error };
+}
 
 /** Apply fn to the parts of text that are outside double-quoted strings. */
 function mapOutsideStrings(text: string, fn: (chunk: string) => string): string {
@@ -182,6 +243,8 @@ export async function executeJsonValidateRepair(
 
   try {
     const value: unknown = JSON.parse(text);
+    const boundsError = jsonBoundsError(value);
+    if (boundsError) return invalidResult([], boundsError);
     return { valid: true, repaired: false, repairs: [], value, json: JSON.stringify(value, null, 2), error: null };
   } catch {
     // Fall through to the repair pipeline.
@@ -193,10 +256,18 @@ export async function executeJsonValidateRepair(
     const next = step.apply(candidate);
     if (next !== candidate) repairs.push(step.name);
     candidate = next;
+    if (candidate.length > JSON_MAX_REPAIRED_CHARS) {
+      return invalidResult(
+        repairs,
+        `invalid JSON after repairs: repaired text exceeds ${JSON_MAX_REPAIRED_CHARS.toLocaleString("en-US")} characters`,
+      );
+    }
   }
 
   try {
     const value: unknown = JSON.parse(candidate);
+    const boundsError = jsonBoundsError(value);
+    if (boundsError) return invalidResult(repairs, boundsError);
     return {
       valid: true,
       repaired: repairs.length > 0,
@@ -208,14 +279,10 @@ export async function executeJsonValidateRepair(
   } catch (error) {
     const message = error instanceof Error ? error.message : "invalid JSON";
     const position = message.match(/position (\d+)/);
-    return {
-      valid: false,
-      repaired: false,
+    return invalidResult(
       repairs,
-      value: null,
-      json: null,
-      error: position ? `invalid JSON at position ${position[1]} after repairs` : "invalid JSON after repairs",
-    };
+      position ? `invalid JSON at position ${position[1]} after repairs` : "invalid JSON after repairs",
+    );
   }
 }
 
