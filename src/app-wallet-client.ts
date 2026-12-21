@@ -3,8 +3,10 @@
 // fetchJson, refreshBalance, setStatus, and sameWallet from the host page.
 
 import { READY_MOBILE_CLIENT_JS } from "./ready-mobile-client";
+import { BRAMBLE_CLIENT_JS } from "./bramble-client";
 
 export const APP_WALLET_CLIENT_JS = `
+${BRAMBLE_CLIENT_JS}
 ${READY_MOBILE_CLIENT_JS}
 // Inline wallet connect: same sign-once session as the home page, no
 // redirect. If the shared cookie session already covers this wallet,
@@ -31,24 +33,27 @@ async function refreshAppWallets() {
       if (!key.startsWith("starknet")) continue;
       const provider = window[key];
       if (!provider || typeof provider !== "object" || typeof provider.request !== "function") continue;
-      if (found.some((w) => String(w.name || "").toLowerCase().includes(key.includes("xverse") ? "xverse" : "ready"))) continue;
+      const label = ownerzWalletDisplayName(key, provider);
+      if (found.some((w) => String(w.name || "").toLowerCase() === label.toLowerCase()
+        || (label.startsWith("Bramble") && /bramble/i.test(String(w.name || w.id || ""))))) continue;
       try {
+        const wrapped = ownerzIsBramble(key, provider) ? ownerzWrapBrambleProvider(provider) : null;
         found.push(new mod.StarknetInjectedWallet({
-          id: boundedText(provider.id, key.slice(0, 64)),
-          name: boundedText(provider.name, key.includes("xverse") ? "Xverse" : "Ready"),
+          id: wrapped ? "bramble" : boundedText(provider.id, key.slice(0, 64)),
+          name: label,
           version: boundedText(provider.version, "1.0.0"),
           icon: typeof provider.icon === "string" && provider.icon.length <= 8192
             && /^(data:image\\/|https:\\/\\/)/.test(provider.icon)
             ? provider.icon
             : "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
-          request: provider.request.bind(provider),
+          request: wrapped ? wrapped.request : provider.request.bind(provider),
           on: typeof provider.on === "function" ? provider.on.bind(provider) : () => {},
           off: typeof provider.off === "function" ? provider.off.bind(provider) : () => {},
         }));
       } catch {}
     }
     const previousName = appWallets[Number($("#walletSelect").value || 0)]?.name;
-    appWallets = [...found, ownerzReadyMobileEntry()];
+    appWallets = [...ownerzSortWallets(found), ownerzReadyMobileEntry()];
     const select = $("#walletSelect");
     select.innerHTML = "";
     appWallets.forEach((wallet, index) => {
@@ -98,7 +103,7 @@ async function connectWalletInline(options) {
   try {
     await refreshAppWallets();
     let wallet = appWallets[Number($("#walletSelect").value || 0)];
-    if (!wallet) throw new Error("No Starknet wallet detected. Unlock Ready/Xverse, allow this site, then retry.");
+    if (!wallet) throw new Error("No Starknet wallet detected. Unlock Ready, Bramble (desktop), or Xverse, allow this site, then retry.");
     const mod = await loadWalletModules();
     if (wallet.__ownerzMobileEntry) {
       wallet = await ownerzConnectReadyMobile(mod, (text) => { $("#accountStatus").textContent = text; });
@@ -153,6 +158,8 @@ $("#disconnectWallet").addEventListener("click", async () => {
   window.dispatchEvent(new Event("ownerz:session"));
 });
 refreshAppWallets();
+// Bramble may inject late; discovery only, never a prompt without a click.
+window.addEventListener("starknet#initialized", () => refreshAppWallets());
 $("#refreshBalance").addEventListener("click", refreshBalance);
 $("#useKey").addEventListener("click", () => {
   const key = $("#apiKeyInput").value.trim();
