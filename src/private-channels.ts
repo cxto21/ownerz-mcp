@@ -1,4 +1,4 @@
-import { sha256Hex } from "./crypto";
+import { sha256Hex, timingSafeEqual } from "./crypto";
 import { consumeRateLimit } from "./security";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { createPaymentLink, getPublicPaymentLink } from "./payment-links";
@@ -97,6 +97,10 @@ export const GATE_TOKENS = {
 } as const;
 export type GateToken = keyof typeof GATE_TOKENS;
 export function normalizeGateToken(value: unknown): GateToken {
+  // Bound before trim/case copies: legitimate values are "STRK"/"USDC".
+  if (typeof value === "string" && value.length > 16) {
+    throw new OwnerzError("invalid_input", "token_gate_token must be STRK or USDC, chosen at channel creation");
+  }
   const token = String(value ?? "STRK").trim().toUpperCase();
   if (token !== "STRK" && token !== "USDC") {
     throw new OwnerzError("invalid_input", "token_gate_token must be STRK or USDC, chosen at channel creation");
@@ -106,6 +110,13 @@ export function normalizeGateToken(value: unknown): GateToken {
 /** Exact decimal threshold -> atomic units. No floats: string parse only. */
 export function gateThresholdAtomic(token: GateToken, value: unknown): bigint {
   const { decimals } = GATE_TOKENS[token];
+  // Bound before the regex and BigInt parse: the largest legitimate
+  // threshold (10,000,000 with 18 decimals) is 27 chars.
+  if ((typeof value !== "number" && typeof value !== "string" && value !== undefined && value !== null)
+    || (typeof value === "string" && value.length > 64)) {
+    throw new OwnerzError("invalid_input",
+      `token_gate_threshold must be a positive decimal amount of shielded ${token} with at most ${decimals} decimal places`);
+  }
   const text = typeof value === "number" ? String(value) : String(value ?? "").trim();
   const match = /^(\d+)(?:\.(\d+))?$/.exec(text);
   if (!match || (match[2] ?? "").length > decimals) {
@@ -155,7 +166,9 @@ export function tokenGateStatus(env?: GateEnv | null, token?: GateToken): "live_
     ? "live_sepolia" : "gated_anonymizer_not_configured";
 }
 export function parseChannelGate(input: Record<string, unknown>) {
-  const mode = String(input.token_gate_mode ?? "off") as ChannelGateMode;
+  const mode = (typeof input.token_gate_mode === "string" && input.token_gate_mode.length <= 32
+    ? input.token_gate_mode : input.token_gate_mode === undefined || input.token_gate_mode === null
+      ? "off" : "") as ChannelGateMode;
   if (!(PRIVATE_CHANNEL.gateModes as readonly string[]).includes(mode)) {
     throw new OwnerzError("invalid_input", "token_gate_mode must be off, read_write, or public_read_write, chosen at channel creation");
   }
@@ -165,7 +178,7 @@ export function parseChannelGate(input: Record<string, unknown>) {
   // token_gate_threshold is the generic amount in the chosen token;
   // token_gate_threshold_strk stays as the legacy STRK-only alias.
   const raw = input.token_gate_threshold !== undefined && input.token_gate_threshold !== null
-    && String(input.token_gate_threshold) !== ""
+    && input.token_gate_threshold !== ""
     ? input.token_gate_threshold
     : token === "STRK" ? input.token_gate_threshold_strk : undefined;
   const atomic = gateThresholdAtomic(token, raw);
@@ -354,6 +367,59 @@ function isBase64(value: string, max: number): boolean {
   return value.length > 0 && value.length <= max && /^[A-Za-z0-9+/=_-]+$/.test(value);
 }
 
+// Bounded-input caps for bearer/id fields, checked before any DB or
+// hashing work. Legitimate sizes: access tokens are 64 (v1) or 128
+// (v2) hex chars, member tokens are 64 hex chars, generated ids are
+// under 48 chars, ECDSA P-256 raw signatures are 88 base64 chars and
+// ML-DSA-44 signatures are 3,228 base64 chars. Caps keep headroom for
+// format evolution without letting a caller force unbounded hashing,
+// copying, or DB binds. Non-string JSON values are never legitimate
+// for these fields (String(array) would join unbounded input).
+const MAX_ACCESS_TOKEN_CHARS = 256;
+const MAX_MEMBER_TOKEN_CHARS = 128;
+const MAX_ID_CHARS = 128;
+const MAX_SIGNATURE_B64_CHARS = 512;
+const MAX_PQC_SIGNATURE_B64_CHARS = 8_192;
+/** String value within cap, "" when absent, null when oversized/non-string. */
+function boundedInputString(value: unknown, max: number): string | null {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string" || value.length > max) return null;
+  return value;
+}
+/** Idempotency keys are capped at 128 chars and rejected beyond that,
+ *  never silently truncated (truncation would collide distinct keys). */
+function parseIdempotencyKey(value: unknown): string | null {
+  const key = boundedInputString(value, 128);
+  if (key === null) {
+    throw new OwnerzError("invalid_input", "idempotency_key must be a string of at most 128 characters");
+  }
+  return key || null;
+}
+/** Username input bound before normalizeUsername copies/transforms it;
+ *  registered names are 3-24 chars (see usernames.ts). */
+function boundedUsername(value: unknown): string {
+  const name = boundedInputString(value, 64);
+  if (name === null) {
+    throw new OwnerzError("invalid_username",
+      "Username must be 3-24 chars: lowercase letters, digits, underscore, starting with a letter");
+  }
+  return normalizeUsername(name);
+}
+// Challenge issuance cap: identity (5 min) and gate (15 min) challenges
+// are single-use rows; without a cap a member seat could mint unbounded
+// rows. 10/hour/seat is far above legitimate retry needs (each gate
+// clearance costs a pool fee) and reuses the existing rate-limit table.
+async function consumeChallengeRateLimit(env: Env, scope: string, channelId: string, memberId: string) {
+  const result = await consumeRateLimit(env, {
+    scope, subject: `${channelId}:${memberId}`, limit: 10, windowSeconds: 3_600,
+  });
+  if (!result.allowed) {
+    throw new OwnerzError("rate_limited",
+      "Too many challenges requested for this channel seat; wait and retry. No credits were charged.",
+      429, { retry_after_seconds: result.retry_after_seconds });
+  }
+}
+
 async function charge(env: Env, auth: AuthContext, credits: number, reference: string, ts: number, kind = "private_channel") {
   const debit = await env.DB.prepare(
     "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
@@ -461,29 +527,31 @@ export async function createPrivateChannel(
   // (128 chars) for new v2 channels. A 64-char SHA-256 verifier is
   // still accepted so older creator clients keep working; that channel
   // is then a legacy v1 channel and its page derivation falls back.
-  const verifier = String(input.access_verifier ?? "").toLowerCase();
+  const verifier = (boundedInputString(input.access_verifier, 128) ?? "").toLowerCase();
   if (!isHex128(verifier) && !isHex64(verifier)) {
     throw new OwnerzError("invalid_input",
       "access_verifier must be the SHA-512 hex (128 chars) of the v2 client-derived access token (legacy SHA-256, 64 chars, also accepted). Generate the channel secret locally, keep it in the link fragment (#k=...), and never send the secret itself.");
   }
   const cryptoVersion = channelCryptoVersion(verifier);
-  const nameCiphertext = input.name_ciphertext ? String(input.name_ciphertext) : null;
-  const nameIv = input.name_iv ? String(input.name_iv) : null;
-  if ((nameCiphertext && !isBase64(nameCiphertext, 2_000)) || (nameIv && !isBase64(nameIv, 64))) {
+  const nameCiphertext = typeof input.name_ciphertext === "string" && input.name_ciphertext
+    ? input.name_ciphertext : null;
+  const nameIv = typeof input.name_iv === "string" && input.name_iv ? input.name_iv : null;
+  if ((input.name_ciphertext && !nameCiphertext) || (input.name_iv && !nameIv)
+    || (nameCiphertext && !isBase64(nameCiphertext, 2_000)) || (nameIv && !isBase64(nameIv, 64))) {
     throw new OwnerzError("invalid_input", "name_ciphertext/name_iv must be base64");
   }
   const allowFiles = parseFeatureFlag(input.allow_files, "allow_files");
   const allowPayments = parseFeatureFlag(input.allow_payments, "allow_payments");
   const messageTtlSeconds = parseMessageTtl(input.message_ttl_seconds);
   const gate = parseChannelGate(input);
-  const idempotencyKey = String(input.idempotency_key ?? "").slice(0, 128) || null;
+  const idempotencyKey = parseIdempotencyKey(input.idempotency_key);
   const inputHash = await sha256Hex(JSON.stringify({ ttl, maxMembers, verifier, nameCiphertext, nameIv, allowFiles, allowPayments, messageTtlSeconds, gate }));
   if (idempotencyKey) {
     const existing = await env.DB.prepare(
       "SELECT * FROM private_channels WHERE account_id = ? AND idempotency_key = ?",
     ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
     if (existing) {
-      if (existing.input_hash && String(existing.input_hash) !== inputHash) {
+      if (existing.input_hash && !timingSafeEqual(String(existing.input_hash), inputHash)) {
         throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
       }
       return { ...channelView(existing, origin, now(), env), already_created: true, credits_charged: 0,
@@ -561,7 +629,17 @@ export async function listPrivateChannels(env: Env, auth: AuthContext, origin: s
     note: "Links listed without fragment keys; the secret was never stored. Share the original full link." };
 }
 
-async function requireChannel(env: Env, channelId: string, accessToken: string) {
+async function requireChannel(env: Env, channelId: string, accessToken: unknown) {
+  // Bounds before DB lookup or token hashing; oversized ids/tokens get
+  // the same errors as unknown ids / wrong tokens.
+  if (typeof channelId !== "string" || channelId.length > MAX_ID_CHARS) {
+    throw new OwnerzError("channel_not_found", "Private channel not found (it may have expired and been deleted)", 404);
+  }
+  const boundedToken = boundedInputString(accessToken, MAX_ACCESS_TOKEN_CHARS);
+  if (boundedToken === null) {
+    throw new OwnerzError("channel_access_denied", "Only holders of the full channel link can enter", 403);
+  }
+  const token = boundedToken;
   const row = await env.DB.prepare("SELECT * FROM private_channels WHERE id = ?")
     .bind(channelId).first<Record<string, unknown>>();
   if (!row) throw new OwnerzError("channel_not_found", "Private channel not found (it may have expired and been deleted)", 404);
@@ -570,9 +648,9 @@ async function requireChannel(env: Env, channelId: string, accessToken: string) 
     throw new OwnerzError("channel_expired", "This private channel expired; its ciphertext was deleted", 410);
   }
   const presented = channelCryptoVersion(String(row.access_verifier)) === 2
-    ? await sha512Hex(accessToken)
-    : await sha256Hex(accessToken); // legacy v1 verifier
-  if (!accessToken || presented !== String(row.access_verifier)) {
+    ? await sha512Hex(token)
+    : await sha256Hex(token); // legacy v1 verifier
+  if (!token || !timingSafeEqual(presented, String(row.access_verifier))) {
     throw new OwnerzError("channel_access_denied", "Only holders of the full channel link can enter", 403);
   }
   if (row.config_hash) {
@@ -592,7 +670,7 @@ async function requireChannel(env: Env, channelId: string, accessToken: string) 
       // 64 hex = legacy SHA-256 verification, preserved as created.
       configHashVersion: isHex128(String(row.config_hash)) ? 2 : 1,
     });
-    if (expected !== String(row.config_hash)) {
+    if (!timingSafeEqual(expected, String(row.config_hash))) {
       throw new OwnerzError("channel_config_tampered", "Channel feature config does not match its creation hash; access denied", 403);
     }
   }
@@ -600,8 +678,7 @@ async function requireChannel(env: Env, channelId: string, accessToken: string) 
 }
 
 export async function joinPrivateChannel(env: Env, channelId: string, input: Record<string, unknown>, origin: string) {
-  const accessToken = String(input.access_token ?? "");
-  const row = await requireChannel(env, channelId, accessToken);
+  const row = await requireChannel(env, channelId, input.access_token);
   const ts = now();
   // Idle members free their seat so max_members bounds the live group.
   await env.DB.prepare("DELETE FROM private_channel_members WHERE channel_id = ? AND last_seen_at < ?")
@@ -629,20 +706,25 @@ export async function joinPrivateChannel(env: Env, channelId: string, input: Rec
   };
 }
 
-async function requireMember(env: Env, channelId: string, memberId: string, memberToken: string) {
+async function requireMember(env: Env, channelId: string, memberId: unknown, memberToken: unknown) {
+  const boundedMemberId = boundedInputString(memberId, MAX_ID_CHARS);
+  const boundedMemberToken = boundedInputString(memberToken, MAX_MEMBER_TOKEN_CHARS);
+  if (boundedMemberId === null || boundedMemberToken === null) {
+    throw new OwnerzError("channel_access_denied", "Join the channel with the full link first", 403);
+  }
   const row = await env.DB.prepare(
     "SELECT * FROM private_channel_members WHERE id = ? AND channel_id = ?",
-  ).bind(memberId, channelId).first<Record<string, unknown>>();
+  ).bind(boundedMemberId, channelId).first<Record<string, unknown>>();
   // New member tokens are stored as SHA-512; tokens issued before the
   // migration (64-hex stored hash) still verify with SHA-256.
   const presentedMember = row && isHex128(String(row.member_token_hash))
-    ? await sha512Hex(memberToken)
-    : await sha256Hex(memberToken);
-  if (!row || presentedMember !== String(row.member_token_hash)) {
+    ? await sha512Hex(boundedMemberToken)
+    : await sha256Hex(boundedMemberToken);
+  if (!row || !timingSafeEqual(presentedMember, String(row.member_token_hash))) {
     throw new OwnerzError("channel_access_denied", "Join the channel with the full link first", 403);
   }
   await env.DB.prepare("UPDATE private_channel_members SET last_seen_at = ? WHERE id = ?")
-    .bind(now(), memberId).run();
+    .bind(now(), boundedMemberId).run();
   return row;
 }
 
@@ -660,13 +742,18 @@ function identityView(member: Record<string, unknown> | null | undefined) {
 
 export async function channelIdentityChallenge(env: Env, channelId: string, input: Record<string, unknown>) {
   const { memberId } = await requireChannelMember(env, channelId, input);
-  const username = normalizeUsername(input.username);
+  const username = boundedUsername(input.username);
   const row = await activeUsernameRow(env, username);
   if (!row) throw new OwnerzError("username_not_found", `@${username} is not registered`, 404);
+  await consumeChallengeRateLimit(env, "hourly:channel_identity_challenge", channelId, memberId);
   const pqcRequired = typeof row.pqc_public_key_spki === "string" && Boolean(row.pqc_public_key_spki);
   const challengeId = id("cichal");
   const nonce = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
   const ts = now();
+  // Expired challenges for this seat never accumulate.
+  await env.DB.prepare(
+    "DELETE FROM private_channel_identity_challenges WHERE channel_id = ? AND member_id = ? AND expires_at <= ?",
+  ).bind(channelId, memberId, ts).run();
   await env.DB.prepare(
     "INSERT INTO private_channel_identity_challenges (id, channel_id, member_id, username, nonce, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
   ).bind(challengeId, channelId, memberId, username, nonce, ts + 300, ts).run();
@@ -684,10 +771,24 @@ export async function channelIdentityChallenge(env: Env, channelId: string, inpu
 
 export async function verifyChannelIdentity(env: Env, channelId: string, input: Record<string, unknown>) {
   const { memberId } = await requireChannelMember(env, channelId, input);
-  const username = normalizeUsername(input.username);
+  const username = boundedUsername(input.username);
+  const challengeId = boundedInputString(input.challenge_id, MAX_ID_CHARS);
+  if (challengeId === null) {
+    throw new OwnerzError("challenge_expired", "Identity challenge missing, used, or expired; request a new one", 409);
+  }
+  // Signature bounds before any proof verification work. Absent values
+  // keep the existing missing-signature errors from verifyUsernameProof.
+  if (input.signature_base64 !== undefined && input.signature_base64 !== null
+    && boundedInputString(input.signature_base64, MAX_SIGNATURE_B64_CHARS) === null) {
+    throw new OwnerzError("invalid_signature", "Signature does not match the registered public key", 403);
+  }
+  if (input.pqc_signature_base64 !== undefined && input.pqc_signature_base64 !== null
+    && boundedInputString(input.pqc_signature_base64, MAX_PQC_SIGNATURE_B64_CHARS) === null) {
+    throw new OwnerzError("invalid_pqc_signature", "ML-DSA-44 signature does not match the registered PQC public key", 403);
+  }
   const challenge = await env.DB.prepare(
     "SELECT * FROM private_channel_identity_challenges WHERE id = ? AND channel_id = ? AND member_id = ? AND username = ?",
-  ).bind(String(input.challenge_id ?? ""), channelId, memberId, username).first<Record<string, unknown>>();
+  ).bind(challengeId, channelId, memberId, username).first<Record<string, unknown>>();
   if (!challenge || challenge.used_at || Number(challenge.expires_at) <= now()) {
     throw new OwnerzError("challenge_expired", "Identity challenge missing, used, or expired; request a new one", 409);
   }
@@ -732,21 +833,27 @@ export async function clearChannelIdentity(env: Env, channelId: string, input: R
 }
 
 export async function postChannelMessage(env: Env, channelId: string, input: Record<string, unknown>) {
-  const row = await requireChannel(env, channelId, String(input.access_token ?? ""));
-  const memberId = String(input.member_id ?? "");
-  const member = await requireMember(env, channelId, memberId, String(input.member_token ?? ""));
-  requireGateClearance(row, member, "write", env);
-  const ciphertext = String(input.ciphertext ?? "");
-  const iv = String(input.iv ?? "");
+  // Ciphertext/parent bounds before any DB or auth work; the existing
+  // 12,000-char cap (~8 KB plaintext) is unchanged.
+  const ciphertext = typeof input.ciphertext === "string" ? input.ciphertext : "";
+  const iv = typeof input.iv === "string" ? input.iv : "";
   if (!isBase64(ciphertext, PRIVATE_CHANNEL.maxCiphertextChars) || !isBase64(iv, 64)) {
     throw new OwnerzError("invalid_input", "ciphertext and iv must be base64 within the size cap; plaintext is never accepted");
   }
+  const parentMessageId = input.parent_message_id
+    ? boundedInputString(input.parent_message_id, MAX_ID_CHARS) : null;
+  if (input.parent_message_id && !parentMessageId) {
+    throw new OwnerzError("invalid_input", "parent_message_id must be a message id in this channel");
+  }
+  const row = await requireChannel(env, channelId, input.access_token);
+  const memberId = boundedInputString(input.member_id, MAX_ID_CHARS) ?? "";
+  const member = await requireMember(env, channelId, input.member_id, input.member_token);
+  requireGateClearance(row, member, "write", env);
   const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM private_channel_messages WHERE channel_id = ?")
     .bind(channelId).first<Record<string, number>>();
   if (Number(count?.n ?? 0) >= PRIVATE_CHANNEL.maxMessages) {
     throw new OwnerzError("channel_message_cap", `Channel message cap reached (${PRIVATE_CHANNEL.maxMessages}); create a new channel`, 429);
   }
-  const parentMessageId = input.parent_message_id ? String(input.parent_message_id) : null;
   if (parentMessageId) {
     // Thread parent must be a live message in this same channel. Only
     // the parent id is routing metadata; content stays ciphertext.
@@ -772,16 +879,24 @@ export async function postChannelMessage(env: Env, channelId: string, input: Rec
 }
 
 export async function listChannelMessages(env: Env, channelId: string, input: Record<string, unknown>, origin: string) {
-  const row = await requireChannel(env, channelId, String(input.access_token ?? ""));
-  const memberId = String(input.member_id ?? "");
-  const member = memberId ? await requireMember(env, channelId, memberId, String(input.member_token ?? "")) : null;
+  const threadParentId = input.thread_parent_id
+    ? boundedInputString(input.thread_parent_id, MAX_ID_CHARS) : null;
+  if (input.thread_parent_id && !threadParentId) {
+    throw new OwnerzError("invalid_input", "thread_parent_id must be a message id in this channel");
+  }
+  const row = await requireChannel(env, channelId, input.access_token);
+  const member = input.member_id
+    ? await requireMember(env, channelId, input.member_id, input.member_token) : null;
   requireGateClearance(row, member, "read", env);
-  const after = Math.max(0, Math.floor(Number(input.after ?? 0)));
+  // Cursor bound: NaN reads from the start, Infinity/huge values clamp
+  // to a far-future epoch instead of binding NaN/Infinity into D1.
+  const afterRaw = Number(input.after ?? 0);
+  const after = Number.isNaN(afterRaw) ? 0
+    : Math.min(4_102_444_800, Math.max(0, Math.floor(afterRaw)));
   // Auto-delete ephemeral ciphertext on access too, not only by cron.
   await env.DB.prepare(
     "DELETE FROM private_channel_messages WHERE channel_id = ? AND expires_at IS NOT NULL AND expires_at <= ?",
   ).bind(channelId, now()).run();
-  const threadParentId = input.thread_parent_id ? String(input.thread_parent_id) : null;
   const rows = threadParentId
     ? await env.DB.prepare(
         `SELECT m.id, m.member_id, m.ciphertext, m.iv, m.created_at, m.parent_message_id, m.expires_at, m.sender_username, m.sender_pqc,
@@ -825,9 +940,9 @@ export async function listChannelMessages(env: Env, channelId: string, input: Re
 }
 
 async function requireChannelMember(env: Env, channelId: string, input: Record<string, unknown>) {
-  const row = await requireChannel(env, channelId, String(input.access_token ?? ""));
-  const memberId = String(input.member_id ?? "");
-  await requireMember(env, channelId, memberId, String(input.member_token ?? ""));
+  const row = await requireChannel(env, channelId, input.access_token);
+  const memberId = boundedInputString(input.member_id, MAX_ID_CHARS) ?? "";
+  await requireMember(env, channelId, input.member_id, input.member_token);
   return { row, memberId };
 }
 
@@ -867,8 +982,9 @@ export async function uploadChannelFile(
   const remaining = Math.max(0, Number(row.expires_at) - now());
   // Validate size/pricing before any charge.
   channelFileCredits(size, remaining);
-  const metadataCiphertext = String(input.metadata_ciphertext ?? "");
-  const metadataIv = String(input.metadata_iv ?? "");
+  const idempotencyKey = parseIdempotencyKey(input.idempotency_key);
+  const metadataCiphertext = typeof input.metadata_ciphertext === "string" ? input.metadata_ciphertext : "";
+  const metadataIv = typeof input.metadata_iv === "string" ? input.metadata_iv : "";
   if (!isBase64(metadataCiphertext, 4_000) || !isBase64(metadataIv, 64)) {
     throw new OwnerzError("invalid_input", "metadata_ciphertext/metadata_iv must be base64; filename and type are never accepted in plaintext");
   }
@@ -879,8 +995,8 @@ export async function uploadChannelFile(
   }
   let ciphertextBytes = 0;
   const cleanChunks = chunks.map((chunk) => {
-    const ciphertext = String(chunk.ciphertext ?? "");
-    const iv = String(chunk.iv ?? "");
+    const ciphertext = typeof chunk?.ciphertext === "string" ? chunk.ciphertext : "";
+    const iv = typeof chunk?.iv === "string" ? chunk.iv : "";
     if (!isBase64(ciphertext, PRIVATE_CHANNEL.maxCiphertextChunkChars) || !isBase64(iv, 64)) {
       throw new OwnerzError("invalid_input", "Each file chunk must be base64 AES-GCM ciphertext with a base64 IV");
     }
@@ -900,7 +1016,6 @@ export async function uploadChannelFile(
     || Number(totals?.bytes ?? 0) + size > PRIVATE_CHANNEL.maxFileBytesPerChannel) {
     throw new OwnerzError("channel_file_cap", "Channel file cap reached; create a new channel", 429);
   }
-  const idempotencyKey = String(input.idempotency_key ?? "").slice(0, 128) || null;
   const inputHash = await sha256Hex(JSON.stringify({
     channelId, size, metadataCiphertext,
     chunks: await Promise.all(cleanChunks.map((c) => sha256Hex(c.ciphertext))),
@@ -910,7 +1025,7 @@ export async function uploadChannelFile(
       "SELECT * FROM private_channel_files WHERE account_id = ? AND idempotency_key = ?",
     ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
     if (existing) {
-      if (String(existing.input_hash) !== inputHash) {
+      if (!timingSafeEqual(String(existing.input_hash), inputHash)) {
         throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
       }
       return { file_id: String(existing.id), channel_id: channelId, already_uploaded: true,
@@ -956,6 +1071,9 @@ export async function downloadChannelFile(
 ) {
   const { row } = await requireChannelMember(env, channelId, input);
   requireFeature(row, "allow_files");
+  if (typeof fileId !== "string" || fileId.length > MAX_ID_CHARS) {
+    throw new OwnerzError("channel_file_not_found", "Encrypted file not found in this channel", 404);
+  }
   const file = await env.DB.prepare(
     "SELECT * FROM private_channel_files WHERE id = ? AND channel_id = ?",
   ).bind(fileId, channelId).first<Record<string, unknown>>();
@@ -1035,7 +1153,7 @@ export async function listChannelPayments(
 }
 
 export function channelPage(channelId: string): string {
-  const safeId = channelId.replace(/[^A-Za-z0-9_]/g, "");
+  const safeId = channelId.slice(0, MAX_ID_CHARS).replace(/[^A-Za-z0-9_]/g, "");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${siteHeadHtml({ page: "Private channel", noindex: true })}
@@ -1715,16 +1833,21 @@ export async function channelGateChallenge(env: Env, channelId: string, input: R
   if (String(row.gate_mode ?? "off") === "off") {
     throw new OwnerzError("token_gate_off", "This channel has no token gate", 409);
   }
-  const walletRaw = input.wallet_address === undefined || input.wallet_address === null
-    ? "" : String(input.wallet_address).trim();
-  const walletAddress = walletRaw ? normalizeStarknetAddressOrNull(walletRaw) : null;
-  if (walletRaw && !walletAddress) {
+  // Starknet addresses are at most 66 chars; bound before trim/normalize.
+  const walletRaw = boundedInputString(input.wallet_address, 128);
+  const walletAddress = walletRaw ? normalizeStarknetAddressOrNull(walletRaw.trim()) : null;
+  if (walletRaw === null || (walletRaw.trim() && !walletAddress)) {
     throw new OwnerzError("invalid_input",
       "wallet_address must be a Starknet Sepolia address (it only fills the open-note recipient in wallet_api_actions; it is not stored or shown to members)");
   }
   const gate = rowGate(row);
   const anonymizerAddress = tokenGateAnonymizerAddress(env, gate.token);
+  await consumeChallengeRateLimit(env, "hourly:channel_gate_challenge", channelId, memberId);
   const ts = now();
+  // Expired challenges for this seat never accumulate.
+  await env.DB.prepare(
+    "DELETE FROM private_channel_gate_challenges WHERE channel_id = ? AND member_id = ? AND expires_at <= ?",
+  ).bind(channelId, memberId, ts).run();
   const challengeId = id("gatechal");
   const nonce = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
   await env.DB.prepare(
@@ -1797,14 +1920,20 @@ export async function verifyChannelGate(env: Env, channelId: string, input: Reco
       `Token-gate clearance is gated: no Ownerz Sepolia ${gate.token} gate anonymizer is deployed/configured, browser wallets cannot prove a shielded balance, and Ownerz never asks for a viewing key. The channel rule is enforced; clearance cannot be issued yet.`,
       501, { token_gate: gateView(row, env) });
   }
+  // Bounds before DB/RPC work: ids are generated (<48 chars) and a
+  // Starknet tx hash is 0x + at most 64 hex chars.
+  const challengeId = boundedInputString(input.challenge_id, MAX_ID_CHARS);
+  if (challengeId === null) {
+    throw new OwnerzError("challenge_expired", "Gate challenge missing, used, or expired; request a new one", 409);
+  }
+  const txHash = (boundedInputString(input.tx_hash, 66) ?? "").toLowerCase();
+  if (!/^0x[0-9a-f]{1,64}$/.test(txHash)) throw new OwnerzError("invalid_input", "tx_hash must be a Starknet transaction hash");
   const challenge = await env.DB.prepare(
     "SELECT * FROM private_channel_gate_challenges WHERE id = ? AND channel_id = ? AND member_id = ?",
-  ).bind(String(input.challenge_id ?? ""), channelId, memberId).first<Record<string, unknown>>();
+  ).bind(challengeId, channelId, memberId).first<Record<string, unknown>>();
   if (!challenge || challenge.used_at || Number(challenge.expires_at) <= now()) {
     throw new OwnerzError("challenge_expired", "Gate challenge missing, used, or expired; request a new one", 409);
   }
-  const txHash = String(input.tx_hash ?? "").toLowerCase();
-  if (!/^0x[0-9a-f]{1,64}$/.test(txHash)) throw new OwnerzError("invalid_input", "tx_hash must be a Starknet transaction hash");
   const reused = await env.DB.prepare(
     "SELECT id FROM private_channel_gate_challenges WHERE tx_hash = ?",
   ).bind(txHash).first<Record<string, unknown>>();

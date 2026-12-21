@@ -131,7 +131,15 @@ export async function createPaymentLink(
       referenceCents = Number((amountAtomic + 9_999n) / 10_000n);
     } else {
       const rate = await getStrkRateQuote(env);
+      // A non-finite/non-positive rate must never size the USD cap:
+      // NaN comparisons are false, which would bypass the cap entirely.
+      if (!Number.isFinite(rate.rateUsd) || rate.rateUsd <= 0) {
+        throw new OwnerzError("rate_unavailable", "STRK rate unavailable; try a USD amount or retry shortly", 503);
+      }
       referenceCents = Math.max(1, Math.ceil((Number(amountAtomic) / 1e18) * rate.rateUsd * 100));
+      if (!Number.isFinite(referenceCents)) {
+        throw new OwnerzError("invalid_amount", "Amount is too large", 400);
+      }
     }
     if (referenceCents > PAYMENT_LINK_MAX_REFERENCE_CENTS) {
       throw new OwnerzError("invalid_amount", `Amount must be at most USD ${PAYMENT_LINK_MAX_REFERENCE_CENTS / 100} reference value`);

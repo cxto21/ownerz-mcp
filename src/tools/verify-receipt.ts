@@ -1,4 +1,4 @@
-import { fromBase64, sha256Hex } from "../crypto";
+import { fromBase64, sha256Hex, sha512Hex, timingSafeEqual } from "../crypto";
 import { OwnerzError } from "../types";
 import { FREE_MAX_RECEIPT_CHARS, freeManifest, freeQuote, makeFreeTool } from "./free-shared";
 import type { ToolManifest } from "./types";
@@ -85,7 +85,7 @@ export async function executeVerifyReceipt(input: Record<string, unknown>): Prom
     issued_at: typeof payload?.issued_at === "number" && Number.isFinite(payload.issued_at),
     billing_status: typeof payload?.billing_status === "string" && payload.billing_status.length > 0,
     signature_present: signature.length > 0 && signature.length <= 512,
-    algorithm_known: algorithm === "Ed25519" || algorithm === "sha256-hash-only",
+    algorithm_known: algorithm === "Ed25519" || algorithm === "sha512-hash-only" || algorithm === "sha256-hash-only",
   };
   if (payload && !checks.schema_version) {
     errors.push("payload.schema_version is not ownerz.receipt.v1");
@@ -130,11 +130,12 @@ export async function executeVerifyReceipt(input: Record<string, unknown>): Prom
         signatureValid = false;
       }
     }
-  } else if (signedBytes && signature && algorithm === "sha256-hash-only") {
+  } else if (signedBytes && signature && (algorithm === "sha512-hash-only" || algorithm === "sha256-hash-only")) {
     warnings.push("hash-only receipt: this checks payload integrity against the hash, it is not a signature and does not prove who issued it");
-    signatureValid = (await sha256Hex(signedBytes)) === signature.toLowerCase();
-    if (!signatureValid) errors.push("sha256 hash does not match the payload");
-  } else if (algorithm && algorithm !== "Ed25519" && algorithm !== "sha256-hash-only") {
+    const digest = algorithm === "sha512-hash-only" ? await sha512Hex(signedBytes) : await sha256Hex(signedBytes);
+    signatureValid = timingSafeEqual(digest, signature.toLowerCase());
+    if (!signatureValid) errors.push("hash does not match the payload");
+  } else if (algorithm && algorithm !== "Ed25519" && algorithm !== "sha512-hash-only" && algorithm !== "sha256-hash-only") {
     errors.push(`unsupported algorithm: ${algorithm.slice(0, 40)}`);
   }
 

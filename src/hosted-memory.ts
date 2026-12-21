@@ -228,9 +228,9 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
       `INSERT INTO hosted_memories
          (id, account_id, api_key_id, idempotency_key, ciphertext, iv, envelope_version,
           byte_size, credits_paid, retention_days, status, created_at, expires_at, grace_until)
-       VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'active', ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
     ).bind(memoryId, auth.accountId, auth.apiKeyId, idempotencyKey,
-      JSON.stringify({ ...envelope, input_hash: inputHash }), envelope.iv,
+      JSON.stringify({ ...envelope, input_hash: inputHash }), envelope.iv, envelope.v,
       byteSize, credits, days, timestamp, expiresAt, expiresAt + HOSTED_MEMORY.graceDays * DAY).run();
   } catch (error) {
     await refund(env, auth, credits, "hosted_memory_refund", memoryId, timestamp);

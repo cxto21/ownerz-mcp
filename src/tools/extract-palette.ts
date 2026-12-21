@@ -52,10 +52,29 @@ function channelsFor(colorType: number): number {
   }
 }
 
-async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
+// Inflate with a hard output cap: a small PNG must never expand into
+// unbounded memory (decompression bomb). The exact expected scanline
+// size is known from IHDR before inflating, so abort past it.
+async function inflate(bytes: Uint8Array, maxBytes: number): Promise<Uint8Array> {
   const stream = new Blob([bytes.buffer as ArrayBuffer]).stream()
     .pipeThrough(new DecompressionStream("deflate"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw new OwnerzError("input_too_large", "PNG image data expands beyond its declared dimensions", 413);
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { out.set(chunk, offset); offset += chunk.length; }
+  return out;
 }
 
 function paeth(a: number, b: number, c: number): number {
@@ -114,7 +133,9 @@ export async function executeExtractPalette(input: Record<string, unknown>): Pro
   const bitsPerPixel = channels * header.bitDepth;
   const rowBytes = Math.ceil((header.width * bitsPerPixel) / 8);
   const filterBpp = Math.max(1, Math.floor(bitsPerPixel / 8));
-  const raw = await inflate(concat(idat)).catch(() => {
+  const expectedRaw = (rowBytes + 1) * header.height;
+  const raw = await inflate(concat(idat), expectedRaw).catch((error) => {
+    if (error instanceof OwnerzError) throw error;
     throw new OwnerzError("invalid_input", "malformed PNG: IDAT does not inflate");
   });
   if (raw.length < (rowBytes + 1) * header.height) throw new OwnerzError("invalid_input", "truncated PNG image data");

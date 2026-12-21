@@ -21,7 +21,7 @@ describe("PQC-ready layer", () => {
   });
   it("hash-only receipt still works without PQC keys", async () => {
     const signed = await signReceipt({} as never, { a: 1 });
-    expect(signed.algorithm).toBe("sha256-hash-only");
+    expect(signed.algorithm).toBe("sha512-hash-only"); // new issuance; sha256 is verify-only legacy
     expect(signed.pqc).toBeUndefined();
   });
   it("malformed PQC co-signature invalidates verify_receipt", async () => {

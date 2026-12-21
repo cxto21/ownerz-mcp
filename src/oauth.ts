@@ -1,4 +1,4 @@
-import { base64Url, randomToken, sha256Hex, sha512Hex, tokenHashCandidates, tokenHashHex } from "./crypto";
+import { base64Url, randomToken, sha256Hex, sha512Hex, timingSafeEqual, tokenHashCandidates, tokenHashHex } from "./crypto";
 import { recordAuditEvent } from "./security";
 import { authenticateSession, sessionTokenFromRequest, STEP_UP_WINDOW_SECONDS } from "./session";
 import { siteHeadHtml } from "./site-meta";
@@ -483,7 +483,7 @@ export async function approveAuthorize(
   const params = await validateAuthorize(env, form, origin);
   const auth = await sessionAuth(env, request);
   if (!auth) throw new OAuthError("login_required", "Connect your wallet first, then retry the connection.", 401);
-  if (form.get("csrf") !== await consentCsrf(request, params)) {
+  if (!timingSafeEqual(String(form.get("csrf") ?? ""), await consentCsrf(request, params))) {
     throw new OAuthError("invalid_request", "Consent form expired or was tampered with. Restart the connection from your agent.", 400);
   }
   const redirect = new URL(params.redirectUri);
@@ -616,7 +616,7 @@ async function authenticateClient(
   if (!client) throw new OAuthError("invalid_client", "Unknown client_id.", 401);
   if (client.authMethod !== "none") {
     const presented = secret ? await tokenHashHex(secret) : "";
-    if (!client.secretHash || presented !== client.secretHash) {
+    if (!client.secretHash || !timingSafeEqual(presented, client.secretHash)) {
       throw new OAuthError("invalid_client", "Client authentication failed.", 401);
     }
   }
@@ -626,7 +626,7 @@ async function authenticateClient(
 async function pkceMatches(verifier: string, challenge: string): Promise<boolean> {
   if (!/^[A-Za-z0-9\-._~]{43,128}$/.test(verifier)) return false;
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-  return base64Url(new Uint8Array(digest)) === challenge;
+  return timingSafeEqual(base64Url(new Uint8Array(digest)), challenge);
 }
 
 export async function tokenEndpoint(env: Env, request: Request, form: URLSearchParams) {

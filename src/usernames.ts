@@ -78,9 +78,15 @@ export function usernameCredits(username: string): number {
 
 function validatePublicKeyJwk(raw: unknown): string {
   let jwk: any = raw;
-  if (typeof raw === "string") { try { jwk = JSON.parse(raw); } catch { /* fallthrough */ } }
-  if (!jwk || jwk.kty !== "EC" || jwk.crv !== "P-256" || typeof jwk.x !== "string" || typeof jwk.y !== "string"
-      || jwk.x.length > 100 || jwk.y.length > 100 || "d" in jwk) {
+  if (typeof raw === "string") {
+    if (raw.length > 1024) throw new OwnerzError("invalid_public_key", "public_key_jwk is too large");
+    try { jwk = JSON.parse(raw); } catch { /* fallthrough */ }
+  }
+  // P-256 coordinates are exactly 32 bytes: 43-char base64url, no padding.
+  // Anything else can never prove ownership, so reject before charging.
+  const coord = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value)
+    && (() => { try { return fromBase64(value).length === 32; } catch { return false; } })();
+  if (!jwk || jwk.kty !== "EC" || jwk.crv !== "P-256" || !coord(jwk.x) || !coord(jwk.y) || "d" in jwk) {
     throw new OwnerzError("invalid_public_key", "public_key_jwk must be an ECDSA P-256 public JWK (kty EC, crv P-256, x, y) with no private component");
   }
   return JSON.stringify({ kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y });
@@ -391,7 +397,14 @@ export async function verifyUsername(env: Env, raw: unknown, input: Record<strin
   // Checked before the challenge is consumed so a missing/invalid PQC
   // signature can be retried on the same challenge.
   await verifyUsernameProof(row, message, input);
-  await env.DB.prepare("UPDATE username_challenges SET used_at = ? WHERE id = ?").bind(now(), challenge.id).run();
+  // Atomic single-use claim: a concurrent replay of the same proof must
+  // lose here, not apply its profile update twice.
+  const claimed = await env.DB.prepare(
+    "UPDATE username_challenges SET used_at = ? WHERE id = ? AND used_at IS NULL",
+  ).bind(now(), challenge.id).run();
+  if (!claimed.meta.changes) {
+    throw new OwnerzError("challenge_expired", "Challenge missing, used, or expired; request a new one", 409);
+  }
   let updated = false;
   if (input.display_name !== undefined || input.payout_address !== undefined) {
     const displayName = input.display_name === undefined ? row.display_name

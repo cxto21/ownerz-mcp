@@ -22,12 +22,27 @@ export const SESSION_COOKIE = "ownerz_session";
 export const SESSION_TTL_SECONDS = 7 * 24 * 3600;
 export const STEP_UP_WINDOW_SECONDS = 15 * 60;
 const RENEW_AFTER_SECONDS = 3600;
+// Issued tokens are "ownerz_sess_" + 43-char base64url (32 random bytes =
+// 256-bit entropy). The cap only bounds hashing/lookup of presented
+// cookies; legacy tokens of any shorter length still resolve by hash.
+const MAX_SESSION_TOKEN_LENGTH = 256;
+// Small tolerance for clock skew on authenticated_at; anything further in
+// the future is corrupt/tampered and must not satisfy the step-up window.
+const MAX_CLOCK_SKEW_SECONDS = 60;
+
+/** Finite-number coercion for DB fields: NaN must never compare as
+ * "not expired" (NaN <= now is false), so corrupt rows fail closed. */
+function finiteNumber(value: unknown): number | null {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
 
 const now = () => Math.floor(Date.now() / 1000);
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
 
 export function sessionCookieHeader(token: string, request: Request, maxAge = SESSION_TTL_SECONDS): string {
   const secure = new URL(request.url).protocol === "https:";
+  maxAge = Number.isFinite(maxAge) ? Math.min(Math.max(Math.floor(maxAge), 0), SESSION_TTL_SECONDS) : 0;
   return [
     `${SESSION_COOKIE}=${token}`,
     "Path=/",
@@ -46,7 +61,10 @@ export function sessionTokenFromRequest(request: Request): string {
   const cookie = request.headers.get("cookie") ?? "";
   for (const part of cookie.split(";")) {
     const [name, ...rest] = part.trim().split("=");
-    if (name === SESSION_COOKIE) return rest.join("=").trim();
+    if (name === SESSION_COOKIE) {
+      const token = rest.join("=").trim();
+      return token.length <= MAX_SESSION_TOKEN_LENGTH ? token : "";
+    }
   }
   return "";
 }
@@ -102,21 +120,35 @@ export async function authenticateSession(env: Env, request: Request): Promise<A
        JOIN accounts a ON a.id = s.account_id
       WHERE s.token_hash IN (?, ?)`,
   ).bind(...await tokenHashCandidates(token)).first<Record<string, unknown>>();
+  if (!row || row.deleted_at || row.session_revoked_at || row.key_revoked_at) return null;
+  const sessionExpiresAt = finiteNumber(row.session_expires_at);
+  const keyExpiresAt = finiteNumber(row.key_expires_at);
+  const authenticatedAt = finiteNumber(row.authenticated_at);
+  const spendingCapCredits = finiteNumber(row.spending_cap_credits);
   if (
-    !row || row.deleted_at || row.session_revoked_at || row.key_revoked_at ||
-    Number(row.session_expires_at) <= now() || Number(row.key_expires_at) <= now()
+    sessionExpiresAt === null || sessionExpiresAt <= now() ||
+    keyExpiresAt === null || keyExpiresAt <= now() ||
+    authenticatedAt === null ||
+    spendingCapCredits === null || spendingCapCredits < 0
   ) return null;
+  let scopes: unknown;
+  try {
+    scopes = JSON.parse(String(row.scopes));
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(scopes) || !scopes.every((scope) => typeof scope === "string")) return null;
   return {
     accountId: String(row.account_id),
     apiKeyId: String(row.api_key_id),
     walletAddress: String(row.wallet_address),
-    scopes: JSON.parse(String(row.scopes)) as string[],
-    spendingCapCredits: Number(row.spending_cap_credits),
+    scopes,
+    spendingCapCredits,
     authMethod: "session",
     apiKeyKind: (String(row.key_kind ?? "session") === "api_key" ? "user" : String(row.key_kind ?? "session")) as AuthContext["apiKeyKind"],
     sessionId: String(row.session_id),
-    sessionAuthenticatedAt: Number(row.authenticated_at),
-    sessionExpiresAt: Number(row.session_expires_at),
+    sessionAuthenticatedAt: authenticatedAt,
+    sessionExpiresAt,
   };
 }
 
@@ -131,11 +163,18 @@ export async function touchWebSession(env: Env, request: Request): Promise<strin
   const row = await env.DB.prepare(
     "SELECT id, expires_at, last_seen_at, revoked_at FROM web_sessions WHERE token_hash IN (?, ?)",
   ).bind(...await tokenHashCandidates(token)).first<Record<string, unknown>>();
-  if (!row || row.revoked_at || Number(row.expires_at) <= now()) return null;
-  if (now() - Number(row.last_seen_at) < RENEW_AFTER_SECONDS) return null;
-  const expiresAt = now() + SESSION_TTL_SECONDS;
-  await env.DB.prepare("UPDATE web_sessions SET expires_at = ?, last_seen_at = ? WHERE id = ? AND revoked_at IS NULL")
-    .bind(expiresAt, now(), String(row.id)).run();
+  const rowExpiresAt = row ? finiteNumber(row.expires_at) : null;
+  const lastSeenAt = row ? finiteNumber(row.last_seen_at) : null;
+  if (!row || row.revoked_at || rowExpiresAt === null || rowExpiresAt <= now() || lastSeenAt === null) return null;
+  if (now() - lastSeenAt < RENEW_AFTER_SECONDS) return null;
+  const timestamp = now();
+  const expiresAt = timestamp + SESSION_TTL_SECONDS;
+  // Re-check expiry/revocation in the UPDATE itself so a session that
+  // expired or was revoked between SELECT and UPDATE is never resurrected.
+  const result = await env.DB.prepare(
+    "UPDATE web_sessions SET expires_at = ?, last_seen_at = ? WHERE id = ? AND revoked_at IS NULL AND expires_at > ?",
+  ).bind(expiresAt, timestamp, String(row.id), timestamp).run();
+  if (!result.meta.changes) return null;
   return sessionCookieHeader(token, request);
 }
 
@@ -164,7 +203,9 @@ export async function rebindWebSession(env: Env, sessionId: string, newApiKeyId:
  */
 export function requireFreshSignature(auth: AuthContext): void {
   if (auth.authMethod !== "session") return;
-  if (now() - Number(auth.sessionAuthenticatedAt ?? 0) <= STEP_UP_WINDOW_SECONDS) return;
+  const authenticatedAt = finiteNumber(auth.sessionAuthenticatedAt);
+  const age = authenticatedAt === null ? null : now() - authenticatedAt;
+  if (age !== null && age >= -MAX_CLOCK_SKEW_SECONDS && age <= STEP_UP_WINDOW_SECONDS) return;
   throw new OwnerzError(
     "step_up_required",
     "This sensitive action needs a fresh wallet signature. Sign the Ownerz challenge again, then retry.",

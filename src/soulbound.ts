@@ -31,17 +31,76 @@ export const BADGE_MAX_ACTIVE = 20;
 export const BADGE_MIN_TTL_SECONDS = 3600;
 export const BADGE_MAX_TTL_SECONDS = 365 * 24 * 3600;
 export const BADGE_CLAIMED_SELECTOR = hash.getSelectorFromName("BadgeClaimed").toLowerCase();
+export const SOULBOUND_CHAIN_ID = "SN_SEPOLIA" as const;
+/** `SN_SEPOLIA` encoded as a Starknet felt, as wallets and RPC report it. */
+export const SOULBOUND_CHAIN_ID_FELT = "0x534e5f5345504f4c4941" as const;
+/** Starknet field prime: every felt must satisfy 0 <= value < prime. */
+const STARK_PRIME = (1n << 251n) + 17n * (1n << 192n) + 1n;
+/** Cap on receipt events scanned for the BadgeClaimed event. */
+const MAX_RECEIPT_EVENTS = 1000;
+
+/**
+ * Bounded felt parse: exact hex shape and length first, then the field
+ * bound. Returns the zero-padded form, or null for anything else
+ * (non-string, oversized, negative, or >= the Starknet prime). Never
+ * feeds unbounded RPC/user input to BigInt.
+ */
+function feltOrNull(value: unknown, enforcePrime = true): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.trim().toLowerCase();
+  if (!/^0x[0-9a-f]{1,64}$/.test(text)) return null;
+  const parsed = BigInt(text);
+  if (enforcePrime && parsed >= STARK_PRIME) return null;
+  return `0x${parsed.toString(16).padStart(64, "0")}`;
+}
+
+/**
+ * Valid non-zero Starknet address, or null. Bounded type/length/format;
+ * the field-prime bound for addresses/hashes lives in the shared
+ * normalizeStarknetAddressOrNull (payments.ts) so every surface agrees.
+ */
+function validAddress(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 128) return null;
+  return normalizeStarknetAddressOrNull(value);
+}
 
 export function soulboundContractAddress(env: Env): string | null {
-  return normalizeStarknetAddressOrNull(env.SOULBOUND_BADGE_CONTRACT_ADDRESS);
+  const address = validAddress(env.SOULBOUND_BADGE_CONTRACT_ADDRESS);
+  return address && feltOrNull(address) ? address : null;
+}
+
+/**
+ * Sepolia-only, fail-closed: an explicitly configured chain other than
+ * SN_SEPOLIA (name or felt form) disables badges entirely. Unset keeps
+ * the payments.ts default of SN_SEPOLIA; the RPC endpoint itself is
+ * additionally verified in rpcCall before any real request.
+ */
+function assertSepoliaChain(env: Env): void {
+  const configured = (env.STARKNET_CHAIN_ID ?? "").trim();
+  if (
+    configured
+    && configured !== SOULBOUND_CHAIN_ID
+    && configured.toLowerCase() !== SOULBOUND_CHAIN_ID_FELT
+  ) {
+    throw new OwnerzError(
+      "soulbound_wrong_network",
+      "Soulbound badges are Starknet Sepolia only; mainnet is disabled",
+      503,
+    );
+  }
 }
 
 function felt(value: string): string {
-  return `0x${BigInt(value).toString(16).padStart(64, "0")}`;
+  const parsed = feltOrNull(value);
+  if (!parsed) throw new OwnerzError("invalid_felt", "Value is not a valid Starknet felt");
+  return parsed;
 }
 
 /** First 31 bytes of a SHA-256 hex digest as a felt (always < field prime). */
 export function metadataHashFelt(sha256HexDigest: string): string {
+  if (!/^[0-9a-f]{64}$/i.test(sha256HexDigest)) {
+    throw new OwnerzError("invalid_metadata_hash", "Metadata hash must be a SHA-256 hex digest");
+  }
   return felt(`0x${sha256HexDigest.slice(0, 62)}`);
 }
 
@@ -52,13 +111,24 @@ export function computeBadgeId(input: {
   expiresAt: number;
   salt: string;
 }): string {
+  const issuer = feltOrNull(input.issuer, false);
+  const metadataHash = feltOrNull(input.metadataHash);
+  const salt = feltOrNull(input.salt);
+  if (!issuer || !metadataHash || !salt) {
+    throw new OwnerzError("invalid_felt", "Badge terms must be valid Starknet felts");
+  }
+  for (const term of [input.maxClaims, input.expiresAt]) {
+    if (!Number.isSafeInteger(term) || term < 0) {
+      throw new OwnerzError("invalid_badge_terms", "Badge numeric terms must be non-negative integers");
+    }
+  }
   return felt(hash.computePoseidonHashOnElements([
     BADGE_TAG_FELT,
-    input.issuer,
-    input.metadataHash,
+    issuer,
+    metadataHash,
     input.maxClaims,
     input.expiresAt,
-    input.salt,
+    salt,
   ]));
 }
 
@@ -104,26 +174,33 @@ export async function createSoulboundBadge(
   },
   origin: string,
 ) {
-  const contract = soulboundContractAddress(env);
-  if (!contract) {
-    throw new OwnerzError("soulbound_not_configured", "Soulbound badge contract is not configured yet", 503);
-  }
-  const issuer = normalizeStarknetAddressOrNull(auth.walletAddress);
-  if (!issuer) {
-    throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to issue a badge", 403);
-  }
-  const name = String(input.name ?? "").trim().slice(0, 80);
+  // Bounded inputs are validated before config/chain checks, so malformed
+  // requests fail the same way whether or not the contract is configured.
+  // Bounded before any processing: raw length capped, then trimmed to the
+  // stored limit. Non-string JSON values are rejected, never stringified.
+  const boundedText = (value: unknown, max: number, field: string): string => {
+    if (value === undefined || value === null) return "";
+    if (typeof value !== "string" || value.length > 4096) {
+      throw new OwnerzError(`invalid_${field}`, `${field} must be a string of at most 4096 chars`);
+    }
+    return value.trim().slice(0, max);
+  };
+  const name = boundedText(input.name, 80, "name");
   if (!name) throw new OwnerzError("invalid_name", "name is required (max 80 chars)");
-  const eventName = String(input.event_name ?? "").trim().slice(0, 120) || null;
-  const description = String(input.description ?? "").trim().slice(0, 500) || null;
+  const eventName = boundedText(input.event_name, 120, "event_name") || null;
+  const description = boundedText(input.description, 500, "description") || null;
   let imageUrl: string | null = null;
   if (input.image_url) {
     try {
-      const url = new URL(String(input.image_url));
+      if (typeof input.image_url !== "string" || input.image_url.length > 2048) {
+        throw new Error("image_url too long");
+      }
+      const url = new URL(input.image_url);
       if (url.protocol !== "https:") throw new Error("https only");
-      imageUrl = url.toString().slice(0, 500);
+      imageUrl = url.toString();
+      if (imageUrl.length > 500) throw new Error("image_url too long");
     } catch {
-      throw new OwnerzError("invalid_image_url", "image_url must be a valid https URL");
+      throw new OwnerzError("invalid_image_url", "image_url must be a valid https URL of at most 500 chars");
     }
   }
   const maxClaims = input.max_claims === undefined ? 100 : Number(input.max_claims);
@@ -134,11 +211,14 @@ export async function createSoulboundBadge(
   if (!Number.isInteger(ttl) || ttl < BADGE_MIN_TTL_SECONDS || ttl > BADGE_MAX_TTL_SECONDS) {
     throw new OwnerzError("invalid_expiry", "expires_in_seconds must be between 3600 and 31536000 (1 hour to 365 days)");
   }
-  const active = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM soulbound_badges WHERE creator_account_id = ? AND status = 'active' AND expires_at > ?",
-  ).bind(auth.accountId, now()).first<Record<string, number>>();
-  if (Number(active?.n ?? 0) >= BADGE_MAX_ACTIVE) {
-    throw new OwnerzError("too_many_active_badges", `At most ${BADGE_MAX_ACTIVE} active badges per account`, 429);
+  assertSepoliaChain(env);
+  const contract = soulboundContractAddress(env);
+  if (!contract) {
+    throw new OwnerzError("soulbound_not_configured", "Soulbound badge contract is not configured yet", 503);
+  }
+  const issuer = validAddress(auth.walletAddress);
+  if (!issuer) {
+    throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to issue a badge", 403);
   }
   const createdAt = now();
   const expiresAt = createdAt + ttl;
@@ -150,15 +230,23 @@ export async function createSoulboundBadge(
   const salt = randomSalt();
   const badgeId = computeBadgeId({ issuer, metadataHash, maxClaims, expiresAt, salt });
   const linkId = id("badge");
-  await env.DB.prepare(
+  // Atomic active-badge cap: the count check lives inside the INSERT, so
+  // concurrent creates cannot both pass a count-then-insert race.
+  const inserted = await env.DB.prepare(
     `INSERT INTO soulbound_badges
        (id, creator_account_id, issuer_address, name, event_name, description, image_url,
         metadata_hash, badge_id, salt, max_claims, expires_at, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?
+     WHERE (SELECT COUNT(*) FROM soulbound_badges
+            WHERE creator_account_id = ? AND status = 'active' AND expires_at > ?) < ?`,
   ).bind(
     linkId, auth.accountId, issuer, name, eventName, description, imageUrl,
     metadataHash, badgeId, salt, maxClaims, expiresAt, createdAt,
+    auth.accountId, createdAt, BADGE_MAX_ACTIVE,
   ).run();
+  if (Number(inserted.meta?.changes ?? 0) !== 1) {
+    throw new OwnerzError("too_many_active_badges", `At most ${BADGE_MAX_ACTIVE} active badges per account`, 429);
+  }
   const row = await getBadgeRow(env, linkId);
   return {
     ...publicBadge(row!, origin, 0),
@@ -168,7 +256,7 @@ export async function createSoulboundBadge(
 }
 
 async function getBadgeRow(env: Env, linkId: string) {
-  if (!/^badge_[a-f0-9]{32}$/.test(linkId)) return null;
+  if (typeof linkId !== "string" || linkId.length !== 38 || !/^badge_[a-f0-9]{32}$/.test(linkId)) return null;
   return env.DB.prepare("SELECT * FROM soulbound_badges WHERE id = ?")
     .bind(linkId).first<Record<string, unknown>>();
 }
@@ -192,6 +280,7 @@ export async function listSoulboundBadges(env: Env, auth: AuthContext, origin: s
 }
 
 export async function getPublicBadge(env: Env, linkId: string, origin: string) {
+  assertSepoliaChain(env);
   const row = await getBadgeRow(env, linkId);
   if (!row) throw new OwnerzError("badge_not_found", "Badge claim link not found", 404);
   return {
@@ -213,8 +302,7 @@ export interface SoulboundDeps {
   rpc?: (method: string, params: unknown) => Promise<any>;
 }
 
-async function rpcCall(env: Env, deps: SoulboundDeps, method: string, params: unknown): Promise<any> {
-  if (deps.rpc) return deps.rpc(method, params);
+async function rawRpcCall(env: Env, method: string, params: unknown): Promise<any> {
   const response = await fetch(env.STARKNET_RPC_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -225,6 +313,39 @@ async function rpcCall(env: Env, deps: SoulboundDeps, method: string, params: un
     throw new OwnerzError("starknet_rpc_error", body.error?.message ?? "Starknet RPC request failed", 502);
   }
   return body.result;
+}
+
+// Verified once per RPC endpoint per isolate: the endpoint itself must
+// report SN_SEPOLIA, so a mainnet RPC URL fails closed even when the
+// configured chain id says Sepolia. Failures are not cached.
+const verifiedSepoliaEndpoints = new Map<string, Promise<void>>();
+
+function assertRpcEndpointSepolia(env: Env): Promise<void> {
+  const endpoint = String(env.STARKNET_RPC_URL ?? "");
+  let pending = verifiedSepoliaEndpoints.get(endpoint);
+  if (!pending) {
+    pending = (async () => {
+      const chainId = await rawRpcCall(env, "starknet_chainId", {});
+      const reported = String(chainId ?? "").trim();
+      if (reported !== SOULBOUND_CHAIN_ID && reported.toLowerCase() !== SOULBOUND_CHAIN_ID_FELT) {
+        throw new OwnerzError(
+          "soulbound_wrong_network",
+          "Soulbound badges are Starknet Sepolia only; mainnet is disabled",
+          503,
+        );
+      }
+    })();
+    verifiedSepoliaEndpoints.set(endpoint, pending);
+    pending.catch(() => verifiedSepoliaEndpoints.delete(endpoint));
+  }
+  return pending;
+}
+
+async function rpcCall(env: Env, deps: SoulboundDeps, method: string, params: unknown): Promise<any> {
+  assertSepoliaChain(env);
+  if (deps.rpc) return deps.rpc(method, params);
+  await assertRpcEndpointSepolia(env);
+  return rawRpcCall(env, method, params);
 }
 
 async function contractCall(
@@ -250,12 +371,20 @@ export async function verifySoulboundBadge(
   input: { address?: unknown },
   deps: SoulboundDeps = {},
 ) {
+  assertSepoliaChain(env);
   const row = await getBadgeRow(env, linkId);
   if (!row) throw new OwnerzError("badge_not_found", "Badge claim link not found", 404);
-  const address = normalizeStarknetAddressOrNull(String(input.address ?? ""));
+  const address = validAddress(input.address);
   if (!address) throw new OwnerzError("invalid_address", "A valid Starknet address is required");
   const [has] = await contractCall(env, deps, "has_badge", [address, String(row.badge_id)]);
   const [claims] = await contractCall(env, deps, "badge_claims", [String(row.badge_id)]);
+  // RPC output is untrusted input: bounded felts, boolean has_badge, and a
+  // claim count the contract itself caps at BADGE_MAX_CLAIMS_CAP.
+  const hasFelt = feltOrNull(has ?? "0x0");
+  const claimsFelt = feltOrNull(claims ?? "0x0");
+  if (!hasFelt || BigInt(hasFelt) > 1n || !claimsFelt || BigInt(claimsFelt) > BigInt(BADGE_MAX_CLAIMS_CAP)) {
+    throw new OwnerzError("starknet_rpc_error", "Starknet RPC returned an out-of-range badge result", 502);
+  }
   const recorded = await env.DB.prepare(
     "SELECT token_id, tx_hash, claimed_at FROM soulbound_claims WHERE badge_link_id = ? AND claimer_address = ?",
   ).bind(linkId, address).first<Record<string, unknown>>();
@@ -264,8 +393,8 @@ export async function verifySoulboundBadge(
     badge_id: row.badge_id,
     name: row.name,
     address,
-    has_badge: BigInt(has ?? "0x0") !== 0n,
-    claims_on_chain: Number(BigInt(claims ?? "0x0")),
+    has_badge: BigInt(hasFelt) !== 0n,
+    claims_on_chain: Number(BigInt(claimsFelt)),
     max_claims: Number(row.max_claims),
     token_id: recorded ? String(recorded.token_id) : null,
     claim_tx_hash: recorded ? String(recorded.tx_hash) : null,
@@ -285,26 +414,57 @@ export async function recordSoulboundClaim(
   input: { address?: unknown; tx_hash?: unknown },
   deps: SoulboundDeps = {},
 ) {
+  assertSepoliaChain(env);
   const row = await getBadgeRow(env, linkId);
   if (!row) throw new OwnerzError("badge_not_found", "Badge claim link not found", 404);
-  const address = normalizeStarknetAddressOrNull(String(input.address ?? ""));
+  const address = validAddress(input.address);
   if (!address) throw new OwnerzError("invalid_address", "A valid Starknet address is required");
-  const txHash = String(input.tx_hash ?? "").trim().toLowerCase();
-  if (!/^0x[0-9a-f]{1,64}$/.test(txHash)) throw new OwnerzError("invalid_tx_hash", "A valid transaction hash is required");
+  const txHash = feltOrNull(input.tx_hash, false);
+  if (!txHash || /^0x0+$/.test(txHash)) {
+    throw new OwnerzError("invalid_tx_hash", "A valid transaction hash is required");
+  }
   const contract = soulboundContractAddress(env);
+  if (!contract) {
+    throw new OwnerzError("soulbound_not_configured", "Soulbound badge contract is not configured yet", 503);
+  }
   const receipt = await rpcCall(env, deps, "starknet_getTransactionReceipt", { transaction_hash: txHash });
   if (receipt?.execution_status !== "SUCCEEDED") {
     throw new OwnerzError("claim_not_final", "Claim transaction is not final yet; check again shortly. Do not claim twice.", 409);
   }
-  const event = (receipt.events ?? []).find((e: any) =>
-    normalizeStarknetAddressOrNull(String(e.from_address ?? "")) === contract
-    && String(e.keys?.[0] ?? "").toLowerCase() === BADGE_CLAIMED_SELECTOR
-    && felt(String(e.keys?.[1] ?? "0x0")) === felt(String(row.badge_id))
-    && normalizeStarknetAddressOrNull(String(e.keys?.[2] ?? "")) === address);
+  // Finality, when the RPC reports it: only L2/L1-accepted receipts count.
+  // A pre-consensus receipt could still be reorged away.
+  if (
+    receipt.finality_status !== undefined
+    && receipt.finality_status !== "ACCEPTED_ON_L2"
+    && receipt.finality_status !== "ACCEPTED_ON_L1"
+  ) {
+    throw new OwnerzError("claim_not_final", "Claim transaction is not final yet; check again shortly. Do not claim twice.", 409);
+  }
+  // The receipt must be for the transaction that was asked about.
+  if (receipt.transaction_hash !== undefined && feltOrNull(receipt.transaction_hash, false) !== txHash) {
+    throw new OwnerzError("claim_event_not_found", "No BadgeClaimed event for this badge and wallet in that transaction", 422);
+  }
+  const badgeId = feltOrNull(row.badge_id);
+  const events = Array.isArray(receipt.events) ? receipt.events.slice(0, MAX_RECEIPT_EVENTS) : [];
+  const event = events.find((e: any) =>
+    Array.isArray(e?.keys) && e.keys.length >= 3 && e.keys.length <= 16
+    && validAddress(e.from_address) === contract
+    && String(e.keys[0] ?? "").toLowerCase() === BADGE_CLAIMED_SELECTOR
+    && badgeId !== null && feltOrNull(e.keys[1]) === badgeId
+    && validAddress(e.keys[2]) === address);
   if (!event) {
     throw new OwnerzError("claim_event_not_found", "No BadgeClaimed event for this badge and wallet in that transaction", 422);
   }
-  const tokenId = (BigInt(event.data?.[0] ?? "0x0") + (BigInt(event.data?.[1] ?? "0x0") << 128n)).toString();
+  // token_id is a u256: each limb is a bounded felt below 2^128.
+  const tokenLow = feltOrNull(event.data?.[0] ?? "0x0");
+  const tokenHigh = feltOrNull(event.data?.[1] ?? "0x0");
+  if (
+    !tokenLow || !tokenHigh
+    || BigInt(tokenLow) >= (1n << 128n) || BigInt(tokenHigh) >= (1n << 128n)
+  ) {
+    throw new OwnerzError("claim_event_not_found", "No BadgeClaimed event for this badge and wallet in that transaction", 422);
+  }
+  const tokenId = (BigInt(tokenLow) + (BigInt(tokenHigh) << 128n)).toString();
   await env.DB.prepare(
     `INSERT INTO soulbound_claims (id, badge_link_id, claimer_address, token_id, tx_hash, claimed_at)
      VALUES (?, ?, ?, ?, ?, ?)
@@ -428,11 +588,15 @@ async function connect(){
   try{
     const request=wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
     if(request){
-      const chainId=await request({type:"wallet_requestChainId"});
+      let chainId=await request({type:"wallet_requestChainId"});
       const sepolia="0x534e5f5345504f4c4941";
       if(String(chainId).toLowerCase()!==sepolia&&String(chainId)!=="SN_SEPOLIA"){
         say("Approve switching to Starknet Sepolia...");
         await request({type:"wallet_switchStarknetChain",params:{chainId:sepolia}});
+        chainId=await request({type:"wallet_requestChainId"});
+        if(String(chainId).toLowerCase()!==sepolia&&String(chainId)!=="SN_SEPOLIA"){
+          throw new Error("Wallet is not on Starknet Sepolia. Switch network in your wallet, then retry.");
+        }
       }
     }
   }catch(e){if(/Sepolia/.test(String(e?.message||e)))throw e}

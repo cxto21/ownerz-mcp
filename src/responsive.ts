@@ -26,15 +26,51 @@ function isPrivateIpv4(host: string): boolean {
   if (a === 192 && b === 168) return true;
   if (a === 169 && b === 254) return true; // link-local / cloud metadata
   if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+  if (a === 192 && b === 0) return true; // 192.0.0.0/24 protocol assignments
+  if (a === 198 && (b === 18 || b === 19)) return true; // benchmarking
+  if (a >= 224) return true; // multicast + reserved
   return false;
 }
 
+// Parse an IPv6 literal to its 8 hextets. Textual prefix checks are not
+// enough: the WHATWG URL parser normalizes [::ffff:127.0.0.1] to
+// [::ffff:7f00:1], so mapped/compatible forms must be checked numerically.
+function ipv6Hextets(host: string): number[] | null {
+  let h = host.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!h.includes(":")) return null;
+  const v4 = h.match(/^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const hi = (Number(v4[2]) << 8) | Number(v4[3]);
+    const lo = (Number(v4[4]) << 8) | Number(v4[5]);
+    h = `${v4[1]}${hi.toString(16)}:${lo.toString(16)}`;
+  }
+  const halves = h.split("::");
+  if (halves.length > 2) return null;
+  const parse = (part: string) => part === "" ? [] : part.split(":").map((x) => parseInt(x, 16));
+  const left = parse(halves[0]);
+  const right = halves.length === 2 ? parse(halves[1]) : [];
+  const parts = halves.length === 2
+    ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill(0), ...right]
+    : left;
+  if (parts.length !== 8 || parts.some((x) => !Number.isInteger(x) || x < 0 || x > 0xffff)) return null;
+  return parts;
+}
+
 function isPrivateIpv6(host: string): boolean {
-  const h = host.replace(/^\[|\]$/g, "").toLowerCase();
-  if (!h.includes(":")) return false;
-  return h === "::1" || h === "::" || h.startsWith("fe8") || h.startsWith("fe9") ||
-    h.startsWith("fea") || h.startsWith("feb") || h.startsWith("fc") || h.startsWith("fd") ||
-    h.startsWith("::ffff:127.") || h.startsWith("::ffff:10.") || h.startsWith("::ffff:192.168.");
+  const p = ipv6Hextets(host);
+  if (!p) return host.includes(":"); // unparseable IPv6 literal: refuse
+  const mapped = p.slice(0, 5).every((x) => x === 0) && p[5] === 0xffff;
+  const compatible = p.slice(0, 6).every((x) => x === 0);
+  if (mapped || compatible) {
+    // ::ffff:a.b.c.d and ::a.b.c.d inherit the IPv4 rules (incl. ::1, ::).
+    return isPrivateIpv4(`${p[6] >> 8}.${p[6] & 0xff}.${p[7] >> 8}.${p[7] & 0xff}`);
+  }
+  if ((p[0] & 0xffc0) === 0xfe80) return true; // link-local fe80::/10
+  if ((p[0] & 0xfe00) === 0xfc00) return true; // unique-local fc00::/7
+  if ((p[0] & 0xff00) === 0xff00) return true; // multicast
+  if (p[0] === 0x0100 && p[1] === 0 && p[2] === 0 && p[3] === 0) return true; // discard 100::/64
+  if (p[0] === 0x2001 && p[1] === 0x0db8) return true; // documentation
+  return false;
 }
 
 // Screenshot mode mirrors the website_screenshot tool gate exactly: live
@@ -52,6 +88,7 @@ export type PreviewUrlResult =
 export function validatePreviewUrl(raw: string): PreviewUrlResult {
   let input = (raw ?? "").trim();
   if (!input) return { ok: false, error: "Enter a URL first." };
+  if (input.length > 2048) return { ok: false, error: "That URL is too long to preview." };
   if (!/^[a-z][a-z0-9+.-]*:/i.test(input)) input = `https://${input}`;
   let url: URL;
   try { url = new URL(input); } catch { return { ok: false, error: "That does not look like a valid URL." }; }

@@ -62,13 +62,31 @@ export async function tokenHashCandidates(token: string): Promise<[string, strin
   return Promise.all([sha512Hex(token), sha256Hex(token)]);
 }
 
+/** Constant-time string equality for secret/hash comparisons. Length
+ * mismatch returns early; lengths of hashes/tokens are public. */
+export function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 export function randomToken(bytes = 32): string {
   return base64Url(crypto.getRandomValues(new Uint8Array(bytes)));
 }
 
-async function resultKey(env: Env): Promise<CryptoKey> {
+/** Master secret bytes, exactly 32. A shorter configured key must fail
+ * closed here, never silently downgrade AES-256 to AES-128/192 or be
+ * zero-padded into the hybrid wrap material. */
+export function masterKeyBytes(env: Env): Uint8Array {
   if (!env.RESULT_ENCRYPTION_KEY) throw new Error("RESULT_ENCRYPTION_KEY is not configured");
-  return crypto.subtle.importKey("raw", fromBase64(env.RESULT_ENCRYPTION_KEY) as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]);
+  const bytes = fromBase64(env.RESULT_ENCRYPTION_KEY);
+  if (bytes.length !== 32) throw new Error("RESULT_ENCRYPTION_KEY must decode to exactly 32 bytes (AES-256)");
+  return bytes;
+}
+
+async function resultKey(env: Env): Promise<CryptoKey> {
+  return crypto.subtle.importKey("raw", masterKeyBytes(env) as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
 /**
@@ -143,13 +161,17 @@ function deriveMlKem(env: Env) {
     mlKemKeys = (async () => {
       try {
         if (!env.RESULT_ENCRYPTION_KEY || !subtle().encapsulateBits || !subtle().decapsulateBits) { pqcDiag = `missing:${!env.RESULT_ENCRYPTION_KEY ? "secret" : ""}${!subtle().encapsulateBits ? " encapsulateBits" : ""}${!subtle().decapsulateBits ? " decapsulateBits" : ""} getPublicKey=${Boolean(subtle().getPublicKey)}`; return null; }
-        const seed = await hkdfBits(fromBase64(env.RESULT_ENCRYPTION_KEY), "ownerz:ml-kem-768:envelope-wrap:v1", 512);
+        const seed = await hkdfBits(masterKeyBytes(env), "ownerz:ml-kem-768:envelope-wrap:v1", 512);
         const privateKey = await (crypto.subtle.importKey as (...a: unknown[]) => Promise<CryptoKey>)("raw-seed", seed, { name: "ML-KEM-768" }, true, ["decapsulateBits"]);
         const publicKey = subtle().getPublicKey ? await subtle().getPublicKey!(privateKey, ["encapsulateBits"]) : null;
         if (!publicKey) pqcDiag = "mlkem_no_public_key";
         return publicKey ? { publicKey, privateKey } : null;
       } catch (e) { pqcDiag = `mlkem_error:${e instanceof Error ? e.name + ":" + e.message.slice(0, 120) : "unknown"}`; return null; }
     })();
+    // Never cache a null derivation for the isolate's lifetime: a
+    // transient failure or a secret configured after first use must be
+    // retried on the next call instead of disabling PQC silently.
+    void mlKemKeys.then((keys) => { if (!keys) mlKemKeys = null; });
   }
   return mlKemKeys;
 }
@@ -168,6 +190,7 @@ function deriveMlDsa(env: Env) {
         return { publicKey, privateKey, spki };
       } catch (e) { pqcDiag = `mldsa_error:${e instanceof Error ? e.name + ":" + e.message.slice(0, 140) : "unknown"}`; return null; }
     })();
+    void mlDsaKeys.then((keys) => { if (!keys) mlDsaKeys = null; });
   }
   return mlDsaKeys;
 }
@@ -188,7 +211,9 @@ export async function pqcStatus(env: Env): Promise<Record<string, unknown>> {
 export async function signReceipt(env: Env, payload: unknown): Promise<{ signature: string; algorithm: string; pqc?: PqcSignature }> {
   const bytes = encoder.encode(JSON.stringify(payload));
   if (!env.RECEIPT_PRIVATE_KEY_JWK) {
-    return { signature: await sha256Hex(bytes), algorithm: "sha256-hash-only" };
+    // New hash-only commitments are SHA-512; sha256-hash-only is
+    // verify-only legacy (see verify-receipt tool).
+    return { signature: await sha512Hex(bytes), algorithm: "sha512-hash-only" };
   }
   const jwk = JSON.parse(env.RECEIPT_PRIVATE_KEY_JWK) as JsonWebKey;
   const key = await crypto.subtle.importKey("jwk", jwk, { name: "Ed25519" }, false, ["sign"]);
@@ -226,7 +251,7 @@ async function hybridWrapKey(env: Env, sharedSecret: Uint8Array): Promise<Crypto
   // Combine ML-KEM shared secret with the classical master secret: breaking
   // either layer alone does not unwrap the DEK.
   const material = new Uint8Array(sharedSecret.length + 32);
-  material.set(sharedSecret); material.set(fromBase64(env.RESULT_ENCRYPTION_KEY!).subarray(0, 32), sharedSecret.length);
+  material.set(sharedSecret); material.set(masterKeyBytes(env), sharedSecret.length);
   const raw = await hkdfBits(material, "ownerz:envelope-wrap-key:v2", 256);
   return crypto.subtle.importKey("raw", raw as BufferSource, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
@@ -264,6 +289,17 @@ export async function encryptEnvelope(env: Env, value: unknown): Promise<MemoryE
 
 export async function decryptEnvelope(env: Env, envelope: MemoryEnvelope): Promise<unknown> {
   if ((envelope.v !== 1 && envelope.v !== 2) || envelope.alg !== "AES-256-GCM") throw new Error("unsupported memory envelope");
+  // Scheme agility is an explicit accepting set per version: the wrap
+  // label must match the version exactly, and fixed-size fields must
+  // have their exact lengths (negative vectors, never best-effort).
+  const expectedWrap = envelope.v === 2 ? "ML-KEM-768+AES-256-GCM-HKDF" : "AES-256-GCM";
+  if (envelope.wrap_alg !== expectedWrap) throw new Error("unsupported memory envelope wrap algorithm");
+  if (fromBase64(envelope.iv).length !== 12 || fromBase64(envelope.wrap_iv).length !== 12
+      || fromBase64(envelope.wrapped_dek).length !== 48
+      || (envelope.v === 2 && (!envelope.kem_ciphertext || fromBase64(envelope.kem_ciphertext).length !== 1088))
+      || (envelope.v === 1 && envelope.kem_ciphertext)) {
+    throw new Error("malformed memory envelope");
+  }
   let wrapKey = await resultKey(env);
   if (envelope.v === 2) {
     const kem = await deriveMlKem(env);

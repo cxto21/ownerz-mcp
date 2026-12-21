@@ -1,4 +1,4 @@
-# Ownerz PQC-ready posture (v0.32.0)
+# Ownerz PQC-ready posture (v0.32.16)
 
 Ownerz is **PQC-ready by layer, not full PQC**. Every layer that can
 prefer post-quantum today does; layers that cannot are named honestly.
@@ -15,6 +15,9 @@ prefer post-quantum today does; layers that cannot are named honestly.
 | Username credential | ECDSA P-256 **plus optional ML-DSA-44** dual signature when browser/agent supplies it | Both required when registered; classical-only legacy names still verify |
 | Sessions / API keys / ZOR / claim tokens | **SHA-512** token hashes for new tokens | Legacy SHA-256 hashes accepted on lookup, never newly issued |
 | Agent auth (OAuth 2.1 / API keys) | Codes/access/refresh tokens stored as **SHA-512** hashes, short-lived, scoped, spend-capped, refresh rotation; PKCE S256 per MCP standard (interop, classical) | OAuth preferred; `OWNERZ_API_KEY` env-var fallback |
+| Token-gated channels | Shielded STRK20 threshold proof (Sepolia), periodic recheck | Classical pool cryptography; reveals threshold/timing, not address or total balance |
+| Privacy Bridge | Base/Ethereum Sepolia USDC via CCTP into STRK20 private note and reverse | Testnet only; classical EVM/Starknet authentication |
+| Channel @username identity | Optional verified @username, butterfly PQC-signed badge only with ML-DSA-44 dual signature | Anonymous by default; server sees the username entered a channel, content stays E2E |
 | Starknet / STRK20 | ECDSA accounts, ECDH viewing keys; STARK hash-based | Classical authentication; Falcon is signature, not encryption, not used |
 | Proton Mail | Hybrid OpenPGP PQC opt-in, Proton side | Proton-controlled |
 | Proton Drive / Private Brain | AES-256 content, classical wrap | Local vault |
