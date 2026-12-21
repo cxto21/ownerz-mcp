@@ -1,1 +1,147 @@
-IyBPd25lcnog4oCUIEFnZW50IGFuZCBFbmdpbmVlcmluZyBTdGFuZGFyZHMKCk93bmVyeiBpcyAqKlBRQy1yZWFkeSBieSBsYXllciBhbmQgYWdlbnQtbmF0aXZlIGJ5IGRlc2lnbioqLiBFdmVyeQpjaGFuZ2UgaXMganVkZ2VkIGFnYWluc3QgYm90aC4gVGhpcyBmaWxlIGlzIHRoZSBzdGFuZGFyZCBmb3IgaHVtYW5zCmFuZCBjb2RpbmcgYWdlbnRzIHdvcmtpbmcgaW4gdGhpcyByZXBvc2l0b3J5LgoKIyMgTGFuZ3VhZ2UKCi0gQWxsIGNvZGUsIGNvbW1lbnRzLCBkb2N1bWVudGF0aW9uLCBjb21taXQgbWVzc2FnZXMsIHB1YmxpYyBjb3B5LAogIGVycm9yIG1lc3NhZ2VzLCBhbmQgcmVwb3NpdG9yeSBmaWxlcyBhcmUgaW4gKipjb21tZXJjaWFsIEVuZ2xpc2gqKi4KICBObyBsYW5ndWFnZSBtaXhpbmcgaW5zaWRlIGEgZGVsaXZlcmFibGUuCi0gUHJvZHVjdCBjb3B5IGlzIGhvbmVzdCBhbmQgbGl0ZXJhbC4gTmV2ZXIgY2xhaW0gYSBwcm9wZXJ0eQogICgiZXZlcnkgc2NyZWVuIiwgImZ1bGwgUFFDIiwgImVuZC10by1lbmQiLCAiYW5vbnltb3VzIikgdGhhdCBpcwogIG5vdCB0cnVlIGZvciB0aGUgZXhhY3Qgc3VyZmFjZSBpdCBkZXNjcmliZXMuCgojIyBQUUMtcmVhZHkgc3RhbmRhcmQKCk1pZ3JhdGUgZXZlcnl0aGluZyB0aGF0IGNhbiBiZSBwb3N0LXF1YW50dW0gdG9kYXk7IG5hbWUgaG9uZXN0bHkKd2hhdCBjYW5ub3QuIFNlZSBgZG9jcy9wcWMubWRgIGZvciB0aGUgbGl2ZSBsYXllciB0YWJsZS4KCi0gKipUcmFuc3BvcnQ6KiogVExTIDEuMzsgcHJlZmVyIGh5YnJpZCBYMjU1MTlNTEtFTTc2OCBrZXkgZXhjaGFuZ2UKICB3aGVyZXZlciB0aGUgcGxhdGZvcm0gbmVnb3RpYXRlcyBpdC4gTmV2ZXIgZm9yY2UgYSBQUUMtb25seSBtb2RlCiAgdGhhdCBicmVha3Mgbm9uLVBRQyBwZWVycyB3aXRob3V0IGFuIGV4cGxpY2l0IHByb2R1Y3QgZGVjaXNpb24uCi0gKipTeW1tZXRyaWM6KiogQUVTLTI1Ni1HQ00gb25seS4gQUVTLTI1NiBpcyBQUS1yZXNpc3RhbnQKICAoR3JvdmVyIH4yXjEyOCk7IGRvIG5vdCBkb3duZ3JhZGUgdG8gQUVTLTEyOC4KLSAqKktleSBlc3RhYmxpc2htZW50IC8gZW52ZWxvcGUgd3JhcDoqKiBoeWJyaWQgTUwtS0VNLTc2OCBjb21iaW5lZAogIHdpdGggdGhlIGNsYXNzaWNhbCBzZWNyZXQgdmlhIEhLREYsIHNvIGJyZWFraW5nIG9uZSBsYXllciBkb2VzIG5vdAogIHVud3JhcC4gVmVyc2lvbiBldmVyeSBlbnZlbG9wZTsgbGVnYWN5IHJlY29yZHMgbXVzdCBzdGlsbCBkZWNyeXB0LgotICoqU2lnbmF0dXJlczoqKiBkdWFsLXNpZ24gRWQyNTUxOSArIE1MLURTQS00NCB3aGVyZSB0aGUgcnVudGltZQogIHN1cHBvcnRzIGl0LiBGYWxjb24gaXMgYSBzaWduYXR1cmUgc2NoZW1lLCBuZXZlciBlbmNyeXB0aW9uLgotICoqSGFzaGVzOioqIFNIQS01MTIgKG9yIFNIQS0zODQpIGZvciBuZXcgdG9rZW4gaGFzaGVzLCB2ZXJpZmllcnMsCiAgZmluZ2VycHJpbnRzLCBhbmQgY29udGVudCBjb21taXRtZW50cy4gU0hBLTI1NiBvbmx5IGZvciBsZWdhY3kKICBsb29rdXAgY29tcGF0aWJpbGl0eSBhbmQgaW50ZXJvcCBmb3JtYXRzIHRoYXQgcmVxdWlyZSBpdAogIChlLmcuIFBLQ0UgUzI1NiwgZXhpc3RpbmcgSEtERiBkZXJpdmF0aW9ucyB3aG9zZSBjaGFuZ2Ugd291bGQKICBvcnBoYW4gc3RvcmVkIGRhdGEpLiBOZXZlciBpc3N1ZSBuZXcgU0hBLTI1NiB0b2tlbiBoYXNoZXMuCi0gKipLREY6KiogSEtERi1TSEEtNTEyIGZvciBuZXcgZGVyaXZhdGlvbnMsIHdpdGggdmVyc2lvbmVkLAogIGRvbWFpbi1zZXBhcmF0ZWQgbGFiZWxzLiBDaGFuZ2luZyBhbiBleGlzdGluZyBkZXJpdmF0aW9uIHJlcXVpcmVzCiAgYSBtaWdyYXRpb24gcGF0aCwgbm90IGEgc2lsZW50IHN3YXAuCi0gKipPQXV0aCAvIHRva2VuczoqKiBhdXRob3JpemF0aW9uIGNvZGVzLCBhY2Nlc3MgdG9rZW5zLCBhbmQKICByZWZyZXNoIHRva2VucyBhcmUgc3RvcmVkIG9ubHkgYXMgU0hBLTUxMiBoYXNoZXMsIGFyZSBzaG9ydC1saXZlZCwKICBzY29wZWQsIHNwZW5kLWNhcHBlZCwgYW5kIHJldm9jYWJsZTsgcmVmcmVzaCB0b2tlbnMgcm90YXRlLgogIFBLQ0UgUzI1NiBpcyByZXF1aXJlZCBieSB0aGUgT0F1dGgvTUNQIHN0YW5kYXJkIChpbnRlcm9wKSwgYW5kIGlzCiAgZG9jdW1lbnRlZCBhcyBjbGFzc2ljYWwsIG5vdCBQUUMuCi0gKipIb25lc3QgbGltaXRzOioqIFN0YXJrbmV0L1NUUksyMCBhdXRoZW50aWNhdGlvbiwgd2FsbGV0CiAgc2lnbmF0dXJlcywgUHJvdG9uIERyaXZlIHdyYXBwaW5nLCBhbmQgYnJvd3NlcnMgd2l0aG91dCBuYXRpdmUKICBNTC1EU0EgcmVtYWluIGNsYXNzaWNhbC4gU2F5IHNvIHBlciBsYXllci4gTmV2ZXIgY2xhaW0gZnVsbCBQUUMuCi0gKipDcnlwdG8tYWdpbGl0eToqKiBldmVyeSBzdG9yZWQgY3J5cHRvZ3JhcGhpYyBvYmplY3QgY2FycmllcyBhbgogIGFsZ29yaXRobS92ZXJzaW9uIG1hcmtlciBzbyBpdCBjYW4gYmUgcmUtd3JhcHBlZCBvciByZS1zaWduZWQKICB3aGVuIHN0YW5kYXJkcyBtb3ZlLgoKIyMgQWdlbnQtbmF0aXZlIHN0YW5kYXJkCgotICoqTUNQIGZpcnN0LCBIVFRQIHBhcml0eS4qKiBFdmVyeSBjYXBhYmlsaXR5IGlzIGEgY2F0YWxvZyB0b29sCiAgd2l0aCBhIG1hbmlmZXN0OiBwcmljZSwgcHJpdmFjeSBsZXZlbCwgcGxhaW50ZXh0IGFjY2VzcywKICByZXRlbnRpb24sIHRyYW5zcG9ydCwgcHJvdmlkZXIsIGlucHV0L291dHB1dCBzY2hlbWEuIFRoZSB3ZWIgVUkKICBpcyBhIHRoaW4gY2xpZW50IG92ZXIgdGhlIHNhbWUgY29yZSwgbmV2ZXIgYSBzZXBhcmF0ZSBsb2dpYyBwYXRoLgotICoqRGlzY292ZXJ5OioqIGBsbG1zLnR4dGAsIGAvYWdlbnQtaW5zdGFsbC5tZGAsIGBhdXRoLm1kYCwKICBgLy53ZWxsLWtub3duL293bmVyei5qc29uYCwgYWdlbnQtc2tpbGxzIGluZGV4LCBhbmQgT3BlbkFQSSBzdGF5CiAgY3VycmVudCB3aXRoIGV2ZXJ5IHJlbGVhc2UuIElmIGEgdG9vbCBzaGlwcywgaXRzIGRpc2NvdmVyeSBlbnRyeQogIHNoaXBzIGluIHRoZSBzYW1lIGNoYW5nZS4KLSAqKkF1dGggZm9yIGFnZW50czoqKiBPQXV0aCAyLjEgKE1DUCBhdXRob3JpemF0aW9uIHN0YW5kYXJkKSBpcwogIHRoZSBwcmVmZXJyZWQgcGF0aDogVVJMLW9ubHkgc2V0dXAsIHdhbGxldCBzaWduLWluLCBjb25zZW50IHdpdGgKICBzY29wZXMgYW5kIHNwZW5kIGNhcCwgc2hvcnQtbGl2ZWQgdG9rZW5zLiBBUEkga2V5cyByZW1haW4gdGhlCiAgZmFsbGJhY2sgZm9yIHNjcmlwdHMvQ0kgYW5kIGFyZSByZWZlcmVuY2VkIGFzIGBPV05FUlpfQVBJX0tFWWAKICBmcm9tIGFuIGVudmlyb25tZW50IHZhcmlhYmxlIG9yIHNlY3JldCBzdG9yZSDigJQgbmV2ZXIgcGFzdGVkIGludG8KICBhIGNvbW1pdHRlZCBjb25maWcgZmlsZSwgbmV2ZXIgc2hhcmVkIGluIGNoYXQuCi0gKipRdW90ZSBiZWZvcmUgY2hhcmdlLioqIFJlc2VydmUsIHNldHRsZSwgb3IgcmVmdW5kIGV4YWN0bHkgb25jZS4KICBJZGVtcG90ZW5jeSBrZXlzIGFyZSBzY29wZWQgdG8gdGhlIGFjY291bnQgYW5kIHJlamVjdCBjaGFuZ2VkCiAgaW5wdXQuIFNpemUgaXMgdmFsaWRhdGVkIGJlZm9yZSByZXNlcnZpbmcgY3JlZGl0cyBvciBjYWxsaW5nIGEKICBwcm92aWRlciwgc28gbm8gdG9vbCBjYW4gY29zdCBtb3JlIHRoYW4gaXQgY2hhcmdlcy4KLSAqKkJvdW5kZWQgZXZlcnl0aGluZzoqKiBhbnkgbGlzdCwgbG9nLCBhY3Rpdml0eSBmZWVkLCBvciBVSQogIHN1cmZhY2UgdGhhdCBjYW4gZ3JvdyBpcyBjYXBwZWQgYW5kIHBhZ2luYXRlZC4gVG9rZW5vbWljcyBjYXBzCiAgYXJlIGF0b21pYyBpbiBEMSwgcGVyIGFjY291bnQgYW5kIGdsb2JhbC4KLSAqKkNhcGFiaWxpdGllcyBhcmUgdG9vbHMsIG5hdmJhciBpcyBwcm9kdWN0IG5hdmlnYXRpb24uKiogTmV3CiAgZmVhdHVyZXMgZW50ZXIgdGhlIHVuaWZpZWQgY2F0YWxvZyBhcyB0b29sIGNhcmRzIHdpdGggdGhlaXIgb3duCiAgcGFyYW1ldGVycyBpbiBhIHBvcHVwIHdvcmtzcGFjZTsgdGhleSBuZXZlciBiZWNvbWUgbmF2YmFyIGl0ZW1zLgogIE9uZSBpZGVudGljYWwgc3RpY2t5IG5hdmJhciBvbiBldmVyeSByb3V0ZS4KLSAqKlJlY2VpcHRzOioqIGV2ZXJ5IHBhaWQgcnVuIHJldHVybnMgYSBzaWduZWQgcmVjZWlwdAogIChFZDI1NTE5ICsgTUwtRFNBLTQ0KSB3aXRoIGhhc2hlcyBvbmx5LCBuZXZlciBjb250ZW50LgoKIyMgUHJpdmFjeSBhbmQgc2FmZXR5IG5vbi1uZWdvdGlhYmxlcwoKLSBOZXZlciBsb2cgZmlsZSBjb250ZW50LCBleHRyYWN0ZWQgdGV4dCwgQVBJIGtleXMsIE9BdXRoIHRva2VucywKICB3YWxsZXQgc2lnbmF0dXJlcywgb3IgcHJpdmF0ZSBrZXlzLgotIERlY2xhcmUgdGhlIHByaXZhY3kgbGV2ZWwgb2YgZXZlcnkgdG9vbC4gTmV2ZXIgY2xhaW0gc2FuZGJveAogIHBsYWludGV4dCBwcm9jZXNzaW5nIGlzIGVuZC10by1lbmQgZW5jcnlwdGVkLiBIb3N0ZWQgdG9vbHMgc2VlCiAgcGxhaW50ZXh0IGluIFdvcmtlciBtZW1vcnk7IHByaXZhdGUgY2hhbm5lbHMgYXJlIGNpcGhlcnRleHQtb25seS4KLSBPd25lcnogbmV2ZXIgYXNrcyBmb3IgYSB1c2VyJ3MgU1RSSzIwIHZpZXdpbmcga2V5LCBQcm90b24KICBwYXNzd29yZC9zZXNzaW9uLCBvciB3YWxsZXQgcHJpdmF0ZSBrZXkuIFByaXZhdGUgQnJhaW4gbG9jYWwKICB0b29scyBydW4gb3ZlciBhIHVzZXItb3duZWQgdmF1bHQuCi0gUGF5bWVudCBsaW5rcyBhbmQgcGFpZCBmaWxlIHVubG9ja3MgcGF5IG91dCB0byB0aGUgY3JlYXRvci9zZWxsZXIKICBhZGRyZXNzIHZpYSBlc2Nyb3c7IHRoZXkgbmV2ZXIgY3JlZGl0IE93bmVyeiBjcmVkaXRzLiBUb3AtdXBzCiAgY3JlZGl0IGNyZWRpdHMgZXhhY3RseSBvbmNlIGFmdGVyIG9uLWNoYWluIHZlcmlmaWNhdGlvbi4KLSBObyBkYXRhYmFzZSB0cmFuc2FjdGlvbiBzdGF5cyBvcGVuIGR1cmluZyB0b29sIGV4ZWN1dGlvbiBvcgogIFN0YXJrbmV0IFJQQyBjYWxscy4KLSBVc2Ugb3JpZ2luYWwgT3duZXJ6IGJyYW5kaW5nIGFzc2V0cy4gRG8gbm90IHJlaW52ZW50IHRoZSBsb2dvLgogIFRpdGxlOiAiT3duZXJ6IC0gUG9zdCBRdWFudHVtIFNvdmVyZWlnbiIuCgojIyBEZWxpdmVyeSBzdGFuZGFyZAoKLSAqKkNvbW1pdCBhbmQgcHVzaCBiZWZvcmUgZGVwbG95aW5nLCBuZXZlciBkZXBsb3kgZGlyZWN0LioqCiAgUHJvZ3Jlc3MgbGl2ZXMgaW4gdGhlIHJlcG9zaXRvcnkgZmlyc3QuCi0gVmVyaWZ5IG9uIHRoZSBleGFjdCBwdWJsaWMgZG9tYWluIChvd25lcnoubmFpYW1zdHVkaW8uY29tKSwgbm90CiAgb25seSBvbiB3b3JrZXJzLmRldiwgYW5kIGluIGEgZnJlc2ggc2Vzc2lvbi4KLSBUeXBlY2hlY2sgY2xlYW4gYW5kIHRoZSBmdWxsIHRlc3Qgc3VpdGUgZ3JlZW4gYmVmb3JlIGRlcGxveS4KICBOZXcgYmVoYXZpb3Igc2hpcHMgd2l0aCB0ZXN0cywgaW5jbHVkaW5nIGNyb3NzLXRvb2wgc3RhdGUKICBpc29sYXRpb24gaW4gdGhlIHdlYiBhcHAuCi0gQ2xvdWRmbGFyZSBzdGF5cyBvbiB0aGUgZnJlZS90ZXN0bmV0IHRpZXIgb24gcHVycG9zZSB3aGlsZQogIGRldmVsb3Bpbmc7IGRvIG5vdCBhY3RpdmF0ZSBwYWlkIGZlYXR1cmVzIHdpdGhvdXQgYW4gZXhwbGljaXQKICBkZWNpc2lvbi4gU2Vwb2xpYSBvbmx5OyBtYWlubmV0IHJlcXVpcmVzIGV4cGxpY2l0IGFwcHJvdmFsIGFuZAogIGxlZ2FsIHJldmlldy4KLSBUaGlyZC1wYXJ0eSBjb2RlL2Fzc2V0cyBvbmx5IHdpdGggYSB2ZXJpZmllZCBjb21tZXJjaWFsIGxpY2Vuc2U7CiAga2VlcCByZXF1aXJlZCBhdHRyaWJ1dGlvbiBpbiBgVEhJUkRfUEFSVFlfTk9USUNFUy5tZGAuCg==
+# Ownerz — Agent and Engineering Standards
+
+Ownerz is **PQC-ready by layer and agent-native by design**. Every
+change is judged against both. This file is the standard for humans
+and coding agents working in this repository.
+
+## Language
+
+- All code, comments, documentation, commit messages, public copy,
+  error messages, and repository files are in **commercial English**.
+  No language mixing inside a deliverable.
+- Product copy is honest and literal. Never claim a property
+  ("every screen", "full PQC", "end-to-end", "anonymous") that is
+  not true for the exact surface it describes.
+
+## PQC-ready standard
+
+Migrate everything that can be post-quantum today; name honestly
+what cannot. See `docs/pqc.md` for the live layer table.
+
+- **Transport:** TLS 1.3; prefer hybrid X25519MLKEM768 key exchange
+  wherever the platform negotiates it. Never force a PQC-only mode
+  that breaks non-PQC peers without an explicit product decision.
+- **Symmetric:** AES-256-GCM only. AES-256 is PQ-resistant
+  (Grover ~2^128); do not downgrade to AES-128.
+- **Key establishment / envelope wrap:** hybrid ML-KEM-768 combined
+  with the classical secret via HKDF, so breaking one layer does not
+  unwrap. Version every envelope; legacy records must still decrypt.
+- **Signatures:** dual-sign Ed25519 + ML-DSA-44 where the runtime
+  supports it. Falcon is a signature scheme, never encryption.
+- **Hashes:** SHA-512 (or SHA-384) for new token hashes, verifiers,
+  fingerprints, and content commitments. SHA-256 only for legacy
+  lookup compatibility and interop formats that require it
+  (e.g. PKCE S256, existing HKDF derivations whose change would
+  orphan stored data). Never issue new SHA-256 token hashes.
+- **KDF:** HKDF-SHA-512 for new derivations, with versioned,
+  domain-separated labels. Changing an existing derivation requires
+  a migration path, not a silent swap.
+- **OAuth / tokens:** authorization codes, access tokens, and
+  refresh tokens are stored only as SHA-512 hashes, are short-lived,
+  scoped, spend-capped, and revocable; refresh tokens rotate.
+  PKCE S256 is required by the OAuth/MCP standard (interop), and is
+  documented as classical, not PQC.
+- **Honest limits:** Starknet/STRK20 authentication, wallet
+  signatures, Proton Drive wrapping, and browsers without native
+  ML-DSA remain classical. Say so per layer. Never claim full PQC.
+- **Crypto-agility:** every stored cryptographic object carries an
+  algorithm/version marker so it can be re-wrapped or re-signed
+  when standards move.
+
+## Agent-native standard
+
+- **MCP first, HTTP parity.** Every capability is a catalog tool
+  with a manifest: price, privacy level, plaintext access,
+  retention, transport, provider, input/output schema. The web UI
+  is a thin client over the same core, never a separate logic path.
+- **Discovery:** `llms.txt`, `/agent-install.md`, `auth.md`,
+  `/.well-known/ownerz.json`, agent-skills index, and OpenAPI stay
+  current with every release. If a tool ships, its discovery entry
+  ships in the same change.
+- **Auth for agents:** OAuth 2.1 (MCP authorization standard) is
+  the preferred path: URL-only setup, wallet sign-in, consent with
+  scopes and spend cap, short-lived tokens. API keys remain the
+  fallback for scripts/CI and are referenced as `OWNERZ_API_KEY`
+  from an environment variable or secret store — never pasted into
+  a committed config file, never shared in chat.
+- **Quote before charge.** Reserve, settle, or refund exactly once.
+  Idempotency keys are scoped to the account and reject changed
+  input. Size is validated before reserving credits or calling a
+  provider, so no tool can cost more than it charges.
+- **Bounded everything:** any list, log, activity feed, or UI
+  surface that can grow is capped and paginated. Tokenomics caps
+  are atomic in D1, per account and global.
+- **Capabilities are tools, navbar is product navigation.** New
+  features enter the unified catalog as tool cards with their own
+  parameters in a popup workspace; they never become navbar items.
+  One identical sticky navbar on every route.
+- **Receipts:** every paid run returns a signed receipt
+  (Ed25519 + ML-DSA-44) with hashes only, never content.
+
+## Privacy and safety non-negotiables
+
+- Never log file content, extracted text, API keys, OAuth tokens,
+  wallet signatures, or private keys.
+- Declare the privacy level of every tool. Never claim sandbox
+  plaintext processing is end-to-end encrypted. Hosted tools see
+  plaintext in Worker memory; private channels are ciphertext-only.
+- Ownerz never asks for a user's STRK20 viewing key, Proton
+  password/session, or wallet private key. Private Brain local
+  tools run over a user-owned vault.
+- Payment links and paid file unlocks pay out to the creator/seller
+  address via escrow; they never credit Ownerz credits. Top-ups
+  credit credits exactly once after on-chain verification.
+- No database transaction stays open during tool execution or
+  Starknet RPC calls.
+- Use original Ownerz branding assets. Do not reinvent the logo.
+  Title: "Ownerz - Post Quantum Sovereign".
+
+## Delivery standard
+
+- **Commit and push before deploying, never deploy direct.**
+  Progress lives in the repository first.
+- Verify on the exact public domain (ownerz.naiamstudio.com), not
+  only on workers.dev, and in a fresh session.
+- Typecheck clean and the full test suite green before deploy.
+  New behavior ships with tests, including cross-tool state
+  isolation in the web app.
+- Cloudflare stays on the free/testnet tier on purpose while
+  developing; do not activate paid features without an explicit
+  decision. Sepolia only; mainnet requires explicit approval and
+  legal review.
+- Third-party code/assets only with a verified commercial license;
+  keep required attribution in `THIRD_PARTY_NOTICES.md`.
+
+## Supply-chain and reliability standard
+
+Modeled on the Starknet L1 PQC best practices: minimal scope,
+scheme agility per surface, known-answer and negative test vectors,
+constant-time secret comparison, bounded inputs, and a supply-chain
+gate that fails closed.
+
+- **Exact pins only.** Every direct dependency is pinned to an exact
+  version (no `^`, `~`, `latest`, ranges, tags, or URL specifiers);
+  GitHub Actions are pinned by commit SHA with the release tag in a
+  trailing comment. `package-lock.json` is the reviewed artifact:
+  its root name, version, and specifiers stay in sync with
+  `package.json`, and a version bump updates both in the same change.
+- **Gate in CI.** `npm run check:supply-chain`
+  (`scripts/supply-chain-check.mjs`) enforces exact pins, lockfile
+  sync, a permissive-license allowlist, and a reviewed install-script
+  list; CI also runs `npm audit --audit-level=high`. A new license or
+  install script enters only as a written, scoped exception in that
+  script, with the reason recorded there.
+- **Docs in the same change.** Behavior, scheme, or surface changes
+  update `docs/pqc.md`, discovery files, and this standard in the
+  same commit, never as a follow-up. A claim that is not yet true in
+  code does not ship in docs.
+- **Negative vectors.** Crypto and auth changes ship known-answer
+  fixtures plus negative vectors (wrong length, wrong version,
+  tampered tag, replay) that must fail closed; CI must not pass
+  without the PQC paths actually exercised.
+- **Reliability checklist before deploy:** typecheck clean, full
+  suite green, supply-chain gate green, commit and push first,
+  deploy, then verify health and the changed surface on
+  ownerz.naiamstudio.com in a fresh session. State plainly what was
+  not verified (for example, a real wallet flow) instead of implying
+  full coverage.
