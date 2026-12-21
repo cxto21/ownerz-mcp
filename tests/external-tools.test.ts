@@ -31,13 +31,14 @@ describe("external ERC-8257 tools", () => {
     const rpc = async (input: unknown, init?: { body?: string }) => {
       const url = String(input);
       if (url.includes("base.org") || url.includes("publicnode")) {
-        const calls = JSON.parse(init?.body ?? "[]") as { id: number; params: [{ data: string }] }[];
-        return Response.json(calls.map((c) => ({
+        const raw = JSON.parse(init?.body ?? "[]"); const calls = (Array.isArray(raw) ? raw : [raw]) as { id: number; params: [{ data: string }] }[];
+        const results = calls.map((c) => ({
           jsonrpc: "2.0", id: c.id,
           result: c.params[0].data === "0x2f23b23b" ? "0x" + word("2")
             : c.params[0].data.endsWith("2") ? configHex("https://tools.example.org/.well-known/ai-tool/search.json", hash)
             : configHex("https://127.0.0.1/.well-known/ai-tool/evil.json", "cd".repeat(32), "22".repeat(20)),
-        })));
+        }));
+        return Response.json(results.length === 1 ? results[0] : results);
       }
       if (url.includes("tools.example.org")) return Response.json(manifest);
       throw new Error(`unexpected fetch ${url}`);

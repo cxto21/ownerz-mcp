@@ -16,11 +16,11 @@ export const ERC8257_REGISTRY = "0x265BB2DBFC0A8165C9A1941Eb1372F349baD2cf1";
 export const EXTERNAL_CHAINS: Record<ExternalChain, { chainId: number; label: string; rpcs: string[] }> = {
   base: {
     chainId: 8453, label: "Base",
-    rpcs: ["https://mainnet.base.org", "https://base-rpc.publicnode.com"],
+    rpcs: ["https://base-rpc.publicnode.com", "https://mainnet.base.org", "https://base.llamarpc.com", "https://1rpc.io/base"],
   },
   ethereum: {
     chainId: 1, label: "Ethereum",
-    rpcs: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"],
+    rpcs: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://1rpc.io/eth", "https://cloudflare-eth.com"],
   },
 };
 
@@ -127,7 +127,7 @@ async function rpcBatch(
       const res = await fetchImpl(rpc, {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(calls.length === 1 ? payload[0] : payload),
         referrerPolicy: "no-referrer",
         signal: AbortSignal.timeout(EXTERNAL_LIMITS.rpcTimeoutMs),
         redirect: "manual",
@@ -135,8 +135,8 @@ async function rpcBatch(
       if (!res.ok) { await res.body?.cancel().catch(() => {}); continue; }
       const buf = await readBounded(res, EXTERNAL_LIMITS.rpcMaxBytes);
       if (!buf) continue;
-      const parsed = JSON.parse(new TextDecoder().decode(buf)) as unknown;
-      if (!Array.isArray(parsed)) continue;
+      const parsedRaw = JSON.parse(new TextDecoder().decode(buf)) as unknown;
+      const parsed = Array.isArray(parsedRaw) ? parsedRaw : [parsedRaw];
       const out: (string | null)[] = calls.map(() => null);
       for (const item of parsed.slice(0, calls.length * 2)) {
         const r = item as { id?: unknown; result?: unknown };
