@@ -1,6 +1,7 @@
 import { webCatalog } from "./app-catalog";
 import { siteHeadHtml } from "./site-meta";
 import { navbarHtml, footerHtml, NAVBAR_CSS } from "./navbar";
+import { freeTruthNote, isTrulyFreeUsable } from "./ux-p0";
 
 // Search-intent landings: one indexable, server-rendered page per public
 // utility tool, so a query like "convert mp4 to mp3" lands on a page that
@@ -134,9 +135,17 @@ ${related.length ? `<section><h2>Related tools</h2><div class="grid">${related.m
 }
 export function freeToolsPage(origin: string) {
   const tools = seoTools();
-  const body = `<h1>Free and private online tools</h1><p class="lead">Convert, extract, redact and check files without an email account. Free tools need no payment; paid tools quote the exact credits first.</p><div class="grid">${tools.map((t) => `<a class="card" href="/${t.slug}"><strong>${esc(t.h1)}</strong><br><span class="muted">${esc(t.priceLabel ?? "")}</span></a>`).join("")}</div>`;
-  return shell(origin, "/free-tools", "Free and private online tools", "Free private online tools: convert MP4 to MP3, PDF to text, OCR, remove metadata, QR codes and more. No email; free tools need no payment.", body,
-    { "@context": "https://schema.org", "@type": "ItemList", itemListElement: tools.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.h1, url: `${origin}/${t.slug}` })) });
+  // Truth fix (P0): the free section lists only tools that are truly
+  // free usable today — zero credits, runnable on Sepolia, no hidden
+  // third-party bill. Paid, mainnet-only and bring-your-own-key tools
+  // sit below under an explicit Not free heading with exact pricing.
+  const free = tools.filter((t) => isTrulyFreeUsable(t));
+  const notFree = tools.filter((t) => !isTrulyFreeUsable(t));
+  const card = (t: (typeof tools)[number]) =>
+    `<a class="card" href="/${t.slug}"><strong>${esc(t.h1)}</strong><br><span class="muted">${esc(freeTruthNote(t))}</span></a>`;
+  const body = `<h1>Free and private online tools</h1><p class="lead">These tools are free to use: no payment, no email. Local tools run in your browser; hosted free tools need wallet sign-in only. Paid and mainnet-only tools are listed separately below — never as free.</p><h2>Free tools — no payment</h2><div class="grid">${free.map(card).join("")}</div><h2 id="not-free-tools">Not free — paid, mainnet-only, or bring your own key</h2><p class="lead">Exact price is quoted before any charge (100 credits = $1). Mainnet is not open yet, so mainnet-only tools cannot run today and trial credits cannot pay for them.</p><div class="grid">${notFree.map(card).join("")}</div>`;
+  return shell(origin, "/free-tools", "Free and private online tools", "Truly free private online tools: convert MP4 to MP3, remove metadata, QR codes and more — no payment. Paid and mainnet-only tools are labeled separately with exact prices.", body,
+    { "@context": "https://schema.org", "@type": "ItemList", itemListElement: free.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.h1, url: `${origin}/${t.slug}` })) });
 }
 export function sitemapXml(origin: string) {
   const paths = ["/", "/app", "/free-tools", "/tools", "/agents", "/pricing", "/developers", "/support", ...seoTools().map((t) => `/${t.slug}`)];
