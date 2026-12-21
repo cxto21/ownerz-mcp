@@ -31,9 +31,10 @@ import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridg
 import { privateAgentChat, privateAgentStatus } from "./private-agent-runtime";
 import { protonTranslate, protonTranslateStatus } from "./proton-translate";
 import { redactSecrets } from "./secret-redaction";
+import { agentDetail, agentsPage, listAgents, type AgentNetwork } from "./agents-explorer";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.23";
+const VERSION = "0.32.24";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -284,6 +285,23 @@ app.get("/preview-butterfly", (c) => c.redirect("/", 302));
 app.get("/preview-orbital", (c) => c.redirect("/", 302));
 app.get("/preview-scroll", (c) => c.redirect("/", 302));
 app.get("/app", (c) => c.html(appPage(new URL(c.req.url).origin)));
+// Starknet ERC-8004 explorer preview: read-only registry reads, bounded
+// pagination, no registration or payment on this surface.
+const agentNetwork = (v: string | undefined): AgentNetwork => v === "mainnet" ? "mainnet" : "sepolia";
+app.get("/agents", async (c) => {
+  const url = new URL(c.req.url);
+  const network = agentNetwork(url.searchParams.get("network") ?? undefined);
+  const page = Number(url.searchParams.get("page") ?? "1");
+  const id = Number(url.searchParams.get("id") ?? "0");
+  const data = await listAgents(network, page);
+  const detail = id > 0 ? await agentDetail(network, id) : null;
+  return c.html(agentsPage(data, url.origin, detail));
+});
+app.get("/8004", (c) => c.redirect("/agents", 302));
+app.get("/api/agents", async (c) => {
+  const url = new URL(c.req.url);
+  return c.json(await listAgents(agentNetwork(url.searchParams.get("network") ?? undefined), Number(url.searchParams.get("page") ?? "1")));
+});
 for (let alt = 1; alt <= 6; alt++) {
   app.get(`/alt${alt}`, (c) => c.html(altLandingPage(alt, new URL(c.req.url).origin)));
 }

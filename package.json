@@ -1,6 +1,6 @@
 {
   "name": "ownerz-mcp",
-  "version": "0.32.23",
+  "version": "0.32.24",
   "private": false,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Private tools for agents: source-available MCP server, HTTP API, and local Ownerz Private Brain agent for sensitive documents and user-owned Proton Drive vaults.",
@@ -23,7 +23,8 @@
     "db:migrate:local": "wrangler d1 migrations apply ownerz-mcp --local",
     "test:context": "node --test context-agent/test/context.check.mjs",
     "test:all": "npm test && npm run test:context",
-    "check:supply-chain": "node scripts/supply-chain-check.mjs"
+    "check:supply-chain": "node scripts/supply-chain-check.mjs",
+    "check:privacy-preflight": "node scripts/privacy-preflight.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
