@@ -34,7 +34,7 @@ import { redactSecrets } from "./secret-redaction";
 import { agentDetail, agentsPage, listAgents, type AgentNetwork } from "./agents-explorer";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.24";
+const VERSION = "0.32.25";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -233,14 +233,14 @@ app.get("/", (c) => {
     paymentsEnabled: destination.paymentsEnabled,
   }));
 });
-// Background/favicon live in KV (base64, source in src/background.ts and
+// Background/favicon live in KV (base64, background source in public/ownerz-cosmic-background.webp and
 // src/favicon.ts) to keep the Worker bundle under the deploy limit.
 const kvAsset = (key: string, type: string) => async (c: any) => {
   const b64 = await c.env.KV.get(key).catch(() => null);
   if (!b64) return c.text("Not found", 404);
   return new Response(fromBase64(b64).buffer as ArrayBuffer, { headers: { "content-type": type, "cache-control": "public, max-age=86400" } });
 };
-app.get("/assets/ownerz_cosmic_background.png", kvAsset("ownerz-background-v1.jpg.b64", "image/jpeg"));
+app.get("/assets/ownerz_cosmic_background.png", kvAsset("ownerz-background-v2.webp.b64", "image/webp"));
 app.get("/assets/ownerz-og.jpg", async (c) => {
   // Served from KV so the 1200x630 card stays out of the Worker bundle.
   const card = await c.env.KV.get(OG_IMAGE_KV_KEY, "arrayBuffer").catch(() => null);

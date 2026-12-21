@@ -411,7 +411,7 @@ function esc(value: string): string {
 
 export const PAGE_CSS = `
 *{box-sizing:border-box}html,body{overflow-x:clip}
-body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef2ff;background:#05081f url("/assets/ownerz_cosmic_background.png") center/cover fixed;min-height:100vh}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef2ff;background:#05081f url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed;min-height:100vh}
 .wrap{max-width:880px;margin:0 auto;padding:18px 16px 64px}
 .card{margin-top:22px;border:1px solid rgba(143,216,255,.35);border-radius:22px;padding:26px;background:linear-gradient(145deg,rgba(16,24,68,.52),rgba(6,10,34,.42));backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35)}
 h1{font-family:Orbitron,Inter,sans-serif;letter-spacing:.04em;margin:6px 0 10px;font-size:clamp(24px,5vw,38px)}
