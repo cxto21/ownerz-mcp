@@ -50,7 +50,7 @@ const WALLET = `0x${"a".repeat(64)}`;
 function makeEnv() {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0005_security_ops.sql", "0009_web_sessions.sql", "0023_oauth.sql", "0025_api_key_kinds.sql"]) {
+  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0033_ledger_jobs_receipts_by_network.sql", "0035_payment_intents_by_network.sql", "0005_security_ops.sql", "0009_web_sessions.sql", "0023_oauth.sql", "0025_api_key_kinds.sql", "0009_web_sessions.sql", "0034_credentials_by_network.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   const ts = Math.floor(Date.now() / 1000);

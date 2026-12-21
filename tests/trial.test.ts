@@ -10,7 +10,7 @@ class Stmt{private p:any[]=[];constructor(private db:any,private sql:string){}bi
 class FakeD1{constructor(private db:any){}prepare(sql:string){return new Stmt(this.db,sql)}async batch(ss:Stmt[]){const out=[];for(const s of ss)out.push(await s.run());return out}}
 function setup(wallet="0xabc123"){
  const db=new DatabaseSync(":memory:"); const root=process.cwd();
- for(const m of ["0001_init.sql", "0032_account_balances_by_network.sql","0003_trial_keys.sql","0023_oauth.sql","0025_api_key_kinds.sql"]) db.exec(readFileSync(join(root,"migrations",m),"utf8"));
+ for(const m of ["0001_init.sql", "0032_account_balances_by_network.sql", "0033_ledger_jobs_receipts_by_network.sql", "0035_payment_intents_by_network.sql","0003_trial_keys.sql","0023_oauth.sql","0025_api_key_kinds.sql", "0009_web_sessions.sql", "0034_credentials_by_network.sql"]) db.exec(readFileSync(join(root,"migrations",m),"utf8"));
  const ts=Math.floor(Date.now()/1000);
  db.prepare("INSERT INTO accounts VALUES (?,?,?,?,?,?)").run("acct_1",wallet,100,0,0,ts);
  const env={DB:new FakeD1(db)} as unknown as Env;
