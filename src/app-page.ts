@@ -10,6 +10,7 @@ import { webCatalog } from "./app-catalog";
 import { NAVBAR_CSS, navbarHtml } from "./navbar";
 import { APP_WALLET_CLIENT_JS } from "./app-wallet-client";
 import { PRIVACY_BRIDGE_CLIENT_JS } from "./privacy-bridge-client";
+import { DOWNLOAD_CLIENT_JS } from "./download-client";
 import { siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
@@ -224,6 +225,7 @@ ${INTRO_CSS}
       <pre id="resultText"></pre>
       <div class="actions">
         <button id="downloadButton" type="button" hidden>Download result</button>
+        <span id="downloadMount"></span>
         <button id="copyButton" class="secondary" type="button" hidden>Copy result</button>
       </div>
       <p class="small" id="receiptInfo"></p>
@@ -400,6 +402,7 @@ function resetResult() {
   copyOverride = null;
   if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
   $("#downloadButton").hidden = true;
+  $("#downloadMount").innerHTML = "";
   $("#copyButton").hidden = true;
   $("#copyButton").textContent = "Copy result";
   $("#resultText").hidden = false;
@@ -576,7 +579,7 @@ async function refreshBalance() {
   } catch {}
   sessionActive = false; sessionWallet = "";
   const key = apiKey();
-  if (!key) { $("#accountStatus").textContent = "Not connected yet. Connect your wallet above (100 welcome + 25 trial credits), or paste an API key. Local free tools work without an account."; return null; }
+  if (!key) { $("#accountStatus").textContent = "Not connected yet. Connect your wallet above (100 welcome + 25 trial = 125 initial credits), or paste an API key. Local free tools work without an account."; return null; }
   try {
     const data = await fetchJson("/api/balance", {});
     $("#disconnectWallet").hidden = false;
@@ -586,6 +589,7 @@ async function refreshBalance() {
 }
 ${APP_WALLET_CLIENT_JS}
 ${PRIVACY_BRIDGE_CLIENT_JS}
+${DOWNLOAD_CLIENT_JS}
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -683,6 +687,7 @@ function showResult(text, downloadSpec, receipt, balanceNote, copyText, scope) {
   $("#resultText").hidden = !text;
   $("#resultText").textContent = text || "";
   download = downloadSpec;
+  $("#downloadMount").innerHTML = "";
   $("#downloadButton").hidden = !downloadSpec;
   copyOverride = copyText || null;
   $("#copyButton").hidden = !text;
@@ -692,10 +697,11 @@ function showResult(text, downloadSpec, receipt, balanceNote, copyText, scope) {
 }
 $("#downloadButton").addEventListener("click", () => {
   if (!download) return;
-  const url = download.blob ? URL.createObjectURL(download.blob)
-    : URL.createObjectURL(new Blob([download.base64 ? Uint8Array.from(atob(download.base64), (c) => c.charCodeAt(0)) : download.text], { type: download.type }));
-  const link = document.createElement("a"); link.href = url; link.download = download.name; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  const blob = download.blob || new Blob([download.base64 ? Uint8Array.from(atob(download.base64), (c) => c.charCodeAt(0)) : download.text], { type: download.type });
+  // Mobile/in-app browsers can silently drop blob downloads: this leaves
+  // a visible Save file link (share sheet on tap) instead of only firing
+  // a programmatic click. Desktop downloads immediately as before.
+  ownerzSaveBlob(blob, download.name, $("#downloadMount"));
 });
 $("#copyButton").addEventListener("click", async () => {
   const scope = captureScope();
@@ -722,8 +728,8 @@ $("#quoteButton").addEventListener("click", async () => {
     const input = await buildInput(tool);
     const quote = await fetchJson("/api/quote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tool_id: tool.id, input }) });
     if (!isCurrentScope(scope)) return;
-    $("#metaQuote").textContent = quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference)";
-    setStatus("Quote: " + quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference). Privacy: " + quote.privacy_level + ", provider: " + quote.provider + ".", scope);
+    $("#metaQuote").textContent = (quote.credits_is_maximum ? "up to " : "") + quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference)";
+    setStatus("Quote: " + (quote.credits_is_maximum ? "up to " : "") + quote.credits + " credits (USD " + Number(quote.usd_reference).toFixed(2) + " reference)." + (quote.quote_note ? " " + quote.quote_note : "") + " Privacy: " + quote.privacy_level + ", provider: " + quote.provider + ".", scope);
   } catch (error) { setStatus(error.message, scope); }
 });
 function assertLocalImage(file, bitmap) {
