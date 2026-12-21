@@ -1,1 +1,28 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyBhcHBQYWdlIH0gZnJvbSAiLi4vc3JjL2FwcC1wYWdlIjsKaW1wb3J0IHsgaG9tZVBhZ2UgfSBmcm9tICIuLi9zcmMvd2ViIjsKCmNvbnN0IG9yaWdpbiA9ICJodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20iOwoKZGVzY3JpYmUoIm1vYmlsZSB0b29sIGNhcmRzIHN0YXkgY29tcGFjdCIsICgpID0+IHsKICBpdCgiY2xhbXBzIC9hcHAgY2FyZCBkZXNjcmlwdGlvbnMgdG8gdHdvIGxpbmVzIG9uIG1vYmlsZSBhbmQgdHJ1bmNhdGVzIHRvIH44MCBjaGFycyIsICgpID0+IHsKICAgIGNvbnN0IGh0bWwgPSBhcHBQYWdlKG9yaWdpbik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJAbWVkaWEobWF4LXdpZHRoOjY0MHB4KXsudG9vbC1jYXJke3BhZGRpbmc6MTFweCAxMnB4O21pbi1oZWlnaHQ6MCIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiLXdlYmtpdC1saW5lLWNsYW1wOjI7bGluZS1jbGFtcDoyIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJncmlkLXRlbXBsYXRlLWNvbHVtbnM6cmVwZWF0KDIsbWlubWF4KDAsMWZyKSkiKTsKICAgIGV4cGVjdChodG1sKS5ub3QudG9Db250YWluKCIudG9vbC1ncmlke2dyaWQtdGVtcGxhdGUtY29sdW1uczpyZXBlYXQoMiwxZnIpfSIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiLnRvb2wtY2FyZHttaW4td2lkdGg6MDttYXgtd2lkdGg6MTAwJTtvdmVyZmxvdzpoaWRkZW4iKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInRvb2wuZGVzY3JpcHRpb24uc2xpY2UoMCwgNzkpIik7CiAgICAvLyBGdWxsIGRlc2NyaXB0aW9uIHN0aWxsIHJlYWNoZXMgdGhlIHBvcHVwL3dvcmtzcGFjZS4KICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oJyQoIiN3b3Jrc3BhY2VEZXNjcmlwdGlvbiIpLnRleHRDb250ZW50ID0gdG9vbC5kZXNjcmlwdGlvbicpOwogIH0pOwoKICBpdCgiY2xhbXBzIGhvbWUgcml2ZXIgY2FyZCBkZXNjcmlwdGlvbnMgdG8gdHdvIGxpbmVzIG9uIG1vYmlsZSIsICgpID0+IHsKICAgIGNvbnN0IGh0bWwgPSBob21lUGFnZShvcmlnaW4pOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiLnJpdmVycyAudHJhY2sgLnRvb2x7bWluLWhlaWdodDowIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCIucml2ZXJzIC50b29sLWRlc2N7Zm9udC1zaXplOjEyLjVweDtsaW5lLWhlaWdodDoxLjQ7LXdlYmtpdC1saW5lLWNsYW1wOjI7bGluZS1jbGFtcDoyfSIpOwogICAgY29uc3QgZGVzY3MgPSBbLi4uaHRtbC5tYXRjaEFsbCgvPHNwYW4gY2xhc3M9InRvb2wtZGVzYyI+KFtePF0qKTxcL3NwYW4+L2cpXS5tYXAoKG0pID0+IG1bMV0pOwogICAgZXhwZWN0KGRlc2NzLmxlbmd0aCkudG9CZUdyZWF0ZXJUaGFuKDEwKTsKICAgIGZvciAoY29uc3QgZGVzYyBvZiBkZXNjcykgZXhwZWN0KGRlc2MubGVuZ3RoKS50b0JlTGVzc1RoYW5PckVxdWFsKDgxKTsKICB9KTsKfSk7Cg==
+import { describe, expect, it } from "vitest";
+import { appPage } from "../src/app-page";
+import { homePage } from "../src/web";
+
+const origin = "https://ownerz.naiamstudio.com";
+
+describe("mobile tool cards stay compact", () => {
+  it("clamps /app card descriptions to two lines on mobile and truncates to ~80 chars", () => {
+    const html = appPage(origin);
+    expect(html).toContain("@media(max-width:640px){.tool-card{padding:11px 12px;min-height:0");
+    expect(html).toContain("-webkit-line-clamp:2;line-clamp:2");
+    expect(html).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
+    expect(html).not.toContain(".tool-grid{grid-template-columns:repeat(2,1fr)}");
+    expect(html).toContain(".tool-card{min-width:0;max-width:100%;overflow:hidden");
+    expect(html).toContain("tool.description.slice(0, 79)");
+    // Full description still reaches the popup/workspace.
+    expect(html).toContain('$("#workspaceDescription").textContent = tool.description');
+  });
+
+  it("clamps home river card descriptions to two lines on mobile", () => {
+    const html = homePage(origin);
+    expect(html).toContain(".rivers .track .tool{min-height:0");
+    expect(html).toContain(".rivers .tool-desc{font-size:12.5px;line-height:1.4;-webkit-line-clamp:2;line-clamp:2}");
+    const descs = [...html.matchAll(/<span class="tool-desc">([^<]*)<\/span>/g)].map((m) => m[1]);
+    expect(descs.length).toBeGreaterThan(10);
+    for (const desc of descs) expect(desc.length).toBeLessThanOrEqual(81);
+  });
+});

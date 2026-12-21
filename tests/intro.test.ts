@@ -1,1 +1,31 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyBob21lUGFnZSB9IGZyb20gIi4uL3NyYy93ZWIiOwoKZGVzY3JpYmUoImludHJvIGNhcm91c2VsIiwgKCkgPT4gewogIGNvbnN0IHBhZ2UgPSBob21lUGFnZSgiaHR0cHM6Ly9vd25lcnoubmFpYW1zdHVkaW8uY29tIik7CiAgaXQoInRlbGxzIHRoZSBidXR0ZXJmbHktdG8tUFFDIHN0b3J5IGluIDQgRW5nbGlzaCBzbGlkZXMiLCAoKSA9PiB7CiAgICBleHBlY3QocGFnZSkudG9Db250YWluKCJPbmUgd2luZ2JlYXQgY2hhbmdlcyBldmVyeXRoaW5nLiIpOwogICAgZXhwZWN0KHBhZ2UpLnRvQ29udGFpbigiUXVhbnR1bSBjaGFuZ2VzIHRoZSBydWxlcy4iKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oIlNvIHdlIGNoYW5nZSBmb3JtLCBub3QgaWRlbnRpdHkuIik7CiAgICBleHBlY3QocGFnZSkudG9Db250YWluKCJQcml2YXRlIHRvb2xzIGZvciBhZ2VudHMuIik7CiAgICBleHBlY3QocGFnZS5tYXRjaCgvZGF0YS1pbnRyby1zbGlkZSAvZykpLnRvSGF2ZUxlbmd0aCg0KTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oIlBRQy1yZWFkeSBieSBsYXllciIpOwogICAgZXhwZWN0KHBhZ2UpLm5vdC50b0NvbnRhaW4oImZ1bGwgUFFDIik7CiAgfSk7CiAgaXQoImlzIGZpcnN0LXZpc2l0IG9ubHkgd2l0aCBTa2lwIGFsd2F5cyBhdmFpbGFibGUiLCAoKSA9PiB7CiAgICBleHBlY3QocGFnZSkudG9Db250YWluKCJvd25lcnpfaW50cm9fc2Vlbl92MSIpOwogICAgZXhwZWN0KHBhZ2UpLnRvQ29udGFpbigiU2tpcCBpbnRybyIpOwogICAgZXhwZWN0KHBhZ2UpLnRvQ29udGFpbigibG9jYWxTdG9yYWdlLnNldEl0ZW0iKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oIldhdGNoIHRoZSBpbnRybyIpOwogIH0pOwogIGl0KCJoYXMgZG90cywgYmFjay9uZXh0LCBrZXlib2FyZCwgc3dpcGUgYW5kIHJlZHVjZWQgbW90aW9uIiwgKCkgPT4gewogICAgZXhwZWN0KHBhZ2UubWF0Y2goL2RhdGEtaW50cm8tZG90PS9nKSkudG9IYXZlTGVuZ3RoKDQpOwogICAgZXhwZWN0KHBhZ2UpLnRvQ29udGFpbigiZGF0YS1pbnRyby1iYWNrIik7CiAgICBleHBlY3QocGFnZSkudG9Db250YWluKCJFbnRlciBPd25lcnoiKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oIkFycm93UmlnaHQiKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oInRvdWNoc3RhcnQiKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oInByZWZlcnMtcmVkdWNlZC1tb3Rpb24iKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oJ3JvbGU9ImRpYWxvZyInKTsKICAgIGV4cGVjdChwYWdlKS50b0NvbnRhaW4oIi9hc3NldHMvb3duZXJ6LWJ1dHRlcmZseS53ZWJwIik7CiAgfSk7Cn0pOwo=
+import { describe, expect, it } from "vitest";
+import { homePage } from "../src/web";
+
+describe("intro carousel", () => {
+  const page = homePage("https://ownerz.naiamstudio.com");
+  it("tells the butterfly-to-PQC story in 4 English slides", () => {
+    expect(page).toContain("One wingbeat changes everything.");
+    expect(page).toContain("Quantum changes the rules.");
+    expect(page).toContain("So we change form, not identity.");
+    expect(page).toContain("Private tools for agents.");
+    expect(page.match(/data-intro-slide /g)).toHaveLength(4);
+    expect(page).toContain("PQC-ready by layer");
+    expect(page).not.toContain("full PQC");
+  });
+  it("is first-visit only with Skip always available", () => {
+    expect(page).toContain("ownerz_intro_seen_v1");
+    expect(page).toContain("Skip intro");
+    expect(page).toContain("localStorage.setItem");
+    expect(page).toContain("Watch the intro");
+  });
+  it("has dots, back/next, keyboard, swipe and reduced motion", () => {
+    expect(page.match(/data-intro-dot=/g)).toHaveLength(4);
+    expect(page).toContain("data-intro-back");
+    expect(page).toContain("Enter Ownerz");
+    expect(page).toContain("ArrowRight");
+    expect(page).toContain("touchstart");
+    expect(page).toContain("prefers-reduced-motion");
+    expect(page).toContain('role="dialog"');
+    expect(page).toContain("/assets/ownerz-butterfly.webp");
+  });
+});

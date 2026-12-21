@@ -1,1 +1,98 @@
-ZXhwb3J0IGludGVyZmFjZSBFbnYgewogIERCOiBEMURhdGFiYXNlOwogIEtWOiBLVk5hbWVzcGFjZTsKICAvKiogQ2xvdWRmbGFyZSBJbWFnZXMgYmluZGluZzsgYWJzZW50IHVudGlsIHJlbW92ZV9iYWNrZ3JvdW5kIGlzIGFwcHJvdmVkLiAqLwogIElNQUdFUz86IHsKICAgIGlucHV0KHN0cmVhbTogUmVhZGFibGVTdHJlYW0pOiB7CiAgICAgIHRyYW5zZm9ybShvcHRpb25zOiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPik6IHsKICAgICAgICBvdXRwdXQob3B0aW9uczogeyBmb3JtYXQ6IHN0cmluZzsgcXVhbGl0eT86IG51bWJlciB9KTogUHJvbWlzZTx7IHJlc3BvbnNlKCk6IFJlc3BvbnNlIH0+OwogICAgICB9OwogICAgfTsKICB9OwogIFJFTU9WRV9CQUNLR1JPVU5EX0VOQUJMRUQ/OiBzdHJpbmc7CiAgLyoqIFdvcmtlcnMgQUkgYmluZGluZzsgYWJzZW50IHVudGlsIG9jcl9pbWFnZSBpcyBhcHByb3ZlZC4gKi8KICBBST86IHsgcnVuKG1vZGVsOiBzdHJpbmcsIGlucHV0OiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPik6IFByb21pc2U8dW5rbm93bj4gfTsKICBPQ1JfRU5BQkxFRD86IHN0cmluZzsKICBPQ1JfTU9ERUw/OiBzdHJpbmc7CiAgVFJBTlNDUklCRV9FTkFCTEVEPzogc3RyaW5nOwogIFRSQU5TQ1JJQkVfTU9ERUw/OiBzdHJpbmc7CiAgLyoqIEJyb3dzZXIgUmVuZGVyaW5nIGJpbmRpbmc7IGFic2VudCB1bnRpbCBzY3JlZW5zaG90IG1vZGUgaXMgYXBwcm92ZWQuICovCiAgQlJPV1NFUj86IHVua25vd247CiAgU0NSRUVOU0hPVF9FTkFCTEVEPzogc3RyaW5nOwogIFNUQVJLTkVUX1JQQ19VUkw6IHN0cmluZzsKICBTVEFSS05FVF9DSEFJTl9JRDogc3RyaW5nOwogIFVTRENfQUREUkVTUzogc3RyaW5nOwogIFNUUktfQUREUkVTUz86IHN0cmluZzsKICAvKiogT3duZXJ6IENoZWNrb3V0IGVzY3JvdyBjb250cmFjdCBvbiBTdGFya25ldCBTZXBvbGlhOyBlbXB0eSA9IHBheW1lbnRzIGRpc2FibGVkLiAqLwogIENIRUNLT1VUX0NPTlRSQUNUX0FERFJFU1M/OiBzdHJpbmc7CiAgLyoqIE93bmVyeiBTVFJLMjAgYW5vbnltaXplciBoZWxwZXIgb24gU3RhcmtuZXQgU2Vwb2xpYTsgcHJpdmF0ZSBwYXRoIGdhdGVkLiAqLwogIFNUUksyMF9IRUxQRVJfQUREUkVTUz86IHN0cmluZzsKICAvKiogT3duZXJ6U291bGJvdW5kQmFkZ2UgY29udHJhY3Qgb24gU3RhcmtuZXQgU2Vwb2xpYTsgZW1wdHkgPSBiYWRnZXMgZGlzYWJsZWQuICovCiAgU09VTEJPVU5EX0JBREdFX0NPTlRSQUNUX0FERFJFU1M/OiBzdHJpbmc7CiAgLyoqIE9mZmljaWFsIFNUUksyMCBwcml2YWN5IHBvb2wgb24gU3RhcmtuZXQgU2Vwb2xpYS4gKi8KICBTVFJLMjBfUE9PTF9BRERSRVNTPzogc3RyaW5nOwogIC8qKiBFc2Nyb3cgYmVuZWZpY2lhcnksIHNlcnZlci1zaWRlIG9ubHk7IG5ldmVyIHJldHVybmVkIGluIHB1YmxpYyByZXNwb25zZXMuICovCiAgQkVORUZJQ0lBUllfQUREUkVTUz86IHN0cmluZzsKICAvKiogTGVnYWN5IHNlcnZlci1zaWRlIGFsaWFzIGZvciBCRU5FRklDSUFSWV9BRERSRVNTOyBuZXZlciBhIHB1YmxpYyBkZXN0aW5hdGlvbi4gKi8KICBUUkVBU1VSWV9BRERSRVNTPzogc3RyaW5nOwogIFJFQ0VJUFRfUFVCTElDX0tFWV9KV0s/OiBzdHJpbmc7CiAgUkVTVUxUX0VOQ1JZUFRJT05fS0VZPzogc3RyaW5nOwogIFJFQ0VJUFRfUFJJVkFURV9LRVlfSldLPzogc3RyaW5nOwogIE9XTkVSWl9FTlZJUk9OTUVOVD86IHN0cmluZzsKICBPV05FUlpfS0lMTF9TV0lUQ0g/OiBzdHJpbmc7CiAgT1dORVJaX0RJU0FCTEVEX09QRVJBVElPTlM/OiBzdHJpbmc7CiAgT1dORVJaX1NVUFBPUlRfRU1BSUw/OiBzdHJpbmc7CiAgRVJDODI1N19DUkVBVE9SX0FERFJFU1M/OiBzdHJpbmc7CiAgRVJDODI1N19JTUFHRVNfQVBQUk9WRUQ/OiBzdHJpbmc7CiAgWDQwMl9FTkFCTEVEPzogc3RyaW5nOwogIFg0MDJfTkVUV09SSz86IHN0cmluZzsKICBYNDAyX1BBWV9UTz86IHN0cmluZzsKICBYNDAyX01BSU5ORVRfQVBQUk9WRUQ/OiBzdHJpbmc7CiAgLyoqIFRoaXJkLXBhcnR5IHRvb2wgcmV2ZW51ZSBzaGFyaW5nOyBnYXRlZCB1bnRpbCBleHBsaWNpdGx5IGVuYWJsZWQuICovCiAgVE9PTF9DT05UUklCVVRJT05TX0VOQUJMRUQ/OiBzdHJpbmc7CiAgLyoqIFByaXZhY3kgQnJpZGdlIHBsYW4gc3VyZmFjZTsgZXhlY3V0aW9uIHN0YXlzIGdhdGVkIHJlZ2FyZGxlc3MuICovCiAgUFJJVkFDWV9CUklER0VfRU5BQkxFRD86IHN0cmluZzsKICAvKiogRXhwbGljaXQgbWFpbm5ldCBhcHByb3ZhbCBnYXRlIGZvciBQcml2YWN5IEJyaWRnZTsgZGVmYXVsdCBvZmYuICovCiAgUFJJVkFDWV9CUklER0VfTUFJTk5FVF9BUFBST1ZFRD86IHN0cmluZzsKICAvKiogT3duZXJ6IHRva2VuLWdhdGUgYW5vbnltaXplcnMgb24gU2Vwb2xpYSwgb25lIGluc3RhbmNlIHBlciBnYXRlCiAgICogIHRva2VuIChlYWNoIHBpbnMgZXhhY3RseSBvbmUgdG9rZW4pLiBUaGUgbGVnYWN5IHNpbmdsZSBhZGRyZXNzIGlzCiAgICogIHRoZSBTVFJLIGluc3RhbmNlLiBFbXB0eSBmb3IgYSB0b2tlbiA9IGl0cyBjbGVhcmFuY2UgaXMgZ2F0ZWQuICovCiAgVE9LRU5fR0FURV9BTk9OWU1JWkVSX0FERFJFU1M/OiBzdHJpbmc7CiAgVE9LRU5fR0FURV9BTk9OWU1JWkVSX1NUUktfQUREUkVTUz86IHN0cmluZzsKICBUT0tFTl9HQVRFX0FOT05ZTUlaRVJfVVNEQ19BRERSRVNTPzogc3RyaW5nOwogIC8qKiBUdXJuc3RpbGUgaXMgb3B0LWluOiBvbmx5IGVuZm9yY2VkIHdoZW4gVFVSTlNUSUxFX0VOQUJMRUQgaXMgInRydWUiLyIxIi4gKi8KICBUVVJOU1RJTEVfRU5BQkxFRD86IHN0cmluZzsKICBUVVJOU1RJTEVfU0lURV9LRVk/OiBzdHJpbmc7CiAgVFVSTlNUSUxFX1NFQ1JFVF9LRVk/OiBzdHJpbmc7CiAgLyoqIENlbnRyYWwgTHVtbyBrZXkgZm9yIHRoZSBwcml2YXRlLWFnZW50IGNoYXQuIEFic2VudCA9IHNlc3Npb24ta2V5CiAgICogIG1vZGUgb25seTsgc2V0dGluZyBpdCBpcyBhIHNwZW5kIGRlY2lzaW9uIChPd25lcnogcGF5cyBQcm90b24pLiAqLwogIExVTU9fQVBJX0tFWT86IHN0cmluZzsKfQoKZXhwb3J0IGludGVyZmFjZSBBdXRoQ29udGV4dCB7CiAgYWNjb3VudElkOiBzdHJpbmc7CiAgYXBpS2V5SWQ6IHN0cmluZzsKICB3YWxsZXRBZGRyZXNzOiBzdHJpbmc7CiAgc2NvcGVzOiBzdHJpbmdbXTsKICBzcGVuZGluZ0NhcENyZWRpdHM6IG51bWJlcjsKICAvKiogImFwaV9rZXkiIGxlZ2FjeSBCZWFyZXIsICJvYXV0aCIgTUNQIE9BdXRoIDIuMSB0b2tlbiwgInNlc3Npb24iIHdlYiBjb29raWUuICovCiAgYXV0aE1ldGhvZD86ICJhcGlfa2V5IiB8ICJvYXV0aCIgfCAic2Vzc2lvbiI7CiAgLyoqIENyZWRlbnRpYWwtcm93IGtpbmQ6IHVzZXIvdHJpYWwga2V5cyBhcmUgYmVhcmVyIGtleXM7IHNlc3Npb24vb2F1dGgKICAgKiByb3dzIGFyZSBpbnRlcm5hbCBiYWNraW5nIHJvd3MgYW5kIG5ldmVyIG1hbmFnZWFibGUgYXMgQVBJIGtleXMuICovCiAgYXBpS2V5S2luZD86ICJ1c2VyIiB8ICJ0cmlhbCIgfCAic2Vzc2lvbiIgfCAib2F1dGgiOwogIG9hdXRoQ2xpZW50SWQ/OiBzdHJpbmc7CiAgc2Vzc2lvbklkPzogc3RyaW5nOwogIHNlc3Npb25BdXRoZW50aWNhdGVkQXQ/OiBudW1iZXI7CiAgc2Vzc2lvbkV4cGlyZXNBdD86IG51bWJlcjsKfQoKZXhwb3J0IGNsYXNzIE93bmVyekVycm9yIGV4dGVuZHMgRXJyb3IgewogIGNvbnN0cnVjdG9yKAogICAgcHVibGljIGNvZGU6IHN0cmluZywKICAgIG1lc3NhZ2U6IHN0cmluZywKICAgIHB1YmxpYyBzdGF0dXMgPSA0MDAsCiAgICBwdWJsaWMgZGV0YWlsczogUmVjb3JkPHN0cmluZywgdW5rbm93bj4gPSB7fSwKICApIHsKICAgIHN1cGVyKG1lc3NhZ2UpOwogIH0KfQo=
+export interface Env {
+  DB: D1Database;
+  KV: KVNamespace;
+  /** Cloudflare Images binding; absent until remove_background is approved. */
+  IMAGES?: {
+    input(stream: ReadableStream): {
+      transform(options: Record<string, unknown>): {
+        output(options: { format: string; quality?: number }): Promise<{ response(): Response }>;
+      };
+    };
+  };
+  REMOVE_BACKGROUND_ENABLED?: string;
+  /** Workers AI binding; absent until ocr_image is approved. */
+  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+  OCR_ENABLED?: string;
+  OCR_MODEL?: string;
+  TRANSCRIBE_ENABLED?: string;
+  TRANSCRIBE_MODEL?: string;
+  /** Browser Rendering binding; absent until screenshot mode is approved. */
+  BROWSER?: unknown;
+  SCREENSHOT_ENABLED?: string;
+  STARKNET_RPC_URL: string;
+  STARKNET_CHAIN_ID: string;
+  USDC_ADDRESS: string;
+  STRK_ADDRESS?: string;
+  /** Ownerz Checkout escrow contract on Starknet Sepolia; empty = payments disabled. */
+  CHECKOUT_CONTRACT_ADDRESS?: string;
+  /** Ownerz STRK20 anonymizer helper on Starknet Sepolia; private path gated. */
+  STRK20_HELPER_ADDRESS?: string;
+  /** OwnerzSoulboundBadge contract on Starknet Sepolia; empty = badges disabled. */
+  SOULBOUND_BADGE_CONTRACT_ADDRESS?: string;
+  /** Official STRK20 privacy pool on Starknet Sepolia. */
+  STRK20_POOL_ADDRESS?: string;
+  /** Escrow beneficiary, server-side only; never returned in public responses. */
+  BENEFICIARY_ADDRESS?: string;
+  /** Legacy server-side alias for BENEFICIARY_ADDRESS; never a public destination. */
+  TREASURY_ADDRESS?: string;
+  RECEIPT_PUBLIC_KEY_JWK?: string;
+  RESULT_ENCRYPTION_KEY?: string;
+  RECEIPT_PRIVATE_KEY_JWK?: string;
+  OWNERZ_ENVIRONMENT?: string;
+  OWNERZ_KILL_SWITCH?: string;
+  OWNERZ_DISABLED_OPERATIONS?: string;
+  OWNERZ_SUPPORT_EMAIL?: string;
+  ERC8257_CREATOR_ADDRESS?: string;
+  ERC8257_IMAGES_APPROVED?: string;
+  X402_ENABLED?: string;
+  X402_NETWORK?: string;
+  X402_PAY_TO?: string;
+  X402_MAINNET_APPROVED?: string;
+  /** Third-party tool revenue sharing; gated until explicitly enabled. */
+  TOOL_CONTRIBUTIONS_ENABLED?: string;
+  /** Privacy Bridge plan surface; execution stays gated regardless. */
+  PRIVACY_BRIDGE_ENABLED?: string;
+  /** Explicit mainnet approval gate for Privacy Bridge; default off. */
+  PRIVACY_BRIDGE_MAINNET_APPROVED?: string;
+  /** Ownerz token-gate anonymizers on Sepolia, one instance per gate
+   *  token (each pins exactly one token). The legacy single address is
+   *  the STRK instance. Empty for a token = its clearance is gated. */
+  TOKEN_GATE_ANONYMIZER_ADDRESS?: string;
+  TOKEN_GATE_ANONYMIZER_STRK_ADDRESS?: string;
+  TOKEN_GATE_ANONYMIZER_USDC_ADDRESS?: string;
+  /** Turnstile is opt-in: only enforced when TURNSTILE_ENABLED is "true"/"1". */
+  TURNSTILE_ENABLED?: string;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  /** Central Lumo key for the private-agent chat. Absent = session-key
+   *  mode only; setting it is a spend decision (Ownerz pays Proton). */
+  LUMO_API_KEY?: string;
+}
+
+export interface AuthContext {
+  accountId: string;
+  apiKeyId: string;
+  walletAddress: string;
+  scopes: string[];
+  spendingCapCredits: number;
+  /** "api_key" legacy Bearer, "oauth" MCP OAuth 2.1 token, "session" web cookie. */
+  authMethod?: "api_key" | "oauth" | "session";
+  /** Credential-row kind: user/trial keys are bearer keys; session/oauth
+   * rows are internal backing rows and never manageable as API keys. */
+  apiKeyKind?: "user" | "trial" | "session" | "oauth";
+  oauthClientId?: string;
+  sessionId?: string;
+  sessionAuthenticatedAt?: number;
+  sessionExpiresAt?: number;
+}
+
+export class OwnerzError extends Error {
+  constructor(
+    public code: string,
+    message: string,
+    public status = 400,
+    public details: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}

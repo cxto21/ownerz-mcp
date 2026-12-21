@@ -1,1 +1,63 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyBvY3JJbWFnZVRvb2wgfSBmcm9tICIuLi9zcmMvdG9vbHMvb2NyLWltYWdlIjsKCmZ1bmN0aW9uIHBuZ0Jhc2U2NCgpOiBzdHJpbmcgewogIC8vIE1pbmltYWwgdmFsaWQgUE5HIGhlYWRlciB3aXRoIElIRFIgZGltZW5zaW9ucyAoMXgxKS4KICBjb25zdCBieXRlcyA9IG5ldyBVaW50OEFycmF5KDMzKTsKICBieXRlcy5zZXQoWzB4ODksIDB4NTAsIDB4NGUsIDB4NDcsIDB4MGQsIDB4MGEsIDB4MWEsIDB4MGFdKTsKICBjb25zdCB2aWV3ID0gbmV3IERhdGFWaWV3KGJ5dGVzLmJ1ZmZlcik7CiAgdmlldy5zZXRVaW50MzIoMTYsIDEpOwogIHZpZXcuc2V0VWludDMyKDIwLCAxKTsKICByZXR1cm4gQnVmZmVyLmZyb20oYnl0ZXMpLnRvU3RyaW5nKCJiYXNlNjQiKTsKfQoKZGVzY3JpYmUoIm9jcl9pbWFnZSBwcm92aWRlciBmYWlsdXJlcyBhcmUgaHVtYW4sIG5ldmVyIGludGVybmFsIiwgKCkgPT4gewogIGl0KCJyYXcgcHJvdmlkZXIgdGhyb3cgYmVjb21lcyBwcm92aWRlcl9mYWlsZWQgd2l0aCBndWlkYW5jZSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IGVudiA9IHsKICAgICAgQUk6IHsgcnVuOiBhc3luYyAoKSA9PiB7IHRocm93IG5ldyBFcnJvcigiQWlFcnJvcjogMzAwMSBpbnRlcm5hbCIpOyB9IH0sCiAgICAgIE9DUl9FTkFCTEVEOiAidHJ1ZSIsCiAgICB9IGFzIG5ldmVyOwogICAgYXdhaXQgZXhwZWN0KG9jckltYWdlVG9vbC5ydW4hKHsgaW1hZ2VfYmFzZTY0OiBwbmdCYXNlNjQoKSB9LCBlbnYpKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogInByb3ZpZGVyX2ZhaWxlZCIsIHN0YXR1czogNTAyIH0pOwogIH0pOwoKICBpdCgicmV0cmllcyBvbmNlIG9uIHRoZSBub3JtYWxpemVkIGNvcHkgd2hlbiB0aGUgbW9kZWwgcmVqZWN0cyB0aGUgb3JpZ2luYWwiLCBhc3luYyAoKSA9PiB7CiAgICBsZXQgY2FsbHMgPSAwOwogICAgY29uc3QgZW52ID0gewogICAgICBBSTogewogICAgICAgIHJ1bjogYXN5bmMgKCkgPT4gewogICAgICAgICAgY2FsbHMgKz0gMTsKICAgICAgICAgIGlmIChjYWxscyA9PT0gMSkgdGhyb3cgbmV3IEVycm9yKCJpbWFnZSB0b28gbGFyZ2UiKTsKICAgICAgICAgIHJldHVybiB7IHJlc3BvbnNlOiAiSEVMTE9cbldPUkxEIiB9OwogICAgICAgIH0sCiAgICAgIH0sCiAgICAgIElNQUdFUzogewogICAgICAgIGlucHV0OiAoKSA9PiAoewogICAgICAgICAgdHJhbnNmb3JtOiAoKSA9PiAoewogICAgICAgICAgICBvdXRwdXQ6IGFzeW5jICgpID0+ICh7IHJlc3BvbnNlOiAoKSA9PiBuZXcgUmVzcG9uc2UobmV3IFVpbnQ4QXJyYXkoWzB4ODksIDB4NTBdKSkgfSksCiAgICAgICAgICB9KSwKICAgICAgICB9KSwKICAgICAgfSwKICAgICAgT0NSX0VOQUJMRUQ6ICJ0cnVlIiwKICAgIH0gYXMgbmV2ZXI7CiAgICBjb25zdCBvdXQgPSBhd2FpdCBvY3JJbWFnZVRvb2wucnVuISh7IGltYWdlX2Jhc2U2NDogcG5nQmFzZTY0KCkgfSwgZW52KSBhcyB7IHRleHQ6IHN0cmluZyB9OwogICAgZXhwZWN0KG91dC50ZXh0KS50b0JlKCJIRUxMT1xuV09STEQiKTsKICAgIGV4cGVjdChjYWxscykudG9CZSgyKTsKICB9KTsKCiAgaXQoImZhaWxlZCBzZWNvbmQgcGFzcyBrZWVwcyBmaXJzdC1wYXNzIHRleHQiLCBhc3luYyAoKSA9PiB7CiAgICBsZXQgY2FsbHMgPSAwOwogICAgY29uc3QgZW52ID0gewogICAgICBBSTogewogICAgICAgIHJ1bjogYXN5bmMgKCkgPT4gewogICAgICAgICAgY2FsbHMgKz0gMTsKICAgICAgICAgIGlmIChjYWxscyA9PT0gMSkgcmV0dXJuIHsgcmVzcG9uc2U6ICJPTkxZIExJTkUiIH07CiAgICAgICAgICB0aHJvdyBuZXcgRXJyb3IoInRyYW5zaWVudCIpOwogICAgICAgIH0sCiAgICAgIH0sCiAgICAgIE9DUl9FTkFCTEVEOiAidHJ1ZSIsCiAgICB9IGFzIG5ldmVyOwogICAgY29uc3Qgb3V0ID0gYXdhaXQgb2NySW1hZ2VUb29sLnJ1biEoeyBpbWFnZV9iYXNlNjQ6IHBuZ0Jhc2U2NCgpIH0sIGVudikgYXMgeyB0ZXh0OiBzdHJpbmcgfTsKICAgIGV4cGVjdChvdXQudGV4dCkudG9CZSgiT05MWSBMSU5FIik7CiAgfSk7Cn0pOwo=
+import { describe, expect, it } from "vitest";
+import { ocrImageTool } from "../src/tools/ocr-image";
+
+function pngBase64(): string {
+  // Minimal valid PNG header with IHDR dimensions (1x1).
+  const bytes = new Uint8Array(33);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(16, 1);
+  view.setUint32(20, 1);
+  return Buffer.from(bytes).toString("base64");
+}
+
+describe("ocr_image provider failures are human, never internal", () => {
+  it("raw provider throw becomes provider_failed with guidance", async () => {
+    const env = {
+      AI: { run: async () => { throw new Error("AiError: 3001 internal"); } },
+      OCR_ENABLED: "true",
+    } as never;
+    await expect(ocrImageTool.run!({ image_base64: pngBase64() }, env))
+      .rejects.toMatchObject({ code: "provider_failed", status: 502 });
+  });
+
+  it("retries once on the normalized copy when the model rejects the original", async () => {
+    let calls = 0;
+    const env = {
+      AI: {
+        run: async () => {
+          calls += 1;
+          if (calls === 1) throw new Error("image too large");
+          return { response: "HELLO\nWORLD" };
+        },
+      },
+      IMAGES: {
+        input: () => ({
+          transform: () => ({
+            output: async () => ({ response: () => new Response(new Uint8Array([0x89, 0x50])) }),
+          }),
+        }),
+      },
+      OCR_ENABLED: "true",
+    } as never;
+    const out = await ocrImageTool.run!({ image_base64: pngBase64() }, env) as { text: string };
+    expect(out.text).toBe("HELLO\nWORLD");
+    expect(calls).toBe(2);
+  });
+
+  it("failed second pass keeps first-pass text", async () => {
+    let calls = 0;
+    const env = {
+      AI: {
+        run: async () => {
+          calls += 1;
+          if (calls === 1) return { response: "ONLY LINE" };
+          throw new Error("transient");
+        },
+      },
+      OCR_ENABLED: "true",
+    } as never;
+    const out = await ocrImageTool.run!({ image_base64: pngBase64() }, env) as { text: string };
+    expect(out.text).toBe("ONLY LINE");
+  });
+});

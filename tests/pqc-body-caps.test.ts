@@ -1,1 +1,208 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQsIHZpIH0gZnJvbSAidml0ZXN0IjsKaW1wb3J0IHdvcmtlciwgewogIEJPRFlfQ0FQX0xBUkdFX0JZVEVTLAogIEJPRFlfQ0FQX1NNQUxMX0JZVEVTLAogIEJPRFlfQ0FQX1RFWFRfQllURVMsCiAgbG9nU3RydWN0dXJlZEVycm9yLAogIHJlYWRCb3VuZGVkQm9keSwKICByZWFkQm91bmRlZEpzb24sCiAgcmVhZEJvdW5kZWRKc29uT3JFbXB0eSwKICByZWFkQm91bmRlZFRleHQsCn0gZnJvbSAiLi4vc3JjL2luZGV4IjsKaW1wb3J0IHsgT3duZXJ6RXJyb3IgfSBmcm9tICIuLi9zcmMvdHlwZXMiOwoKLy8gQm91bmRlZCByZXF1ZXN0IGJvZGllczogZXZlcnkgcm91dGUgcmVhZHMgdGhyb3VnaCByZWFkQm91bmRlZEJvZHkgd2l0aAovLyBhIHRpZXIgc2l6ZWQgdG8gaXRzIGxhcmdlc3QgbGVnaXRpbWF0ZSBwYXlsb2FkLiBPdmVyc2l6ZSBib2RpZXMgbXVzdAovLyBmYWlsIGNsb3NlZCB3aXRoIGlucHV0X3Rvb19sYXJnZS80MTMgKG5ldmVyIGNoYXJnZWQpLCB3aGV0aGVyIHRoZSBzaXplCi8vIGlzIGRlY2xhcmVkIHVwIGZyb250IG9yIG9ubHkgZGlzY292ZXJlZCB3aGlsZSBzdHJlYW1pbmcuCgpjb25zdCBwb3N0ID0gKGJvZHk6IEJvZHlJbml0LCBoZWFkZXJzOiBSZWNvcmQ8c3RyaW5nLCBzdHJpbmc+ID0ge30pID0+CiAgbmV3IFJlcXVlc3QoImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUuY29tL2FwaS9xdW90ZSIsIHsKICAgIG1ldGhvZDogIlBPU1QiLAogICAgYm9keSwKICAgIGhlYWRlcnMsCiAgICAvLyBOb2RlJ3MgZmV0Y2ggcmVxdWlyZXMgZHVwbGV4IGZvciBzdHJlYW0gYm9kaWVzLgogICAgLi4uKGJvZHkgaW5zdGFuY2VvZiBSZWFkYWJsZVN0cmVhbSA/IHsgZHVwbGV4OiAiaGFsZiIgfSA6IHt9KSwKICB9IGFzIFJlcXVlc3RJbml0KTsKCmNvbnN0IHN0cmVhbU9mID0gKGNodW5rczogVWludDhBcnJheVtdLCBvbkNhbmNlbD86ICgpID0+IHZvaWQpID0+CiAgbmV3IFJlYWRhYmxlU3RyZWFtPFVpbnQ4QXJyYXk+KHsKICAgIHN0YXJ0KGNvbnRyb2xsZXIpIHsKICAgICAgZm9yIChjb25zdCBjaHVuayBvZiBjaHVua3MpIGNvbnRyb2xsZXIuZW5xdWV1ZShjaHVuayk7CiAgICAgIGNvbnRyb2xsZXIuY2xvc2UoKTsKICAgIH0sCiAgICBjYW5jZWwoKSB7IG9uQ2FuY2VsPy4oKTsgfSwKICB9KTsKCmFzeW5jIGZ1bmN0aW9uIGV4cGVjdFRvb0xhcmdlKHByb21pc2U6IFByb21pc2U8dW5rbm93bj4pIHsKICBjb25zdCBlcnJvciA9IGF3YWl0IHByb21pc2UuY2F0Y2goKGU6IHVua25vd24pID0+IGUpOwogIGV4cGVjdChlcnJvcikudG9CZUluc3RhbmNlT2YoT3duZXJ6RXJyb3IpOwogIGV4cGVjdCgoZXJyb3IgYXMgT3duZXJ6RXJyb3IpLmNvZGUpLnRvQmUoImlucHV0X3Rvb19sYXJnZSIpOwogIGV4cGVjdCgoZXJyb3IgYXMgT3duZXJ6RXJyb3IpLnN0YXR1cykudG9CZSg0MTMpOwp9CgpkZXNjcmliZSgiYm9keSBjYXAgdGllcnMiLCAoKSA9PiB7CiAgaXQoInNpemVzIHRpZXJzIHRvIHRoZSBsYXJnZXN0IGxlZ2l0aW1hdGUgZG93bnN0cmVhbSBwYXlsb2FkcyIsICgpID0+IHsKICAgIGV4cGVjdChCT0RZX0NBUF9TTUFMTF9CWVRFUykudG9CZSgyNTYgKiAxMDI0KTsKICAgIGV4cGVjdChCT0RZX0NBUF9URVhUX0JZVEVTKS50b0JlKDEwMjQgKiAxMDI0KTsKICAgIGV4cGVjdChCT0RZX0NBUF9MQVJHRV9CWVRFUykudG9CZSgxNiAqIDEwMjQgKiAxMDI0KTsKICAgIC8vIDEwIE1CIHRyYW5zY3JpYmUgaW5wdXQgYXMgYmFzZTY0IGFuZCAyMCB4IDM2MGsgY2lwaGVydGV4dCBjaHVua3MKICAgIC8vIG11c3QgZml0IHRoZSBsYXJnZSB0aWVyOyBhIDUgTUIgZmlsZSBhcyBiYXNlNjQgbXVzdCB0b28uCiAgICBleHBlY3QoTWF0aC5jZWlsKDEwXzAwMF8wMDAgLyAzKSAqIDQpLnRvQmVMZXNzVGhhbihCT0RZX0NBUF9MQVJHRV9CWVRFUyk7CiAgICBleHBlY3QoMjAgKiAzNjBfMDAwKS50b0JlTGVzc1RoYW4oQk9EWV9DQVBfTEFSR0VfQllURVMpOwogICAgZXhwZWN0KE1hdGguY2VpbCg1ICogMTAyNCAqIDEwMjQgLyAzKSAqIDQpLnRvQmVMZXNzVGhhbihCT0RZX0NBUF9MQVJHRV9CWVRFUyk7CiAgICAvLyAxMDAsMDAwIGNoYXJzIG9mIHRleHQsIHdvcnN0LWNhc2UgSlNPTi1lc2NhcGVkLCBmaXRzIHRoZSB0ZXh0IHRpZXIuCiAgICBleHBlY3QoMTAwXzAwMCAqIDYpLnRvQmVMZXNzVGhhbihCT0RZX0NBUF9URVhUX0JZVEVTKTsKICB9KTsKfSk7CgpkZXNjcmliZSgicmVhZEJvdW5kZWRCb2R5IiwgKCkgPT4gewogIGl0KCJhY2NlcHRzIGEgYm9keSBleGFjdGx5IGF0IHRoZSBjYXAiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCBieXRlcyA9IGF3YWl0IHJlYWRCb3VuZGVkQm9keShwb3N0KCJ4Ii5yZXBlYXQoMTAyNCkpLCAxMDI0KTsKICAgIGV4cGVjdChieXRlcy5ieXRlTGVuZ3RoKS50b0JlKDEwMjQpOwogIH0pOwoKICBpdCgicmVqZWN0cyBvbmUgYnl0ZSBvdmVyIHRoZSBjYXAgd2hpbGUgc3RyZWFtaW5nIChubyBDb250ZW50LUxlbmd0aCkiLCBhc3luYyAoKSA9PiB7CiAgICBhd2FpdCBleHBlY3RUb29MYXJnZShyZWFkQm91bmRlZEJvZHkoCiAgICAgIHBvc3Qoc3RyZWFtT2YoW25ldyBVaW50OEFycmF5KDYwMCksIG5ldyBVaW50OEFycmF5KDQyNSldKSksIDEwMjQpKTsKICB9KTsKCiAgaXQoImNhbmNlbHMgdGhlIHN0cmVhbSBhcyBzb29uIGFzIHRoZSBjYXAgaXMgY3Jvc3NlZCIsIGFzeW5jICgpID0+IHsKICAgIGxldCBjYW5jZWxsZWQgPSBmYWxzZTsKICAgIGNvbnN0IGJvZHkgPSBuZXcgUmVhZGFibGVTdHJlYW08VWludDhBcnJheT4oewogICAgICBwdWxsKGNvbnRyb2xsZXIpIHsgY29udHJvbGxlci5lbnF1ZXVlKG5ldyBVaW50OEFycmF5KDUxMikpOyB9LAogICAgICBjYW5jZWwoKSB7IGNhbmNlbGxlZCA9IHRydWU7IH0sCiAgICB9KTsKICAgIGF3YWl0IGV4cGVjdFRvb0xhcmdlKHJlYWRCb3VuZGVkQm9keShwb3N0KGJvZHkpLCAxMDI0KSk7CiAgICBleHBlY3QoY2FuY2VsbGVkKS50b0JlKHRydWUpOwogIH0pOwoKICBpdCgiZmFzdC1mYWlscyBvbiBhbiBvdmVyc2l6ZSBkZWNsYXJlZCBDb250ZW50LUxlbmd0aCIsIGFzeW5jICgpID0+IHsKICAgIGF3YWl0IGV4cGVjdFRvb0xhcmdlKHJlYWRCb3VuZGVkQm9keSgKICAgICAgcG9zdCgic21hbGwiLCB7ICJjb250ZW50LWxlbmd0aCI6IFN0cmluZyhCT0RZX0NBUF9TTUFMTF9CWVRFUyArIDEpIH0pLAogICAgICBCT0RZX0NBUF9TTUFMTF9CWVRFUykpOwogIH0pOwoKICBpdCgiZG9lcyBub3QgdHJ1c3QgYSBseWluZyBzbWFsbCBDb250ZW50LUxlbmd0aCIsIGFzeW5jICgpID0+IHsKICAgIGF3YWl0IGV4cGVjdFRvb0xhcmdlKHJlYWRCb3VuZGVkQm9keSgKICAgICAgcG9zdChzdHJlYW1PZihbbmV3IFVpbnQ4QXJyYXkoMjA0OCldKSwgeyAiY29udGVudC1sZW5ndGgiOiAiMTAiIH0pLCAxMDI0KSk7CiAgfSk7CgogIGl0KCJpZ25vcmVzIGEgbWFsZm9ybWVkIENvbnRlbnQtTGVuZ3RoIGFuZCBzdGlsbCBlbmZvcmNlcyB0aGUgc3RyZWFtIGNhcCIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IGJ5dGVzID0gYXdhaXQgcmVhZEJvdW5kZWRCb2R5KAogICAgICBwb3N0KCJvayIsIHsgImNvbnRlbnQtbGVuZ3RoIjogIm5vdC1hLW51bWJlciIgfSksIDEwMjQpOwogICAgZXhwZWN0KG5ldyBUZXh0RGVjb2RlcigpLmRlY29kZShieXRlcykpLnRvQmUoIm9rIik7CiAgICBhd2FpdCBleHBlY3RUb29MYXJnZShyZWFkQm91bmRlZEJvZHkoCiAgICAgIHBvc3Qoc3RyZWFtT2YoW25ldyBVaW50OEFycmF5KDIwNDgpXSksIHsgImNvbnRlbnQtbGVuZ3RoIjogIi01IiB9KSwgMTAyNCkpOwogIH0pOwoKICBpdCgicmV0dXJucyBlbXB0eSBieXRlcyBmb3IgYSBib2R5bGVzcyByZXF1ZXN0IiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgcmVxdWVzdCA9IG5ldyBSZXF1ZXN0KCJodHRwczovL293bmVyei5leGFtcGxlLmNvbS9tY3AiLCB7IG1ldGhvZDogIlBPU1QiIH0pOwogICAgZXhwZWN0KChhd2FpdCByZWFkQm91bmRlZEJvZHkocmVxdWVzdCwgMTAyNCkpLmJ5dGVMZW5ndGgpLnRvQmUoMCk7CiAgfSk7CgogIGl0KCJyZWFzc2VtYmxlcyBtdWx0aS1jaHVuayBib2RpZXMgYnl0ZSBmb3IgYnl0ZSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IGNodW5rcyA9IFtuZXcgVWludDhBcnJheShbMSwgMiwgM10pLCBuZXcgVWludDhBcnJheShbNCwgNV0pLCBuZXcgVWludDhBcnJheShbNl0pXTsKICAgIGV4cGVjdChbLi4uYXdhaXQgcmVhZEJvdW5kZWRCb2R5KHBvc3Qoc3RyZWFtT2YoY2h1bmtzKSksIDEwMjQpXSkKICAgICAgLnRvRXF1YWwoWzEsIDIsIDMsIDQsIDUsIDZdKTsKICB9KTsKfSk7CgpkZXNjcmliZSgicmVhZEJvdW5kZWRKc29uIC8gcmVhZEJvdW5kZWRUZXh0IiwgKCkgPT4gewogIGl0KCJwYXJzZXMgSlNPTiB3aXRoaW4gdGhlIGNhcCBhbmQgcmVqZWN0cyBvdmVyc2l6ZSBKU09OIiwgYXN5bmMgKCkgPT4gewogICAgYXdhaXQgZXhwZWN0KHJlYWRCb3VuZGVkSnNvbihwb3N0KCd7ImEiOjF9JyksIDEwMjQpKS5yZXNvbHZlcy50b0VxdWFsKHsgYTogMSB9KTsKICAgIGF3YWl0IGV4cGVjdFRvb0xhcmdlKHJlYWRCb3VuZGVkSnNvbihwb3N0KGB7ImEiOiIkeyJ4Ii5yZXBlYXQoMjA0OCl9In1gKSwgMTAyNCkpOwogIH0pOwoKICBpdCgicHJlc2VydmVzIHRoZSBwYXJzZSBlcnJvciBmb3IgbWFsZm9ybWVkIEpTT04gd2l0aGluIHRoZSBjYXAiLCBhc3luYyAoKSA9PiB7CiAgICBhd2FpdCBleHBlY3QocmVhZEJvdW5kZWRKc29uKHBvc3QoIntub3BlIiksIDEwMjQpKS5yZWplY3RzLnRvQmVJbnN0YW5jZU9mKFN5bnRheEVycm9yKTsKICB9KTsKCiAgaXQoImNhcHMgZm9ybS90ZXh0IGJvZGllcyB0aGUgc2FtZSB3YXkiLCBhc3luYyAoKSA9PiB7CiAgICBhd2FpdCBleHBlY3QocmVhZEJvdW5kZWRUZXh0KHBvc3QoImdyYW50X3R5cGU9cmVmcmVzaF90b2tlbiIpLCAxMDI0KSkKICAgICAgLnJlc29sdmVzLnRvQmUoImdyYW50X3R5cGU9cmVmcmVzaF90b2tlbiIpOwogICAgYXdhaXQgZXhwZWN0VG9vTGFyZ2UocmVhZEJvdW5kZWRUZXh0KHBvc3QoIngiLnJlcGVhdCgyMDQ4KSksIDEwMjQpKTsKICB9KTsKfSk7CgpkZXNjcmliZSgicmVhZEJvdW5kZWRKc29uT3JFbXB0eSIsICgpID0+IHsKICBpdCgia2VlcHMgdGhlIGhpc3RvcmljYWwge30gZm9yIG1pc3Npbmcgb3IgbWFsZm9ybWVkIGJvZGllcyIsIGFzeW5jICgpID0+IHsKICAgIGF3YWl0IGV4cGVjdChyZWFkQm91bmRlZEpzb25PckVtcHR5KHBvc3QoIiIpLCAxMDI0KSkucmVzb2x2ZXMudG9FcXVhbCh7fSk7CiAgICBhd2FpdCBleHBlY3QocmVhZEJvdW5kZWRKc29uT3JFbXB0eShwb3N0KCJ7bm9wZSIpLCAxMDI0KSkucmVzb2x2ZXMudG9FcXVhbCh7fSk7CiAgICBhd2FpdCBleHBlY3QocmVhZEJvdW5kZWRKc29uT3JFbXB0eShwb3N0KCd7ImEiOjF9JyksIDEwMjQpKS5yZXNvbHZlcy50b0VxdWFsKHsgYTogMSB9KTsKICB9KTsKCiAgaXQoImZhaWxzIGNsb3NlZCBvbiBvdmVyc2l6ZSBpbnN0ZWFkIG9mIHN3YWxsb3dpbmcgaXQgaW50byB7fSIsIGFzeW5jICgpID0+IHsKICAgIGF3YWl0IGV4cGVjdFRvb0xhcmdlKHJlYWRCb3VuZGVkSnNvbk9yRW1wdHkocG9zdCgieCIucmVwZWF0KDIwNDgpKSwgMTAyNCkpOwogICAgYXdhaXQgZXhwZWN0VG9vTGFyZ2UocmVhZEJvdW5kZWRKc29uT3JFbXB0eSgKICAgICAgcG9zdCgic21hbGwiLCB7ICJjb250ZW50LWxlbmd0aCI6ICI5OTk5OTkiIH0pLCAxMDI0KSk7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoImxvZ1N0cnVjdHVyZWRFcnJvciIsICgpID0+IHsKICBpdCgibG9ncyBuYW1lIHBsdXMgdHJ1bmNhdGVkIHNpbmdsZS1saW5lIG1lc3NhZ2UsIG5ldmVyIHRoZSByYXcgb2JqZWN0IiwgKCkgPT4gewogICAgY29uc3Qgc3B5ID0gdmkuc3B5T24oY29uc29sZSwgImVycm9yIikubW9ja0ltcGxlbWVudGF0aW9uKCgpID0+IHVuZGVmaW5lZCk7CiAgICB0cnkgewogICAgICBjb25zdCBlcnJvciA9IG5ldyBFcnJvcihgYm9vbVxuc2Vjb25kIGxpbmUgJHsieSIucmVwZWF0KDUwMCl9YCk7CiAgICAgIChlcnJvciBhcyB1bmtub3duIGFzIFJlY29yZDxzdHJpbmcsIHVua25vd24+KS5zZWNyZXRfdG9rZW4gPSAiZG8tbm90LWxvZy1tZSI7CiAgICAgIGxvZ1N0cnVjdHVyZWRFcnJvcigiaHR0cCIsIGVycm9yKTsKICAgICAgZXhwZWN0KHNweSkudG9IYXZlQmVlbkNhbGxlZFRpbWVzKDEpOwogICAgICBjb25zdCBsaW5lID0gU3RyaW5nKHNweS5tb2NrLmNhbGxzWzBdWzBdKTsKICAgICAgZXhwZWN0KGxpbmUpLm5vdC50b0NvbnRhaW4oImRvLW5vdC1sb2ctbWUiKTsKICAgICAgZXhwZWN0KGxpbmUpLm5vdC50b0NvbnRhaW4oIlxuIik7CiAgICAgIGNvbnN0IHBhcnNlZCA9IEpTT04ucGFyc2UobGluZSkgYXMgUmVjb3JkPHN0cmluZywgc3RyaW5nPjsKICAgICAgZXhwZWN0KHBhcnNlZC5sZXZlbCkudG9CZSgiZXJyb3IiKTsKICAgICAgZXhwZWN0KHBhcnNlZC5zY29wZSkudG9CZSgiaHR0cCIpOwogICAgICBleHBlY3QocGFyc2VkLmVycm9yX25hbWUpLnRvQmUoIkVycm9yIik7CiAgICAgIGV4cGVjdChwYXJzZWQubWVzc2FnZS5sZW5ndGgpLnRvQmVMZXNzVGhhbk9yRXF1YWwoMjAwKTsKICAgICAgZXhwZWN0KHBhcnNlZC5tZXNzYWdlLnN0YXJ0c1dpdGgoImJvb20gc2Vjb25kIGxpbmUiKSkudG9CZSh0cnVlKTsKICAgIH0gZmluYWxseSB7CiAgICAgIHNweS5tb2NrUmVzdG9yZSgpOwogICAgfQogIH0pOwoKICBpdCgiYm91bmRzIG5vbi1FcnJvciB0aHJvd2FibGVzIHdpdGhvdXQgc3RyaW5naWZ5aW5nIHRoZW0iLCAoKSA9PiB7CiAgICBjb25zdCBzcHkgPSB2aS5zcHlPbihjb25zb2xlLCAiZXJyb3IiKS5tb2NrSW1wbGVtZW50YXRpb24oKCkgPT4gdW5kZWZpbmVkKTsKICAgIHRyeSB7CiAgICAgIGxvZ1N0cnVjdHVyZWRFcnJvcigib2F1dGgiLCB7IHRva2VuOiAiZG8tbm90LWxvZy1tZSIgfSk7CiAgICAgIGNvbnN0IGxpbmUgPSBTdHJpbmcoc3B5Lm1vY2suY2FsbHNbMF1bMF0pOwogICAgICBleHBlY3QobGluZSkubm90LnRvQ29udGFpbigiZG8tbm90LWxvZy1tZSIpOwogICAgICBjb25zdCBwYXJzZWQgPSBKU09OLnBhcnNlKGxpbmUpIGFzIFJlY29yZDxzdHJpbmcsIHN0cmluZz47CiAgICAgIGV4cGVjdChwYXJzZWQuZXJyb3JfbmFtZSkudG9CZSgib2JqZWN0Iik7CiAgICAgIGV4cGVjdChwYXJzZWQubWVzc2FnZSkudG9CZSgiIik7CiAgICB9IGZpbmFsbHkgewogICAgICBzcHkubW9ja1Jlc3RvcmUoKTsKICAgIH0KICB9KTsKfSk7CgpkZXNjcmliZSgicm91dGUtbGV2ZWwgYm9keSBjYXAiLCAoKSA9PiB7CiAgaXQoInJlamVjdHMgYW4gb3ZlcnNpemUgc21hbGwtdGllciByb3V0ZSBib2R5IHdpdGggNDEzIHByb2JsZW0gSlNPTiwgbm90IGNoYXJnZWQiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCByZXNwb25zZSA9IGF3YWl0IHdvcmtlci5mZXRjaCgKICAgICAgbmV3IFJlcXVlc3QoImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUuY29tL2FwaS9wYWlkLWZpbGUtdW5sb2Nrcy9xdW90ZSIsIHsKICAgICAgICBtZXRob2Q6ICJQT1NUIiwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IHBsYWludGV4dF9zaXplOiAxLCBwYWQ6ICJ4Ii5yZXBlYXQoQk9EWV9DQVBfU01BTExfQllURVMpIH0pLAogICAgICAgIGhlYWRlcnM6IHsgImNvbnRlbnQtdHlwZSI6ICJhcHBsaWNhdGlvbi9qc29uIiB9LAogICAgICB9KSwKICAgICAge30gYXMgbmV2ZXIsCiAgICAgIHt9IGFzIG5ldmVyLAogICAgKTsKICAgIGV4cGVjdChyZXNwb25zZS5zdGF0dXMpLnRvQmUoNDEzKTsKICAgIGNvbnN0IGJvZHkgPSBhd2FpdCByZXNwb25zZS5qc29uKCkgYXMgUmVjb3JkPHN0cmluZywgdW5rbm93bj47CiAgICBleHBlY3QoYm9keS5jb2RlKS50b0JlKCJpbnB1dF90b29fbGFyZ2UiKTsKICAgIGV4cGVjdChib2R5LmJpbGxpbmdfc3RhdHVzKS50b0JlKCJub3RfY2hhcmdlZCIpOwogIH0pOwoKICBpdCgic3RpbGwgc2VydmVzIGEgd2l0aGluLWNhcCBib2R5IG9uIHRoZSBzYW1lIHJvdXRlIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgcmVzcG9uc2UgPSBhd2FpdCB3b3JrZXIuZmV0Y2goCiAgICAgIG5ldyBSZXF1ZXN0KCJodHRwczovL293bmVyei5leGFtcGxlLmNvbS9hcGkvcGFpZC1maWxlLXVubG9ja3MvcXVvdGUiLCB7CiAgICAgICAgbWV0aG9kOiAiUE9TVCIsCiAgICAgICAgYm9keTogSlNPTi5zdHJpbmdpZnkoeyBwbGFpbnRleHRfc2l6ZTogMTAyNCwgZXhwaXJlc19pbl9zZWNvbmRzOiA4NjQwMCB9KSwKICAgICAgICBoZWFkZXJzOiB7ICJjb250ZW50LXR5cGUiOiAiYXBwbGljYXRpb24vanNvbiIgfSwKICAgICAgfSksCiAgICAgIHt9IGFzIG5ldmVyLAogICAgICB7fSBhcyBuZXZlciwKICAgICk7CiAgICBleHBlY3QocmVzcG9uc2Uuc3RhdHVzKS50b0JlKDIwMCk7CiAgfSk7Cn0pOwo=
+import { describe, expect, it, vi } from "vitest";
+import worker, {
+  BODY_CAP_LARGE_BYTES,
+  BODY_CAP_SMALL_BYTES,
+  BODY_CAP_TEXT_BYTES,
+  logStructuredError,
+  readBoundedBody,
+  readBoundedJson,
+  readBoundedJsonOrEmpty,
+  readBoundedText,
+} from "../src/index";
+import { OwnerzError } from "../src/types";
+
+// Bounded request bodies: every route reads through readBoundedBody with
+// a tier sized to its largest legitimate payload. Oversize bodies must
+// fail closed with input_too_large/413 (never charged), whether the size
+// is declared up front or only discovered while streaming.
+
+const post = (body: BodyInit, headers: Record<string, string> = {}) =>
+  new Request("https://ownerz.example.com/api/quote", {
+    method: "POST",
+    body,
+    headers,
+    // Node's fetch requires duplex for stream bodies.
+    ...(body instanceof ReadableStream ? { duplex: "half" } : {}),
+  } as RequestInit);
+
+const streamOf = (chunks: Uint8Array[], onCancel?: () => void) =>
+  new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(chunk);
+      controller.close();
+    },
+    cancel() { onCancel?.(); },
+  });
+
+async function expectTooLarge(promise: Promise<unknown>) {
+  const error = await promise.catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(OwnerzError);
+  expect((error as OwnerzError).code).toBe("input_too_large");
+  expect((error as OwnerzError).status).toBe(413);
+}
+
+describe("body cap tiers", () => {
+  it("sizes tiers to the largest legitimate downstream payloads", () => {
+    expect(BODY_CAP_SMALL_BYTES).toBe(256 * 1024);
+    expect(BODY_CAP_TEXT_BYTES).toBe(1024 * 1024);
+    expect(BODY_CAP_LARGE_BYTES).toBe(16 * 1024 * 1024);
+    // 10 MB transcribe input as base64 and 20 x 360k ciphertext chunks
+    // must fit the large tier; a 5 MB file as base64 must too.
+    expect(Math.ceil(10_000_000 / 3) * 4).toBeLessThan(BODY_CAP_LARGE_BYTES);
+    expect(20 * 360_000).toBeLessThan(BODY_CAP_LARGE_BYTES);
+    expect(Math.ceil(5 * 1024 * 1024 / 3) * 4).toBeLessThan(BODY_CAP_LARGE_BYTES);
+    // 100,000 chars of text, worst-case JSON-escaped, fits the text tier.
+    expect(100_000 * 6).toBeLessThan(BODY_CAP_TEXT_BYTES);
+  });
+});
+
+describe("readBoundedBody", () => {
+  it("accepts a body exactly at the cap", async () => {
+    const bytes = await readBoundedBody(post("x".repeat(1024)), 1024);
+    expect(bytes.byteLength).toBe(1024);
+  });
+
+  it("rejects one byte over the cap while streaming (no Content-Length)", async () => {
+    await expectTooLarge(readBoundedBody(
+      post(streamOf([new Uint8Array(600), new Uint8Array(425)])), 1024));
+  });
+
+  it("cancels the stream as soon as the cap is crossed", async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) { controller.enqueue(new Uint8Array(512)); },
+      cancel() { cancelled = true; },
+    });
+    await expectTooLarge(readBoundedBody(post(body), 1024));
+    expect(cancelled).toBe(true);
+  });
+
+  it("fast-fails on an oversize declared Content-Length", async () => {
+    await expectTooLarge(readBoundedBody(
+      post("small", { "content-length": String(BODY_CAP_SMALL_BYTES + 1) }),
+      BODY_CAP_SMALL_BYTES));
+  });
+
+  it("does not trust a lying small Content-Length", async () => {
+    await expectTooLarge(readBoundedBody(
+      post(streamOf([new Uint8Array(2048)]), { "content-length": "10" }), 1024));
+  });
+
+  it("ignores a malformed Content-Length and still enforces the stream cap", async () => {
+    const bytes = await readBoundedBody(
+      post("ok", { "content-length": "not-a-number" }), 1024);
+    expect(new TextDecoder().decode(bytes)).toBe("ok");
+    await expectTooLarge(readBoundedBody(
+      post(streamOf([new Uint8Array(2048)]), { "content-length": "-5" }), 1024));
+  });
+
+  it("returns empty bytes for a bodyless request", async () => {
+    const request = new Request("https://ownerz.example.com/mcp", { method: "POST" });
+    expect((await readBoundedBody(request, 1024)).byteLength).toBe(0);
+  });
+
+  it("reassembles multi-chunk bodies byte for byte", async () => {
+    const chunks = [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5]), new Uint8Array([6])];
+    expect([...await readBoundedBody(post(streamOf(chunks)), 1024)])
+      .toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe("readBoundedJson / readBoundedText", () => {
+  it("parses JSON within the cap and rejects oversize JSON", async () => {
+    await expect(readBoundedJson(post('{"a":1}'), 1024)).resolves.toEqual({ a: 1 });
+    await expectTooLarge(readBoundedJson(post(`{"a":"${"x".repeat(2048)}"}`), 1024));
+  });
+
+  it("preserves the parse error for malformed JSON within the cap", async () => {
+    await expect(readBoundedJson(post("{nope"), 1024)).rejects.toBeInstanceOf(SyntaxError);
+  });
+
+  it("caps form/text bodies the same way", async () => {
+    await expect(readBoundedText(post("grant_type=refresh_token"), 1024))
+      .resolves.toBe("grant_type=refresh_token");
+    await expectTooLarge(readBoundedText(post("x".repeat(2048)), 1024));
+  });
+});
+
+describe("readBoundedJsonOrEmpty", () => {
+  it("keeps the historical {} for missing or malformed bodies", async () => {
+    await expect(readBoundedJsonOrEmpty(post(""), 1024)).resolves.toEqual({});
+    await expect(readBoundedJsonOrEmpty(post("{nope"), 1024)).resolves.toEqual({});
+    await expect(readBoundedJsonOrEmpty(post('{"a":1}'), 1024)).resolves.toEqual({ a: 1 });
+  });
+
+  it("fails closed on oversize instead of swallowing it into {}", async () => {
+    await expectTooLarge(readBoundedJsonOrEmpty(post("x".repeat(2048)), 1024));
+    await expectTooLarge(readBoundedJsonOrEmpty(
+      post("small", { "content-length": "999999" }), 1024));
+  });
+});
+
+describe("logStructuredError", () => {
+  it("logs name plus truncated single-line message, never the raw object", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const error = new Error(`boom\nsecond line ${"y".repeat(500)}`);
+      (error as unknown as Record<string, unknown>).secret_token = "do-not-log-me";
+      logStructuredError("http", error);
+      expect(spy).toHaveBeenCalledTimes(1);
+      const line = String(spy.mock.calls[0][0]);
+      expect(line).not.toContain("do-not-log-me");
+      expect(line).not.toContain("\n");
+      const parsed = JSON.parse(line) as Record<string, string>;
+      expect(parsed.level).toBe("error");
+      expect(parsed.scope).toBe("http");
+      expect(parsed.error_name).toBe("Error");
+      expect(parsed.message.length).toBeLessThanOrEqual(200);
+      expect(parsed.message.startsWith("boom second line")).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("bounds non-Error throwables without stringifying them", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      logStructuredError("oauth", { token: "do-not-log-me" });
+      const line = String(spy.mock.calls[0][0]);
+      expect(line).not.toContain("do-not-log-me");
+      const parsed = JSON.parse(line) as Record<string, string>;
+      expect(parsed.error_name).toBe("object");
+      expect(parsed.message).toBe("");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe("route-level body cap", () => {
+  it("rejects an oversize small-tier route body with 413 problem JSON, not charged", async () => {
+    const response = await worker.fetch(
+      new Request("https://ownerz.example.com/api/paid-file-unlocks/quote", {
+        method: "POST",
+        body: JSON.stringify({ plaintext_size: 1, pad: "x".repeat(BODY_CAP_SMALL_BYTES) }),
+        headers: { "content-type": "application/json" },
+      }),
+      {} as never,
+      {} as never,
+    );
+    expect(response.status).toBe(413);
+    const body = await response.json() as Record<string, unknown>;
+    expect(body.code).toBe("input_too_large");
+    expect(body.billing_status).toBe("not_charged");
+  });
+
+  it("still serves a within-cap body on the same route", async () => {
+    const response = await worker.fetch(
+      new Request("https://ownerz.example.com/api/paid-file-unlocks/quote", {
+        method: "POST",
+        body: JSON.stringify({ plaintext_size: 1024, expires_in_seconds: 86400 }),
+        headers: { "content-type": "application/json" },
+      }),
+      {} as never,
+      {} as never,
+    );
+    expect(response.status).toBe(200);
+  });
+});
