@@ -10,7 +10,7 @@ export const TOOL_DISCOVERY_STANDARD = {
   standard: "ERC-8257-style tool manifests (EVM draft, eips.ethereum.org/EIPS/eip-8257)",
   starknetRegistry: "none_found_as_of_2026-12-21",
   registrationStatus: "not_registered_onchain",
-  note: "Discovery over Ownerz manifests only. No tool is registered in an onchain ERC-8257 registry, on Starknet or EVM, and no x402 settlement is live. Access is Ownerz prepaid credits (bought publicly or privately via STRK20 on Sepolia) or free/local as labeled per tool.",
+  note: "Ownerz tools are not registered onchain yet: ERC-8257 is an EVM standard, no Starknet registry exists, and Ownerz has not registered in the EVM registry (Base/Ethereum, testnet on Base Sepolia) because the immutable EVM creator wallet, image approval, and pricing model are still owner decisions. External tools listed separately are third-party and not verified by Ownerz. No x402 settlement is live; Ownerz access is prepaid credits (bought publicly or privately via STRK20 on Sepolia) or free/local as labeled per tool.",
 } as const;
 
 export interface ToolDiscoveryQuery {
