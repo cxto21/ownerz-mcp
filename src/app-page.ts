@@ -41,7 +41,7 @@ h2{font-size:16px;letter-spacing:.04em;margin:0 0 10px}
 h3{font-size:13px;letter-spacing:.04em;margin:0 0 8px}
 .hero{padding:36px 0 6px;max-width:860px}.hero p{color:#dbe4ff;line-height:1.55;font-size:17px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;backdrop-filter:blur(14px);margin:16px 0}
-@media(max-width:760px){main{padding:18px 14px 48px}.card{padding:16px}}
+@media(max-width:760px){main{padding:18px 12px 48px;width:100%}.card{padding:16px}}
 label{display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
 select,input,textarea{width:100%;background:#050716;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:16px;min-height:48px;font-family:Inter,sans-serif}
 textarea{min-height:150px;resize:vertical}
@@ -70,15 +70,15 @@ a{color:var(--accent)}
 .filters{display:flex;flex-wrap:wrap;gap:8px}
 .filters button{padding:10px 16px;min-height:44px;background:transparent;color:var(--muted);border:1px solid var(--line)}
 .filters button[aria-pressed="true"]{background:#eef2ff;color:#07102e;border-color:#eef2ff}
-.tool-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
-@media(max-width:900px){.tool-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:430px){.tool-grid{grid-template-columns:repeat(2,1fr);gap:9px}}
-.tool-card{text-align:left;text-transform:none;letter-spacing:normal;font-family:Inter,sans-serif;font-weight:400;background:rgba(5,7,22,.72);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:132px;display:flex;flex-direction:column;gap:7px}
+.tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px;min-width:0}
+@media(max-width:900px){.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
+.tool-card{min-width:0;max-width:100%;overflow:hidden;text-align:left;text-transform:none;letter-spacing:normal;font-family:Inter,sans-serif;font-weight:400;background:rgba(5,7,22,.72);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:132px;display:flex;flex-direction:column;gap:7px}
 .tool-card:hover{border-color:var(--accent)}
 .tool-card[aria-pressed="true"]{border-color:var(--accent);background:rgba(20,34,92,.88);box-shadow:0 0 0 1px var(--accent) inset}
 .tool-card .tool-title{font-family:Orbitron,Inter,sans-serif;font-size:13px;text-transform:uppercase;letter-spacing:.03em;line-height:1.35}
 .tool-card .tool-desc{font-size:12.5px;color:var(--muted);line-height:1.45;flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
-.tool-card .tool-badges{margin-top:2px}
+.tool-card .tool-badges{margin-top:2px;display:flex;flex-wrap:wrap;min-width:0}.tool-card .badge{max-width:100%;overflow-wrap:anywhere;white-space:normal}
 @media(max-width:640px){.tool-card{padding:11px 12px;min-height:0;gap:5px;border-radius:14px}.tool-card .tool-title{font-size:11.5px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}.tool-card .tool-desc{font-size:11.5px;line-height:1.4;-webkit-line-clamp:2;line-clamp:2}.tool-card .badge{padding:3px 7px;font-size:8.5px;margin:0 4px 4px 0}}
 .meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
 @media(max-width:760px){.meta-grid{grid-template-columns:repeat(2,1fr)}}
@@ -242,7 +242,7 @@ ${INTRO_CSS}
 const TOOLS = ${catalogJson};
 const $ = (id) => document.querySelector(id);
 const PRIVACY_LABELS = { sandbox: "Hosted · ephemeral plaintext", local: "Local · no upload", processor: "Processor · declared", account: "Account only" };
-const PROVIDER_LABELS = { ownerz: "Ownerz Worker", "cloudflare-images": "Cloudflare Images", "ownerz-local-agent": "Your local agent", "your-browser": "Your browser" };
+const PROVIDER_LABELS = { ownerz: "Ownerz Worker", "cloudflare-images": "Cloudflare Images", "ownerz-local-agent": "Your local agent", "your-browser": "Your browser", "proton-lumo": "Proton Lumo (your key, local agent)" };
 const RETENTION_LABELS = { encrypted_until_expiry: "Result encrypted · 1 hour", none: "None", user_owned: "User-owned vault", account_record: "Link record on your account", ciphertext_until_expiry: "Ciphertext only · until expiry" };
 let activeFilter = "all";
 let searchQuery = "";
@@ -715,7 +715,9 @@ $("#quoteButton").addEventListener("click", async () => {
   const scope = captureScope(tool.id);
   if (tool.runMode !== "hosted") {
     $("#metaQuote").textContent = "Free ($0)";
-    setStatus(tool.runMode === "local-agent"
+    setStatus(tool.id === "private_agent"
+      ? "Free from Ownerz: you pay Proton per token with your own key. Bounded run about USD 0.007 on Lumo Lite."
+      : tool.runMode === "local-agent"
       ? "Free: Private Brain runs on your device with the local agent. Nothing uploads."
       : tool.runMode === "panel"
         ? (tool.id === "hosted_memory" ? "Priced by size and retention: 3 credits base + 1 per started 10 KB per started 30 days. Local remember stays free." : tool.id === "private_channels" ? "Priced by lifetime: 1h 2 credits, 24h 5, 7d 15. Key generated in this tab, ciphertext only on the server." : "Free to create. Payment links pay out to your wallet address via escrow; badges are claimed on-chain by each wallet. Sepolia testnet.")
@@ -1288,6 +1290,33 @@ $("#runButton").addEventListener("click", async () => {
       const text = JSON.stringify({ available_credits: balance, usd_reference: balance / 100 }, null, 2);
       showResult(text, { name: "ownerz-balance.json", text, type: "application/json" }, null, "Account read. No credits charged.", null, scope);
       setStatus("Done.", scope);
+      return;
+    }
+    if (tool.id === "private_agent") {
+      const task = String(paramValue("task", tool.id) || "").trim();
+      if (!task) throw new Error("Write one precise task first (maximum 8,000 characters).");
+      if (task.length > 8000) throw new Error("Task exceeds 8,000 characters; narrow it to one precise task.");
+      const model = paramValue("model", tool.id) === "lumo-max" ? "lumo-max" : "lumo-lite";
+      const cap = Math.max(0, Math.min(1000, Math.floor(Number(paramValue("max_credits", tool.id)) || 0)));
+      const quotedTask = "'" + task.replaceAll("'", "'\\''") + "'";
+      const command = "LUMO_API_KEY=pass://Work/Lumo/api_key pass-cli run -- node context-agent/bin/ownerz-agent.mjs --model " + model + (cap > 0 ? " --allow-paid-tools --max-credits " + cap : "") + " " + quotedTask;
+      const text = [
+        "Connect Lumo in three steps. Your key never reaches Ownerz and is never pasted here.",
+        "",
+        "1. Get a key: open https://proton.me/lumo/api , add credits, then API keys tab, create a key (shown once). Needs Lumo Ultra, Visionary, or a Lumo business plan.",
+        "2. Keep it on your device: store it in Proton Pass and inject it with pass-cli, or set LUMO_API_KEY in your local environment. Proton says never put the key in client-side code, so this page does not ask for it.",
+        "3. Run the local agent from the Ownerz repository (copy button copies this command):",
+        "",
+        command,
+        "",
+        "Bounds: 8,000-character task, 6 steps, 4 tool calls, 1,024 output tokens per step. Local Private Brain search is free; hosted tools " + (cap > 0 ? "run only under your " + cap + "-credit cap, quoted before each call." : "are off (credit cap 0)."),
+        "Cost: you pay Proton per token (" + model + "); Ownerz charges no credits for inference.",
+        "Honest limits: Lumo sees the prompt plaintext at Proton (declared processor, not end-to-end encrypted, no announced PQC layer).",
+        "",
+        "Working on a private repository instead? Lumo Code is Proton's terminal agent: requests are U2L-encrypted to Lumo, it stays inside your project folder, privacy mode masks personal data, and API-key sessions are never saved to your account. Note: U2L encryption is a Lumo Code feature; the raw API used by the Ownerz local agent is TLS only. Guide: https://developer.proton.me/lumo-code/guides/private-repositories",
+      ].join("\n");
+      showResult(text, null, null, "Local agent. No key entered, no upload to Ownerz, no credits charged.", command, scope);
+      setStatus("Copy the command and run it on your device. Your Lumo key stays there.", scope);
       return;
     }
     if (tool.runMode === "local-agent") {

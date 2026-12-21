@@ -9,6 +9,9 @@ describe("mobile tool cards stay compact", () => {
     const html = appPage(origin);
     expect(html).toContain("@media(max-width:640px){.tool-card{padding:11px 12px;min-height:0");
     expect(html).toContain("-webkit-line-clamp:2;line-clamp:2");
+    expect(html).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
+    expect(html).not.toContain(".tool-grid{grid-template-columns:repeat(2,1fr)}");
+    expect(html).toContain(".tool-card{min-width:0;max-width:100%;overflow:hidden");
     expect(html).toContain("tool.description.slice(0, 79)");
     // Full description still reaches the popup/workspace.
     expect(html).toContain('$("#workspaceDescription").textContent = tool.description');
