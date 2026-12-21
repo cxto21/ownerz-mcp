@@ -35,9 +35,10 @@ import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, o
 import { listTools, toolDetail, toolsPage } from "./tools-explorer";
 import { freeToolsPage, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "./seo-landings";
 import { externalToolDetail, listExternalTools } from "./external-tools";
+import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.45";
+const VERSION = "0.32.46";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -998,6 +999,7 @@ app.post("/api/trial-key", async (c) => {
   try {
     const auth = await authenticate(c.env, c.req.raw);
     const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
+    if (auth) assertBodyNetworkMatchesAuth(auth, body);
     await verifyTurnstile(c.env, body.turnstile_token ?? c.req.header("x-turnstile-token"), clientIp(c.req.raw));
     await guard(c.env, "trial_key", c.req.raw, auth ?? undefined);
     return c.json(await claimTrialKey(c.env, auth, c.res.headers.get("x-request-id") ?? undefined));
@@ -1008,6 +1010,7 @@ app.post("/api/tools/:id", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
     const body = await readBoundedJson(c.req.raw, BODY_CAP_LARGE_BYTES) as Record<string, any>;
+    if (body.input !== undefined) assertBodyNetworkMatchesAuth(auth, body);
     if (c.req.param("id") === "get_balance") { requireScope(auth, "balance:read"); return c.json(await getBalance(c.env, auth)); }
     const input = body.input ?? body;
     const idempotencyKey = String(body.idempotency_key ?? c.req.header("idempotency-key") ?? "");
@@ -1022,7 +1025,7 @@ app.post("/api/wallet/challenge", async (c) => {
     await assertOperationEnabled(c.env, "wallet_challenge");
     await enforceRateLimitPolicy(c.env, "wallet_challenge_per_ip", clientIp(c.req.raw));
     await enforceRateLimitPolicy(c.env, "wallet_challenge_per_wallet", String(body.wallet_address ?? "unknown").toLowerCase());
-    return c.json(await createChallenge(c.env, String(body.wallet_address ?? "")));
+    return c.json(await createChallenge(c.env, String(body.wallet_address ?? ""), body.network));
   } catch (error) {
     return jsonError(error);
   }
@@ -1054,6 +1057,7 @@ app.get("/api/session", async (c) => {
     ).bind(auth.accountId).first().catch(() => null);
     return c.json({
       authenticated: true,
+      network: authNetwork(auth),
       auth_method: auth.authMethod ?? "api_key",
       wallet_address: auth.walletAddress,
       account_id: auth.accountId,
@@ -1081,12 +1085,14 @@ app.post("/api/topup/verify", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
     return c.json(await verifyTopup(
       c.env,
       auth.accountId,
       auth.walletAddress,
       String(body.intent_id ?? ""),
       String(body.tx_hash ?? ""),
+      { expectedNetwork: authNetwork(auth) },
     ));
   } catch (error) {
     return jsonError(error);
@@ -1123,6 +1129,7 @@ app.post("/api/run", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "tool_execution", c.req.raw, auth);
     const body = await readBoundedJson(c.req.raw, BODY_CAP_LARGE_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
     const idempotencyKey = String(body.idempotency_key ?? c.req.header("idempotency-key") ?? "");
     return c.json(await runTool(c.env, auth, String(body.tool_id ?? ""), body.input ?? {}, idempotencyKey));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
@@ -1175,6 +1182,7 @@ app.post("/api/topup", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "topup", c.req.raw, auth);
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
     return c.json(await createTopup(c.env, auth, Number(body.credits), body.currency));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
@@ -1190,6 +1198,7 @@ app.post("/api/topup/private", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     await guard(c.env, "topup", c.req.raw, auth);
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
     return c.json(await createPrivateTopup(c.env, auth, Number(body.credits), body.currency));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
@@ -1268,6 +1277,7 @@ app.post("/api/keys", async (c) => {
       expiresInSeconds: body.expires_in_seconds === undefined ? undefined : Number(body.expires_in_seconds),
       requestId: c.res.headers.get("x-request-id") ?? undefined,
       idempotencyKey: c.req.header("idempotency-key") ?? (typeof body.idempotency_key === "string" ? body.idempotency_key : undefined),
+      network: body.network,
     }), 201);
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
@@ -1294,6 +1304,7 @@ app.post("/api/keys/:id/rotate", async (c) => {
     requireFreshSignature(auth);
     await enforceRateLimitPolicy(c.env, "keys_manage_per_account", auth.accountId, { accountId: auth.accountId });
     const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
+    assertBodyNetworkMatchesAuth(auth, body);
     const rotated = await rotateApiKey(c.env, auth, c.req.param("id"), {
       scopes: Array.isArray(body.scopes) ? body.scopes.map(String) : undefined,
       spendingCapCredits: body.spending_cap_credits === undefined ? undefined : Number(body.spending_cap_credits),
@@ -1454,10 +1465,16 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
         tool_id: z.string(),
         input: z.record(z.string(), z.unknown()),
         idempotency_key: z.string().min(1).max(128),
+        network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional(),
       },
     },
-    async ({ tool_id, input, idempotency_key }) =>
-      textResult(await runTool(env, requireAuth(auth), tool_id, input, idempotency_key)),
+    async ({ tool_id, input, idempotency_key, network }) => {
+      const a = requireAuth(auth);
+      // Network comes from the credential only; a mismatched field is
+      // rejected before any debit (never honored as a balance selector).
+      assertBodyNetworkMatchesAuth(a, { network });
+      return textResult(await runTool(env, a, tool_id, input, idempotency_key));
+    },
   );
 
   server.registerTool(
@@ -1624,17 +1641,17 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     "create_topup",
     {
       description: "Create a Starknet Sepolia USDC or STRK top-up intent (STRK priced by live STRK/USD quote with disclosed 1% buffer) bound by intent_hash to the Ownerz Checkout escrow contract. Disabled until the checkout contract is deployed/configured. Pay the contract (never a personal wallet) the exact amount passing intent_hash, then verify the transaction hash; escrow releases after verified credit or refunds after expiry.",
-      inputSchema: { credits: z.number().int().min(100).max(100_000), currency: z.enum(["USDC", "STRK"]).default("USDC") },
+      inputSchema: { credits: z.number().int().min(100).max(100_000), currency: z.enum(["USDC", "STRK"]).default("USDC"), network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional() },
     },
-    async ({ credits, currency }) => textResult(await createTopup(env, requireAuth(auth), credits, currency)),
+    async ({ credits, currency, network }) => { const a = requireAuth(auth); assertBodyNetworkMatchesAuth(a, { network }); return textResult(await createTopup(env, a, credits, currency)); },
   );
   server.registerTool(
     "create_private_topup",
     {
       description: "Create a private STRK20 Starknet Sepolia top-up intent bound by poseidon intent_commitment. Returns Ready/Xverse Wallet API withdraw+invoke actions to the Ownerz helper; secret and viewing key are never requested or returned. Amount/timing/helper leg are public, payer inside pool is hidden. Then verify_topup with only the tx hash.",
-      inputSchema: { credits: z.number().int().min(100).max(100_000), currency: z.enum(["USDC", "STRK"]).default("USDC") },
+      inputSchema: { credits: z.number().int().min(100).max(100_000), currency: z.enum(["USDC", "STRK"]).default("USDC"), network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional() },
     },
-    async ({ credits, currency }) => textResult(await createPrivateTopup(env, requireAuth(auth), credits, currency)),
+    async ({ credits, currency, network }) => { const a = requireAuth(auth); assertBodyNetworkMatchesAuth(a, { network }); return textResult(await createPrivateTopup(env, a, credits, currency)); },
   );
   server.registerTool(
     "verify_topup",
@@ -1644,7 +1661,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     },
     async ({ intent_id, tx_hash }) => {
       const verifiedAuth = requireAuth(auth);
-      return textResult(await verifyTopup(env, verifiedAuth.accountId, verifiedAuth.walletAddress, intent_id, tx_hash));
+      return textResult(await verifyTopup(env, verifiedAuth.accountId, verifiedAuth.walletAddress, intent_id, tx_hash, { expectedNetwork: authNetwork(verifiedAuth) }));
     },
   );
 

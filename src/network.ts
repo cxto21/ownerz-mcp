@@ -1,7 +1,7 @@
 import { OwnerzError, type Env } from "./types";
 
 /**
- * Network abstraction (Phase 0, slices 0.1/0.2).
+ * Network abstraction (Phase 0, slices 0.1-0.5).
  *
  * `network` is server-side context for identity, balance, credential,
  * job, ledger, receipt, and payment rail. Starknet Sepolia is the only
@@ -154,4 +154,63 @@ export function resolveNetworkConfig(env: Env, network: Network): NetworkConfig 
     strk20PoolAddress: clean(env.STRK20_POOL_ADDRESS),
     strk20HelperAddress: clean(env.STRK20_HELPER_ADDRESS),
   };
+}
+
+/**
+ * Network stored on a credential/object row. Anything that is not a
+ * known network fails closed (null): a corrupt row must never silently
+ * become Sepolia and spend from the Sepolia balance.
+ */
+export function credentialNetwork(value: unknown): Network | null {
+  return isNetwork(value) ? value : null;
+}
+
+/**
+ * A loose `network` field in a request body is never trusted to select
+ * a balance: the credential's network is the only network. If the body
+ * names a different network the request is rejected before any debit,
+ * intent, or provider work; naming the credential's own network is a
+ * no-op. Absent field is fine (the credential decides).
+ */
+export function assertBodyNetworkMatchesAuth(
+  auth: { network?: Network } | null | undefined,
+  body: Record<string, unknown> | null | undefined,
+): Network {
+  const network = authNetwork(auth);
+  if (body && Object.prototype.hasOwnProperty.call(body, "network")
+      && body.network !== undefined && body.network !== null) {
+    const requested = parseNetwork(body.network);
+    if (requested !== network) {
+      throw new OwnerzError(
+        "network_mismatch",
+        `This credential operates on ${network}; it cannot spend, credit, or create value on ${requested}. The network comes from the credential, never from the request body. No credits were charged.`,
+        403,
+        { network, requested_network: requested },
+      );
+    }
+  }
+  return network;
+}
+
+/**
+ * Validate a stored (network, chain_id) pair for consistency. Returns
+ * the network, or throws fail-closed on a corrupt/mismatched pair.
+ */
+export function assertNetworkMatchesChainId(
+  networkValue: unknown,
+  chainId: unknown,
+): Network {
+  const network = credentialNetwork(networkValue);
+  const chainNetwork = networkForChainId(
+    typeof chainId === "string" ? chainId : null,
+  );
+  if (!network || !chainNetwork || network !== chainNetwork) {
+    throw new OwnerzError(
+      "network_chain_mismatch",
+      "Stored network and chain_id disagree; this record cannot be credited or spent from. No credits were charged.",
+      409,
+      { network: typeof networkValue === "string" ? networkValue : null },
+    );
+  }
+  return network;
 }

@@ -587,8 +587,8 @@ export async function mailResultDraft(env: Env, auth: AuthContext, mailOrderId: 
 }
 
 async function findRunnerJob(env: Env, auth: AuthContext, runnerKey: string) {
-  return env.DB.prepare("SELECT * FROM jobs WHERE account_id = ? AND idempotency_key = ?")
-    .bind(auth.accountId, runnerKey).first<Record<string, unknown>>();
+  return env.DB.prepare("SELECT * FROM jobs WHERE account_id = ? AND network = ? AND idempotency_key = ?")
+    .bind(auth.accountId, auth.network ?? "starknet-sepolia", runnerKey).first<Record<string, unknown>>();
 }
 
 export async function approveMailOrder(
