@@ -1,1 +1,242 @@
-IyBPd25lcnogb3BlcmF0aW9uczogYmFja3VwIGRyaWxsLCBoZWFsdGgsIG1ldHJpY3MsIGFuZCBhbGVydHMKClRoaXMgaXMgdGhlIG9wZXJhdG9yLWZhY2luZyBvcGVyYXRpb25zIGRvY3VtZW50LiBJbXBsZW1lbnRhdGlvbiBkZXRhaWwgZm9yCnJhdGUgbGltaXRzLCBraWxsIHN3aXRjaGVzLCBhdWRpdCBldmVudHMsIGFuZCBhY2NvdW50IGV4cG9ydC9kZWxldGlvbiBsaXZlcwppbiBgZG9jcy9jb250ZXh0L29wZXJhdGlvbnMubWRgOyBzZWNyZXQgcm90YXRpb24gbGl2ZXMgaW4KYGRvY3Mvc2VjcmV0LXJvdGF0aW9uLm1kYC4KClN0YXR1cyBsYWJlbHMgdXNlZCBiZWxvdzoKCi0gKipJbXBsZW1lbnRlZCoqIOKAlCBjb2RlIGV4aXN0cyBpbiB0aGlzIHJlcG8gYW5kIHdhcyBleGVyY2lzZWQgbG9jYWxseS4KLSAqKlNwZWMqKiDigJQgdGhlIGNvbnRyYWN0IG9wZXJhdG9ycyBhbmQgZnV0dXJlIGNvZGUgc2hvdWxkIGZvbGxvdy4gQSBzcGVjCiAgaXRlbSBpcyBub3QgYSBjbGFpbSB0aGF0IHByb2R1Y3Rpb24gZW1pdHMgaXQgdG9kYXkuCgojIyAxLiBMb2NhbCBiYWNrdXAgLyByZXN0b3JlIGRyaWxsIChpbXBsZW1lbnRlZCkKClRoZSBkcmlsbCBwcm92ZXMgdGhlIGV4cG9ydCDihpIgY2hlY2tzdW0g4oaSIHJlc3RvcmUg4oaSIHZlcmlmeSBtZWNoYW5pY3Mgb24Kc3ludGhldGljIGZpeHR1cmUgZGF0YS4gSXQgbmV2ZXIgcmVhZHMgcHJvZHVjdGlvbiBkYXRhLCBuZXZlciBjb25uZWN0cyB0bwpDbG91ZGZsYXJlL0QxLCBhbmQgcHJpbnRzIG9ubHkgcm93IGNvdW50cywgYnl0ZSBzaXplcywgYW5kIFNIQS0yNTYgaGFzaGVzLgoKYGBgYmFzaAojIEZ1bGwgZHJpbGwgaW4gYSB0ZW1wIGRpcmVjdG9yeSAoYnVuZGxlIGRlbGV0ZWQgYWZ0ZXJ3YXJkcyk6Cm5vZGUgc2NyaXB0cy9iYWNrdXAtZHJpbGwubWpzCgojIEtlZXAgdGhlIGJ1bmRsZSBmb3IgaW5zcGVjdGlvbjoKbm9kZSBzY3JpcHRzL2JhY2t1cC1kcmlsbC5tanMgLS1vdXQgL3RtcC9vd25lcnotZHJpbGwKCiMgUmUtdmVyaWZ5IGEga2VwdCBidW5kbGUgKGNoZWNrc3Vtcywgc2VjcmV0LXBhdHRlcm4gc2NhbiwgU1FMIHJlc3RvcmUKIyBpbnRvIGEgZnJlc2ggdGVtcCBTUUxpdGUgZGF0YWJhc2UsIGNvdW50L2hhc2gvbGVkZ2VyIGNvbXBhcmlzb24pOgpub2RlIHNjcmlwdHMvdmVyaWZ5LWJhY2t1cC1idW5kbGUubWpzIC90bXAvb3duZXJ6LWRyaWxsCgojIFRoZSBkcmlsbCBTUUwgYWxzbyBzYXRpc2ZpZXMgdGhlIHByb2R1Y3Rpb24gZXhwb3J0IHNoYXBlIHZlcmlmaWVyOgpub2RlIHNjcmlwdHMvdmVyaWZ5LWJhY2t1cC5tanMgL3RtcC9vd25lcnotZHJpbGwvYmFja3VwLnNxbApgYGAKCldoYXQgdGhlIGRyaWxsIGRvZXMsIGluIG9yZGVyOgoKMS4gQ3JlYXRlcyBhIHN5bnRoZXRpYyBTUUxpdGUgZGF0YWJhc2Ugd2l0aCB0aGUgc2l4IHRhYmxlcyB0aGUgcHJvZHVjdGlvbgogICB2ZXJpZmllciByZXF1aXJlczogYGFjY291bnRzYCwgYGFwaV9rZXlzYCwgYGpvYnNgLCBgbGVkZ2VyX2VudHJpZXNgLAogICBgcGF5bWVudF9pbnRlbnRzYCwgYHJlY2VpcHRzYC4gQ29sdW1ucyBhcmUgYSBkcmlsbCBzdWJzZXQsICoqbm90KiogdGhlCiAgIHByb2R1Y3Rpb24gc2NoZW1hLCBhbmQgYWxsIHJvd3MgYXJlIGZpeHR1cmUgcm93cyAoaGFzaC1zaGFwZWQgZmFrZSBrZXkKICAgaGFzaGVzLCBgZml4dHVyZS1zaWduYXR1cmUtKmAgcmVjZWlwdHMsIGZpeGVkIHRpbWVzdGFtcHMpLgoyLiBFeHBvcnRzIGBiYWNrdXAuanNvbmAgKGNhbm9uaWNhbCwgc29ydGVkIGtleXMpIGFuZCBgYmFja3VwLnNxbGAKICAgKGBDUkVBVEUgVEFCTEVgICsgYElOU0VSVGAgc3RhdGVtZW50cykuCjMuIFdyaXRlcyBgbWFuaWZlc3QuanNvbmAgKHBlci10YWJsZSByb3cgY291bnRzIGFuZCBjYW5vbmljYWwgU0hBLTI1NgogICBoYXNoZXMsIGxlZGdlciB0b3RhbCwgcGVyLWZpbGUgYnl0ZXMgKyBTSEEtMjU2KSBhbmQgYFNIQTI1NlNVTVNgLgo0LiBTY2FucyB0aGUgYnVuZGxlIGZvciBmb3JiaWRkZW4gc2VjcmV0IHBhdHRlcm5zIChwbGFpbnRleHQgT3duZXJ6IEFQSQogICBrZXlzLCBiZWFyZXIgdG9rZW5zLCBwcml2YXRlLWtleSBKV0sgbWF0ZXJpYWwsIHNlY3JldCBhc3NpZ25tZW50cykg4oCUCiAgIHRoZSBzYW1lIGNvZGVzIGFzIGBzY3JpcHRzL3ZlcmlmeS1iYWNrdXAubWpzYCwgd2l0aG91dCBwcmludGluZyBtYXRjaGVzLgo1LiBSZXN0b3JlcyBgYmFja3VwLnNxbGAgaW50byBhICoqbmV3KiogdGVtcG9yYXJ5IFNRTGl0ZSBkYXRhYmFzZSBhbmQKICAgdmVyaWZpZXMgcm93IGNvdW50cywgcGVyLXRhYmxlIGNhbm9uaWNhbCBoYXNoZXMsIGFuZCB0aGUgbGVkZ2VyIHRvdGFsCiAgIGFnYWluc3QgdGhlIG1hbmlmZXN0OyB0aGUgSlNPTiBleHBvcnQgaXMgY2hlY2tlZCB0aGUgc2FtZSB3YXkuCjYuIFByaW50cyBhIEpTT04gcHJvb2YgKGBva2AsIHBlci10YWJsZSBjb3VudHMvaGFzaGVzLCBmaWxlIGNoZWNrc3VtcywKICAgaW5kaXZpZHVhbCBjaGVjayBib29sZWFucywgYGZpeHR1cmVfb25seTogdHJ1ZWAsCiAgIGBwcm9kdWN0aW9uX2RhdGFfdG91Y2hlZDogZmFsc2VgKSBhbmQgZXhpdHMgMCBvbmx5IGlmIGV2ZXJ5IGNoZWNrIHBhc3Nlcy4KClRhbXBlcmluZyB3aXRoIGFueSBidW5kbGUgZmlsZSBhZnRlciBleHBvcnQgZmFpbHMgdmVyaWZpY2F0aW9uIHdpdGgKYGNoZWNrc3VtX21pc21hdGNoOjxmaWxlPmAuIFRoaXMgaXMgY292ZXJlZCBieSBgdGVzdHMvb3BzLXNjcmlwdHMudGVzdC50c2AuCgojIyMgQ2FkZW5jZQoKLSBSdW4gdGhlIGRyaWxsIGFmdGVyIGFueSBjaGFuZ2UgdG8gYmFja3VwIHRvb2xpbmcgb3IgdGFibGUgc2hhcGUsIGFuZCBpbgogIENJIG9yIGEgd2Vla2x5IG9wZXJhdG9yIHJvdXRpbmUgb25jZSByZWFsIHVzZXJzIG9yIG1vbmV5IGFyZSBpbnZvbHZlZC4KLSBBIGZhaWxpbmcgZHJpbGwgYmxvY2tzIHJlbGlhbmNlIG9uIHRoZSBiYWNrdXAgcHJvY2VkdXJlIHVudGlsIGZpeGVkOwogIHRyZWF0IGl0IGFzIGByZXN0b3JlX2RyaWxsX2ZhaWxlZGAgKHNlZSBhbGVydHMgYmVsb3cpLgoKIyMjIFByb2R1Y3Rpb24gYmFja3VwIGFuZCByZXN0b3JlIChvcGVyYXRvciBwcm9jZWR1cmUsIG5vdCBhdXRvbWF0ZWQgaGVyZSkKClByb2R1Y3Rpb24gYmFja3VwcyByZW1haW4gYW4gb3BlcmF0b3ItcnVuIHByb2NlZHVyZSDigJQgbm90aGluZyBpbiB0aGlzIHJlcG8KZXhwb3J0cyBvciByZXN0b3JlcyBwcm9kdWN0aW9uIGRhdGEgYXV0b21hdGljYWxseS4gVGhlIGZ1bGwgcHJvY2VkdXJlCihleHBvcnQgd2l0aCBXcmFuZ2xlciwgdmVyaWZ5IHdpdGggYHNjcmlwdHMvdmVyaWZ5LWJhY2t1cC5tanNgLCBlbmNyeXB0CmJlZm9yZSBvZmYtbWFjaGluZSBzdG9yYWdlLCByZWhlYXJzZSBpbnRvIGEgbmV3IG5vbi1wcm9kdWN0aW9uIGRhdGFiYXNlLApraWxsLXN3aXRjaC1maXJzdCBwcm9kdWN0aW9uIHJlc3RvcmUgaW50byBhIG5ldyBEMSBkYXRhYmFzZSkgaXMgZG9jdW1lbnRlZAppbiBgZG9jcy9jb250ZXh0L29wZXJhdGlvbnMubWRgIHVuZGVyICJCYWNrdXAgYW5kIHJlc3RvcmUgcnVuYm9vayIuIFJ1bGVzCnRoYXQgYWx3YXlzIGFwcGx5OgoKLSBOZXZlciByZWhlYXJzZSBhIHJlc3RvcmUgYnkgb3ZlcndyaXRpbmcgcHJvZHVjdGlvbi4KLSBUcmVhdCBldmVyeSBleHBvcnQgYXMgc2Vuc2l0aXZlOyBlbmNyeXB0IGJlZm9yZSBvZmYtbWFjaGluZSBzdG9yYWdlIGFuZAogIHN0b3JlIHRoZSBjaGVja3N1bSBzZXBhcmF0ZWx5IGZyb20gdGhlIGVuY3J5cHRlZCBmaWxlLgotIFJlY29yZCBiYWNrdXAgdGltZSwgY2hlY2tzdW0sIHJlc3RvcmUgdGFyZ2V0LCByb3cgY291bnRzLCBvcGVyYXRvciwgYW5kCiAgcmVzdWx0IGluIHRoZSBvcGVyYXRpb25zIGxvZy4gQ291bnRzIGFuZCBoYXNoZXMgb25seSDigJQgbmV2ZXIgcm93IGNvbnRlbnQuCi0gUHJvcG9zZWQgdGFyZ2V0cyB0byBjb25maXJtIGJlZm9yZSByZWFsLW1vbmV5IHByb2R1Y3Rpb24gKHNwZWMsIG5vdCBhCiAgY3VycmVudCBjb21taXRtZW50KTogUlBPIOKJpCAyNGggKGRhaWx5IGV4cG9ydCksIFJUTyDiiaQgNGggKHJlc3RvcmUgaW50byBhCiAgbmV3IGRhdGFiYXNlLCB2ZXJpZnksIHN3aXRjaCBiaW5kaW5ncykuCgojIyAyLiBIZWFsdGggYW5kIHN0YXR1cyAoaW1wbGVtZW50ZWQgc3VyZmFjZSkKCmBHRVQgL2hlYWx0aGAgcmV0dXJucyBgMjAwYCB3aGVuIHRoZSBkYXRhYmFzZSBhbnN3ZXJzIGBTRUxFQ1QgMWAgYW5kIHRoZQpzZWN1cml0eSBjb25maWd1cmF0aW9uIHZhbGlkYXRlcywgb3RoZXJ3aXNlIGA1MDNgLiBSZXNwb25zZSBmaWVsZHMgKGNvZGVzCmFuZCBib29sZWFucyBvbmx5LCBuZXZlciBzZWNyZXQgdmFsdWVzKToKCnwgRmllbGQgfCBWYWx1ZXMgfAp8IC0tLSB8IC0tLSB8CnwgYG9rYCB8IGB0cnVlYCAvIGBmYWxzZWAgfAp8IGBzZXJ2aWNlYCB8IGBvd25lcnotbWNwYCB8CnwgYHZlcnNpb25gIHwgV29ya2VyIHZlcnNpb24gc3RyaW5nIHwKfCBgZGF0YWJhc2VgIHwgYHJlYWR5YCAvIGB1bmF2YWlsYWJsZWAgfAp8IGBjb25maWd1cmF0aW9uYCB8IGByZWFkeWAgLyBgYXR0ZW50aW9uX3JlcXVpcmVkYCAob21pdHRlZCB3aGVuIERCIGlzIGRvd24pIHwKfCBgdG9wdXBzYCB8IGBjb25maWd1cmVkYCAvIGBjaGVja291dF9wZW5kaW5nYCAvIGBiZW5lZmljaWFyeV9wZW5kaW5nYCAvIGBtYWlubmV0X2Rpc2FibGVkYCB8CnwgYGRpc3RyaWJ1dGlvbmAgfCBgcHJlLXJlZ2lzdHJhdGlvbmAgfAoKYEdFVCAvc3RhdHVzYCBpcyB0aGUgaHVtYW4gcGFnZSBvdmVyIHRoZSBzYW1lIGRhdGFiYXNlIHJlYWRpbmVzcyBzaWduYWwgYW5kCmxpbmtzIHRvIGAvaGVhbHRoYCBmb3IgdGhlIG1hY2hpbmUtcmVhZGFibGUgc3RhdGUuCgpPcGVyYXRvciBpbnRlcnByZXRhdGlvbjoKCi0gYDUwM2AgKyBgZGF0YWJhc2U6IHVuYXZhaWxhYmxlYCDihpIgRDEvYmluZGluZyBpbmNpZGVudDsgcGFnZSBvbi1jYWxsLgotIGA1MDNgICsgYGNvbmZpZ3VyYXRpb246IGF0dGVudGlvbl9yZXF1aXJlZGAg4oaSIGEgcmVxdWlyZWQgc2VjcmV0L2JpbmRpbmcKICBpcyBtaXNzaW5nIG9yIG1hbGZvcm1lZDsgY2hlY2sgY29uZmlndXJhdGlvbiBjb2Rlcywgcm90YXRlL3JlcGFpciBwZXIKICBgZG9jcy9zZWNyZXQtcm90YXRpb24ubWRgLiBEbyBub3QgImZpeCIgYnkgcHJpbnRpbmcgc2VjcmV0IHZhbHVlcy4KLSBgMjAwYCArIGB0b3B1cHM6IGNoZWNrb3V0X3BlbmRpbmdgIOKGkiBoZWFsdGh5LCB0b3AtdXBzIGludGVudGlvbmFsbHkgb2ZmIHVudGlsIHRoZSBPd25lcnogQ2hlY2tvdXQgY29udHJhY3QgaXMgZGVwbG95ZWQgYW5kIGNvbmZpZ3VyZWQuIFRoZSBlc2Nyb3cgYmVuZWZpY2lhcnkgaXMgc2VydmVyLXNpZGUgb25seSBhbmQgbmV2ZXIgYXBwZWFycyBpbiBoZWFsdGggb3V0cHV0LgoKIyMgMy4gTWV0cmljcyBzcGVjCgpTcGVjIGZvciBkYXNoYm9hcmRzL2FsZXJ0aW5nLiBMYWJlbHMgYXJlIGFsbG93bGlzdGVkIGNvZGVzIG9ubHkuIE5ldmVyIGVtaXQKZmlsZSBjb250ZW50LCBleHRyYWN0ZWQgdGV4dCwgcHJvbXB0cywgZW1haWwgYWRkcmVzc2VzLCBBUEkga2V5cyBvciBoYXNoZXMsCndhbGxldCBhZGRyZXNzZXMvc2lnbmF0dXJlcywgYWNjb3VudCBJRHMsIHJhdyBJUHMsIGNpcGhlcnRleHQsIG9yIGZyZWUtZm9ybQplcnJvciBtZXNzYWdlcyBhcyBtZXRyaWMgbGFiZWxzIG9yIGxvZyBmaWVsZHMuCgp8IE1ldHJpYyB8IFR5cGUgfCBMYWJlbHMgfCBBbGVydCB0aHJlc2hvbGQgKHByb3Bvc2VkKSB8IFNldmVyaXR5IHwKfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfCAtLS0gfAp8IGBvd25lcnpfaGVhbHRoX29rYCB8IGdhdWdlIDAvMSB8IGBlbnZpcm9ubWVudGAgfCBgMGAgZm9yIDIgY29uc2VjdXRpdmUgbWludXRlcyB8IGNyaXRpY2FsIHwKfCBgb3duZXJ6X2hlYWx0aF9sYXRlbmN5X21zYCB8IGhpc3RvZ3JhbSB8IGBlbnZpcm9ubWVudGAgfCBwOTUgPiAyMDAwbXMgZm9yIDEwbSB8IHdhcm5pbmcgfAp8IGBvd25lcnpfZGJfZXJyb3JzX3RvdGFsYCB8IGNvdW50ZXIgfCBgb3BlcmF0aW9uYCB8ID4gNSBpbiA1bSB8IGhpZ2ggfAp8IGBvd25lcnpfcmVxdWVzdHNfdG90YWxgIHwgY291bnRlciB8IGByb3V0ZV9ncm91cGAsIGBzdGF0dXNfY2xhc3NgIHwgNXh4IHJhdGlvID4gNSUgb3ZlciAxMG0gKG1pbiA1MCByZXEpIHwgaGlnaCB8CnwgYG93bmVyel9yYXRlX2xpbWl0X2RlbmllZF90b3RhbGAgfCBjb3VudGVyIHwgYHBvbGljeWAgfCA+IDEww5cgNy1kYXkgc2FtZS1ob3VyIGJhc2VsaW5lIHwgd2FybmluZyB8CnwgYG93bmVyel9vcGVyYXRpb25fYmxvY2tlZF90b3RhbGAgfCBjb3VudGVyIHwgYG9wZXJhdGlvbmAsIGByZWFzb25fY29kZWAgfCBhbnkga2lsbC1zd2l0Y2ggY2hhbmdlIHwgaGlnaCB8CnwgYG93bmVyel90b3B1cF92ZXJpZmljYXRpb25fZmFpbHVyZXNfdG90YWxgIHwgY291bnRlciB8IGBjb2RlYCB8ID4gMyBpbiAxaCB8IGhpZ2ggfAp8IGBvd25lcnpfcmVmdW5kc190b3RhbGAgfCBjb3VudGVyIHwgYHRvb2xfaWRgIHwgPiAxMCBpbiAxaCBvciA+IDI1JSBvZiBydW5zIGluIDFoIHwgd2FybmluZyB8CnwgYG93bmVyel9hdWRpdF93cml0ZV9mYWlsdXJlc190b3RhbGAgfCBjb3VudGVyIHwg4oCUIHwgPiAwIGluIDVtIHwgaGlnaCB8CnwgYG93bmVyel9iYWNrdXBfdmVyaWZ5X29rYCB8IGdhdWdlIDAvMSB8IGBlbnZpcm9ubWVudGAgfCBgMGAsIG9yIG5vIHN1Y2Nlc3MgaW4gMzZoIHwgaGlnaCB8CnwgYG93bmVyel9yZXN0b3JlX2RyaWxsX29rYCB8IGdhdWdlIDAvMSB8IGBlbnZpcm9ubWVudGAgfCBgMGAsIG9yIG5vIHN1Y2Nlc3MgaW4gOCBkYXlzIHwgd2FybmluZyB8CnwgYG93bmVyel9jcmVkaXRzX3Jlc2VydmVkX2FnZV9zZWNvbmRzYCB8IGdhdWdlIHwg4oCUIHwgb2xkZXN0IHJlc2VydmF0aW9uID4gMTVtIHwgd2FybmluZyB8CgpQcm9wb3NlZCBzZXJ2aWNlIG9iamVjdGl2ZXMgdG8gY29uZmlybSBiZWZvcmUgcmVhbC1tb25leSBwcm9kdWN0aW9uOgpgL2hlYWx0aGAgYXZhaWxhYmlsaXR5IOKJpSA5OS41JSBtb250aGx5OyBxdW90ZS9ydW4gNXh4IHJhdGlvIDwgMSUgbW9udGhseS4KVGhlc2UgYXJlIHRhcmdldHMsIG5vdCBtZWFzdXJlZCBjbGFpbXMuCgojIyA0LiBBbGVydCBob29rcyAoaW1wbGVtZW50ZWQsIGVudi1nYXRlZCwgZHJ5LXJ1biBieSBkZWZhdWx0KQoKYHNjcmlwdHMvYWxlcnQtaG9vay5tanNgIGlzIHRoZSBvcGVyYXRvciBhbGVydCBzZW5kZXIuIFNhZmV0eSBjb250cmFjdDoKCi0gV2l0aG91dCBgLS1zZW5kYCBpdCAqKm5ldmVyKiogbWFrZXMgYSBuZXR3b3JrIHJlcXVlc3Q7IGl0IHByaW50cyB0aGUKICBwYXlsb2FkIGFuZCB3aGV0aGVyIHNlbmRpbmcgaXMgY29uZmlndXJlZC4KLSBXaXRoIGAtLXNlbmRgIGl0IHN0aWxsIHNlbmRzIG5vdGhpbmcgdW5sZXNzIGJvdGggYXJlIHNldDoKICBgT1dORVJaX0FMRVJUU19FTkFCTEVEPXRydWVgIGFuZCBgT1dORVJaX0FMRVJUX1dFQkhPT0tfVVJMPWh0dHBzOi8v4oCmYAogIChgaHR0cGAgaXMgYWNjZXB0ZWQgb25seSBmb3IgYGxvY2FsaG9zdGAvYDEyNy4wLjAuMWAgdGVzdCByZWNlaXZlcnMpLgotIE9wdGlvbmFsIGBPV05FUlpfQUxFUlRfV0VCSE9PS19UT0tFTmAgaXMgc2VudCBhcyBhIGJlYXJlciBoZWFkZXIgYW5kIGlzCiAgbmV2ZXIgcHJpbnRlZC4gVGhlIHdlYmhvb2sgVVJMIGlzIG5ldmVyIHByaW50ZWQgZWl0aGVyLgotIFBheWxvYWRzIGFyZSBhbGxvd2xpc3RlZCBhbmQgZXZlbnQtY29kZWQ7IGZyZWUtZm9ybSB0ZXh0IGlzIHJlamVjdGVkLgoKYGBgYmFzaAojIERyeS1ydW4gKGRlZmF1bHQpOiBwcmludHMgcGF5bG9hZCwgc2VuZHMgbm90aGluZy4Kbm9kZSBzY3JpcHRzL2FsZXJ0LWhvb2subWpzIC0tZXZlbnQgaGVhbHRoX2ZhaWxlZCAtLXNldmVyaXR5IGNyaXRpY2FsCgojIFJlYWwgc2VuZCAob3BlcmF0b3IgZW52aXJvbm1lbnQgb25seTsgYm90aCBlbnYgdmFycyByZXF1aXJlZCk6Ck9XTkVSWl9BTEVSVFNfRU5BQkxFRD10cnVlIE9XTkVSWl9BTEVSVF9XRUJIT09LX1VSTD1odHRwczovL+KApiBcCiAgbm9kZSBzY3JpcHRzL2FsZXJ0LWhvb2subWpzIC0tZXZlbnQgYmFja3VwX3ZlcmlmeV9mYWlsZWQgLS1zZXZlcml0eSBoaWdoIC0tc2VuZApgYGAKClBheWxvYWQgKGBvd25lcnouYWxlcnQudjFgKTogYHNlcnZpY2VgLCBgZXZlbnRgLCBgc2V2ZXJpdHlgCihgaW5mb3x3YXJuaW5nfGhpZ2h8Y3JpdGljYWxgKSwgYGVudmlyb25tZW50YCwgYG9jY3VycmVkX2F0YC4gTm90aGluZyBlbHNlLgoKRXZlbnQgY29kZXM6IGBoZWFsdGhfZmFpbGVkYCwgYGRhdGFiYXNlX3VuYXZhaWxhYmxlYCwKYGNvbmZpZ3VyYXRpb25fYXR0ZW50aW9uX3JlcXVpcmVkYCwgYGJhY2t1cF92ZXJpZnlfZmFpbGVkYCwKYHJlc3RvcmVfZHJpbGxfZmFpbGVkYCwgYHJhdGVfbGltaXRfc3Bpa2VgLCBga2lsbF9zd2l0Y2hfY2hhbmdlZGAsCmB0b3B1cF92ZXJpZmljYXRpb25fZmFpbHVyZXNgLCBgcmVmdW5kX3NwaWtlYCwgYGF1ZGl0X3dyaXRlX2ZhaWx1cmVzYCwKYHNlY3JldF9yb3RhdGlvbl9jb21wbGV0ZWRgLCBgc2VjcmV0X3JvdGF0aW9uX2ZhaWxlZGAuCgpXaXJpbmcgZ3VpZGFuY2UgKHNwZWMpOiB0aGUgaGVhbHRoIG1vbml0b3IsIGJhY2t1cCBqb2IsIGFuZCBkcmlsbCBydW5uZXIKY2FsbCB0aGUgaG9vayB3aXRoIHRoZSBtYXRjaGluZyBldmVudCBjb2RlIG9uIGZhaWx1cmU7IGEgc2NoZWR1bGVkCiJkZWFkIG1hbidzIHN3aXRjaCIgYWxlcnRzIGBiYWNrdXBfdmVyaWZ5X2ZhaWxlZGAgaWYgbm8gc3VjY2Vzc2Z1bCBiYWNrdXAKdmVyaWZpY2F0aW9uIGlzIHJlY29yZGVkIHdpdGhpbiAzNmguIEFsZXJ0IGRlbGl2ZXJ5IGZhaWx1cmUgbXVzdCBpdHNlbGYgYmUKdmlzaWJsZSBpbiB0aGUgb3BlcmF0aW9ucyBsb2cg4oCUIG5ldmVyIHNpbGVudGx5IHN3YWxsb3dlZC4KCiMjIDUuIEluY2lkZW50IG9yZGVyIChzdW1tYXJ5KQoKMS4gQmxvY2sgdGhlIGFmZmVjdGVkIG9wZXJhdGlvbiAoa2lsbCBzd2l0Y2ggLyBkaXNhYmxlZCBvcGVyYXRpb25zKS4KMi4gUHJlc2VydmUgYXVkaXQgZXZpZGVuY2U7IG5vdGUgY291bnRzLCBjb2RlcywgYW5kIHRpbWVzdGFtcHMgb25seS4KMy4gUmV2b2tlIGNvbXByb21pc2VkIEFQSSBrZXlzOyByb3RhdGUgYWZmZWN0ZWQgb3BlcmF0b3Igc2VjcmV0cyBwZXIKICAgYGRvY3Mvc2VjcmV0LXJvdGF0aW9uLm1kYC4KNC4gVmVyaWZ5IGxlZGdlci9yZWNlaXB0IGludGVncml0eSAoY291bnRzLCB0b3RhbHMsIGhhc2hlcykuCjUuIFJlc3RvcmUgb25seSBpbnRvIGEgbmV3IGRhdGFiYXNlIGZpcnN0OyB2ZXJpZnk7IHRoZW4gc3dpdGNoIGJpbmRpbmdzLgo2LiBSZW9wZW4gb3BlcmF0aW9uIGJ5IG9wZXJhdGlvbiwgd2F0Y2hpbmcgaGVhbHRoIGFuZCBlcnJvciBtZXRyaWNzLgoKIyMgSGFyZGVuaW5nIFAwOiBjb3JlIGd1YXJkLCBjYXBzLCByZWNvbmNpbGlhdGlvbiwgb3BlcmF0b3IgQ0xJICh2MC4zMi40OCkKCi0gKipLaWxsIHN3aXRjaGVzIHBlciByYWlsICsgbmV0d29yaywgZW5mb3JjZWQgaW4gY29yZSoqIChgc3JjL29wcy1ndWFyZC50c2ApOgogIEhUVFAgYW5kIE1DUCBzaGFyZSB0aGUgc2FtZSBzcGVuZC9pbnRlbnQgcGF0aHMsIHNvIGFuIG9wZXJhdGlvbmFsIGJsb2NrCiAgc3RvcHMgYm90aC4gRmxhZyBrZXlzOiBgZ2xvYmFsYCwgYDxyYWlsPmAsIGA8cmFpbD46PG5ldHdvcms+YCwKICBgbmV0d29yazo8bmV0d29yaz5gIChyYWlsczogdG9vbF9leGVjdXRpb24sIGNyZWRpdF9zcGVuZCwgdG9wdXBfcHVibGljLAogIHRvcHVwX3ByaXZhdGUsIHBheW1lbnRfbGluaywgcGFpZF9maWxlX3VubG9jaywgc291bGJvdW5kX2JhZGdlLAogIGNoYW5uZWxfcGF5bWVudCwgcHJpdmF0ZV9jaGFubmVsLCB0b2tlbl9nYXRlLCBwcml2YWN5X2JyaWRnZSwgdHJpYWxfa2V5KS4KICBMZWdhY3kgb3BlcmF0aW9uIGZsYWdzIChgdG9wdXBgLCBgdG9vbF9leGVjdXRpb25gLCAuLi4pIGtlZXAgd29ya2luZy4KICBgT1dORVJaX0tJTExfU1dJVENIPXRydWVgIGJsb2NrcyBldmVyeXRoaW5nLiBDbGVhcmluZyBhIGJsb2NrIGNhbiBuZXZlcgogIGVuYWJsZSBtYWlubmV0OyBtYWlubmV0IGlzIGhhcmQtZGlzYWJsZWQgaW4gY29kZS4KLSAqKlZpc2liaWxpdHkqKjogYC9oZWFsdGhgIHJlcG9ydHMgYG9wZXJhdGlvbmFsX2Jsb2Nrc2AsIGBraWxsX3N3aXRjaGAsCiAgcGVyLW5ldHdvcmsgYHJhaWxzYCwgYHZhbHVlX2NhcHNgLCBgYWxlcnRzYCwgYW5kIGEgcmVjb25jaWxpYXRpb24gc3VtbWFyeTsKICBgL3N0YXR1c2Agc2hvd3MgYWN0aXZlIGJsb2NrcyBhbmQgdGhlIHJlY29uY2lsaWF0aW9uIGFsZXJ0IHN0YXRlLgotICoqT3BlcmF0b3IgQ0xJKiogKG5vIHJhdyBTUUwpOiBgbm9kZSBzY3JpcHRzL29wZXJhdG9yLm1qcyBibG9ja3x1bmJsb2NrCiAgPGZsYWdfa2V5PiBbcmVhc29uXWAsIGBibG9ja3NgLCBgcmVjb25jaWxpYXRpb25gLCBhbmQKICBgcmVjb3JkLXJlbGVhc2UgLS1pbnRlbnQtaWR8LS1pbnRlbnQtaGFzaCAuLi4gLS1iZW5lZmljaWFyeSAuLi4gLS10eC1oYXNoCiAgLi4uIFstLWRyeS1ydW5dYC4gUmVxdWlyZXMgYE9XTkVSWl9PUEVSQVRPUl9UT0tFTmAgaW4gdGhlIGVudmlyb25tZW50CiAgKFdvcmtlciBzZWNyZXQ7IHdoaWxlIHVuc2V0IHRoZSBvcGVyYXRvciBlbmRwb2ludHMgcmV0dXJuIDUwMykuCi0gKipWYWx1ZSBjYXBzKio6IHBlciBhY2NvdW50L2RheSwgZ2xvYmFsL2RheSwgYW5kIHBlciBpbnRlbnQsIGluIGNyZWRpdHMuCiAgU2Vwb2xpYSBkZWZhdWx0cyBhcmUgZmFyIGFib3ZlIGN1cnJlbnQgdGVzdG5ldCB1c2U7IG1haW5uZXQgZGVmYXVsdHMgYXJlCiAgdmVyeSBsb3cgKDEsMDAwIGFjY291bnQvZGF5LCAxMCwwMDAgZ2xvYmFsL2RheSwgMSwwMDAgcGVyIGludGVudCkgYW5kCiAgbWFpbm5ldCBpcyBkaXNhYmxlZCBhbnl3YXkuIE92ZXJyaWRlczoKICBgT1dORVJaX0NBUF88U0VQT0xJQXxNQUlOTkVUPl88QUNDT1VOVHxHTE9CQUx8SU5URU5UPl9EQVlfQ1JFRElUU2AKICAoaW50ZW50IGNhcCB1c2VzIGAuLi5fSU5URU5UX0NSRURJVFNgKS4KLSAqKlJlY29uY2lsaWF0aW9uKiogKHJlYWQtb25seSk6IGxlZGdlciB2cyBiYWxhbmNlcyB2cyBpbnRlbnRzIGludmFyaWFudAogIGNoZWNrcyB3aXRoIGFuIGBhbGVydGAgZmxhZyBvbiBhbnkgbWlzbWF0Y2gsIGluIGAvaGVhbHRoYCwgdGhlIG9wZXJhdG9yCiAgZW5kcG9pbnQsIGFuZCB0aGUgZGFpbHkgY3JvbiBjaGVjay4gSXQgbmV2ZXIgd3JpdGVzIG9yIGF1dG8tYmxvY2tzLgotICoqQWxlcnRzKio6IGVudi1nYXRlZCBkcnktcnVuIGJ5IGRlZmF1bHQgKGBPV05FUlpfQUxFUlRTX0VOQUJMRURgICsKICBgT1dORVJaX0FMRVJUX1dFQkhPT0tfVVJMYCk7IG5vIHdlYmhvb2sgaXMgY29uZmlndXJlZCB0b2RheSwgc28gY3JvbgogIGNoZWNrcyBsb2cgYSBkcnktcnVuIHBheWxvYWQgYW5kIHBhZ2Ugbm9ib2R5LiBgc2NyaXB0cy9hbGVydC1ob29rLm1qc2AKICBjYXJyaWVzIHRoZSBzYW1lIGV2ZW50cyAocmVjb25jaWxpYXRpb25fbWlzbWF0Y2gsIGtpbGxfc3dpdGNoX2NoYW5nZWQsCiAgc3RhbGVfcmVzZXJ2YXRpb24pLgotICoqRXNjcm93IHJlbGVhc2UgcmVjb3JkaW5nKio6IGBzY3JpcHRzL3JlbGVhc2UtZXNjcm93LnNoYCB2ZXJpZmllcyB0aGUKICBiZW5lZmljaWFyeSBhZ2FpbnN0IGBDT05GSUdVUkVEX0JFTkVGSUNJQVJZYCAod2hlbiBzZXQpIGFuZCBhZ2FpbnN0IEQxCiAgdmlhIHRoZSBvcGVyYXRvciBlbmRwb2ludCBkcnktcnVuICh3aGVuIGBPV05FUlpfT1BFUkFUT1JfVE9LRU5gIGlzIHNldCkKICBiZWZvcmUgcmVsZWFzaW5nLCB0aGVuIHJlY29yZHMgYHJlbGVhc2VkX2F0YC9gcmVsZWFzZV90eF9oYXNoYCBzbwogIHBheW1lbnQtbGluayBsaXN0cyBzaG93ICJyZWxlYXNlZCIuIEEgYmVuZWZpY2lhcnkgbWlzbWF0Y2ggcmVmdXNlcy4KLSAqKlBoYXNlIDEgc2VsZWN0b3IqKjogU2Vwb2xpYS9NYWlubmV0IHZpZXcgc2VsZWN0b3IgaW4gdGhlIG5hdmJhciB3YWxsZXQKICBwaWxsL21vZGFsIG9uIGV2ZXJ5IHJvdXRlLiBNYWlubmV0IGlzIGEgcmVhZC1vbmx5IHZpZXcgKGJhbGFuY2UgMCwgbm8KICB0b3AtdXAvZXhlY3V0aW9uL3NwZW5kKTsgdGhlIHNlc3Npb24gc3RheXMgb24gU2Vwb2xpYSBhbmQgYSBmdXR1cmUgd2FsbGV0CiAgY2hhaW4gc3dpdGNoIHJlcXVpcmVzIGEgZnJlc2ggc2lnbmF0dXJlLiBFdGhhbidzIHBob25lIHZpc3VhbCB2ZXJkaWN0IGlzCiAgdGhlIGdhdGUgZm9yIGtlZXBpbmcgdGhpcyBkaXJlY3Rpb24uCg==
+# Ownerz operations: backup drill, health, metrics, and alerts
+
+This is the operator-facing operations document. Implementation detail for
+rate limits, kill switches, audit events, and account export/deletion lives
+in `docs/context/operations.md`; secret rotation lives in
+`docs/secret-rotation.md`.
+
+Status labels used below:
+
+- **Implemented** — code exists in this repo and was exercised locally.
+- **Spec** — the contract operators and future code should follow. A spec
+  item is not a claim that production emits it today.
+
+## 1. Local backup / restore drill (implemented)
+
+The drill proves the export → checksum → restore → verify mechanics on
+synthetic fixture data. It never reads production data, never connects to
+Cloudflare/D1, and prints only row counts, byte sizes, and SHA-256 hashes.
+
+```bash
+# Full drill in a temp directory (bundle deleted afterwards):
+node scripts/backup-drill.mjs
+
+# Keep the bundle for inspection:
+node scripts/backup-drill.mjs --out /tmp/ownerz-drill
+
+# Re-verify a kept bundle (checksums, secret-pattern scan, SQL restore
+# into a fresh temp SQLite database, count/hash/ledger comparison):
+node scripts/verify-backup-bundle.mjs /tmp/ownerz-drill
+
+# The drill SQL also satisfies the production export shape verifier:
+node scripts/verify-backup.mjs /tmp/ownerz-drill/backup.sql
+```
+
+What the drill does, in order:
+
+1. Creates a synthetic SQLite database with the six tables the production
+   verifier requires: `accounts`, `api_keys`, `jobs`, `ledger_entries`,
+   `payment_intents`, `receipts`. Columns are a drill subset, **not** the
+   production schema, and all rows are fixture rows (hash-shaped fake key
+   hashes, `fixture-signature-*` receipts, fixed timestamps).
+2. Exports `backup.json` (canonical, sorted keys) and `backup.sql`
+   (`CREATE TABLE` + `INSERT` statements).
+3. Writes `manifest.json` (per-table row counts and canonical SHA-256
+   hashes, ledger total, per-file bytes + SHA-256) and `SHA256SUMS`.
+4. Scans the bundle for forbidden secret patterns (plaintext Ownerz API
+   keys, bearer tokens, private-key JWK material, secret assignments) —
+   the same codes as `scripts/verify-backup.mjs`, without printing matches.
+5. Restores `backup.sql` into a **new** temporary SQLite database and
+   verifies row counts, per-table canonical hashes, and the ledger total
+   against the manifest; the JSON export is checked the same way.
+6. Prints a JSON proof (`ok`, per-table counts/hashes, file checksums,
+   individual check booleans, `fixture_only: true`,
+   `production_data_touched: false`) and exits 0 only if every check passes.
+
+Tampering with any bundle file after export fails verification with
+`checksum_mismatch:<file>`. This is covered by `tests/ops-scripts.test.ts`.
+
+### Cadence
+
+- Run the drill after any change to backup tooling or table shape, and in
+  CI or a weekly operator routine once real users or money are involved.
+- A failing drill blocks reliance on the backup procedure until fixed;
+  treat it as `restore_drill_failed` (see alerts below).
+
+### Production backup and restore (operator procedure, not automated here)
+
+Production backups remain an operator-run procedure — nothing in this repo
+exports or restores production data automatically. The full procedure
+(export with Wrangler, verify with `scripts/verify-backup.mjs`, encrypt
+before off-machine storage, rehearse into a new non-production database,
+kill-switch-first production restore into a new D1 database) is documented
+in `docs/context/operations.md` under "Backup and restore runbook". Rules
+that always apply:
+
+- Never rehearse a restore by overwriting production.
+- Treat every export as sensitive; encrypt before off-machine storage and
+  store the checksum separately from the encrypted file.
+- Record backup time, checksum, restore target, row counts, operator, and
+  result in the operations log. Counts and hashes only — never row content.
+- Proposed targets to confirm before real-money production (spec, not a
+  current commitment): RPO ≤ 24h (daily export), RTO ≤ 4h (restore into a
+  new database, verify, switch bindings).
+
+## 2. Health and status (implemented surface)
+
+`GET /health` returns `200` when the database answers `SELECT 1` and the
+security configuration validates, otherwise `503`. Response fields (codes
+and booleans only, never secret values):
+
+| Field | Values |
+| --- | --- |
+| `ok` | `true` / `false` |
+| `service` | `ownerz-mcp` |
+| `version` | Worker version string |
+| `database` | `ready` / `unavailable` |
+| `configuration` | `ready` / `attention_required` (omitted when DB is down) |
+| `topups` | `configured` / `checkout_pending` / `beneficiary_pending` / `mainnet_disabled` |
+| `distribution` | `pre-registration` |
+
+`GET /status` is the human page over the same database readiness signal and
+links to `/health` for the machine-readable state.
+
+Operator interpretation:
+
+- `503` + `database: unavailable` → D1/binding incident; page on-call.
+- `503` + `configuration: attention_required` → a required secret/binding
+  is missing or malformed; check configuration codes, rotate/repair per
+  `docs/secret-rotation.md`. Do not "fix" by printing secret values.
+- `200` + `topups: checkout_pending` → healthy, top-ups intentionally off until the Ownerz Checkout contract is deployed and configured. The escrow beneficiary is server-side only and never appears in health output.
+
+## 3. Metrics spec
+
+Spec for dashboards/alerting. Labels are allowlisted codes only. Never emit
+file content, extracted text, prompts, email addresses, API keys or hashes,
+wallet addresses/signatures, account IDs, raw IPs, ciphertext, or free-form
+error messages as metric labels or log fields.
+
+| Metric | Type | Labels | Alert threshold (proposed) | Severity |
+| --- | --- | --- | --- | --- |
+| `ownerz_health_ok` | gauge 0/1 | `environment` | `0` for 2 consecutive minutes | critical |
+| `ownerz_health_latency_ms` | histogram | `environment` | p95 > 2000ms for 10m | warning |
+| `ownerz_db_errors_total` | counter | `operation` | > 5 in 5m | high |
+| `ownerz_requests_total` | counter | `route_group`, `status_class` | 5xx ratio > 5% over 10m (min 50 req) | high |
+| `ownerz_rate_limit_denied_total` | counter | `policy` | > 10× 7-day same-hour baseline | warning |
+| `ownerz_operation_blocked_total` | counter | `operation`, `reason_code` | any kill-switch change | high |
+| `ownerz_topup_verification_failures_total` | counter | `code` | > 3 in 1h | high |
+| `ownerz_refunds_total` | counter | `tool_id` | > 10 in 1h or > 25% of runs in 1h | warning |
+| `ownerz_audit_write_failures_total` | counter | — | > 0 in 5m | high |
+| `ownerz_backup_verify_ok` | gauge 0/1 | `environment` | `0`, or no success in 36h | high |
+| `ownerz_restore_drill_ok` | gauge 0/1 | `environment` | `0`, or no success in 8 days | warning |
+| `ownerz_credits_reserved_age_seconds` | gauge | — | oldest reservation > 15m | warning |
+
+Proposed service objectives to confirm before real-money production:
+`/health` availability ≥ 99.5% monthly; quote/run 5xx ratio < 1% monthly.
+These are targets, not measured claims.
+
+## 4. Alert hooks (implemented, env-gated, dry-run by default)
+
+`scripts/alert-hook.mjs` is the operator alert sender. Safety contract:
+
+- Without `--send` it **never** makes a network request; it prints the
+  payload and whether sending is configured.
+- With `--send` it still sends nothing unless both are set:
+  `OWNERZ_ALERTS_ENABLED=true` and `OWNERZ_ALERT_WEBHOOK_URL=https://…`
+  (`http` is accepted only for `localhost`/`127.0.0.1` test receivers).
+- Optional `OWNERZ_ALERT_WEBHOOK_TOKEN` is sent as a bearer header and is
+  never printed. The webhook URL is never printed either.
+- Payloads are allowlisted and event-coded; free-form text is rejected.
+
+```bash
+# Dry-run (default): prints payload, sends nothing.
+node scripts/alert-hook.mjs --event health_failed --severity critical
+
+# Real send (operator environment only; both env vars required):
+OWNERZ_ALERTS_ENABLED=true OWNERZ_ALERT_WEBHOOK_URL=https://… \
+  node scripts/alert-hook.mjs --event backup_verify_failed --severity high --send
+```
+
+Payload (`ownerz.alert.v1`): `service`, `event`, `severity`
+(`info|warning|high|critical`), `environment`, `occurred_at`. Nothing else.
+
+Event codes: `health_failed`, `database_unavailable`,
+`configuration_attention_required`, `backup_verify_failed`,
+`restore_drill_failed`, `rate_limit_spike`, `kill_switch_changed`,
+`topup_verification_failures`, `refund_spike`, `audit_write_failures`,
+`secret_rotation_completed`, `secret_rotation_failed`.
+
+Wiring guidance (spec): the health monitor, backup job, and drill runner
+call the hook with the matching event code on failure; a scheduled
+"dead man's switch" alerts `backup_verify_failed` if no successful backup
+verification is recorded within 36h. Alert delivery failure must itself be
+visible in the operations log — never silently swallowed.
+
+## 5. Incident order (summary)
+
+1. Block the affected operation (kill switch / disabled operations).
+2. Preserve audit evidence; note counts, codes, and timestamps only.
+3. Revoke compromised API keys; rotate affected operator secrets per
+   `docs/secret-rotation.md`.
+4. Verify ledger/receipt integrity (counts, totals, hashes).
+5. Restore only into a new database first; verify; then switch bindings.
+6. Reopen operation by operation, watching health and error metrics.
+
+## Hardening P0: core guard, caps, reconciliation, operator CLI (v0.32.48)
+
+- **Kill switches per rail + network, enforced in core** (`src/ops-guard.ts`):
+  HTTP and MCP share the same spend/intent paths, so an operational block
+  stops both. Flag keys: `global`, `<rail>`, `<rail>:<network>`,
+  `network:<network>` (rails: tool_execution, credit_spend, topup_public,
+  topup_private, payment_link, paid_file_unlock, soulbound_badge,
+  channel_payment, private_channel, token_gate, privacy_bridge, trial_key).
+  Legacy operation flags (`topup`, `tool_execution`, ...) keep working.
+  `OWNERZ_KILL_SWITCH=true` blocks everything. Clearing a block can never
+  enable mainnet; mainnet is hard-disabled in code.
+- **Visibility**: `/health` reports `operational_blocks`, `kill_switch`,
+  per-network `rails`, `value_caps`, `alerts`, and a reconciliation summary;
+  `/status` shows active blocks and the reconciliation alert state.
+- **Operator CLI** (no raw SQL): `node scripts/operator.mjs block|unblock
+  <flag_key> [reason]`, `blocks`, `reconciliation`, and
+  `record-release --intent-id|--intent-hash ... --beneficiary ... --tx-hash
+  ... [--dry-run]`. Requires `OWNERZ_OPERATOR_TOKEN` in the environment
+  (Worker secret; while unset the operator endpoints return 503).
+- **Value caps**: per account/day, global/day, and per intent, in credits.
+  Sepolia defaults are far above current testnet use; mainnet defaults are
+  very low (1,000 account/day, 10,000 global/day, 1,000 per intent) and
+  mainnet is disabled anyway. Overrides:
+  `OWNERZ_CAP_<SEPOLIA|MAINNET>_<ACCOUNT|GLOBAL|INTENT>_DAY_CREDITS`
+  (intent cap uses `..._INTENT_CREDITS`).
+- **Reconciliation** (read-only): ledger vs balances vs intents invariant
+  checks with an `alert` flag on any mismatch, in `/health`, the operator
+  endpoint, and the daily cron check. It never writes or auto-blocks.
+- **Alerts**: env-gated dry-run by default (`OWNERZ_ALERTS_ENABLED` +
+  `OWNERZ_ALERT_WEBHOOK_URL`); no webhook is configured today, so cron
+  checks log a dry-run payload and page nobody. `scripts/alert-hook.mjs`
+  carries the same events (reconciliation_mismatch, kill_switch_changed,
+  stale_reservation).
+- **Escrow release recording**: `scripts/release-escrow.sh` verifies the
+  beneficiary against `CONFIGURED_BENEFICIARY` (when set) and against D1
+  via the operator endpoint dry-run (when `OWNERZ_OPERATOR_TOKEN` is set)
+  before releasing, then records `released_at`/`release_tx_hash` so
+  payment-link lists show "released". A beneficiary mismatch refuses.
+- **Phase 1 selector**: Sepolia/Mainnet view selector in the navbar wallet
+  pill/modal on every route. Mainnet is a read-only view (balance 0, no
+  top-up/execution/spend); the session stays on Sepolia and a future wallet
+  chain switch requires a fresh signature. Ethan's phone visual verdict is
+  the gate for keeping this direction.
+
+## dApp UX P0 (v0.32.49)
+
+Quote-gated Run in /app (exact credits/USD on the button, auto-quote on
+input change, insufficient known balance blocks with inline top-up),
+always-visible TESTNET pill with the 125 free-credit hook logged out and
+available/reserved/spent in the wallet modal, first-screen diet on home
+and /app, channel progressive disclosure with threshold default 10 and
+immutable summary-confirm, /free-tools truth split (only truly free
+usable tools listed as free), >=44px mobile tap targets with a sticky
+Run bar in the tool popup, private-payment preflight ladder with live
+pool-fee display (`GET /api/pool-fee`, RPC `get_fee_amount`, labeled
+last-verified fallback), and plain-language signing sheets. Rules live
+in `src/ux-p0.ts` with tests in `tests/ux-p0.test.ts`. Ethan's phone
+visual verdict is the acceptance gate; mainnet stays disabled.

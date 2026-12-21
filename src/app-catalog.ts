@@ -4,6 +4,7 @@
 
 import { TOOLS } from "./tools/registry";
 import { toolCostClassification, toolNetworkBadge } from "./tool-cost";
+import { DEFAULT_GATE_THRESHOLD, isTrulyFreeUsable } from "./ux-p0";
 
 export type WebParam = {
   name: string;
@@ -18,7 +19,11 @@ export type WebParam = {
   // Conditional field: only shown (and enabled) when another param has
   // this exact value. Hidden fields keep their saved value but are not
   // presented as applicable to the current selection.
-  showWhen?: { param: string; equals: string };
+  showWhen?: { param: string; equals?: string; notEquals?: string };
+  // Progressive disclosure: rendered inside a collapsed "More options"
+  // group so the basic form fits one screen (P0 channels). Advanced
+  // values still submit exactly as before.
+  advanced?: boolean;
   // Label that follows another param's value, e.g. source vs destination.
   labelByValue?: { param: string; labels: Record<string, string> };
   min?: number;
@@ -307,28 +312,28 @@ const ACCOUNT_TOOLS = [
         { value: "3600", label: "1 hour · 2 credits" }, { value: "86400", label: "24 hours · 5 credits" },
         { value: "604800", label: "7 days · 15 credits" }],
         hint: "The secret key is generated in this tab and appended as #k=... locally. Anyone with the full link can read and post." },
-      { name: "allow_files", type: "select", label: "Encrypted files in chat", defaultValue: "false", options: [
+      { name: "allow_files", advanced: true, type: "select", label: "Encrypted files in chat", defaultValue: "false", options: [
         { value: "false", label: "Off (default)" }, { value: "true", label: "On" }],
         hint: "Chosen at creation and immutable afterwards; bound into the channel config hash." },
-      { name: "allow_payments", type: "select", label: "Payments in chat", defaultValue: "false", options: [
+      { name: "allow_payments", advanced: true, type: "select", label: "Payments in chat", defaultValue: "false", options: [
         { value: "false", label: "Off (default)" }, { value: "true", label: "On" }],
         hint: "Chosen at creation and immutable afterwards; bound into the channel config hash." },
-      { name: "message_ttl_seconds", type: "select", label: "Ephemeral messages", defaultValue: "0", options: [
+      { name: "message_ttl_seconds", advanced: true, type: "select", label: "Ephemeral messages", defaultValue: "0", options: [
         { value: "0", label: "Off (keep until channel expiry)" },
         { value: "300", label: "Auto-delete after 5 minutes" },
         { value: "3600", label: "Auto-delete after 1 hour" }],
         hint: "Chosen at creation and immutable afterwards. Reply threads are always available in the channel." },
-      { name: "token_gate_mode", type: "select", label: "Shielded token gate", defaultValue: "off", options: [
+      { name: "token_gate_mode", advanced: true, type: "select", label: "Shielded token gate", defaultValue: "off", options: [
         { value: "off", label: "Off (default)" },
         { value: "read_write", label: "Clearance to read + write" },
         { value: "public_read_write", label: "Link holders read, cleared write" }],
         hint: "Immutable. The creator chooses the gate token (STRK or USDC) and threshold below. Clearance mobilises exactly the threshold in shielded gate token through that token's Sepolia gate anonymizer and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee shielded. Bearer proof: borrowed capital and sequential reuse satisfy it; threshold and timing are public; Ownerz never asks for a viewing key." },
-      { name: "token_gate_token", type: "select", label: "Gate token", defaultValue: "STRK", options: [
+      { name: "token_gate_token", advanced: true, type: "select", label: "Gate token", defaultValue: "STRK", showWhen: { param: "token_gate_mode", notEquals: "off" }, options: [
         { value: "STRK", label: "STRK (shielded)" },
         { value: "USDC", label: "USDC (shielded)" }],
         hint: "Immutable, chosen at creation with the threshold. The pool fee is always 2 shielded STRK on top." },
-      { name: "token_gate_threshold", type: "number", label: "Threshold (shielded gate token)", defaultValue: "200000", min: 0.000001, max: 10000000, step: 0.000001 },
-      { name: "token_gate_recheck_seconds", type: "select", label: "Gate recheck", defaultValue: "86400", options: [
+      { name: "token_gate_threshold", advanced: true, type: "number", label: "Threshold (shielded gate token)", defaultValue: DEFAULT_GATE_THRESHOLD, min: 0.000001, max: 10000000, step: 0.000001, showWhen: { param: "token_gate_mode", notEquals: "off" }, hint: "Sane default: 10 shielded tokens. Members mobilise exactly this amount (it returns in the same transaction) plus the pool fee. Raise it only if your members really hold that much shielded." },
+      { name: "token_gate_recheck_seconds", advanced: true, type: "select", label: "Gate recheck", defaultValue: "86400", showWhen: { param: "token_gate_mode", notEquals: "off" }, options: [
         { value: "3600", label: "Every 1 hour" }, { value: "86400", label: "Every 24 hours" },
         { value: "604800", label: "Every 7 days" }],
         hint: "Periodic, never per message: each clearance is a paid pool transaction." },
@@ -382,6 +387,7 @@ export function webCatalog() {
       cost_note: tool.cost_note ?? null,
       network_badge: toolNetworkBadge(tool.id),
       runMode: tool.id === "private_agent" ? "chat" : tool.id === "proton_translate" ? "panel" : isPrivateBrain ? "local-agent" : tool.id === "get_balance" ? "account" : isLocalWeb ? "local" : "hosted",
+      trulyFree: isTrulyFreeUsable({ id: tool.id, baseCredits: tool.id === "image_resize" ? 0 : tool.baseCredits, variableCredits: tool.id === "image_resize" ? 0 : tool.variableCredits, networks: tool.networks, execution: isLocalWeb ? "local" : tool.execution }),
       runLabel: tool.id === "private_agent" ? "Open chat" : tool.id === "proton_translate" ? "Translate" : isPrivateBrain ? "How to run" : tool.id === "get_balance" ? "Check balance" : isLocalWeb ? "Run locally" : "Run tool",
       params: WEB_PARAMS[tool.id] ?? Object.entries(tool.input).map(([name, hint]) => ({
         name, type: "input" as const, label: name.replaceAll("_", " "), hint, optional: true,
@@ -391,7 +397,7 @@ export function webCatalog() {
   // Web-only local tools sit in the same grid, in family order with the rest.
   const extras = [...WEB_ONLY_TOOLS, ...ACCOUNT_TOOLS].map((tool) => {
     const cost = toolCostClassification(tool.id);
-    return { ...tool, marginal_cost: cost.marginal_cost, networks: [...cost.networks],
+    return { ...tool, trulyFree: isTrulyFreeUsable({ id: tool.id, baseCredits: tool.baseCredits, variableCredits: tool.variableCredits, networks: [...cost.networks], execution: tool.execution, runMode: tool.runMode }), marginal_cost: cost.marginal_cost, networks: [...cost.networks],
       mainnet_only_modes: cost.mainnet_only_modes ?? null,
       cost_note: cost.cost_note ?? null, network_badge: toolNetworkBadge(tool.id) };
   });
