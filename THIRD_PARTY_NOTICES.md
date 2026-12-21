@@ -8,6 +8,13 @@ Runtime dependencies retain their own licences: Cloudflare Agents SDK (MIT), Mod
 
 Browser-loaded components, fetched on demand by the web app and not bundled in the Worker: almostnode (MIT) powers the Ownerz Node local runner; ffmpeg.wasm (@ffmpeg/ffmpeg MIT wrapper, @ffmpeg/core GPL-3.0-or-later build of FFmpeg) powers local MP4-to-MP3 conversion. Their licences apply to those components.
 
+Wikipedia content: article extracts returned by `wikipedia_search` come
+from Wikipedia contributors via the official Wikimedia Action API and are
+licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/);
+every result links its article and carries attribution text. The tool is
+a clean-room Ownerz implementation against the public API; no third-party
+Wikipedia MCP server code is copied or bundled.
+
 Integration reference: `starkware-libs/privacy-bridge`, Apache License 2.0.
 The live testnet Privacy Bridge surface pins bridge-core 0.1.24
 (commit 80277215ce66fffa148d7cb33217cfcf3b439bec) and its Sepolia
