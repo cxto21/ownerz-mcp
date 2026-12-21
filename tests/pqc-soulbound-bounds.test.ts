@@ -50,7 +50,7 @@ class FakeD1 {
 function makeEnv(overrides: Record<string, unknown> = {}) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0013_soulbound_badges.sql"]) {
+  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0013_soulbound_badges.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   const ts = Math.floor(Date.now() / 1000);

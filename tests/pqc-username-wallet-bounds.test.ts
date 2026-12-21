@@ -65,7 +65,7 @@ const AUTH: AuthContext = {
 
 function makeUsernameEnv(balance = 10000) {
   const db = makeDb([
-    "0001_init.sql", "0006_checkout_payments.sql", "0007_private_strk20_topups.sql",
+    "0001_init.sql", "0032_account_balances_by_network.sql", "0006_checkout_payments.sql", "0007_private_strk20_topups.sql",
     "0008_topup_currencies.sql", "0021_usernames.sql", "0022_username_pqc.sql",
   ]);
   const ts = Math.floor(Date.now() / 1000);
@@ -79,7 +79,7 @@ function makeUsernameEnv(balance = 10000) {
 
 function makeSecurityEnv() {
   const db = makeDb([
-    "0001_init.sql", "0005_security_ops.sql", "0009_web_sessions.sql",
+    "0001_init.sql", "0032_account_balances_by_network.sql", "0005_security_ops.sql", "0009_web_sessions.sql",
     "0021_usernames.sql", "0023_oauth.sql", "0025_api_key_kinds.sql",
   ]);
   const ts = Math.floor(Date.now() / 1000);

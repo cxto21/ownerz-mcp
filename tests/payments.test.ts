@@ -91,7 +91,7 @@ function makeEnv(overrides: Partial<Env> = {}) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
   for (const migration of [
-    "0001_init.sql",
+    "0001_init.sql", "0032_account_balances_by_network.sql",
     "0002_proton.sql",
     "0003_trial_keys.sql",
     "0005_security_ops.sql",

@@ -52,7 +52,7 @@ function makeEnv(balance = 200) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
   for (const migration of [
-    "0001_init.sql", "0005_security_ops.sql", "0006_checkout_payments.sql",
+    "0001_init.sql", "0032_account_balances_by_network.sql", "0005_security_ops.sql", "0006_checkout_payments.sql",
     "0007_private_strk20_topups.sql", "0008_topup_currencies.sql",
     "0010_escrow_releases.sql", "0011_payment_links.sql",
     "0012_payment_link_fixed_amount.sql", "0020_paid_file_unlocks.sql",
