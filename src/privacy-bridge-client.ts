@@ -1,0 +1,398 @@
+// Privacy Bridge popup execution client, injected into the /app page
+// script. Testnet only: every chain id, contract, and domain below comes
+// from the server plan (pinned upstream config), never from user input,
+// and mainnet chain ids are refused before any wallet prompt. Execution
+// signs in the user's own EVM and Starknet wallets; Ownerz never sees a
+// private key, seed, or viewing key. The recovery intent is created
+// before anything is signed, the burn is recorded on it immediately,
+// attestation polling resumes from that burn, and nothing ever re-pays.
+
+export const PRIVACY_BRIDGE_CLIENT_JS = `
+const PB_EVM_TESTNET_CHAIN_IDS = { 84532: "Base Sepolia", 11155111: "Ethereum Sepolia" };
+const PB_SELECTORS = {
+  approve: "0x095ea7b3", allowance: "0xdd62ed3e", balanceOf: "0x70a08231",
+  depositForBurn: "0x8e0250ee", depositForBurnWithHook: "0x779b432d",
+  receiveMessage: "0x57ecfd28",
+};
+function pbWord(value) { return BigInt(value).toString(16).padStart(64, "0"); }
+function pbAddressWord(address) {
+  const clean = String(address).toLowerCase().replace(/^0x/, "");
+  if (!/^[0-9a-f]{40}$/.test(clean)) throw new Error("Invalid EVM address: " + address);
+  return clean.padStart(64, "0");
+}
+function pbBytes32Word(value) {
+  const clean = String(value).toLowerCase().replace(/^0x/, "");
+  if (!/^[0-9a-f]{1,64}$/.test(clean)) throw new Error("Invalid bytes32 value.");
+  return clean.padStart(64, "0");
+}
+function pbBytesTail(hex) {
+  const clean = String(hex).toLowerCase().replace(/^0x/, "");
+  if (!/^[0-9a-f]*$/.test(clean) || clean.length % 2) throw new Error("Invalid bytes value.");
+  const padded = clean.padEnd(Math.ceil(clean.length / 64) * 64 || 0, "0");
+  return pbWord(clean.length / 2) + padded;
+}
+function pbEncodeDepositForBurn(args) {
+  const head = pbWord(args.amountMicroUsdc) + pbWord(args.destinationDomain) +
+    pbBytes32Word(args.mintRecipient) + pbAddressWord(args.burnToken) +
+    pbBytes32Word(args.destinationCaller || "0x0") + pbWord(args.maxFee || 0) +
+    pbWord(args.minFinalityThreshold);
+  if (!args.hookData) return PB_SELECTORS.depositForBurn + head;
+  return PB_SELECTORS.depositForBurnWithHook + head + pbWord(256) + pbBytesTail(args.hookData);
+}
+function pbEncodeReceiveMessage(message, attestation) {
+  const messageTail = pbBytesTail(message);
+  return PB_SELECTORS.receiveMessage + pbWord(64) + pbWord(64 + messageTail.length / 2) +
+    messageTail + pbBytesTail(attestation);
+}
+function pbHumanError(error) {
+  const code = error && (error.code || (error.error && error.error.code));
+  const message = String((error && error.message) || error || "");
+  if (code === 4001 || /user (rejected|refused|denied)/i.test(message)) {
+    return "You rejected the request in your wallet. Nothing was submitted for that step.";
+  }
+  if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(message)) {
+    return "Not enough shielded USDC (plus 2 STRK shielded pool fee). Shield USDC and STRK on Starknet Sepolia in Ready, wait about 10 blocks for the note to mature, then retry. Public balance does not count.";
+  }
+  if (/insufficient funds/i.test(message)) {
+    return "Insufficient testnet funds for gas or USDC on the selected Sepolia chain. Fund the wallet with testnet ETH and USDC, then retry.";
+  }
+  return message || "Wallet request failed.";
+}
+async function pbEvmProvider() {
+  // EIP-6963 discovery first so a Starknet wallet injecting an EVM
+  // provider cannot shadow MetaMask; fall back to window.ethereum.
+  const announced = [];
+  const listener = (event) => { if (event.detail && event.detail.provider) announced.push(event.detail); };
+  window.addEventListener("eip6963:announceProvider", listener);
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  window.removeEventListener("eip6963:announceProvider", listener);
+  const picked = announced.find((entry) => /metamask/i.test(String(entry.info && entry.info.name || ""))) || announced[0];
+  const provider = (picked && picked.provider) || window.ethereum;
+  if (!provider || typeof provider.request !== "function") {
+    throw new Error("No EVM wallet detected. Install or unlock MetaMask (or another EVM wallet), allow this site, then retry. No funds moved.");
+  }
+  return provider;
+}
+async function pbConnectEvm(plan, scope, say) {
+  const chainId = Number(plan.evm_chain_id);
+  if (!PB_EVM_TESTNET_CHAIN_IDS[chainId]) {
+    throw new Error("Refusing to sign: chain " + chainId + " is not a Sepolia testnet. Mainnet Privacy Bridge is off.");
+  }
+  const provider = await pbEvmProvider();
+  say("Approve the EVM wallet connection. Testnet only: " + PB_EVM_TESTNET_CHAIN_IDS[chainId] + ".");
+  const accounts = await provider.request({ method: "eth_requestAccounts" });
+  const account = accounts && accounts[0];
+  if (!account) throw new Error("EVM wallet connected without an account. Allow this site in the wallet and retry.");
+  const current = Number(await provider.request({ method: "eth_chainId" }));
+  if (current !== chainId) {
+    say("Approve switching your EVM wallet to " + PB_EVM_TESTNET_CHAIN_IDS[chainId] + "...");
+    try {
+      await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + chainId.toString(16) }] });
+    } catch (error) {
+      if (error && error.code === 4902) {
+        await provider.request({ method: "wallet_addEthereumChain", params: [{
+          chainId: "0x" + chainId.toString(16),
+          chainName: PB_EVM_TESTNET_CHAIN_IDS[chainId],
+          nativeCurrency: { name: "Sepolia ETH", symbol: "ETH", decimals: 18 },
+          rpcUrls: [plan.execution_descriptor.evm_rpc_url],
+        }] });
+      } else throw error;
+    }
+  }
+  const after = Number(await provider.request({ method: "eth_chainId" }));
+  if (after !== chainId) throw new Error("EVM wallet is not on " + PB_EVM_TESTNET_CHAIN_IDS[chainId] + ". Switch network in the wallet and retry. No funds moved.");
+  return { provider, account };
+}
+async function pbEvmCall(provider, to, data) {
+  const result = await provider.request({ method: "eth_call", params: [{ to, data }, "latest"] });
+  return BigInt(result || "0x0");
+}
+async function pbWaitEvmReceipt(provider, txHash, scope, say, label) {
+  for (let i = 0; i < 90; i++) {
+    const receipt = await provider.request({ method: "eth_getTransactionReceipt", params: [txHash] });
+    if (receipt) {
+      if (receipt.status === "0x0") throw new Error(label + " reverted on-chain (" + txHash + "). No bridge transfer started from that transaction.");
+      return receipt;
+    }
+    say(label + " submitted (" + txHash.slice(0, 14) + "...). Waiting for confirmation. Do not submit again.");
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+  }
+  throw new Error(label + " is still pending (" + txHash + "). Check the wallet/explorer; do not submit again. Resume from the intent once it confirms.");
+}
+async function pbEvmSend(provider, account, to, data, scope, say, label, onHash) {
+  say("Approve in your EVM wallet: " + label + ".");
+  const txHash = await provider.request({ method: "eth_sendTransaction", params: [{ from: account, to, data }] });
+  if (!/^0x[0-9a-fA-F]{64}$/.test(String(txHash))) throw new Error("EVM wallet returned no transaction hash for " + label + ". Check wallet activity before retrying.");
+  if (onHash) await onHash(txHash);
+  await pbWaitEvmReceipt(provider, txHash, scope, say, label);
+  return txHash;
+}
+async function pbConnectStarknet(scope, say) {
+  say("Detecting your Starknet wallet...");
+  const mod = await import("/assets/wallet.js?v=0.32.1");
+  const store = mod.createStore();
+  let wallets = [...store.getWallets()];
+  for (let i = 0; i < 20 && !wallets.length; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (store._refreshInjectedWallets) store._refreshInjectedWallets();
+    wallets = [...store.getWallets()];
+  }
+  const wallet = wallets[0];
+  if (!wallet) throw new Error("No Starknet wallet detected. Unlock Ready/Xverse, allow this site, then retry. No funds moved.");
+  const provider = new mod.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
+  say("Approve the Starknet wallet connection (Sepolia). Ownerz never asks for your viewing key.");
+  const account = await mod.WalletAccountV6.connect(provider, wallet);
+  if (!account || !account.address) throw new Error("Starknet wallet connected without an address. Allow this site and retry.");
+  try {
+    const feature = wallet.features && wallet.features["starknet:walletApi"];
+    const request = feature && feature.request && feature.request.bind(feature);
+    if (request) {
+      const chainId = await request({ type: "wallet_requestChainId" });
+      const sepolia = "0x534e5f5345504f4c4941";
+      if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") {
+        say("Approve switching your Starknet wallet to Sepolia...");
+        await request({ type: "wallet_switchStarknetChain", params: { chainId: sepolia } });
+      }
+    }
+  } catch (error) {
+    if (/Sepolia/i.test(String((error && error.message) || error))) throw error;
+  }
+  return { account, provider };
+}
+async function pbPollAttestation(intentId, scope, say) {
+  // Bounded polling in the popup; the intent stays resumable after the
+  // bound, from the same recorded burn, never by re-paying.
+  for (let i = 0; i < 60; i++) {
+    const data = await fetchJson("/api/privacy-bridge/intents/" + encodeURIComponent(intentId), {});
+    const intent = data.intent || {};
+    if (intent.status === "completed") return data;
+    if (intent.status === "attestation_ready" && data.attestation && data.attestation.message && data.attestation.attestation) return data;
+    say("Burn recorded on intent " + intentId + ". Waiting for the Circle attestation (status: " +
+      (intent.attestation_status || intent.status || "pending") + "). Standard finality can take several minutes. " +
+      "You can close this and resume with the intent ID; never re-pay.");
+    await new Promise((resolve) => setTimeout(resolve, 10000));
+  }
+  throw new Error("Circle attestation is still pending for intent " + intentId +
+    ". Nothing is lost: resume later with this intent ID in the Resume field. The recorded burn is verified, never re-paid.");
+}
+
+function pbFelt(value) { return "0x" + BigInt(value).toString(16); }
+function pbU256(value) { const v = BigInt(value); return [pbFelt(v & ((1n << 128n) - 1n)), pbFelt(v >> 128n)]; }
+function pbByteArrayCalldata(hex) {
+  // Cairo ByteArray: [full 31-byte words count, words..., pending word, pending len]
+  const clean = String(hex).toLowerCase().replace(/^0x/, "");
+  if (!/^[0-9a-f]*$/.test(clean) || clean.length % 2) throw new Error("Invalid attested bytes from Circle.");
+  const bytes = clean.length / 2;
+  const full = Math.floor(bytes / 31);
+  const out = [String(full)];
+  for (let i = 0; i < full; i++) out.push("0x" + clean.slice(i * 62, (i + 1) * 62));
+  const rest = clean.slice(full * 62);
+  out.push(rest ? "0x" + rest : "0x0", String(rest.length / 2));
+  return out;
+}
+async function pbWaitStarknet(provider, txHash, say, label) {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const receipt = await provider.getTransactionReceipt(txHash);
+      const status = String((receipt && (receipt.execution_status || receipt.status)) || "");
+      if (/SUCCEEDED|ACCEPTED/i.test(status)) return receipt;
+      if (/REVERTED|REJECTED/i.test(status)) throw new Error(label + " reverted on Starknet Sepolia (" + txHash + ").");
+    } catch (error) {
+      if (/reverted/i.test(String((error && error.message) || error))) throw error;
+    }
+    say(label + " submitted (" + txHash.slice(0, 14) + "...). Waiting for Starknet confirmation. Do not submit again.");
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  throw new Error(label + " is still pending (" + txHash + "). Check wallet activity; do not submit again. Resume from the intent once it confirms.");
+}
+async function pbStarknetExecute(conn, calls, say, label) {
+  say("Approve in your Starknet wallet: " + label + ".");
+  let submitted;
+  try { submitted = await conn.account.execute(calls); }
+  catch (error) { throw new Error(pbHumanError(error)); }
+  const txHash = (submitted && (submitted.transaction_hash || submitted.transactionHash)) || "";
+  if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) throw new Error("Starknet wallet returned no transaction hash for " + label + ". Check wallet activity before retrying.");
+  await pbWaitStarknet(conn.provider, txHash, say, label);
+  return txHash;
+}
+async function pbStrk20Invoke(conn, actions, say, label) {
+  if (typeof conn.account.strk20InvokeTransaction !== "function") {
+    throw new Error("This Starknet wallet does not expose the STRK20 Wallet API. Update Ready/Xverse and reconnect. No funds were sent by this step.");
+  }
+  say("Approve in your Starknet wallet: " + label + ". Proving can take a while.");
+  let submitted;
+  try { submitted = await conn.account.strk20InvokeTransaction(actions); }
+  catch (error) {
+    if (!/NOT_REGISTERED|not registered/i.test(String((error && error.message) || error))) throw new Error(pbHumanError(error));
+    say("Registering in the STRK20 pool first. Approve in your wallet.");
+    await conn.account.strk20InvokeTransaction([{ type: "register" }]);
+    say("Registered. Approve now: " + label + ".");
+    try { submitted = await conn.account.strk20InvokeTransaction(actions); }
+    catch (error2) { throw new Error(pbHumanError(error2)); }
+  }
+  const txHash = (submitted && (submitted.transaction_hash || submitted.transactionHash)) || "";
+  if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) throw new Error("Starknet wallet returned no transaction hash for " + label + ". Check wallet activity before retrying.");
+  await pbWaitStarknet(conn.provider, txHash, say, label);
+  return txHash;
+}
+async function pbPublicUsdcBalance(conn, usdcAddress) {
+  try {
+    const result = await conn.provider.callContract({
+      contractAddress: usdcAddress, entrypoint: "balance_of", calldata: [conn.account.address],
+    });
+    const parts = (result && (result.result || result)) || [];
+    return BigInt(parts[0] || 0) + (BigInt(parts[1] || 0) << 128n);
+  } catch { return null; }
+}
+async function pbRecordBurn(intentId, burnTxHash) {
+  await fetchJson("/api/privacy-bridge/intents/" + encodeURIComponent(intentId) + "/burn", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ burn_tx_hash: burnTxHash }),
+  });
+}
+async function pbComplete(intentId, claimTxHash) {
+  return fetchJson("/api/privacy-bridge/intents/" + encodeURIComponent(intentId) + "/complete", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ claim_tx_hash: claimTxHash }),
+  });
+}
+async function pbRunBridge(params, scope) {
+  const say = (text) => setStatus(text, scope);
+  let intent, plan;
+  if (params.resume_intent_id) {
+    say("Loading intent " + params.resume_intent_id + " and checking its recorded burn...");
+    const data = await fetchJson("/api/privacy-bridge/intents/" + encodeURIComponent(params.resume_intent_id), {});
+    intent = data.intent;
+    if (intent.status === "completed") {
+      return "Privacy Bridge intent " + intent.intent_id + " is already completed. Claim tx: " + intent.claim_tx_hash +
+        ". The attested message was claimed once; do not replay it.";
+    }
+    const planned = await fetchJson("/api/privacy-bridge/plan", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ direction: intent.direction, evm_chain: intent.evm_chain, amount_usd: intent.amount_usd }),
+    });
+    plan = planned.plan;
+  } else {
+    say("Creating the recovery intent before anything is signed...");
+    const data = await fetchJson("/api/privacy-bridge/intents", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ direction: params.direction, evm_chain: params.evm_chain,
+        amount_usd: params.amount_usd, idempotency_key: "web-pb-" + crypto.randomUUID() }),
+    });
+    intent = data.intent; plan = data.plan;
+  }
+  const amount = BigInt(plan.amount_micro_usdc);
+  const contracts = plan.contracts;
+  const head = "Privacy Bridge intent " + intent.intent_id + ": " + plan.amount_usd + " USDC, " +
+    plan.direction + ", " + plan.evm_chain + " <-> Starknet Sepolia (testnet only).\\n";
+  const linked = "\\nHonest limit: these wallet legs are publicly linked (EVM address, Starknet address, amount, timing). " +
+    "Only the STRK20 pool note is private; the upstream anonymizer engine is gated on GitHub Packages/prover/paymaster access.";
+
+  if (plan.direction === "evm_to_pool") {
+    if (!intent.burn_tx_hash) {
+      const sn = await pbConnectStarknet(scope, say);
+      const evm = await pbConnectEvm(plan, scope, say);
+      const balance = await pbEvmCall(evm.provider, contracts.evm_usdc,
+        PB_SELECTORS.balanceOf + pbAddressWord(evm.account));
+      if (balance < amount) throw new Error("Not enough USDC on " + plan.execution_descriptor.evm_chain_name +
+        ": wallet holds " + balance + " micro-USDC, need " + amount + ". Fund testnet USDC and retry. Intent " +
+        intent.intent_id + " has no burn recorded, so retrying is safe.");
+      const allowance = await pbEvmCall(evm.provider, contracts.evm_usdc,
+        PB_SELECTORS.allowance + pbAddressWord(evm.account) + pbAddressWord(contracts.evm_token_messenger_v2));
+      if (allowance < amount) {
+        await pbEvmSend(evm.provider, evm.account, contracts.evm_usdc,
+          PB_SELECTORS.approve + pbAddressWord(contracts.evm_token_messenger_v2) + pbWord(amount),
+          scope, say, "approve " + plan.amount_usd + " USDC to Circle TokenMessengerV2");
+      }
+      const burnData = pbEncodeDepositForBurn({
+        amountMicroUsdc: amount, destinationDomain: plan.starknet_cctp_domain,
+        mintRecipient: sn.account.address, burnToken: contracts.evm_usdc,
+        destinationCaller: "0x0", maxFee: 0,
+        minFinalityThreshold: plan.execution_descriptor.cctp.min_finality_threshold,
+      });
+      const burnTx = await pbEvmSend(evm.provider, evm.account, contracts.evm_token_messenger_v2, burnData,
+        scope, say, "burn " + plan.amount_usd + " USDC over CCTP V2 toward Starknet Sepolia",
+        async (hash) => { await pbRecordBurn(intent.intent_id, hash); intent.burn_tx_hash = hash; });
+      say("Burn confirmed and recorded on intent " + intent.intent_id + " (" + burnTx + "). Polling Circle attestation...");
+    }
+    const attested = await pbPollAttestation(intent.intent_id, scope, say);
+    if (attested.intent.status === "completed") return head + "Already completed. Claim tx: " + attested.intent.claim_tx_hash + linked;
+    const sn = await pbConnectStarknet(scope, say);
+    const claimTx = await pbStarknetExecute(sn, [{
+      contractAddress: contracts.starknet_message_transmitter, entrypoint: "receive_message",
+      calldata: [...pbByteArrayCalldata(attested.attestation.message), ...pbByteArrayCalldata(attested.attestation.attestation)],
+    }], say, "claim the CCTP mint on Starknet Sepolia (receive_message)");
+    await pbComplete(intent.intent_id, claimTx);
+    let shieldLine;
+    try {
+      const shieldTx = await pbStrk20Invoke(sn,
+        [{ type: "deposit", token: contracts.starknet_usdc, amount: pbFelt(amount) }],
+        say, "shield " + plan.amount_usd + " USDC into the STRK20 pool");
+      shieldLine = "Shielded into the STRK20 pool. Shield tx: " + shieldTx +
+        ". The note matures after about 10 blocks; shielded balance can then fund Ownerz credits privately.";
+    } catch (error) {
+      shieldLine = "Mint claimed but shielding did not complete (" + pbHumanError(error) +
+        "). Your USDC is public in your Starknet wallet; shield it manually in Ready (Privacy / shield). Nothing is lost.";
+    }
+    return head + "Burn tx: " + intent.burn_tx_hash + "\\nMint claim tx: " + claimTx + "\\n" + shieldLine + linked;
+  }
+
+  // pool_to_evm
+  if (!intent.burn_tx_hash) {
+    const sn = await pbConnectStarknet(scope, say);
+    let destination = (params.evm_address || "").trim();
+    if (!destination) {
+      const evm = await pbConnectEvm(plan, scope, say);
+      destination = evm.account;
+    }
+    if (!/^0x[0-9a-fA-F]{40}$/.test(destination)) throw new Error("Destination EVM address is invalid: " + destination);
+    const publicBalance = await pbPublicUsdcBalance(sn, contracts.starknet_usdc);
+    if (publicBalance === null || publicBalance < amount) {
+      if (typeof sn.account.strk20Balances === "function") {
+        say("Checking shielded USDC and STRK in your wallet (approve the balance read)...");
+        try {
+          const entries = await Promise.race([
+            sn.account.strk20Balances([contracts.starknet_usdc, contracts.starknet_strk]),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("Shielded balance check timed out. Approve the balance read in your wallet, then retry. No funds moved.")), 120000)),
+          ]);
+          const byToken = new Map((entries || []).map((en) => [String(en.token).toLowerCase(), BigInt(en.balance)]));
+          const shieldedUsdc = byToken.get(String(contracts.starknet_usdc).toLowerCase()) || 0n;
+          const shieldedStrk = byToken.get(String(contracts.starknet_strk).toLowerCase()) || 0n;
+          if (shieldedUsdc < amount) throw new Error("Not enough shielded USDC: need " + plan.amount_usd +
+            " USDC shielded plus 2 STRK shielded pool fee. Shield in Ready, wait about 10 blocks, then retry. No funds moved.");
+          if (shieldedStrk < 2000000000000000000n) throw new Error("Not enough shielded STRK for the 2 STRK pool fee. Shield STRK Sepolia in Ready, wait about 10 blocks, then retry. No funds moved.");
+        } catch (error) {
+          if (/Not enough|timed out/i.test(String((error && error.message) || error))) throw error;
+          say("Could not preflight shielded balance (" + pbHumanError(error) + "). The wallet will check before submitting.");
+        }
+      }
+      await pbStrk20Invoke(sn,
+        [{ type: "withdraw", token: contracts.starknet_usdc, amount: pbFelt(amount), recipient: sn.account.address }],
+        say, "unshield " + plan.amount_usd + " USDC to your Starknet address (plus 2 STRK pool fee)");
+    } else {
+      say("Public Starknet USDC already covers " + plan.amount_usd + " USDC, so the unshield step is skipped.");
+    }
+    const burnTx = await pbStarknetExecute(sn, [
+      { contractAddress: contracts.starknet_usdc, entrypoint: "approve",
+        calldata: [contracts.starknet_token_messenger_minter, ...pbU256(amount)] },
+      { contractAddress: contracts.starknet_token_messenger_minter, entrypoint: "deposit_for_burn",
+        calldata: [...pbU256(amount), String(plan.evm_cctp_domain), ...pbU256(BigInt(destination)),
+          contracts.starknet_usdc, ...pbU256(0), ...pbU256(0),
+          String(plan.execution_descriptor.cctp.min_finality_threshold)] },
+    ], say, "approve and burn " + plan.amount_usd + " USDC over CCTP V2 toward " + destination);
+    await pbRecordBurn(intent.intent_id, burnTx);
+    intent.burn_tx_hash = burnTx;
+    say("Burn confirmed and recorded on intent " + intent.intent_id + " (" + burnTx + "). Polling Circle attestation...");
+  }
+  const attested = await pbPollAttestation(intent.intent_id, scope, say);
+  if (attested.intent.status === "completed") return head + "Already completed. Mint tx: " + attested.intent.claim_tx_hash + linked;
+  const evm = await pbConnectEvm(plan, scope, say);
+  const mintTx = await pbEvmSend(evm.provider, evm.account, contracts.evm_message_transmitter_v2,
+    pbEncodeReceiveMessage(attested.attestation.message, attested.attestation.attestation),
+    scope, say, "claim the CCTP mint on " + plan.execution_descriptor.evm_chain_name + " (receiveMessage)");
+  await pbComplete(intent.intent_id, mintTx);
+  return head + "Burn tx: " + intent.burn_tx_hash + "\\nMint tx: " + mintTx +
+    " (" + plan.execution_descriptor.evm_explorer_tx_url + mintTx + ")\\nUSDC minted to the destination EVM wallet." + linked;
+}
+`;
