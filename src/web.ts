@@ -99,7 +99,7 @@ responsive preview, palette, MP4-to-MP3, Ownerz Node.
 pdf_to_text from $0.10, ocr_image $0.10, text_to_pdf $0.08,
 summarize $0.12, redact_pii $0.05, remove_background $0.05,
 website_screenshot $0.05, image_resize $0.02, zor_proxy $0.02/fetch,
-transcribe_video $0.05 first minute + $0.02/extra started minute (max 10 min / 10 MB, file or direct media URL),
+transcribe_video $0.05 first minute + $0.02/extra started minute (duration auto-detected before charging, max 10 min / 10 MB, overlong rejected with no charge, file or direct media URL; URL quote is the maximum, run charges exact detected minutes),
 free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom from 100.
 Sepolia only; mainnet disabled. Top-ups and payment-link payouts go
 through the Ownerz Checkout escrow contract
@@ -298,7 +298,7 @@ ${FAMILY_RIVERS_CSS}
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
       <p class="small">Desktop: Ready/Xverse extension. Phone: open Ownerz inside the Ready app browser and choose Ready mobile (in-app browser). ${READY_MOBILE_STRK20_LABEL}</p>
-      <p class="small">100 welcome credits ($1.00) + 25 trial credits ($0.25) = $1.25 reference value. 100 credits = 1 USDC = USD 1. No trial before wallet.</p>
+      <p class="small">100 welcome credits ($1.00) + 25 trial credits ($0.25) = 125 initial credits ($1.25 reference value). 100 credits = 1 USDC = USD 1. No trial before wallet.</p>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
     <details id="walletDiagnosticsBox" hidden><summary>Wallet diagnostics (safe to copy)</summary><pre id="walletDiagnostics"></pre><button id="copyDiagnostics" class="secondary" type="button">Copy diagnostics</button></details>
