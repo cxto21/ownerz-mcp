@@ -4,6 +4,7 @@ import { sha256Hex } from "./crypto";
 import { normalizeStarknetAddressOrNull } from "./payments";
 import { pageShell, qrSvg } from "./payment-links";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { BRAMBLE_CLIENT_JS } from "./bramble-client";
 
 /**
  * Soulbound badges (Starknet Sepolia only, mainnet disabled).
@@ -504,7 +505,7 @@ export function claimPage(badge: Awaited<ReturnType<typeof getPublicBadge>>): st
     ${active ? `<div class="qr">${qrSvg(badge.claim_url)}</div>
     <p class="small"><code>${esc(badge.claim_url)}</code> <button type="button" class="copy-btn" data-copy="${esc(badge.claim_url)}" style="width:auto;margin:0">Copy link</button></p>
     <button id="claimBtn" type="button">Claim badge<small>One per wallet · you pay Sepolia gas · cannot be transferred</small></button>
-    <p id="claimStatus" class="status" role="status">Connect Ready/Xverse on Starknet Sepolia to claim. No signature is needed to view this page.</p>
+    <p id="claimStatus" class="status" role="status">Connect Ready, Bramble (desktop), or Xverse on Starknet Sepolia to claim. No signature is needed to view this page.</p>
     <label style="text-align:left">Check a wallet
       <input id="checkAddress" placeholder="0x..." autocomplete="off"></label>
     <button id="checkBtn" class="secondary" type="button">Verify ownership</button>`
@@ -569,7 +570,7 @@ document.querySelector("#createForm").addEventListener("submit",async(e)=>{
 loadBadges();
 `;
 
-const CLAIM_PAGE_JS = `
+const CLAIM_PAGE_JS = BRAMBLE_CLIENT_JS + `
 const LINK_ID="__LINK_ID__";
 const statusEl=document.querySelector("#claimStatus");
 function say(t){statusEl.textContent=t}
@@ -579,8 +580,9 @@ async function connect(){
   const mod=await import("/assets/wallet.js?v=0.15.2");
   const store=mod.createStore();let wallets=store.getWallets();
   for(let i=0;i<20&&!wallets.length;i++){await new Promise(r=>setTimeout(r,500));store._refreshInjectedWallets?.();wallets=store.getWallets()}
+  wallets=ownerzMergeBramble(mod,wallets);
   const wallet=wallets[0];
-  if(!wallet)throw new Error("No Starknet wallet detected. Unlock Ready/Xverse, allow this site, then retry.");
+  if(!wallet)throw new Error("No Starknet wallet detected. Unlock Ready, Bramble (desktop), or Xverse, allow this site, then retry.");
   const provider=new mod.RpcProvider({nodeUrl:"https://starknet-sepolia-rpc.publicnode.com"});
   say("Approve the connection in "+(wallet.name||"your wallet")+". This only connects the site.");
   const account=await mod.WalletAccountV6.connect(provider,wallet);
