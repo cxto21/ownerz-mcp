@@ -97,6 +97,25 @@ describe("privacy bridge live testnet", () => {
     expect(tool?.description).toContain("mainnet is off");
   });
 
+  it("direction drives conditional fields and source/destination labels", () => {
+    const tool = webCatalog().find((item) => item.id === "privacy_bridge");
+    const params = Object.fromEntries((tool?.params ?? []).map((param) => [param.name, param]));
+    // Destination address only applies pool -> EVM; inbound it must not
+    // sit on screen labelled for the other direction.
+    expect(params.evm_address.showWhen).toEqual({ param: "direction", equals: "pool_to_evm" });
+    expect(params.evm_address.label).toBe("Destination EVM address");
+    expect(params.evm_chain.labelByValue?.labels).toEqual({
+      evm_to_pool: "Source EVM chain (testnet)",
+      pool_to_evm: "Destination EVM chain (testnet)",
+    });
+    expect(params.amount_usd.labelByValue?.labels.pool_to_evm).toContain("unshield");
+    const html = appPage("https://ownerz.naiamstudio.com");
+    expect(html).toContain("updateConditionalParams");
+    expect(html).toContain('data-param-wrap=');
+    expect(html).toContain('"showWhen":{"param":"direction","equals":"pool_to_evm"}');
+    expect(html).not.toContain("Destination EVM address (pool to EVM)");
+  });
+
   it("app panel never joins a possibly-undefined Privacy Bridge field", () => {
     const html = appPage("https://ownerz.naiamstudio.com");
     expect(html).not.toContain("data.honest_limits.join");
