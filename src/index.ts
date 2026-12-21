@@ -35,7 +35,7 @@ import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, o
 import { listTools, toolDetail, toolsPage } from "./tools-explorer";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.34";
+const VERSION = "0.32.35";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
