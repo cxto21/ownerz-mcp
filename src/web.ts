@@ -90,7 +90,7 @@ redact_pii, summarize, remove_background, image_resize, ocr_image, transcribe_vi
 website_screenshot, zor_proxy.
 Free (size/rate limited): verify_receipt, clean_metadata, secret_scan,
 detect_pii, json_validate_repair, extract_palette, qr_generate,
-cert_search (crt.sh via Ownerz proxy), get_balance.
+cert_search (crt.sh via Ownerz proxy), agent_discovery (ERC-8004 Starknet agents, payment modes), get_balance.
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
@@ -117,6 +117,12 @@ Escrow release is operator-executed, not automatic yet.
 /skills/ownerz/SKILL.md, /api/openapi.json, /api/catalog, /developers,
 /pricing, /status, /health, ERC-8257-style manifests at
 /.well-known/ai-tool/<slug>.json (pre-registration; x402 not live).
+Agent identity/discovery: ERC-8004 registration file at
+/.well-known/agent-registration.json (Starknet Sepolia, payment mode
+both: credits bought publicly or privately via STRK20; not x402),
+A2A agent card at /.well-known/agent-card.json, A2A JSON-RPC
+message/send discovery at POST /a2a (public, read-only), Starknet
+agent explorer at /agents and JSON at /api/agents?network=sepolia.
 
 ## Privacy, honestly
 PQC-ready by layer, not full PQC: TLS 1.3 hybrid X25519MLKEM768 when
