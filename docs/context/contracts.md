@@ -4,7 +4,7 @@ Ownerz exposes MCP and HTTP over one core. HTTP errors use RFC 9457 Problem Deta
 
 Billing status is explicit: `not_charged`, `settled`, `refunded`, or `unknown`. Unknown is distinct from zero. Clients must not automatically retry an ambiguous paid request; reopen the job or export evidence first.
 
-Receipts use `ownerz.receipt.v1`. Evidence exports use `ownerz.evidence-export.v1` and exclude content and credentials.
+Receipts use `ownerz.receipt.v2` (signed payload binds `network` + `chain_id`); legacy `ownerz.receipt.v1` Sepolia receipts still verify. Evidence exports use `ownerz.evidence-export.v1` and exclude content and credentials.
 
 Agent discovery also includes `/auth.md`, `/.well-known/agent-skills/index.json`, and ERC-8257-style per-tool manifests at `/.well-known/ai-tool/<slug>.json`. Manifests are pre-registration until `creatorAddress`, manifest hash commitment, access predicate, and onchain registration are approved and live.
 
