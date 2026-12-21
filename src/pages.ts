@@ -1,6 +1,6 @@
 import { TOOLS } from "./catalog";
 import { formatUsd, TOPUP_PACKS } from "./pricing";
-import { COPY_SCRIPT, NAVBAR_CSS, navbarHtml } from "./navbar";
+import { COPY_SCRIPT, NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
@@ -58,8 +58,14 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
+// Caller-supplied values (origin, env-configured email/addresses,
+// asset URLs) are bounded and validated before interpolation, failing
+// closed to the safe default instead of rendering unbounded or
+// malformed markup. Valid values pass through byte-for-byte.
+const UNSAFE_URL_CHARS = /[\s<>"'`\\\u0000-\u001f\u007f]/;
+
 function safeAssetUrl(value: string | undefined, fallback: string): string {
-  if (!value) return fallback;
+  if (!value || value.length > 2048 || UNSAFE_URL_CHARS.test(value)) return fallback;
   if (value.startsWith("/") && !value.startsWith("//")) return value;
   try {
     const parsed = new URL(value);
@@ -70,28 +76,58 @@ function safeAssetUrl(value: string | undefined, fallback: string): string {
 }
 
 function cssUrl(value: string): string {
-  return `url("${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}")`;
+  // "<" is escaped as a CSS hex escape so the value can never close
+  // the surrounding <style> element, even if a future caller skips
+  // safeAssetUrl. Valid asset URLs contain no "<".
+  return `url("${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("<", "\\3C ")}")`;
+}
+
+function boundedText(value: string | undefined, fallback: string, max = 128): string {
+  return value ? value.slice(0, max) : fallback;
+}
+
+function safeSupportEmail(value: string | undefined): string | undefined {
+  const email = value?.trim();
+  if (!email || email.length > 254) return undefined;
+  return /^[^\s<>"'@]+@[^\s<>"'@]+\.[^\s<>"'@]+$/.test(email) ? email : undefined;
+}
+
+// Starknet contract/helper addresses are felts: 0x plus at most 64
+// hex digits. Anything else is a misconfiguration; publishing it as
+// a copyable payment destination would be worse than disabling it.
+function safeStarknetAddress(value: string | undefined): string | undefined {
+  const address = value?.trim();
+  return address && /^0x[0-9a-fA-F]{1,64}$/.test(address) ? address : undefined;
 }
 
 function resolveOptions(options: OwnerzPageOptions = {}): ResolvedPageOptions {
-  const origin = (options.origin ?? "").replace(/\/+$/, "");
+  const rawOrigin = (options.origin ?? "").replace(/\/+$/, "");
+  const origin =
+    rawOrigin.length <= 2048 && !UNSAFE_URL_CHARS.test(rawOrigin) ? rawOrigin : "";
   const fallbackBackground = `${origin}${OWNERZ_BACKGROUND_PATH}`;
+  const checkoutContractAddress = safeStarknetAddress(options.checkoutContractAddress);
+  const states = ["operational", "degraded", "unavailable", "unknown"] as const;
+  const databases = ["ready", "unavailable", "unknown"] as const;
   return {
     origin,
     logoUrl: safeAssetUrl(options.logoUrl, OWNERZ_LOGO_URL),
     backgroundUrl: safeAssetUrl(options.backgroundUrl, fallbackBackground),
-    supportEmail: options.supportEmail?.trim() || undefined,
-    version: options.version ?? "0.7.2",
-    updatedAt: options.updatedAt ?? "December 18, 2026",
+    supportEmail: safeSupportEmail(options.supportEmail),
+    version: boundedText(options.version, "0.7.2"),
+    updatedAt: boundedText(options.updatedAt, "December 18, 2026"),
     status: {
-      state: options.status?.state ?? "unknown",
-      database: options.status?.database ?? "unknown",
-      version: options.status?.version ?? options.version ?? "0.7.2",
-      checkedAt: options.status?.checkedAt ?? "Not checked in this render",
+      state: states.includes(options.status?.state as (typeof states)[number])
+        ? (options.status?.state as (typeof states)[number])
+        : "unknown",
+      database: databases.includes(options.status?.database as (typeof databases)[number])
+        ? (options.status?.database as (typeof databases)[number])
+        : "unknown",
+      version: boundedText(options.status?.version ?? options.version, "0.7.2"),
+      checkedAt: boundedText(options.status?.checkedAt, "Not checked in this render"),
     },
-    checkoutContractAddress: options.checkoutContractAddress?.trim() || undefined,
-    strk20HelperAddress: options.strk20HelperAddress?.trim() || undefined,
-    paymentsEnabled: options.paymentsEnabled === true && Boolean(options.checkoutContractAddress?.trim()),
+    checkoutContractAddress,
+    strk20HelperAddress: safeStarknetAddress(options.strk20HelperAddress),
+    paymentsEnabled: options.paymentsEnabled === true && Boolean(checkoutContractAddress),
   };
 }
 
@@ -138,7 +174,7 @@ const TRIAL_CTA_JS = `
           secondary.href = "/developers#agent-access-developers";
         }
         if (status) {
-          status.textContent = "Wallet connected " + shortWallet + (balance != null ? " · " + balance + " credits" : "") + (session.trial_claimed ? ". Trial already claimed for this wallet; no need to connect or claim again." : ". Claim the one-time 25-credit trial from the wallet panel; no need to connect again.");
+          status.textContent = "Wallet connected " + shortWallet + (balance != null ? " · " + balance + " credits" : "") + (session.trial_claimed ? ". Trial already claimed for this wallet; no need to connect or claim again." : ". Claim the one-time 25-credit trial from the wallet panel (100 welcome + 25 trial = 125 initial credits); no need to connect again.");
         }
       });
     })
@@ -220,7 +256,7 @@ ${["/pricing","/developers","/status","/support"].includes(activePath) ? INTRO_C
 </style>
 </head>
 <body>
-<main class="shell" style="padding-top:14px">${navbarHtml(activePath, options.logoUrl)}<div style="padding-top:58px">${body}</div></main>
+<main class="shell" style="padding-top:14px">${navbarHtml(activePath, options.logoUrl)}<div style="padding-top:58px">${body}</div>${footerHtml()}</main>
 <footer><div class="shell footer-grid">
   <div>Ownerz lab preview · Version ${escapeHtml(options.version)} · Updated ${escapeHtml(options.updatedAt)}<br>PQC-ready by layer. Sandbox tools are not end-to-end encrypted.</div>
   <div class="footer-links">
@@ -308,11 +344,11 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
     <h1>Quote first. Spend capped credits.</h1>
     <p class="lede"><strong>100 credits = 1 USDC = USD 1 reference. 1 credit = USD 0.01.</strong> Ownerz currently prices jobs in test credits. Every paid run is quoted before execution, reserved idempotently, settled once on success, and refunded once on tool failure.</p>
     <section class="grid">
-      <article class="card"><span class="badge">Wallet-gated trial</span><p class="price">25 credits · $0.25</p><p>Claimed once per wallet-verified account after connecting a Starknet wallet. Seven-day trial key, 25-credit spending cap, no duplicate grant on repeat claims.</p></article>
-      <article class="card"><span class="badge">Wallet account</span><p class="price">100 credits · $1.00</p><p>Welcome grant after Starknet wallet ownership verification. With the later trial claim, initial grants total at most 125 credits ($1.25 reference value). The agent key remains scoped, capped, expiring, and revocable.</p></article>
+      <article class="card"><span class="badge">Wallet-gated trial</span><p class="price">25 credits · $0.25</p><p>Claimed once per wallet-verified account after connecting a Starknet wallet. This is only the trial part: 100 welcome + 25 trial = 125 initial credits. Seven-day trial key, 25-credit spending cap, no duplicate grant on repeat claims.</p></article>
+      <article class="card"><span class="badge">Wallet account</span><p class="price">100 credits · $1.00</p><p>Welcome grant after Starknet wallet ownership verification. With the later trial claim: 100 welcome + 25 trial = 125 initial credits ($1.25 reference value). The agent key remains scoped, capped, expiring, and revocable.</p></article>
       <article class="card"><span class="badge">Top-up packs</span><p class="price">500 / 1,000 / 5,000</p><p>500 credits = $5, 1,000 = $10, 5,000 = $50, or custom from 100 credits. Pay in Sepolia USDC (100 credits = 1 USDC) or STRK at a live STRK/USD quote (median of Coinbase, Kraken, OKX, Binance, Pragma oracle and CoinGecko, 60-second cache, disclosed 1% buffer, exact amount bound to the intent). ${paymentDestination(resolved)}</p></article>
     </section>
-    ${trialCta(resolved, "Connect wallet, then claim 25 trial credits")}
+    ${trialCta(resolved, "Connect wallet, then claim 25 trial credits (125 initial total)")}
     <section class="section">
       <h2>Tool prices</h2>
       <div class="table-wrap"><table>

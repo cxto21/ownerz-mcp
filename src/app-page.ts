@@ -7,7 +7,7 @@
 // local tools run in this tab and never upload the file.
 
 import { webCatalog } from "./app-catalog";
-import { NAVBAR_CSS, navbarHtml } from "./navbar";
+import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { APP_WALLET_CLIENT_JS } from "./app-wallet-client";
 import { PRIVACY_BRIDGE_CLIENT_JS } from "./privacy-bridge-client";
 import { DOWNLOAD_CLIENT_JS } from "./download-client";
@@ -1496,6 +1496,7 @@ selectTool(toolById(initialTool) ? initialTool : TOOLS[0].id, Boolean(toolById(i
 </script>
 ${introHtml()}
 <script>${INTRO_JS}</script>
+${footerHtml()}
 </body>
 </html>`;
 }

@@ -2,7 +2,7 @@ import QRCodeCore from "qrcode/lib/core/qrcode.js";
 import { createPrivateTopup, createTopup, id, now, requireScope } from "./core";
 import { formatAtomicAmount, getStrkRateQuote, normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./payments";
 import { verifyTopup } from "./wallet";
-import { COPY_SCRIPT, NAVBAR_CSS, navbarHtml } from "./navbar";
+import { COPY_SCRIPT, NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
@@ -434,7 +434,7 @@ label{display:block;margin-top:14px;font-size:13px;color:#b8c3e8}
 export function pageShell(title: string, active: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 ${siteHeadHtml({ page: title, noindex: true })}<style>${NAVBAR_CSS}${PAGE_CSS}</style></head>
-<body><div class="wrap">${navbarHtml(active)}${body}</div>${COPY_SCRIPT}</body></html>`;
+<body><div class="wrap">${navbarHtml(active)}${body}${footerHtml()}</div>${COPY_SCRIPT}</body></html>`;
 }
 
 export function payPage(link: ReturnType<typeof publicLink>, origin: string): string {

@@ -5,7 +5,7 @@
 // /api/tools and the tool_discovery catalog tool.
 import { TOOLS } from "./catalog";
 import { buildErc8257Manifest } from "./distribution";
-import { NAVBAR_CSS, navbarHtml } from "./navbar";
+import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 import { searchToolManifests, toolEntry, TOOL_DISCOVERY_STANDARD, type ToolDiscoveryQuery } from "./tool-discovery-core";
 import { externalToolDetail, listExternalTools } from "./external-tools";
@@ -176,5 +176,5 @@ Base/Ethereum). Listing here is discovery only, not verification or endorsement.
 <nav class="pager">${activePage > 1 ? pager("← Previous", activePage - 1) : ""}<span>Page ${activePage} of ${activePages}</span>${activePage < activePages ? pager("Next →", activePage + 1) : ""}</nav>
 <p class="note">${esc(TOOL_DISCOVERY_STANDARD.note)} Manifest preview hashes commit to the served manifest JSON;
 they are not an onchain commitment until a registry registration exists.</p>
-</div></body></html>`;
+${footerHtml()}</div></body></html>`;
 }

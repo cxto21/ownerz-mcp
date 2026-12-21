@@ -3,6 +3,7 @@
 // navbar items.
 // Single shared navbar for every Ownerz route. Identical logo, links and
 // sticky glass treatment everywhere; only the active link differs.
+export const OWNERZ_REPO_URL = "https://github.com/cxto21/ownerz-mcp";
 export const NAVBAR_LINKS = [
   ["/", "Home"],
   ["/app", "App"],
@@ -33,6 +34,12 @@ code,.mono,.hash,.address{overflow-wrap:anywhere;word-break:break-word}
 .contract-address code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px;line-height:1.5;overflow-wrap:anywhere;word-break:break-all;flex:1 1 220px;min-width:0}
 .copy-btn{flex:none;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:7px 12px;border-radius:999px;border:1px solid rgba(143,216,255,.4);background:rgba(143,216,255,.10);color:#dbe4ff;cursor:pointer}
 .copy-btn:hover{background:rgba(143,216,255,.22)}
+header.brand nav.nav a.repo-link{color:#07102e;background:linear-gradient(145deg,#7dffd4,#8fd8ff);border-color:rgba(125,255,212,.8);font-weight:800}
+header.brand nav.nav a.repo-link:hover{color:#07102e;filter:brightness(1.08)}
+.ownerz-footer{max-width:min(1120px,calc(100% - 36px));margin:56px auto 24px;padding:22px;border:1px solid rgba(125,255,212,.45);border-radius:20px;background:linear-gradient(145deg,rgba(20,220,190,.16),rgba(120,90,255,.16));backdrop-filter:blur(14px);color:#dbe4ff;display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ownerz-footer b{color:#fff}.ownerz-footer p{margin:4px 0 0;color:#b8c3e8;font-size:13.5px;line-height:1.55;max-width:640px}
+.ownerz-footer a.repo-cta{flex:none;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#07102e;background:linear-gradient(145deg,#7dffd4,#8fd8ff);border-radius:999px;padding:13px 20px;text-decoration:none;box-shadow:0 12px 34px rgba(20,220,190,.28)}
+.ownerz-footer a.repo-cta:hover{filter:brightness(1.08)}
 `;
 
 
@@ -43,11 +50,38 @@ async function loadActivity(more){try{var url='/api/activity?limit=8'+(more&&act
 async function load(){actCursor=null;loadActivity(false);try{var k=await (await fetch('/api/keys',{credentials:'same-origin'})).json();var keys=k.api_keys||[];var active=keys.filter(function(x){return x.status==='active'}).length;document.getElementById('walletKeyCount').textContent=active+' active API key'+(active===1?'':'s')+' · existing keys stay masked (hash only).'}catch(e){document.getElementById('walletKeyCount').textContent='Key count unavailable.'}}
 pill.addEventListener('click',function(){modal.classList.add('open');refresh();load()});document.getElementById('walletClose').addEventListener('click',function(){modal.classList.remove('open')});modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('open')});document.addEventListener('keydown',function(e){if(e.key==='Escape')modal.classList.remove('open')});window.addEventListener('ownerz:balance',refresh);window.addEventListener('focus',refresh);setInterval(refresh,15000);refresh();})();</script>`;
 
-export function navbarHtml(activePath: string, logoUrl = "/assets/ownerz_logotype.webp?v=0.16.0"): string {
+const DEFAULT_LOGO_URL = "/assets/ownerz_logotype.webp?v=0.16.0";
+
+// The logo URL is the only caller-supplied value interpolated into
+// markup here. Bound it and attribute-escape it so a hostile or
+// misconfigured value cannot break out of the src attribute; valid
+// asset URLs render identically.
+function safeLogoUrl(value: string): string {
+  if (!value || value.length > 2048 || /[\s<>"'`\\\u0000-\u001f\u007f]/.test(value)) return DEFAULT_LOGO_URL;
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:"
+      ? parsed.toString()
+      : DEFAULT_LOGO_URL;
+  } catch {
+    return DEFAULT_LOGO_URL;
+  }
+}
+
+export function navbarHtml(activePath: string, logoUrl = DEFAULT_LOGO_URL): string {
   const links = NAVBAR_LINKS.map(([href, label]) =>
     `<a href="${href}"${href === activePath ? ' aria-current="page"' : ""}>${label}</a>`,
   ).join("");
-  return `<header class="brand"><a class="brand-logo" href="/" aria-label="Ownerz home"><img src="${logoUrl}" width="900" height="324" alt="Ownerz"></a><nav class="nav" aria-label="Ownerz">${links}</nav>${WALLET_HTML}</header>`;
+  const src = safeLogoUrl(logoUrl).replaceAll("&", "&amp;");
+  return `<header class="brand"><a class="brand-logo" href="/" aria-label="Ownerz home"><img src="${src}" width="900" height="324" alt="Ownerz"></a><nav class="nav" aria-label="Ownerz">${links}<a class="repo-link" href="${OWNERZ_REPO_URL}" target="_blank" rel="noopener noreferrer" title="Read the Ownerz source on GitHub (source-available, not MIT)">GitHub ↗</a></nav>${WALLET_HTML}</header>`;
 }
 
 export const COPY_SCRIPT = `<script>document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;navigator.clipboard&&navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function(){var t=b.textContent;b.textContent='Copied';setTimeout(function(){b.textContent=t},1600)}).catch(function(){})});</script>`;
+
+// Shared prominent source footer: the code is readable on purpose.
+// Source-available under the Ownerz Source-Available License 1.0,
+// explicitly not MIT / not OSI open source.
+export function footerHtml(): string {
+  return `<footer class="ownerz-footer"><div><b>Read the code.</b><p>Ownerz is source-available on GitHub for transparency and security audit — Ownerz Source-Available License 1.0, not MIT. Commercial use, hosting, copying or rebranding needs an explicit licence.</p></div><a class="repo-cta" href="${OWNERZ_REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub repo ↗</a></footer>`;
+}

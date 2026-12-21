@@ -5,7 +5,7 @@
 // extension io.ownerz.payment.mode (private = strict STRK20, both,
 // public); ERC-8004 itself does not define payments, so an undeclared
 // mode is shown as such, never guessed.
-import { NAVBAR_CSS, navbarHtml } from "./navbar";
+import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 
 export type AgentNetwork = "sepolia" | "mainnet";
@@ -783,5 +783,5 @@ ${detailHtml}
 <p class="note">Read-only preview. IdentityRegistry <code>${esc(String(data.registry ?? "").slice(0, 80))}</code> read via public RPC at ${esc(String(data.fetchedAt ?? "").slice(0, 40))}.
 Reputation is not shown as a trust signal: it is Sybil-farmable today. Strict STRK20 hides the payer inside the pool;
 amount, timing and payout edge stay public. No registration or payment happens on this page.</p>
-</div></body></html>`;
+${footerHtml()}</div></body></html>`;
 }

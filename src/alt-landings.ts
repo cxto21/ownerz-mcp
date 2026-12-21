@@ -7,7 +7,7 @@
 // and scalable as tools keep growing. Nothing here replaces the home
 // page until a direction is approved.
 import { webCatalog } from "./app-catalog";
-import { NAVBAR_CSS, navbarHtml } from "./navbar";
+import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 
 export const ALT_LANDING_NAMES = [
@@ -409,7 +409,7 @@ ${siteHeadHtml({ page: `Alt ${alt} ${name}`, origin, path: `/alt${alt}`, noindex
 ${navbarHtml("/")}
 ${bodyFor(alt, tools, families)}
 <footer class="glass"><img src="/assets/ownerz_logotype.webp" alt="Ownerz">
-<p>Design alternative ${alt} of 6 · ${name}. Production home unchanged until a direction is approved. PQC-ready by layer; hosted tools see plaintext ephemerally and are not end-to-end encrypted.</p></footer>
+<p>Design alternative ${alt} of 6 · ${name}. Production home unchanged until a direction is approved. PQC-ready by layer; hosted tools see plaintext ephemerally and are not end-to-end encrypted.</p></footer>${footerHtml()}
 ${switcher(alt)}
 </main>
 <script>${FILTER_JS}</script>

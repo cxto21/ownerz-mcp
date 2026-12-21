@@ -1,4 +1,4 @@
-import { NAVBAR_CSS, navbarHtml } from "./navbar";
+import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { SITE_TITLE, siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
@@ -90,7 +90,7 @@ redact_pii, summarize, remove_background, image_resize, ocr_image, transcribe_vi
 website_screenshot, zor_proxy.
 Free (size/rate limited): verify_receipt, clean_metadata, secret_scan,
 detect_pii, json_validate_repair, extract_palette, qr_generate,
-cert_search (crt.sh via Ownerz proxy), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz ERC-8257-style tools plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz; no Starknet registry yet), get_balance.
+cert_search (crt.sh via Ownerz proxy), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz ERC-8257-style tools plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits; no Starknet registry yet), get_balance.
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
@@ -123,9 +123,11 @@ both: credits bought publicly or privately via STRK20; not x402),
 A2A agent card at /.well-known/agent-card.json, A2A JSON-RPC
 message/send discovery at POST /a2a (public, read-only), Starknet
 agent explorer at /agents and JSON at /api/agents?network=sepolia.
-Tool discovery: explorer at /tools (alias /8257) with Ownerz tools and
-external ERC-8257 EVM registry tools (Base/Ethereum, not verified by
-Ownerz) in separate sections; JSON at /api/tools and
+Tool discovery: explorer at /tools (alias /8257) defaults to Ownerz
+tools only; external ERC-8257 EVM registry tools (Base/Ethereum, not
+verified by Ownerz, not STRK20, not payable here or with Ownerz
+credits) appear only behind the explicit External tab / source=external.
+JSON at /api/tools and
 /api/tools?source=external&chain=base, Ownerz manifests at
 /.well-known/ai-tool/<slug>.json. No Starknet
 ERC-8257 registry was found as of 2026-12-21; tools are not registered
@@ -1065,6 +1067,7 @@ function returnToPath() {
   if (pendingPayment()?.tx_hash) document.querySelector("#checkPayment").hidden = false;
 })();
 </script>
+${footerHtml()}
 </body>
 </html>`;
 }

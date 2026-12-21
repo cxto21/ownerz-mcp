@@ -2,7 +2,7 @@ import { base64Url, randomToken, sha256Hex, sha512Hex, timingSafeEqual, tokenHas
 import { recordAuditEvent } from "./security";
 import { authenticateSession, sessionTokenFromRequest, STEP_UP_WINDOW_SECONDS } from "./session";
 import { siteHeadHtml } from "./site-meta";
-import { NAVBAR_CSS, navbarHtml } from "./navbar";
+import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 /**
@@ -640,7 +640,7 @@ button{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spa
 button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
 a{color:var(--accent)}code{overflow-wrap:anywhere}
 ${NAVBAR_CSS}</style></head>
-<body><main>${navbarHtml("/developers")}<section class="panel">${body}</section></main></body></html>`;
+<body><main>${navbarHtml("/developers")}<section class="panel">${body}</section>${footerHtml()}</main></body></html>`;
 }
 
 export async function authorizePage(
