@@ -14,8 +14,6 @@ import { appPage } from "./app-page";
 import { altLandingPage } from "./alt-landings";
 import { checkFraming, RESPONSIVE_DEVICES, screenshotMode } from "./responsive";
 import { paymentDestination, pricingEquivalence } from "./pricing";
-import { OWNERZ_BACKGROUND_JPEG_BASE64 } from "./background";
-import { OWNERZ_FAVICON_BASE64, OWNERZ_FAVICONS_BASE64 } from "./favicon";
 import { OG_IMAGE_KV_KEY, SITE_TITLE, webManifest } from "./site-meta";
 import { OWNERZ_WALLET_JS_GZIP_BASE64 } from "./wallet-bundle";
 import { fromBase64, pqcStatus } from "./crypto";
@@ -142,7 +140,14 @@ app.get("/", (c) => {
     paymentsEnabled: destination.paymentsEnabled,
   }));
 });
-app.get("/assets/ownerz_cosmic_background.png", () => new Response(fromBase64(OWNERZ_BACKGROUND_JPEG_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" } }));
+// Background/favicon live in KV (base64, source in src/background.ts and
+// src/favicon.ts) to keep the Worker bundle under the deploy limit.
+const kvAsset = (key: string, type: string) => async (c: any) => {
+  const b64 = await c.env.KV.get(key).catch(() => null);
+  if (!b64) return c.text("Not found", 404);
+  return new Response(fromBase64(b64).buffer as ArrayBuffer, { headers: { "content-type": type, "cache-control": "public, max-age=86400" } });
+};
+app.get("/assets/ownerz_cosmic_background.png", kvAsset("ownerz-background-v1.jpg.b64", "image/jpeg"));
 app.get("/assets/ownerz-og.jpg", async (c) => {
   // Served from KV so the 1200x630 card stays out of the Worker bundle.
   const card = await c.env.KV.get(OG_IMAGE_KV_KEY, "arrayBuffer").catch(() => null);
@@ -157,12 +162,12 @@ const kvWebp = (key: string) => async (c: any) => {
   return new Response(fromBase64(b64).buffer as ArrayBuffer, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400" } });
 };
 app.get("/assets/ownerz_logotype.webp", kvWebp("ownerz-logotype-v1.webp.b64"));
-const faviconResponse = (size: number) => new Response(fromBase64(OWNERZ_FAVICONS_BASE64[size] ?? OWNERZ_FAVICON_BASE64).buffer as ArrayBuffer, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } });
-app.get("/assets/ownerz-butterfly-favicon.png", () => faviconResponse(512));
+const faviconResponse = (size: number) => kvAsset(`ownerz-favicon-${size}-v1.png.b64`, "image/png");
+app.get("/assets/ownerz-butterfly-favicon.png", faviconResponse(512));
 for (const size of [16, 32, 48, 180, 192, 512]) {
-  app.get(`/assets/ownerz-butterfly-favicon-${size}.png`, () => faviconResponse(size));
+  app.get(`/assets/ownerz-butterfly-favicon-${size}.png`, faviconResponse(size));
 }
-app.get("/favicon.ico", () => faviconResponse(48));
+app.get("/favicon.ico", faviconResponse(48));
 app.get("/manifest.webmanifest", (c) => c.json(webManifest(new URL(c.req.url).origin), 200, { "content-type": "application/manifest+json" }));
 app.get("/assets/ownerz-butterfly.webp", kvWebp("ownerz-butterfly-v1.webp.b64"));
 // ERC candidate images live in KV (base64) to keep the Worker bundle
