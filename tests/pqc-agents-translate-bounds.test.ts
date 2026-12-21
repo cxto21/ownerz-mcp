@@ -123,13 +123,15 @@ describe("agents explorer corrupt upstream data", () => {
     expect(empty.agents).toEqual([]);
 
     const bySelector = (async (_u: string, init: any) => {
-      const requests = JSON.parse(init.body) as any[];
-      return jsonRes(requests.map((r) => {
+      const parsed = JSON.parse(init.body) as any;
+      const requests = (Array.isArray(parsed) ? parsed : [parsed]) as any[];
+      const rows = requests.map((r) => {
         const selector = r.params.request.entry_point_selector as string;
         if (selector.startsWith("0x2cd5")) return { id: r.id, result: ["0x1"] }; // total_agents
         if (selector.startsWith("0x3552")) return { id: r.id, result: ["0xzz"] }; // owner_of malformed
         return { id: r.id, result: ["0x0", "0x0", "0x0"] }; // empty ByteArray / zero wallet
-      }));
+      });
+      return jsonRes(Array.isArray(parsed) ? rows : rows[0]);
     }) as any;
     const page = await listAgents("mainnet", 1, bySelector);
     expect(page.agents).toHaveLength(1);
