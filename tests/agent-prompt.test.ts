@@ -5,22 +5,24 @@ import { AGENT_INSTALL_MD, homePage } from "../src/web";
 import { AGENT_PROMPT_CSS, agentPromptJs } from "../src/agent-prompt";
 
 describe("copy prompt to connect agent", () => {
-  it("is prominent in the home hero before the wallet panel", () => {
+  it("is reachable from the home hero and below the fold (first-screen diet)", () => {
     const html = homePage("https://ownerz.naiamstudio.com");
     const button = html.indexOf("Copy prompt to connect agent");
     expect(button).toBeGreaterThan(-1);
-    expect(button).toBeLessThan(html.indexOf('class="wallet-panel"'));
+    expect(html).toContain('href="#connect-agent"');
+    expect(button).toBeGreaterThan(html.indexOf('class="wallet-panel"'));
     expect(html).toContain('id="copyAgentPrompt-home"');
     expect(html).toContain('fetch("/agent-install.md"');
     expect(html).toContain("navigator.clipboard.writeText");
     expect(html).toContain('href="/agent-install.md"');
   });
 
-  it("is prominent in the /app hero before the account card", () => {
+  it("is reachable from the /app hero, catalog first (first-screen diet)", () => {
     const html = appPage("https://ownerz.naiamstudio.com");
     const button = html.indexOf("Copy prompt to connect agent");
     expect(button).toBeGreaterThan(-1);
-    expect(button).toBeLessThan(html.indexOf('aria-label="Account"'));
+    expect(html).toContain('href="#connect-agent-app"');
+    expect(html.indexOf('aria-label="Tool catalog"')).toBeLessThan(html.indexOf('aria-label="Account"'));
     expect(html).toContain('id="copyAgentPrompt-app"');
     expect(html).toContain('fetch("/agent-install.md"');
   });
