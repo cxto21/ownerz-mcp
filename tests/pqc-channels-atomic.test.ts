@@ -49,7 +49,7 @@ const auth: AuthContext = {
 function makeEnv(balance = 1000) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0018_private_channel_feature_config.sql", "0007_private_strk20_topups.sql", "0019_private_channel_threads_ephemeral.sql", "0021_usernames.sql", "0022_username_pqc.sql", "0027_channel_username_identity.sql", "0028_channel_token_gate.sql", "0030_channel_gate_token.sql"]) {
+  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0033_ledger_jobs_receipts_by_network.sql", "0035_payment_intents_by_network.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0018_private_channel_feature_config.sql", "0007_private_strk20_topups.sql", "0019_private_channel_threads_ephemeral.sql", "0021_usernames.sql", "0022_username_pqc.sql", "0027_channel_username_identity.sql", "0028_channel_token_gate.sql", "0030_channel_gate_token.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   db.exec("ALTER TABLE payment_intents ADD COLUMN payer_address TEXT");

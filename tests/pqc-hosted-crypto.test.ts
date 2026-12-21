@@ -174,7 +174,7 @@ const auth: AuthContext = {
 };
 function makeEnv(balance = 100000) {
   const db = new DatabaseSync(":memory:");
-  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0005_security_ops.sql", "0015_hosted_memories.sql"]) {
+  for (const migration of ["0001_init.sql", "0032_account_balances_by_network.sql", "0033_ledger_jobs_receipts_by_network.sql", "0035_payment_intents_by_network.sql", "0005_security_ops.sql", "0015_hosted_memories.sql"]) {
     db.exec(readFileSync(join(process.cwd(), "migrations", migration), "utf8"));
   }
   const ts = Math.floor(Date.now() / 1000);

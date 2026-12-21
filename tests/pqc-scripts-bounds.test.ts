@@ -189,7 +189,17 @@ describe("migration invariants (historical files are immutable)", () => {
     expect(all).not.toMatch(/INSERT INTO \w+ VALUES/i);
     const drops = files.filter((f) =>
       /DROP TABLE/i.test(readFileSync(join(root, "migrations", f), "utf8")));
-    expect(drops).toEqual(["0006_checkout_payments.sql"]);
+    expect(drops).toEqual(["0006_checkout_payments.sql", "0033_ledger_jobs_receipts_by_network.sql"]);
+    // 0033 is a copy-preserving rebuild (per-network uniqueness), not a
+    // data drop: every rebuilt table copies all rows before dropping.
+    const rebuild = readFileSync(join(root, "migrations", "0033_ledger_jobs_receipts_by_network.sql"), "utf8");
+    for (const table of ["ledger_entries", "jobs", "receipts"]) {
+      expect(rebuild).toContain(`INSERT INTO ${table}_new`);
+      expect(rebuild).toContain(`FROM ${table};`);
+      expect(rebuild).toContain(`ALTER TABLE ${table}_new RENAME TO ${table};`);
+    }
+    expect(all).toMatch(/UNIQUE\(network, kind, reference_id\)/);
+    expect(all).toMatch(/UNIQUE\(account_id, network, idempotency_key\)/);
     expect(all).not.toMatch(/ownerz_(?:trial_)?[A-Za-z0-9_-]{24,}/);
     expect(all).not.toMatch(/-----BEGIN (?:EC |RSA |OPENSSH )?PRIVATE KEY-----/);
   });
