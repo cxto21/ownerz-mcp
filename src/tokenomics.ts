@@ -58,6 +58,7 @@ export const DAILY_CAPS: Record<string, DailyCap> = {
   zor_proxy: { account: 50, global: 1_000 },
   // Free but up to 10 MB in/out per run: bound bandwidth abuse.
   clean_metadata: { account: 50, global: 500 },
+  connected_apps: { account: 100, global: 1_000 },
 };
 export const FREE_DAILY_CAP: DailyCap = { account: 100, global: 2_000 };
 export const PAID_DAILY_CAP: DailyCap = { account: 500, global: 10_000 };

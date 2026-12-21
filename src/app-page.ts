@@ -1071,7 +1071,17 @@ async function runPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. This tool is tied to your account.");
   setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : tool.id === "private_channels" ? "Creating private channel..." : tool.id === "paid_file_unlock" ? "Encrypting file and creating unlock..." : tool.id === "usernames" ? "Generating your key in this tab and registering..." : tool.id === "privacy_bridge" ? "Starting testnet bridge in your wallets..." : "Creating badge claim link...", scope);
   let data, url, headline;
-  if (tool.id === "proton_translate") {
+  if (tool.id === "connected_apps") {
+    let args = {};
+    const rawArgs = paramValue("arguments", tool.id).trim();
+    if (rawArgs) { try { args = JSON.parse(rawArgs); } catch { throw new Error("Arguments must be valid JSON, for example {}."); } }
+    data = await fetchJson("/api/connected-apps", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: paramValue("action", tool.id), agent_id: paramValue("agent_id", tool.id) || "default",
+        app: paramValue("app", tool.id), tool: paramValue("tool", tool.id) || undefined, arguments: args }) });
+    url = data.connect_url || null;
+    headline = (data.disclosure ? data.disclosure + "\\n\\n" : "") + JSON.stringify(data, null, 2).slice(0, 6000);
+    refreshBalance();
+  } else if (tool.id === "proton_translate") {
     if (!paramValue("text", tool.id).trim()) throw new Error("Paste text to translate first.");
     const keyField = document.querySelector("#param-lumo_api_key");
     const sessionKey = keyField ? keyField.value.trim() : "";
