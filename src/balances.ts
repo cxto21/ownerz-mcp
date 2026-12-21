@@ -1,8 +1,8 @@
-import { authNetwork, requireNetworkEnabled, type Network } from "./network";
+import { authNetwork, credentialNetwork, requireNetworkEnabled, type Network } from "./network";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 /**
- * Per-network balances (Phase 0 slice 0.2) — the single debit path.
+ * Per-network balances (Phase 0 slices 0.2/0.3) — the single debit path.
  *
  * `account_balances(account_id, network)` is the source of truth.
  * The legacy `accounts.balance_credits / reserved_credits /
@@ -31,6 +31,31 @@ const now = () => Math.floor(Date.now() / 1000);
 function assertCredits(credits: number): void {
   if (!Number.isInteger(credits) || credits <= 0) {
     throw new OwnerzError("invalid_credits", "credits must be a positive integer", 400);
+  }
+}
+
+/**
+ * Reject replaying one ledger reference across networks (slice 0.3).
+ * Reference ids are globally unique job/intent/object ids, so the same
+ * (kind, reference_id) on a second network is never a legitimate second
+ * charge or credit. Checked before any balance mutation.
+ */
+export async function assertLedgerReferenceNetwork(
+  env: Env,
+  kind: string,
+  reference: string,
+  network: Network,
+): Promise<void> {
+  const existing = await env.DB.prepare(
+    "SELECT network FROM ledger_entries WHERE kind = ? AND reference_id = ? LIMIT 1",
+  ).bind(kind, reference).first<Record<string, unknown>>().catch(() => null);
+  if (existing && credentialNetwork(existing.network) && existing.network !== network) {
+    throw new OwnerzError(
+      "cross_network_replay",
+      "This reference was already recorded on a different network and cannot be replayed here. No credits were charged.",
+      409,
+      { network },
+    );
   }
 }
 
@@ -146,6 +171,9 @@ export async function debitCredits(
 ): Promise<NetworkBalance> {
   requireNetworkEnabled(network);
   assertCredits(credits);
+  if (options.ledger) {
+    await assertLedgerReferenceNetwork(env, options.ledger.kind, options.ledger.reference, network);
+  }
   await ensureBalanceRow(env, accountId, network);
   const debit = await env.DB.prepare(
     `UPDATE account_balances
@@ -183,7 +211,7 @@ export async function debitCredits(
   if (options.ledger) {
     try {
       await env.DB.prepare(
-        "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network) VALUES (?, ?, ?, ?, ?, ?, ?)",
       ).bind(
         options.ledger.id ?? id("led"),
         accountId,
@@ -191,6 +219,7 @@ export async function debitCredits(
         -credits,
         options.ledger.reference,
         options.ledger.timestamp ?? now(),
+        network,
       ).run();
     } catch (error) {
       if (options.reverseOnLedgerFailure) {
@@ -242,6 +271,9 @@ export async function refundCredits(
 ): Promise<void> {
   requireNetworkEnabled(network);
   if (!Number.isInteger(credits) || credits <= 0) return;
+  if (options.ledger) {
+    await assertLedgerReferenceNetwork(env, options.ledger.kind, options.ledger.reference, network);
+  }
   await ensureBalanceRow(env, accountId, network);
   const guard = options.guardSpent ? " AND spent_credits >= ?" : "";
   const statements = [
@@ -263,7 +295,7 @@ export async function refundCredits(
   }
   if (options.ledger) {
     statements.push(env.DB.prepare(
-      "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network) VALUES (?, ?, ?, ?, ?, ?, ?)",
     ).bind(
       options.ledger.id ?? id("led"),
       accountId,
@@ -271,6 +303,7 @@ export async function refundCredits(
       credits,
       options.ledger.reference,
       options.ledger.timestamp ?? now(),
+      network,
     ));
   }
   await env.DB.batch(statements);

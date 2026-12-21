@@ -29,7 +29,17 @@ import { fetchTranscribeMedia } from "./tools/transcribe-video";
 import { toBase64 } from "./crypto";
 import { consumeRateLimit, recordAuditEvent } from "./security";
 import { insertSplitStatement, planToolRevenueSplit } from "./tool-revenue";
-import { authNetwork, requireNetworkEnabled } from "./network";
+import { assertLedgerReferenceNetwork } from "./balances";
+import {
+  assertNetworkMatchesChainId,
+  authNetwork,
+  chainIdForNetwork,
+  credentialNetwork,
+  NETWORKS,
+  requireNetworkEnabled,
+  resolveNetworkConfig,
+  type Network,
+} from "./network";
 import {
   ensureBalanceRow,
   getNetworkBalance,
@@ -63,7 +73,7 @@ export async function authenticate(env: Env, request: Request): Promise<AuthCont
   }
   // Dual lookup: new keys store a SHA-512 hash, pre-migration keys SHA-256.
   const row = await env.DB.prepare(
-    `SELECT k.id AS api_key_id, k.account_id, k.scopes, k.spending_cap_credits, k.kind, k.expires_at, k.revoked_at,
+    `SELECT k.id AS api_key_id, k.account_id, k.scopes, k.spending_cap_credits, k.kind, k.network, k.expires_at, k.revoked_at,
             a.wallet_address, a.deleted_at
        FROM api_keys k JOIN accounts a ON a.id = k.account_id
       WHERE k.key_hash IN (?, ?)`,
@@ -73,6 +83,10 @@ export async function authenticate(env: Env, request: Request): Promise<AuthCont
   // keys, even if their unusable key material were somehow presented.
   const kind = String(row.kind ?? "user") === "api_key" ? "user" : String(row.kind ?? "user");
   if (kind !== "user" && kind !== "trial") return null;
+  // The credential row is the only source of network (slice 0.4); a
+  // corrupt network value fails closed instead of defaulting to Sepolia.
+  const network = credentialNetwork(row.network ?? "starknet-sepolia");
+  if (!network) return null;
   return {
     accountId: String(row.account_id),
     apiKeyId: String(row.api_key_id),
@@ -81,7 +95,7 @@ export async function authenticate(env: Env, request: Request): Promise<AuthCont
     spendingCapCredits: Number(row.spending_cap_credits),
     authMethod: "api_key",
     apiKeyKind: kind as AuthContext["apiKeyKind"],
-    network: "starknet-sepolia",
+    network,
   };
 }
 
@@ -138,18 +152,35 @@ export function quote(toolId: string, input: Record<string, unknown>) {
   };
 }
 
-async function createReceipt(env: Env, accountId: string, kind: string, referenceId: string, payload: Record<string, unknown>) {
+async function createReceipt(env: Env, accountId: string, network: Network, kind: string, referenceId: string, payload: Record<string, unknown>) {
+  // One reference, one network (slice 0.3): replaying a job/intent
+  // reference on a second network is rejected, never a second receipt.
+  const prior = await env.DB.prepare(
+    "SELECT network FROM receipts WHERE kind = ? AND reference_id = ? LIMIT 1",
+  ).bind(kind, referenceId).first<Record<string, unknown>>().catch(() => null);
+  if (prior && credentialNetwork(prior.network) && prior.network !== network) {
+    throw new OwnerzError(
+      "cross_network_replay",
+      "This reference already has a receipt on a different network and cannot be replayed here. No credits were charged.",
+      409,
+      { network },
+    );
+  }
   const receiptId = id("rcpt");
-  const fullPayload = { schema_version: "ownerz.receipt.v1", receipt_id: receiptId, kind, reference_id: referenceId, issued_at: now(), billing_status: "settled", ...payload };
+  // Payload v2 (slice 0.3): the signed payload binds the network and
+  // chain. Legacy v1 receipts (no network field, Sepolia by construction)
+  // still verify; see src/tools/verify-receipt.ts.
+  const fullPayload = { schema_version: "ownerz.receipt.v2", receipt_id: receiptId, kind, reference_id: referenceId, network, chain_id: chainIdForNetwork(network), issued_at: now(), billing_status: "settled", ...payload };
   const signed = await signReceipt(env, fullPayload);
   await env.DB.prepare(
-    `INSERT OR IGNORE INTO receipts (id, account_id, kind, reference_id, payload_json, signature, algorithm, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(receiptId, accountId, kind, referenceId, JSON.stringify(fullPayload), signed.signature, signed.algorithm, now()).run();
-  const row = await env.DB.prepare("SELECT * FROM receipts WHERE kind = ? AND reference_id = ?")
-    .bind(kind, referenceId).first<Record<string, unknown>>();
+    `INSERT OR IGNORE INTO receipts (id, account_id, kind, reference_id, payload_json, signature, algorithm, created_at, network)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind(receiptId, accountId, kind, referenceId, JSON.stringify(fullPayload), signed.signature, signed.algorithm, now(), network).run();
+  const row = await env.DB.prepare("SELECT * FROM receipts WHERE network = ? AND kind = ? AND reference_id = ?")
+    .bind(network, kind, referenceId).first<Record<string, unknown>>();
   return row ? {
     receipt_id: row.id,
+    network: row.network,
     payload: JSON.parse(String(row.payload_json)),
     signature: row.signature,
     algorithm: row.algorithm,
@@ -174,8 +205,10 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   // that already passed this check when the job was created.
   validateToolInput(tool, input);
   const inputHash = await sha256Hex(JSON.stringify(input));
-  const existing = await env.DB.prepare("SELECT * FROM jobs WHERE account_id = ? AND idempotency_key = ?")
-    .bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
+  // Idempotency is scoped to (account, network, key) (slice 0.3): the
+  // same key on another network is a different job, never a replay.
+  const existing = await env.DB.prepare("SELECT * FROM jobs WHERE account_id = ? AND network = ? AND idempotency_key = ?")
+    .bind(auth.accountId, network, idempotencyKey).first<Record<string, unknown>>();
   if (existing) {
     if (existing.tool_id !== toolId || existing.input_hash !== inputHash) {
       throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
@@ -227,9 +260,9 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   const jobId = id("job");
   const timestamp = now();
   await env.DB.prepare(
-    `INSERT INTO jobs (id, account_id, api_key_id, tool_id, quote_credits, status, idempotency_key, input_hash, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, 'quoted', ?, ?, ?, ?)`,
-  ).bind(jobId, auth.accountId, auth.apiKeyId, toolId, credits, idempotencyKey, inputHash, timestamp, timestamp).run();
+    `INSERT INTO jobs (id, account_id, api_key_id, tool_id, quote_credits, status, idempotency_key, input_hash, created_at, updated_at, network)
+     VALUES (?, ?, ?, ?, ?, 'quoted', ?, ?, ?, ?, ?)`,
+  ).bind(jobId, auth.accountId, auth.apiKeyId, toolId, credits, idempotencyKey, inputHash, timestamp, timestamp, network).run();
 
   const reserved = await reserveCredits(env, auth.accountId, network, credits);
   if (!reserved) {
@@ -260,7 +293,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     const outputHash = await sha256Hex(JSON.stringify(result));
     const encrypted = await encryptResult(env, result);
     const expiresAt = now() + 3600;
-    const receipt = await createReceipt(env, auth.accountId, "job", jobId, {
+    const receipt = await createReceipt(env, auth.accountId, network, "job", jobId, {
       tool_id: toolId,
       credits,
       input_hash: inputHash,
@@ -277,15 +310,15 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     if (settle.meta.changes) {
       // Third-party revenue split accrues in the same batch as the
       // charge (exactly-once, unique per job); gated off by default.
-      const split = await planToolRevenueSplit(env, { toolId, payerAccountId: auth.accountId, grossCredits: credits });
+      const split = await planToolRevenueSplit(env, { toolId, payerAccountId: auth.accountId, grossCredits: credits, network });
       await env.DB.batch([
         settleReservationStatement(env, auth.accountId, network, credits),
         ...(network === "starknet-sepolia" ? [syncMirrorStatement(env, auth.accountId)] : []),
         env.DB.prepare(
-          `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-           VALUES (?, ?, 'tool_spend', ?, ?, ?)`,
-        ).bind(id("led"), auth.accountId, -credits, jobId, now()),
-        ...(split ? [insertSplitStatement(env, split, { jobId, toolId, payerAccountId: auth.accountId, grossCredits: credits })] : []),
+          `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+           VALUES (?, ?, 'tool_spend', ?, ?, ?, ?)`,
+        ).bind(id("led"), auth.accountId, -credits, jobId, now(), network),
+        ...(split ? [insertSplitStatement(env, split, { jobId, toolId, payerAccountId: auth.accountId, grossCredits: credits, network })] : []),
       ]);
     }
     const row = await env.DB.prepare("SELECT * FROM jobs WHERE id = ?").bind(jobId).first<Record<string, unknown>>();
@@ -300,9 +333,9 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
         ...(network === "starknet-sepolia" ? [syncMirrorStatement(env, auth.accountId)] : []),
         env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
         env.DB.prepare(
-          `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-           VALUES (?, ?, 'tool_refund', ?, ?, ?)`,
-        ).bind(id("led"), auth.accountId, credits, jobId, now()),
+          `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+           VALUES (?, ?, 'tool_refund', ?, ?, ?, ?)`,
+        ).bind(id("led"), auth.accountId, credits, jobId, now(), network),
       ]);
     }
     throw error;
@@ -321,6 +354,7 @@ export async function jobResponse(env: Env, row: Record<string, unknown>) {
     if (receiptRow) {
       receipt = {
         receipt_id: receiptRow.id,
+        network: receiptRow.network ?? row.network ?? "starknet-sepolia",
         payload: JSON.parse(String(receiptRow.payload_json)),
         signature: receiptRow.signature,
         algorithm: receiptRow.algorithm,
@@ -330,6 +364,7 @@ export async function jobResponse(env: Env, row: Record<string, unknown>) {
   }
   return {
     job_id: row.id,
+    network: row.network ?? "starknet-sepolia",
     tool_id: row.tool_id,
     status: row.status,
     credits: Number(row.quote_credits),
@@ -344,20 +379,28 @@ export async function jobResponse(env: Env, row: Record<string, unknown>) {
 }
 
 export async function getJob(env: Env, auth: AuthContext, jobId: string) {
-  const row = await env.DB.prepare("SELECT * FROM jobs WHERE id = ? AND account_id = ?")
-    .bind(jobId, auth.accountId).first<Record<string, unknown>>();
+  // A job is only visible to a credential on its own network.
+  const row = await env.DB.prepare("SELECT * FROM jobs WHERE id = ? AND account_id = ? AND network = ?")
+    .bind(jobId, auth.accountId, authNetwork(auth)).first<Record<string, unknown>>();
   if (!row) throw new OwnerzError("job_not_found", "Job not found", 404);
   return jobResponse(env, row);
 }
 
-async function resolveTopupToken(env: Env, credits: number, currencyInput: unknown, fixedAmountAtomic?: bigint) {
+async function resolveTopupToken(env: Env, network: Network, credits: number, currencyInput: unknown, fixedAmountAtomic?: bigint) {
+  // Mainnet top-up is impossible by construction (slice 0.5): the
+  // network is hard-disabled and its escrow/token slots are empty, so
+  // this rejects before any intent row can exist.
+  requireNetworkEnabled(network);
   let currency: TopupCurrency;
   try { currency = normalizeTopupCurrency(currencyInput); }
   catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
+  const config = resolveNetworkConfig(env, network);
   const tokenAddress = normalizeStarknetAddressOrNull(
-    currency === "STRK" ? (env.STRK_ADDRESS || SEPOLIA_STRK_ADDRESS) : env.USDC_ADDRESS,
+    currency === "STRK"
+      ? (config.strkAddress || (network === "starknet-sepolia" ? SEPOLIA_STRK_ADDRESS : null))
+      : config.usdcAddress,
   );
-  if (!tokenAddress) throw new OwnerzError("topup_not_configured", `Sepolia ${currency} token is not configured`, 503);
+  if (!tokenAddress) throw new OwnerzError("topup_not_configured", `${NETWORKS[network].label} ${currency} token is not configured`, 503);
   let rate: StrkRateQuote | null = null;
   if (currency === "STRK" && fixedAmountAtomic === undefined) {
     try { rate = await getStrkRateQuote(env); }
@@ -379,12 +422,13 @@ function topupQuoteFields(currency: TopupCurrency, amountAtomic: bigint, rate: S
     } : null,
   };
 }
-export async function topupQuote(env: Env, credits: number, currencyInput: unknown) {
+export async function topupQuote(env: Env, credits: number, currencyInput: unknown, network: Network = "starknet-sepolia") {
+  requireNetworkEnabled(network);
   if (!Number.isInteger(credits) || credits < 100 || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
-  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput);
-  return { credits, token_address: tokenAddress, usd_reference: credits / 100, ...topupQuoteFields(currency, amountAtomic, rate) };
+  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, network, credits, currencyInput);
+  return { network, chain_id: chainIdForNetwork(network), credits, token_address: tokenAddress, usd_reference: credits / 100, ...topupQuoteFields(currency, amountAtomic, rate) };
 }
 
 export interface TopupIntentOptions {
@@ -404,7 +448,8 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
   if (!Number.isInteger(credits) || credits < (opts.fixedAmountAtomic || opts.paymentLinkId ? 1 : 100) || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
-  const payments = resolvePaymentConfig(env, requireNetworkEnabled(authNetwork(auth)));
+  const network = requireNetworkEnabled(authNetwork(auth));
+  const payments = resolvePaymentConfig(env, network);
   if (!payments.paymentsEnabled || !payments.checkoutContractAddress || !payments.beneficiaryAddress) {
     throw new OwnerzError(
       "topup_not_configured",
@@ -417,7 +462,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
   if (!payerAddress) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet is required to create a top-up intent", 403);
   }
-  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput, opts.fixedAmountAtomic);
+  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, network, credits, currencyInput, opts.fixedAmountAtomic);
   const intentId = id("pay");
   // Exact pack amount. Binding comes from intent_hash, not a unique
   // micro-amount suffix (that fallback is documented only, not implemented).
@@ -441,8 +486,8 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
     `INSERT INTO payment_intents
        (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
         payer_address, intent_hash, token_address, chain_id, status, expires_at, created_at,
-        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at, payment_link_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`,
+        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at, payment_link_id, network)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     intentId,
     auth.accountId,
@@ -463,9 +508,11 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
     rate?.source ?? null,
     rate?.fetchedAt ?? null,
     opts.paymentLinkId ?? null,
+    network,
   ).run();
   return {
     intent_id: intentId,
+    network_id: network,
     intent_hash: intentHash,
     ...topupQuoteFields(currency, amountAtomic, rate),
     commitment: intentHash,
@@ -509,8 +556,10 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   if (!Number.isInteger(credits) || credits < (opts.fixedAmountAtomic || opts.paymentLinkId ? 1 : 100) || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
-  const payments = resolvePaymentConfig(env, requireNetworkEnabled(authNetwork(auth)));
-  const helperAddress = normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS);
+  const network = requireNetworkEnabled(authNetwork(auth));
+  const payments = resolvePaymentConfig(env, network);
+  const networkConfig = resolveNetworkConfig(env, network);
+  const helperAddress = normalizeStarknetAddressOrNull(networkConfig.strk20HelperAddress);
   if (!payments.paymentsEnabled || !payments.checkoutContractAddress || !payments.beneficiaryAddress || !helperAddress) {
     throw new OwnerzError(
       "private_topup_not_configured",
@@ -523,8 +572,8 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   if (!accountWallet) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to create a private top-up intent", 403);
   }
-  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, credits, currencyInput, opts.fixedAmountAtomic);
-  const poolAddress = normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS);
+  const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, network, credits, currencyInput, opts.fixedAmountAtomic);
+  const poolAddress = normalizeStarknetAddressOrNull(networkConfig.strk20PoolAddress);
   const intentId = id("pay");
   const amountMicro = amountMicroUsdcForCredits(credits);
   const createdAt = now();
@@ -548,19 +597,20 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
        (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
         payer_address, intent_hash, token_address, chain_id, status, expires_at, created_at,
         payment_mode, helper_address, intent_commitment, secret_ciphertext, secret_iv, secret_hash,
-        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at, payment_link_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'private_strk20', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        currency, amount_atomic, rate_usd, rate_source, rate_fetched_at, payment_link_id, network)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'private_strk20', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     intentId, auth.accountId, credits, amountMicro, payments.checkoutContractAddress,
     normalizeStarknetAddressOrNull(opts.beneficiaryAddress) ?? payments.beneficiaryAddress, accountWallet, intentCommitment, tokenAddress,
     payments.network, expiresAt, createdAt, helperAddress, intentCommitment,
     encryptedSecret.ciphertext, encryptedSecret.iv, secretHash,
     currency, amountAtomic.toString(), rate ? String(rate.rateUsd) : null,
-    rate?.source ?? null, rate?.fetchedAt ?? null, opts.paymentLinkId ?? null,
+    rate?.source ?? null, rate?.fetchedAt ?? null, opts.paymentLinkId ?? null, network,
   ).run();
   const amountFelt = `0x${amountAtomic.toString(16)}`;
   return {
     intent_id: intentId,
+    network_id: network,
     payment_mode: "private_strk20",
     intent_commitment: intentCommitment,
     commitment: intentCommitment,
@@ -626,7 +676,10 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
  * session rows are capped: older rows beyond the newest 5 are revoked
  * together with their web sessions.
  */
-export async function issueSessionCredential(env: Env, walletAddress: string) {
+export async function issueSessionCredential(env: Env, walletAddress: string, network: Network = "starknet-sepolia") {
+  // A session credential is bound to the network its wallet challenge
+  // was issued for; mainnet sign-in is impossible while disabled.
+  requireNetworkEnabled(network);
   const normalized = walletAddress.toLowerCase();
   let account = await env.DB.prepare("SELECT * FROM accounts WHERE wallet_address = ?")
     .bind(normalized).first<Record<string, unknown>>();
@@ -643,8 +696,8 @@ export async function issueSessionCredential(env: Env, walletAddress: string) {
        VALUES (?, 'starknet-sepolia', 100, 0, 0)`,
     ).bind(accountId).run();
     await env.DB.prepare(
-      `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-       VALUES (?, ?, 'welcome_grant', 100, ?, ?)`,
+      `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+       VALUES (?, ?, 'welcome_grant', 100, ?, ?, 'starknet-sepolia')`,
     ).bind(id("led"), accountId, accountId, now()).run();
     account = { id: accountId, wallet_address: normalized, balance_credits: 100 };
   }
@@ -653,8 +706,8 @@ export async function issueSessionCredential(env: Env, walletAddress: string) {
   const expiresAt = timestamp + 90 * 24 * 3600;
   await env.DB.prepare(
     `INSERT INTO api_keys
-       (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at, kind)
-     VALUES (?, ?, ?, 'session', ?, ?, 0, ?, ?, 'session')`,
+       (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at, kind, network)
+     VALUES (?, ?, ?, 'session', ?, ?, 0, ?, ?, 'session', ?)`,
   ).bind(
     keyId,
     account.id,
@@ -665,21 +718,23 @@ export async function issueSessionCredential(env: Env, walletAddress: string) {
     10_000,
     expiresAt,
     timestamp,
+    network,
   ).run();
   // Cap concurrent session rows at the newest 5 per account.
   const stale = await env.DB.prepare(
     `SELECT id FROM api_keys
-      WHERE account_id = ? AND kind = 'session' AND revoked_at IS NULL AND expires_at > ?
+      WHERE account_id = ? AND kind = 'session' AND network = ? AND revoked_at IS NULL AND expires_at > ?
       ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET 5`,
-  ).bind(account.id, timestamp).all<Record<string, unknown>>().catch(() => ({ results: [] as Record<string, unknown>[] }));
+  ).bind(account.id, network, timestamp).all<Record<string, unknown>>().catch(() => ({ results: [] as Record<string, unknown>[] }));
   for (const row of stale.results) {
     await env.DB.batch([
       env.DB.prepare("UPDATE web_sessions SET revoked_at = COALESCE(revoked_at, ?) WHERE api_key_id = ?").bind(timestamp, String(row.id)),
       env.DB.prepare("UPDATE api_keys SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ?").bind(timestamp, String(row.id)),
     ]).catch(() => undefined);
   }
-  await ensureBalanceRow(env, String(account.id), "starknet-sepolia");
+  await ensureBalanceRow(env, String(account.id), network);
   return {
+    network,
     account_id: account.id,
     key_id: keyId,
     wallet_address: normalized,
@@ -689,10 +744,24 @@ export async function issueSessionCredential(env: Env, walletAddress: string) {
   };
 }
 
-export async function creditTopup(env: Env, accountId: string, intentId: string, txHash: string) {
+export async function creditTopup(env: Env, accountId: string, intentId: string, txHash: string, expectedNetwork?: Network) {
   const intent = await env.DB.prepare("SELECT * FROM payment_intents WHERE id = ? AND account_id = ?")
     .bind(intentId, accountId).first<Record<string, unknown>>();
   if (!intent) throw new OwnerzError("intent_not_found", "Payment intent not found", 404);
+  // The intent's own network/chain pair decides where credits land
+  // (slice 0.5): a mismatched pair, a disabled network, or a caller
+  // expecting a different network all fail closed before any credit.
+  const network = requireNetworkEnabled(
+    assertNetworkMatchesChainId(intent.network ?? "starknet-sepolia", intent.chain_id),
+  );
+  if (expectedNetwork && expectedNetwork !== network) {
+    throw new OwnerzError(
+      "network_mismatch",
+      "This payment intent belongs to a different network and cannot be credited here. No credits were charged.",
+      403,
+      { network, requested_network: expectedNetwork },
+    );
+  }
   if (intent.status !== "pending" && intent.status !== "credited") {
     throw new OwnerzError("intent_not_creditable", `Payment intent in status ${String(intent.status)} cannot be credited`, 409);
   }
@@ -700,15 +769,30 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     ? String(intent.tx_hash)
     : txHash
   ).toLowerCase();
+  // Tx replay across intents/networks is rejected before any credit:
+  // one transaction hash credits exactly one intent, ever.
+  const txOwner = await env.DB.prepare(
+    "SELECT id FROM payment_intents WHERE tx_hash = ? AND id <> ? LIMIT 1",
+  ).bind(normalizedTxHash, intentId).first<Record<string, unknown>>().catch(() => null);
+  if (txOwner) {
+    throw new OwnerzError(
+      "tx_replay",
+      "This transaction hash already credited a different payment intent and cannot be replayed. No credits were charged.",
+      409,
+      { network },
+    );
+  }
+  await assertLedgerReferenceNetwork(env, "topup", intentId, network).catch((error) => {
+    if (intent.payment_link_id) return;
+    throw error;
+  });
   const creditedAt = now();
   // Payment links are payout requests, not credit top-ups: verified
   // payment marks the link paid and the escrow release is owed to the
   // creator wallet. No ledger entry, no balance change.
   const isPaymentLink = Boolean(intent.payment_link_id);
   const creditsAdded = isPaymentLink ? 0 : Number(intent.credits);
-  // Top-up intents are Sepolia in this phase (mainnet top-up creation is
-  // rejected before an intent exists); credit the Sepolia balance row.
-  await ensureBalanceRow(env, accountId, "starknet-sepolia");
+  await ensureBalanceRow(env, accountId, network);
   // Exactly once, atomically: the intent flips pending -> credited, the
   // balance moves only while credited_at is still unset, and the ledger
   // entry is unique per intent. A duplicate/concurrent verify (or a retry
@@ -719,21 +803,21 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
       "UPDATE payment_intents SET status = 'credited', tx_hash = ? WHERE id = ? AND status = 'pending'",
     ).bind(normalizedTxHash, intentId),
     env.DB.prepare(
-      `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-       SELECT ?, ?, ?, ?, ?, ?
+      `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+       SELECT ?, ?, ?, ?, ?, ?, ?
         WHERE EXISTS (
           SELECT 1 FROM payment_intents
            WHERE id = ? AND status = 'credited' AND credited_at IS NULL
         ) AND ? = 0`,
-    ).bind(id("led"), accountId, "topup", creditsAdded, intentId, creditedAt, intentId, isPaymentLink ? 1 : 0),
+    ).bind(id("led"), accountId, "topup", creditsAdded, intentId, creditedAt, network, intentId, isPaymentLink ? 1 : 0),
     env.DB.prepare(
       `UPDATE account_balances SET available_credits = available_credits + ?
-        WHERE account_id = ? AND network = 'starknet-sepolia' AND EXISTS (
+        WHERE account_id = ? AND network = ? AND EXISTS (
           SELECT 1 FROM payment_intents
            WHERE id = ? AND status = 'credited' AND credited_at IS NULL
         )`,
-    ).bind(creditsAdded, accountId, intentId),
-    syncMirrorStatement(env, accountId),
+    ).bind(creditsAdded, accountId, network, intentId),
+    ...(network === "starknet-sepolia" ? [syncMirrorStatement(env, accountId)] : []),
     env.DB.prepare(
       "UPDATE payment_intents SET credited_at = ? WHERE id = ? AND status = 'credited' AND credited_at IS NULL",
     ).bind(creditedAt, intentId),
@@ -743,7 +827,7 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
         WHERE id = ? AND status = 'active'`,
     ).bind(intentId, normalizedTxHash, creditedAt, String(intent.payment_link_id ?? "")),
   ]);
-  const receipt = await createReceipt(env, accountId, isPaymentLink ? "payment_link" : "topup", intentId, {
+  const receipt = await createReceipt(env, accountId, network, isPaymentLink ? "payment_link" : "topup", intentId, {
     credits_added: creditsAdded,
     payout_owed_to: isPaymentLink ? intent.beneficiary_address ?? null : null,
     amount_micro_usdc: Number(intent.amount_micro_usdc),
@@ -758,9 +842,10 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     checkout_contract_address: intent.checkout_contract_address ?? null,
     escrow: "checkout_contract",
   });
-  const account = await getNetworkBalance(env, accountId, "starknet-sepolia").catch(() => null);
+  const account = await getNetworkBalance(env, accountId, network).catch(() => null);
   return {
     intent_id: intentId,
+    network,
     status: isPaymentLink ? "paid" : "credited",
     credits: creditsAdded,
     credits_added: creditsAdded,
@@ -782,12 +867,14 @@ export { id, now };
 
 export async function listJobs(env: Env, auth: AuthContext, limit = 20) {
   const bounded = Math.min(100, Math.max(1, Math.floor(limit) || 20));
+  const network = authNetwork(auth);
   const rows = await env.DB.prepare(
-    `SELECT id, tool_id, quote_credits, status, input_hash, output_hash, receipt_id, error_code, created_at, updated_at
-       FROM jobs WHERE account_id = ? ORDER BY created_at DESC LIMIT ?`,
-  ).bind(auth.accountId, bounded).all<Record<string, unknown>>();
-  return { jobs: rows.results.map((row) => ({
+    `SELECT id, tool_id, quote_credits, status, input_hash, output_hash, receipt_id, error_code, created_at, updated_at, network
+       FROM jobs WHERE account_id = ? AND network = ? ORDER BY created_at DESC LIMIT ?`,
+  ).bind(auth.accountId, network, bounded).all<Record<string, unknown>>();
+  return { network, jobs: rows.results.map((row) => ({
     job_id: row.id,
+    network: row.network ?? network,
     tool_id: row.tool_id,
     status: row.status,
     credits: Number(row.quote_credits),
@@ -824,19 +911,24 @@ export async function listActivity(env: Env, auth: AuthContext, limit = 8, curso
     cursorAt = Number(at); cursorId = rest.join(":") || null;
     if (!Number.isFinite(cursorAt) || !cursorId) throw new OwnerzError("invalid_cursor", "Invalid activity cursor", 400);
   }
+  // Activity is separated by network (slice 0.3): a credential only
+  // ever sees its own network's ledger.
+  const network = authNetwork(auth);
   const rows = await env.DB.prepare(
-    `SELECT l.id, l.kind, l.amount_credits, l.created_at, j.tool_id
+    `SELECT l.id, l.kind, l.amount_credits, l.created_at, l.network, j.tool_id
        FROM ledger_entries l
-       LEFT JOIN jobs j ON j.id = l.reference_id AND j.account_id = l.account_id
-      WHERE l.account_id = ?
+       LEFT JOIN jobs j ON j.id = l.reference_id AND j.account_id = l.account_id AND j.network = l.network
+      WHERE l.account_id = ? AND l.network = ?
         AND (? IS NULL OR l.created_at < ? OR (l.created_at = ? AND l.id < ?))
       ORDER BY l.created_at DESC, l.id DESC LIMIT ?`,
-  ).bind(auth.accountId, cursorAt, cursorAt, cursorAt, cursorId, bounded + 1).all<Record<string, unknown>>();
+  ).bind(auth.accountId, network, cursorAt, cursorAt, cursorAt, cursorId, bounded + 1).all<Record<string, unknown>>();
   const page = rows.results.slice(0, bounded);
   const last = page[page.length - 1];
   return {
+    network,
     activity: page.map((row) => ({
       id: row.id,
+      network: row.network ?? network,
       kind: row.kind,
       label: row.tool_id ? String(row.tool_id) : (ACTIVITY_LABELS[String(row.kind)] ?? String(row.kind).replaceAll("_", " ")),
       tool_id: row.tool_id ?? null,
@@ -848,24 +940,36 @@ export async function listActivity(env: Env, auth: AuthContext, limit = 8, curso
 }
 
 export async function exportEvidence(env: Env, auth: AuthContext) {
-  const [balance, jobs, receipts, ledger] = await Promise.all([
+  // Export is separated by network (slice 0.3): jobs, receipts, and
+  // ledger rows are the credential network's only, each row carries its
+  // network, and balances are reported per network (never summed).
+  const network = authNetwork(auth);
+  const [balance, sepoliaBalance, mainnetBalance, jobs, receipts, ledger] = await Promise.all([
     getBalance(env, auth),
+    getNetworkBalance(env, auth.accountId, "starknet-sepolia").catch(() => null),
+    getNetworkBalance(env, auth.accountId, "starknet-mainnet").catch(() => null),
     listJobs(env, auth, 100),
     env.DB.prepare(
-      "SELECT id, kind, reference_id, payload_json, signature, algorithm, created_at FROM receipts WHERE account_id = ? ORDER BY created_at DESC LIMIT 100",
-    ).bind(auth.accountId).all<Record<string, unknown>>(),
+      "SELECT id, kind, reference_id, payload_json, signature, algorithm, created_at, network FROM receipts WHERE account_id = ? AND network = ? ORDER BY created_at DESC LIMIT 100",
+    ).bind(auth.accountId, network).all<Record<string, unknown>>(),
     env.DB.prepare(
-      "SELECT id, kind, amount_credits, reference_id, created_at FROM ledger_entries WHERE account_id = ? ORDER BY created_at DESC LIMIT 100",
-    ).bind(auth.accountId).all<Record<string, unknown>>(),
+      "SELECT id, kind, amount_credits, reference_id, created_at, network FROM ledger_entries WHERE account_id = ? AND network = ? ORDER BY created_at DESC LIMIT 100",
+    ).bind(auth.accountId, network).all<Record<string, unknown>>(),
   ]);
   return {
     schema_version: "ownerz.evidence-export.v1",
     exported_at: now(),
+    network,
     account: { wallet_address: auth.walletAddress },
     balance,
+    balances_by_network: {
+      "starknet-sepolia": sepoliaBalance,
+      "starknet-mainnet": mainnetBalance,
+    },
     jobs: jobs.jobs,
     receipts: receipts.results.map((row) => ({
       receipt_id: row.id,
+      network: row.network ?? network,
       kind: row.kind,
       reference_id: row.reference_id,
       payload: JSON.parse(String(row.payload_json)),
@@ -875,6 +979,7 @@ export async function exportEvidence(env: Env, auth: AuthContext) {
     })),
     ledger: ledger.results.map((row) => ({
       entry_id: row.id,
+      network: row.network ?? network,
       kind: row.kind,
       amount_credits: Number(row.amount_credits),
       reference_id: row.reference_id,
@@ -1008,12 +1113,18 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null, requestI
   if (auth.authMethod === "oauth") {
     throw new OwnerzError("wallet_session_required", "Claim the trial from the connected wallet session on the website, not from an OAuth grant.", 403);
   }
+  // Trial/welcome credits exist only on Sepolia (slice 0.5): a mainnet
+  // credential (impossible while disabled) could never claim them, and
+  // the grant never appears in the mainnet balance.
+  if (authNetwork(auth) !== "starknet-sepolia") {
+    throw new OwnerzError("network_not_enabled", "Trial credits are Starknet Sepolia testnet only. Mainnet is born at zero with no welcome or trial grant. No credits were charged.", 503, { network: authNetwork(auth) });
+  }
   const timestamp = now();
   const expiresAt = timestamp + 7 * 24 * 3600;
   const token = `ownerz_trial_${randomToken(32)}`;
   const ledger = await env.DB.prepare(
-    `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-     VALUES (?, ?, 'trial_grant', 25, ?, ?)`,
+    `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+     VALUES (?, ?, 'trial_grant', 25, ?, ?, 'starknet-sepolia')`,
   ).bind(id("led"), auth.accountId, auth.accountId, timestamp).run();
   const claimed = Boolean(ledger.meta.changes);
   if (claimed) {
@@ -1026,8 +1137,8 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null, requestI
       ).bind(auth.accountId),
       syncMirrorStatement(env, auth.accountId),
       env.DB.prepare(
-        `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind)
-         VALUES (?, ?, ?, ?, ?, 25, 0, ?, NULL, ?, 'trial')`,
+        `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind, network)
+         VALUES (?, ?, ?, ?, ?, 25, 0, ?, NULL, ?, 'trial', 'starknet-sepolia')`,
       ).bind(id("key"), auth.accountId, await tokenHashHex(token), token.slice(0, 17), JSON.stringify(["catalog:read", "tools:run", "balance:read"]), expiresAt, timestamp),
     ]);
   }
@@ -1044,6 +1155,7 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null, requestI
   }
   const balance = await getBalance(env, auth);
   return {
+    network: "starknet-sepolia" as const,
     status: claimed ? "trial_claimed" : "trial_already_claimed",
     already_claimed: !claimed,
     account_id: auth.accountId,

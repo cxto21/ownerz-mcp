@@ -259,7 +259,7 @@ export function agentPromptJs(rawIdSuffix: string): string {
         code.textContent = boundText(key.key_prefix || "ownerz_", 64) + "…";
         label.appendChild(code);
         if (index === 0) { var latest = document.createElement("span"); latest.className = "agent-key-latest"; latest.textContent = "Latest"; label.appendChild(latest); label.appendChild(document.createTextNode(" ")); }
-        label.appendChild(document.createTextNode(" · " + (key.kind === "trial" ? "Trial key" : "API key") + " · " + boundText(key.status, 32) + " · created " + new Date(key.created_at * 1000).toLocaleString() + " · cap " + boundText(key.spending_cap_credits, 32) + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString()));
+        label.appendChild(document.createTextNode(" · " + (key.kind === "trial" ? "Trial key" : "API key") + " · " + boundText(key.network || "starknet-sepolia", 32) + " · " + boundText(key.status, 32) + " · created " + new Date(key.created_at * 1000).toLocaleString() + " · cap " + boundText(key.spending_cap_credits, 32) + " · expires " + new Date(key.expires_at * 1000).toLocaleDateString()));
         row.appendChild(label);
         var replacingRevokedTrial = key.kind === "trial" && key.status === "revoked" && key.expires_at * 1000 > Date.now();
         var keyIdValid = typeof key.key_id === "string" && key.key_id.length >= 1 && key.key_id.length <= 128;
