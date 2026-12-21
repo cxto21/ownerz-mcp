@@ -5,6 +5,7 @@ import {
   PRIVACY_BRIDGE_PIN, PRIVACY_BRIDGE_SEPOLIA,
 } from "../src/privacy-bridge";
 import { webCatalog } from "../src/app-catalog";
+import { appPage } from "../src/app-page";
 import type { AuthContext, Env } from "../src/types";
 
 const enabled = { PRIVACY_BRIDGE_ENABLED: "true" } as Env;
@@ -93,11 +94,23 @@ describe("privacy bridge live testnet", () => {
     expect(tool?.description).toContain("mainnet is off");
   });
 
+  it("app panel never joins a possibly-undefined Privacy Bridge field", () => {
+    const html = appPage("https://ownerz.naiamstudio.com");
+    expect(html).not.toContain("data.honest_limits.join");
+    expect(html).not.toContain("data.gates_before_execution.join");
+    expect(html).toContain("gates_before_mainnet");
+  });
+
   it("intent lifecycle: idempotent create, burn once, attestation, complete once", async () => {
     const env = fakeEnv();
     const input = { direction: "evm_to_pool", evm_chain: "base_sepolia", amount_usd: "5", idempotency_key: "k1" };
     const created = await createPrivacyBridgeIntent(env, auth, input);
+    // The /app panel joins these arrays on every Privacy Bridge button;
+    // the intent response must carry them (regression: undefined.join).
+    expect(created.honest_limits.join("\n")).toContain("Testnet only");
+    expect(created.gates_before_mainnet.join("\n")).toContain("legal review");
     const dup = await createPrivacyBridgeIntent(env, auth, input);
+    expect(dup.honest_limits.join("\n")).toContain("Testnet only");
     expect(dup.duplicate).toBe(true);
     expect(dup.intent.intent_id).toBe(created.intent.intent_id);
     await expect(createPrivacyBridgeIntent(env, auth, { ...input, amount_usd: "6" }))
