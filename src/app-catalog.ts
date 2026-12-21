@@ -54,9 +54,8 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
     { name: "size", type: "number", label: "Size (px)", optional: true, defaultValue: "512" , min: 128, max: 1024, step: 1 },
   ],
   transcribe_video: [
-    { name: "file", type: "file", label: "Audio or video file", accept: "audio/*,video/mp4,video/webm,.mp3,.wav,.ogg,.flac,.m4a,.mp4,.mov,.webm", optional: true, hint: "MP3, WAV, OGG, FLAC, WebM, MP4, M4A, or MOV, maximum 10 MB / 10 minutes. Or paste a direct media URL below." },
-    { name: "url", type: "url", label: "Or direct media URL", optional: true, placeholder: "https://example.com/talk.mp4", hint: "Direct link to an audio/video file, fetched by Ownerz (maximum 10 MB). Page links such as YouTube watch pages are not media files; upload the file instead." },
-    { name: "duration_seconds", type: "number", label: "Duration in seconds (optional)", optional: true, min: 1, max: 600, step: 1, hint: "Pricing: 5 credits for the first minute, +2 per extra started minute. Billed minutes also floor by file size." },
+    { name: "file", type: "file", label: "Audio or video file", accept: "audio/*,video/mp4,video/webm,.mp3,.wav,.ogg,.flac,.m4a,.mp4,.mov,.webm", optional: true, hint: "MP3, WAV, OGG, FLAC, WebM, MP4, M4A, or MOV, maximum 10 MB / 10 minutes. Duration is auto-detected from the file before charging: 5 credits first minute, +2 per extra started minute. Or paste a direct media URL below." },
+    { name: "url", type: "url", label: "Or direct media URL", optional: true, placeholder: "https://example.com/talk.mp4", hint: "Direct link to an audio/video file, fetched and duration-checked by Ownerz before charging (maximum 10 MB / 10 minutes). Page links such as YouTube watch pages are not media files; upload the file instead." },
     { name: "language", type: "input", label: "Language code (optional)", optional: true, placeholder: "en, es, pt…" },
   ],
   ocr_image: [{ name: "file", type: "file", label: "Image", accept: "image/*", hint: "JPEG, PNG, or WebP, maximum 5 MB, 4096px per side / 16 MP." }],
