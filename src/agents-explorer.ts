@@ -86,6 +86,7 @@ export interface AgentsPage {
   agents: AgentCard[];
   registry: string;
   fetchedAt: string;
+  rpcDiagnostics?: string[];
 }
 
 // Workers fetch must stay bound to the global scope; a bare
@@ -94,6 +95,7 @@ const defaultFetch: typeof fetch = (input, init) => fetch(input, init);
 
 const cache = new Map<string, { at: number; value: AgentsPage }>();
 const preferredRpc = new Map<AgentNetwork, string>();
+const rpcDiagnostics = new Map<AgentNetwork, string[]>();
 
 function felt(n: number): string {
   return "0x" + n.toString(16);
@@ -140,8 +142,14 @@ async function readBoundedBytes(res: Response, maxBytes: number): Promise<Uint8A
  * another), duplicates fail closed, and every result entry must be
  * a canonical felt.
  */
-async function rpcBatchOnce(rpc: string, identity: string, calls: { selector: string; calldata: string[] }[], fetchImpl: typeof fetch): Promise<{ ok: boolean; results: (string[] | null)[] }> {
+async function rpcBatchOnce(network: AgentNetwork, rpc: string, identity: string, calls: { selector: string; calldata: string[] }[], fetchImpl: typeof fetch): Promise<{ ok: boolean; results: (string[] | null)[] }> {
   const none = () => calls.map(() => null);
+  const host = (() => { try { return new URL(rpc).hostname; } catch { return "rpc"; } })();
+  const note = (m: string) => {
+    const list = rpcDiagnostics.get(network) ?? [];
+    list.push(`${host}:${m}`.slice(0, 160));
+    rpcDiagnostics.set(network, list.slice(-8));
+  };
   try {
     const payload = calls.map((c, i) => ({
       jsonrpc: "2.0", id: i + 1, method: "starknet_call",
@@ -157,13 +165,13 @@ async function rpcBatchOnce(rpc: string, identity: string, calls: { selector: st
       redirect: "error",
       credentials: "omit",
     });
-    if (!res.ok) { await res.body?.cancel().catch(() => {}); return { ok: false, results: none() }; }
+    if (!res.ok) { note(`http_${res.status}`); await res.body?.cancel().catch(() => {}); return { ok: false, results: none() }; }
     const buf = await readBoundedBytes(res, AGENT_LIMITS.rpcMaxBytes);
-    if (!buf) return { ok: false, results: none() };
+    if (!buf) { note("oversize_or_empty_body"); return { ok: false, results: none() }; }
     const json = JSON.parse(new TextDecoder().decode(buf)) as unknown;
     const rows = Array.isArray(json) ? json
       : calls.length === 1 && json && typeof json === "object" ? [json] : null;
-    if (!rows || rows.length > calls.length) return { ok: false, results: none() };
+    if (!rows || rows.length > calls.length) { note(`bad_shape_${Array.isArray(json) ? "array" : typeof json}`); return { ok: false, results: none() }; }
     const byId = new Map<number, string[] | null>();
     for (const row of rows as { id?: unknown; result?: unknown; error?: unknown }[]) {
       if (!row || typeof row !== "object" || Array.isArray(row)) continue;
@@ -176,8 +184,13 @@ async function rpcBatchOnce(rpc: string, identity: string, calls: { selector: st
       byId.set(id as number, valid ? (row.result as string[]) : null);
     }
     const results = calls.map((_, i) => byId.get(i + 1) ?? null);
+    if (!results.some((r) => r !== null)) {
+      const first = (rows as { error?: { code?: unknown; message?: unknown } }[])[0];
+      note(`no_valid_rows_error_${String(first?.error?.code ?? "none")}_${String(first?.error?.message ?? "").slice(0, 80)}`);
+    }
     return { ok: results.some((r) => r !== null), results };
-  } catch {
+  } catch (e) {
+    note(`throw_${e instanceof Error ? `${e.name}:${e.message.slice(0, 100)}` : "unknown"}`);
     return { ok: false, results: none() };
   }
 }
@@ -185,12 +198,13 @@ async function rpcBatchOnce(rpc: string, identity: string, calls: { selector: st
 async function rpcBatch(network: AgentNetwork, calls: { selector: string; calldata: string[] }[], fetchImpl: typeof fetch = defaultFetch): Promise<(string[] | null)[]> {
   if (!calls.length || calls.length > 64) return calls.map(() => null);
   const net = normalizeNetwork(network);
+  rpcDiagnostics.set(net, []);
   const { rpcs, identity } = AGENT_REGISTRIES[net];
   const preferred = preferredRpc.get(net);
   const ordered = preferred ? [preferred, ...rpcs.filter((r) => r !== preferred)] : rpcs;
   let last: (string[] | null)[] = calls.map(() => null);
   for (const rpc of ordered) {
-    const attempt = await rpcBatchOnce(rpc, identity, calls, fetchImpl);
+    const attempt = await rpcBatchOnce(net, rpc, identity, calls, fetchImpl);
     last = attempt.results;
     if (attempt.ok) { preferredRpc.set(net, rpc); return attempt.results; }
   }
@@ -500,6 +514,7 @@ export async function listAgents(
   const value: AgentsPage = {
     network, total, page: safePage, pageSize: AGENTS_PAGE_SIZE, agents,
     registry: AGENT_REGISTRIES[network].identity, fetchedAt: new Date().toISOString(),
+    ...(parsedTotal === null ? { rpcDiagnostics: rpcDiagnostics.get(network) ?? [] } : {}),
   };
   // A failed/corrupt total read is not cached: the next request retries
   // instead of serving an empty registry for the whole TTL.
