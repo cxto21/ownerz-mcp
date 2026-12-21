@@ -26,7 +26,7 @@ export const EXTERNAL_CHAINS: Record<ExternalChain, { chainId: number; label: st
 
 export const EXTERNAL_LIMITS = {
   pageSize: 12,
-  maxScan: 2_000, // newest tool IDs whose configs are scanned per chain
+  maxScan: 300, // newest tool IDs whose configs are scanned per chain
   rpcBatch: 100,
   rpcMaxBytes: 2_000_000,
   manifestMaxBytes: 65_536,

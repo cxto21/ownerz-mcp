@@ -22,6 +22,12 @@ registry appears:
   (ERC-8257-style, pre-registration, preview hash commits to the
   served JSON; not an onchain commitment).
 
+Ownerz tools show "not registered onchain" because they are not:
+registration is an EVM action (Base Sepolia testnet registry exists
+at the same ToolRegistry address, verified 2026-12-21) gated on the
+owner's immutable EVM creator wallet, image approval, and pricing
+model. Exact path: docs/erc-8257-registration-plan.md.
+
 Access model, honestly: no access-predicate contract. Hosted tools
 are gated by Ownerz prepaid credits (quote before charge; credits
 bought publicly or privately via STRK20 on Sepolia), free tools by
@@ -34,7 +40,7 @@ review stay gated on explicit approval; nothing was spent.
 `/tools` also indexes third-party tools from the live ERC-8257 EVM
 ToolRegistry `0x265BB2DBFC0A8165C9A1941Eb1372F349baD2cf1` (same
 CREATE2 address on Ethereum mainnet and Base), read via public RPC
-(`toolCount`, `getToolConfig`) with bounded batching, a 2,000 newest-ID
+(`toolCount`, `getToolConfig`) with bounded batching, a 300 newest-ID
 scan cap per chain, and a 5-minute cache. Surfaces:
 `/tools?source=external&chain=base|ethereum`,
 `/api/tools?source=external&chain=base|ethereum` (plus `&id=` detail),
