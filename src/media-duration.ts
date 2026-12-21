@@ -1,1 +1,358 @@
-Ly8gU3RydWN0dXJhbCBtZWRpYS1kdXJhdGlvbiBwYXJzaW5nIGZvciB0cmFuc2NyaWJlX3ZpZGVvIHByaWNpbmcuCi8vCi8vIFRoZSBwcm92aWRlciAoV29ya2VycyBBSSBXaGlzcGVyKSBiaWxscyBwZXIgYXVkaW8gbWludXRlLCBzbyBPd25lcnogbXVzdAovLyBrbm93IHRoZSByZWFsIGR1cmF0aW9uIGJlZm9yZSByZXNlcnZpbmcgY3JlZGl0cyBvciBjYWxsaW5nIHRoZSBwcm92aWRlci4KLy8gRGVjbGFyZWQgZHVyYXRpb24gYW5kIGZpbGUgc2l6ZSBhcmUgYm90aCBhdHRhY2tlci1jb250cm9sbGVkIGFuZCBhCi8vIGNvbXByZXNzZWQgbG9uZyByZWNvcmRpbmcgaXMgc21hbGwsIHNvIG5laXRoZXIgaXMgYSBwcmljaW5nIHNpZ25hbC4KLy8gVGhpcyBtb2R1bGUgcmVhZHMgZHVyYXRpb24gZnJvbSB0aGUgY29udGFpbmVyIHN0cnVjdHVyZSBpdHNlbGYgKGZyYW1lCi8vIGNvdW50cywgc2FtcGxlIGNvdW50cywgZ3JhbnVsZSBwb3NpdGlvbnMsIG1vdmllL3RyYWNrIGhlYWRlcnMpIGFuZAovLyB0YWtlcyB0aGUgbWF4aW11bSBvZiBldmVyeSBzaWduYWwgcHJlc2VudCwgc28gYSBoZWFkZXIgdGhhdCB1bmRlcnN0YXRlcwovLyBkdXJhdGlvbiBjYW5ub3QgdW5kZXJjdXQgYSBzdHJ1Y3R1cmFsIHNpZ25hbCB0aGF0IHN0YXRlcyBpdCBwbGFpbmx5LgovLwovLyBFdmVyeSBwYXJzZXIgaXMgYm91bmRlZCAoaW5wdXQgaXMgYWxyZWFkeSBjYXBwZWQgYXQgMTAgTUIpIGFuZCByZXR1cm5zCi8vIG51bGwgd2hlbiBkdXJhdGlvbiBjYW5ub3QgYmUgcHJvdmVuLiBDYWxsZXJzIGZhaWwgY2xvc2VkIG9uIG51bGw6Ci8vIG1lZGlhIHdob3NlIGR1cmF0aW9uIGNhbm5vdCBiZSB2ZXJpZmllZCBpcyByZWplY3RlZCBiZWZvcmUgYW55IGNoYXJnZQovLyBvciBwcm92aWRlciBjYWxsLCBuZXZlciB0cmFuc2NyaWJlZCBvbiBhIGd1ZXNzLgoKZXhwb3J0IHR5cGUgTWVkaWFGb3JtYXQgPSAibXAzIiB8ICJ3YXYiIHwgIm9nZyIgfCAiZmxhYyIgfCAid2VibSIgfCAibXA0IjsKCi8qKiBIYXJkIGlucHV0IGNhcCwgbWF0Y2hpbmcgdGhlIHRyYW5zY3JpYmVfdmlkZW8gMTAgTUIgbGltaXQuICovCmV4cG9ydCBjb25zdCBNRURJQV9EVVJBVElPTl9NQVhfQllURVMgPSAxMF8wMDBfMDAwOwovKiogRHVyYXRpb25zIHBhc3QgYSBkYXkgYXJlIG5vdCBwcm92YWJsZSBtZWRpYSBmb3IgdGhpcyBzdXJmYWNlLiAqLwpleHBvcnQgY29uc3QgTUVESUFfRFVSQVRJT05fTUFYX1NFQ09ORFMgPSA4Nl80MDA7Cgpjb25zdCBhc2NpaSA9IChieXRlczogVWludDhBcnJheSwgc3RhcnQ6IG51bWJlciwgbGVuZ3RoOiBudW1iZXIpID0+CiAgU3RyaW5nLmZyb21DaGFyQ29kZSguLi5ieXRlcy5zdWJhcnJheShzdGFydCwgc3RhcnQgKyBsZW5ndGgpKTsKY29uc3QgdTE2bGUgPSAoYjogVWludDhBcnJheSwgbzogbnVtYmVyKSA9PiBiW29dIHwgKGJbbyArIDFdIDw8IDgpOwpjb25zdCB1MzJsZSA9IChiOiBVaW50OEFycmF5LCBvOiBudW1iZXIpID0+CiAgKGJbb10gfCAoYltvICsgMV0gPDwgOCkgfCAoYltvICsgMl0gPDwgMTYpIHwgKGJbbyArIDNdIDw8IDI0KSkgPj4+IDA7CmNvbnN0IHUzMmJlID0gKGI6IFVpbnQ4QXJyYXksIG86IG51bWJlcikgPT4KICAoKGJbb10gPDwgMjQpIHwgKGJbbyArIDFdIDw8IDE2KSB8IChiW28gKyAyXSA8PCA4KSB8IGJbbyArIDNdKSA+Pj4gMDsKY29uc3QgdTY0YmUgPSAoYjogVWludDhBcnJheSwgbzogbnVtYmVyKSA9PiB1MzJiZShiLCBvKSAqIDIgKiogMzIgKyB1MzJiZShiLCBvICsgNCk7CmNvbnN0IHU2NGxlID0gKGI6IFVpbnQ4QXJyYXksIG86IG51bWJlcikgPT4gdTMybGUoYiwgbykgKyB1MzJsZShiLCBvICsgNCkgKiAyICoqIDMyOwoKZnVuY3Rpb24gc2FuZShzZWNvbmRzOiBudW1iZXIpOiBudW1iZXIgfCBudWxsIHsKICByZXR1cm4gTnVtYmVyLmlzRmluaXRlKHNlY29uZHMpICYmIHNlY29uZHMgPiAwICYmIHNlY29uZHMgPD0gTUVESUFfRFVSQVRJT05fTUFYX1NFQ09ORFMKICAgID8gc2Vjb25kcwogICAgOiBudWxsOwp9CgovLyAtLS0gV0FWIChSSUZGL1JGNjQpOiBkYXRhIGJ5dGVzIC8gYnl0ZSByYXRlLCBjcm9zcy1jaGVja2VkIHdpdGggZmFjdC4gLS0tCmZ1bmN0aW9uIHdhdkR1cmF0aW9uKGI6IFVpbnQ4QXJyYXkpOiBudW1iZXIgfCBudWxsIHsKICBpZiAoYi5sZW5ndGggPCA0NCB8fCBhc2NpaShiLCA4LCA0KSAhPT0gIldBVkUiKSByZXR1cm4gbnVsbDsKICBsZXQgYnl0ZVJhdGUgPSAwLCBzYW1wbGVSYXRlID0gMCwgZGF0YUJ5dGVzID0gMCwgZmFjdFNhbXBsZXMgPSAwOwogIGxldCBvZmZzZXQgPSAxMjsKICBmb3IgKGxldCBjaHVua3MgPSAwOyBjaHVua3MgPCAyNTYgJiYgb2Zmc2V0ICsgOCA8PSBiLmxlbmd0aDsgY2h1bmtzKyspIHsKICAgIGNvbnN0IGlkID0gYXNjaWkoYiwgb2Zmc2V0LCA0KTsKICAgIGxldCBzaXplID0gdTMybGUoYiwgb2Zmc2V0ICsgNCk7CiAgICBjb25zdCBkYXRhU3RhcnQgPSBvZmZzZXQgKyA4OwogICAgaWYgKGlkID09PSAiZHM2NCIgJiYgc2l6ZSA+PSAyOCAmJiBkYXRhU3RhcnQgKyAyOCA8PSBiLmxlbmd0aCkgewogICAgICAvLyBSRjY0OiByZWFsIGRhdGEgc2l6ZSBsaXZlcyBpbiBkczY0IChyaWZmU2l6ZTY0LCBkYXRhU2l6ZTY0LCAuLi4pLgogICAgICBkYXRhQnl0ZXMgPSBNYXRoLm1heChkYXRhQnl0ZXMsIHU2NGxlKGIsIGRhdGFTdGFydCArIDgpKTsKICAgIH0gZWxzZSBpZiAoaWQgPT09ICJmbXQgIiAmJiBzaXplID49IDE2ICYmIGRhdGFTdGFydCArIDE2IDw9IGIubGVuZ3RoKSB7CiAgICAgIHNhbXBsZVJhdGUgPSB1MzJsZShiLCBkYXRhU3RhcnQgKyA0KTsKICAgICAgYnl0ZVJhdGUgPSB1MzJsZShiLCBkYXRhU3RhcnQgKyA4KTsKICAgICAgLy8gQSBseWluZyBieXRlUmF0ZSBtdXN0IG5vdCBzaHJpbmsgZHVyYXRpb246IFBDTSBieXRlIHJhdGUgaXMKICAgICAgLy8gc2FtcGxlUmF0ZSAqIGNoYW5uZWxzICogYml0cy84LCBzbyB0cnVzdCB0aGUgc21hbGxlciBmaWd1cmUuCiAgICAgIGNvbnN0IGNoYW5uZWxzID0gdTE2bGUoYiwgZGF0YVN0YXJ0ICsgMik7CiAgICAgIGNvbnN0IGJpdHMgPSB1MTZsZShiLCBkYXRhU3RhcnQgKyAxNCk7CiAgICAgIGNvbnN0IGV4cGVjdGVkID0gKHNhbXBsZVJhdGUgKiBjaGFubmVscyAqIGJpdHMpIC8gODsKICAgICAgaWYgKGV4cGVjdGVkID4gMCkgYnl0ZVJhdGUgPSBieXRlUmF0ZSA+IDAgPyBNYXRoLm1pbihieXRlUmF0ZSwgZXhwZWN0ZWQpIDogZXhwZWN0ZWQ7CiAgICB9IGVsc2UgaWYgKGlkID09PSAiZmFjdCIgJiYgc2l6ZSA+PSA0ICYmIGRhdGFTdGFydCArIDQgPD0gYi5sZW5ndGgpIHsKICAgICAgZmFjdFNhbXBsZXMgPSB1MzJsZShiLCBkYXRhU3RhcnQpOwogICAgfSBlbHNlIGlmIChpZCA9PT0gImRhdGEiKSB7CiAgICAgIC8vIFN0cmVhbWluZyB3cml0ZXJzIGxlYXZlIDB4RkZGRkZGRkY7IHRoZSBieXRlcyBwcmVzZW50IGFyZSB0aGUgdHJ1dGguCiAgICAgIGNvbnN0IHByZXNlbnQgPSBiLmxlbmd0aCAtIGRhdGFTdGFydDsKICAgICAgZGF0YUJ5dGVzID0gTWF0aC5tYXgoZGF0YUJ5dGVzLCBzaXplID09PSAweGZmZmZmZmZmID8gcHJlc2VudCA6IE1hdGgubWluKHNpemUsIHByZXNlbnQpKTsKICAgICAgYnJlYWs7IC8vIGF1ZGlvIGRhdGEgaXMgbGFzdCBmb3IgZHVyYXRpb24gcHVycG9zZXMKICAgIH0KICAgIGlmIChzaXplID09PSAweGZmZmZmZmZmKSBicmVhazsKICAgIG9mZnNldCA9IGRhdGFTdGFydCArIHNpemUgKyAoc2l6ZSAlIDIpOwogIH0KICBjb25zdCBzaWduYWxzOiBudW1iZXJbXSA9IFtdOwogIGlmIChieXRlUmF0ZSA+IDAgJiYgZGF0YUJ5dGVzID4gMCkgc2lnbmFscy5wdXNoKGRhdGFCeXRlcyAvIGJ5dGVSYXRlKTsKICBpZiAoc2FtcGxlUmF0ZSA+IDAgJiYgZmFjdFNhbXBsZXMgPiAwKSBzaWduYWxzLnB1c2goZmFjdFNhbXBsZXMgLyBzYW1wbGVSYXRlKTsKICByZXR1cm4gc2lnbmFscy5sZW5ndGggPyBzYW5lKE1hdGgubWF4KC4uLnNpZ25hbHMpKSA6IG51bGw7Cn0KCi8vIC0tLSBGTEFDOiBTVFJFQU1JTkZPIHRvdGFsIHNhbXBsZXMgLyBzYW1wbGUgcmF0ZS4gLS0tCmZ1bmN0aW9uIGZsYWNEdXJhdGlvbihiOiBVaW50OEFycmF5KTogbnVtYmVyIHwgbnVsbCB7CiAgaWYgKGIubGVuZ3RoIDwgNDIgfHwgYXNjaWkoYiwgMCwgNCkgIT09ICJmTGFDIikgcmV0dXJuIG51bGw7CiAgLy8gRmlyc3QgbWV0YWRhdGEgYmxvY2sgbXVzdCBiZSBTVFJFQU1JTkZPICh0eXBlIDAsIDM0IGJ5dGVzKS4KICBpZiAoKGJbNF0gJiAweDdmKSAhPT0gMCkgcmV0dXJuIG51bGw7CiAgY29uc3QgaW5mbyA9IDg7IC8vIFNUUkVBTUlORk8gcGF5bG9hZCBzdGFydAogIGNvbnN0IHNhbXBsZVJhdGUgPSAoYltpbmZvICsgMTBdIDw8IDEyKSB8IChiW2luZm8gKyAxMV0gPDwgNCkgfCAoYltpbmZvICsgMTJdID4+IDQpOwogIC8vIDM2LWJpdCB0b3RhbCBzYW1wbGVzOiBsb3cgbmliYmxlIG9mIGJ5dGUgMTMsIHRoZW4gYnl0ZXMgMTQuLjE3LgogIGNvbnN0IHRvdGFsU2FtcGxlcyA9IChiW2luZm8gKyAxM10gJiAweDBmKSAqIDIgKiogMzIgKyB1MzJiZShiLCBpbmZvICsgMTQpOwogIGlmICghc2FtcGxlUmF0ZSB8fCAhdG90YWxTYW1wbGVzKSByZXR1cm4gbnVsbDsgLy8gMCA9IHVua25vd24gcGVyIHNwZWMKICByZXR1cm4gc2FuZSh0b3RhbFNhbXBsZXMgLyBzYW1wbGVSYXRlKTsKfQoKLy8gLS0tIE9HRyAoVm9yYmlzL09wdXMpOiBsYXN0IGdyYW51bGUgcG9zaXRpb24gLyBzYW1wbGUgcmF0ZS4gLS0tCmZ1bmN0aW9uIG9nZ0R1cmF0aW9uKGI6IFVpbnQ4QXJyYXkpOiBudW1iZXIgfCBudWxsIHsKICBsZXQgb2Zmc2V0ID0gMCwgbWF4R3JhbnVsZSA9IC0xLCBzYW1wbGVSYXRlID0gMCwgcHJlc2tpcCA9IDAsIHBhZ2VzID0gMDsKICBsZXQgZmlyc3RQYWNrZXQ6IFVpbnQ4QXJyYXkgfCBudWxsID0gbnVsbDsKICB3aGlsZSAob2Zmc2V0ICsgMjcgPD0gYi5sZW5ndGggJiYgcGFnZXMgPCAyMDBfMDAwKSB7CiAgICBpZiAoYXNjaWkoYiwgb2Zmc2V0LCA0KSAhPT0gIk9nZ1MiKSByZXR1cm4gbnVsbDsKICAgIGNvbnN0IGdyYW51bGUgPSB1NjRsZShiLCBvZmZzZXQgKyA2KTsKICAgIC8vIEdyYW51bGUgLTEgKDB4RkZGRi4uLkYpIG1hcmtzIGEgcGFnZSB3aXRoIG5vIGNvbXBsZXRlZCBwYWNrZXQuCiAgICBpZiAoZ3JhbnVsZSA8IDIgKiogNjMpIG1heEdyYW51bGUgPSBNYXRoLm1heChtYXhHcmFudWxlLCBncmFudWxlKTsKICAgIGNvbnN0IHNlZ21lbnRDb3VudCA9IGJbb2Zmc2V0ICsgMjZdOwogICAgY29uc3QgaGVhZGVyQnl0ZXMgPSAyNyArIHNlZ21lbnRDb3VudDsKICAgIGlmIChvZmZzZXQgKyBoZWFkZXJCeXRlcyA+IGIubGVuZ3RoKSByZXR1cm4gbnVsbDsKICAgIGxldCBwYWdlQnl0ZXMgPSAwOwogICAgZm9yIChsZXQgaSA9IDA7IGkgPCBzZWdtZW50Q291bnQ7IGkrKykgcGFnZUJ5dGVzICs9IGJbb2Zmc2V0ICsgMjcgKyBpXTsKICAgIGlmIChwYWdlcyA9PT0gMCkgewogICAgICAvLyBGaXJzdCBwYWNrZXQgaWRlbnRpZmllcyB0aGUgY29kZWMgYW5kIGl0cyBzYW1wbGUgcmF0ZS4KICAgICAgY29uc3QgcGFja2V0Qnl0ZXMgPSBNYXRoLm1pbihwYWdlQnl0ZXMsIDY0KTsKICAgICAgZmlyc3RQYWNrZXQgPSBiLnN1YmFycmF5KG9mZnNldCArIGhlYWRlckJ5dGVzLCBvZmZzZXQgKyBoZWFkZXJCeXRlcyArIHBhY2tldEJ5dGVzKTsKICAgIH0KICAgIG9mZnNldCArPSBoZWFkZXJCeXRlcyArIHBhZ2VCeXRlczsKICAgIHBhZ2VzKys7CiAgfQogIGlmICghZmlyc3RQYWNrZXQgfHwgbWF4R3JhbnVsZSA8PSAwKSByZXR1cm4gbnVsbDsKICBpZiAoZmlyc3RQYWNrZXQubGVuZ3RoID49IDE2ICYmIGZpcnN0UGFja2V0WzBdID09PSAweDAxICYmIGFzY2lpKGZpcnN0UGFja2V0LCAxLCA2KSA9PT0gInZvcmJpcyIpIHsKICAgIHNhbXBsZVJhdGUgPSB1MzJsZShmaXJzdFBhY2tldCwgMTIpOwogIH0gZWxzZSBpZiAoZmlyc3RQYWNrZXQubGVuZ3RoID49IDEyICYmIGFzY2lpKGZpcnN0UGFja2V0LCAwLCA4KSA9PT0gIk9wdXNIZWFkIikgewogICAgc2FtcGxlUmF0ZSA9IDQ4XzAwMDsgLy8gT3B1cyBncmFudWxlcyBhcmUgYWx3YXlzIDQ4IGtIegogICAgcHJlc2tpcCA9IHUxNmxlKGZpcnN0UGFja2V0LCAxMCk7CiAgfSBlbHNlIHsKICAgIHJldHVybiBudWxsOyAvLyBlLmcuIEZMQUMtaW4tT2dnOiBub3QgcHJvdmVuIGhlcmUsIGZhaWwgY2xvc2VkCiAgfQogIGlmICghc2FtcGxlUmF0ZSkgcmV0dXJuIG51bGw7CiAgcmV0dXJuIHNhbmUoKG1heEdyYW51bGUgLSBwcmVza2lwKSAvIHNhbXBsZVJhdGUpOwp9CgovLyAtLS0gTVAzOiBzdW0gb2YgTVBFRyBhdWRpbyBmcmFtZSBkdXJhdGlvbnMgKGV4YWN0IGZvciBDQlIgYW5kIFZCUikuIC0tLQpjb25zdCBNUDNfQklUUkFURVM6IFJlY29yZDxzdHJpbmcsIG51bWJlcltdPiA9IHsKICAvLyBrYnBzIGJ5IGJpdHJhdGUgaW5kZXggMS4uMTQKICB2MWwxOiBbMzIsIDY0LCA5NiwgMTI4LCAxNjAsIDE5MiwgMjI0LCAyNTYsIDI4OCwgMzIwLCAzNTIsIDM4NCwgNDE2LCA0NDhdLAogIHYxbDI6IFszMiwgNDgsIDU2LCA2NCwgODAsIDk2LCAxMTIsIDEyOCwgMTYwLCAxOTIsIDIyNCwgMjU2LCAzMjAsIDM4NF0sCiAgdjFsMzogWzMyLCA0MCwgNDgsIDU2LCA2NCwgODAsIDk2LCAxMTIsIDEyOCwgMTYwLCAxOTIsIDIyNCwgMjU2LCAzMjBdLAogIHYybDE6IFszMiwgNDgsIDU2LCA2NCwgODAsIDk2LCAxMTIsIDEyOCwgMTQ0LCAxNjAsIDE3NiwgMTkyLCAyMjQsIDI1Nl0sCiAgdjJsMjM6IFs4LCAxNiwgMjQsIDMyLCA0MCwgNDgsIDU2LCA2NCwgODAsIDk2LCAxMTIsIDEyOCwgMTQ0LCAxNjBdLAp9Owpjb25zdCBNUDNfU0FNUExFX1JBVEVTOiBSZWNvcmQ8bnVtYmVyLCBudW1iZXJbXT4gPSB7CiAgMzogWzQ0XzEwMCwgNDhfMDAwLCAzMl8wMDBdLCAvLyBNUEVHLTEKICAyOiBbMjJfMDUwLCAyNF8wMDAsIDE2XzAwMF0sIC8vIE1QRUctMgogIDA6IFsxMV8wMjUsIDEyXzAwMCwgOF8wMDBdLCAvLyBNUEVHLTIuNQp9OwoKaW50ZXJmYWNlIE1wM0ZyYW1lIHsgbGVuZ3RoOiBudW1iZXI7IHNlY29uZHM6IG51bWJlciB9CmZ1bmN0aW9uIG1wM0ZyYW1lQXQoYjogVWludDhBcnJheSwgbzogbnVtYmVyKTogTXAzRnJhbWUgfCBudWxsIHsKICBpZiAobyArIDQgPiBiLmxlbmd0aCB8fCBiW29dICE9PSAweGZmIHx8IChiW28gKyAxXSAmIDB4ZTApICE9PSAweGUwKSByZXR1cm4gbnVsbDsKICBjb25zdCB2ZXJzaW9uID0gKGJbbyArIDFdID4+IDMpICYgMHgwMzsgLy8gMz1WMSwgMj1WMiwgMD1WMi41LCAxPXJlc2VydmVkCiAgY29uc3QgbGF5ZXIgPSAoYltvICsgMV0gPj4gMSkgJiAweDAzOyAvLyAzPUksIDI9SUksIDE9SUlJLCAwPXJlc2VydmVkCiAgY29uc3QgYml0cmF0ZUluZGV4ID0gKGJbbyArIDJdID4+IDQpICYgMHgwZjsKICBjb25zdCByYXRlSW5kZXggPSAoYltvICsgMl0gPj4gMikgJiAweDAzOwogIGNvbnN0IHBhZGRpbmcgPSAoYltvICsgMl0gPj4gMSkgJiAweDAxOwogIGlmICh2ZXJzaW9uID09PSAxIHx8IGxheWVyID09PSAwIHx8IGJpdHJhdGVJbmRleCA9PT0gMCB8fCBiaXRyYXRlSW5kZXggPT09IDE1IHx8IHJhdGVJbmRleCA9PT0gMykgcmV0dXJuIG51bGw7CiAgY29uc3QgdGFibGUgPSB2ZXJzaW9uID09PSAzCiAgICA/IChsYXllciA9PT0gMyA/IE1QM19CSVRSQVRFUy52MWwxIDogbGF5ZXIgPT09IDIgPyBNUDNfQklUUkFURVMudjFsMiA6IE1QM19CSVRSQVRFUy52MWwzKQogICAgOiAobGF5ZXIgPT09IDMgPyBNUDNfQklUUkFURVMudjJsMSA6IE1QM19CSVRSQVRFUy52MmwyMyk7CiAgY29uc3QgYml0cmF0ZSA9IHRhYmxlW2JpdHJhdGVJbmRleCAtIDFdICogMTAwMDsKICBjb25zdCBzYW1wbGVSYXRlID0gTVAzX1NBTVBMRV9SQVRFU1t2ZXJzaW9uXVtyYXRlSW5kZXhdOwogIGxldCBsZW5ndGg6IG51bWJlciwgc2FtcGxlczogbnVtYmVyOwogIGlmIChsYXllciA9PT0gMykgeyBsZW5ndGggPSBNYXRoLmZsb29yKCgxMiAqIGJpdHJhdGUpIC8gc2FtcGxlUmF0ZSArIHBhZGRpbmcpICogNDsgc2FtcGxlcyA9IDM4NDsgfQogIGVsc2UgaWYgKGxheWVyID09PSAyKSB7IGxlbmd0aCA9IE1hdGguZmxvb3IoKDE0NCAqIGJpdHJhdGUpIC8gc2FtcGxlUmF0ZSkgKyBwYWRkaW5nOyBzYW1wbGVzID0gMTE1MjsgfQogIGVsc2UgewogICAgbGVuZ3RoID0gTWF0aC5mbG9vcigoKHZlcnNpb24gPT09IDMgPyAxNDQgOiA3MikgKiBiaXRyYXRlKSAvIHNhbXBsZVJhdGUpICsgcGFkZGluZzsKICAgIHNhbXBsZXMgPSB2ZXJzaW9uID09PSAzID8gMTE1MiA6IDU3NjsKICB9CiAgaWYgKGxlbmd0aCA8IDQgfHwgbyArIGxlbmd0aCA+IGIubGVuZ3RoKSByZXR1cm4gbnVsbDsKICByZXR1cm4geyBsZW5ndGgsIHNlY29uZHM6IHNhbXBsZXMgLyBzYW1wbGVSYXRlIH07Cn0KCmZ1bmN0aW9uIG1wM0R1cmF0aW9uKGI6IFVpbnQ4QXJyYXkpOiBudW1iZXIgfCBudWxsIHsKICBsZXQgb2Zmc2V0ID0gMDsKICBpZiAoYi5sZW5ndGggPj0gMTAgJiYgYXNjaWkoYiwgMCwgMykgPT09ICJJRDMiKSB7CiAgICBjb25zdCBzaXplID0gKChiWzZdICYgMHg3ZikgPDwgMjEpIHwgKChiWzddICYgMHg3ZikgPDwgMTQpIHwgKChiWzhdICYgMHg3ZikgPDwgNykgfCAoYls5XSAmIDB4N2YpOwogICAgb2Zmc2V0ID0gMTAgKyBzaXplICsgKGJbNV0gJiAweDEwID8gMTAgOiAwKTsgLy8gb3B0aW9uYWwgZm9vdGVyCiAgfQogIGxldCBlbmQgPSBiLmxlbmd0aDsKICBpZiAoZW5kID49IDEyOCAmJiBhc2NpaShiLCBlbmQgLSAxMjgsIDMpID09PSAiVEFHIikgZW5kIC09IDEyODsgLy8gSUQzdjEKICBjb25zdCBhdWRpb1N0YXJ0ID0gb2Zmc2V0OwogIGxldCBzZWNvbmRzID0gMCwgZnJhbWVzID0gMCwgY292ZXJlZCA9IDA7CiAgd2hpbGUgKG9mZnNldCArIDQgPD0gZW5kICYmIGZyYW1lcyA8IDUwMF8wMDApIHsKICAgIGNvbnN0IGZyYW1lID0gbXAzRnJhbWVBdChiLCBvZmZzZXQpOwogICAgaWYgKGZyYW1lICYmIG9mZnNldCArIGZyYW1lLmxlbmd0aCA8PSBlbmQpIHsKICAgICAgc2Vjb25kcyArPSBmcmFtZS5zZWNvbmRzOwogICAgICBjb3ZlcmVkICs9IGZyYW1lLmxlbmd0aDsKICAgICAgb2Zmc2V0ICs9IGZyYW1lLmxlbmd0aDsKICAgICAgZnJhbWVzKys7CiAgICAgIGNvbnRpbnVlOwogICAgfQogICAgLy8gUmVzeW5jOiBmaW5kIHRoZSBuZXh0IHBsYXVzaWJsZSBmcmFtZSBzdGFydCB3aXRoaW4gYSBib3VuZGVkIHdpbmRvdy4KICAgIC8vIEEgbGFyZ2UgdW5jb3ZlcmVkIGdhcCBtZWFucyB0aGlzIGlzIG5vdCByZWFsbHkgYW4gTVAzIHN0cmVhbS4KICAgIGxldCBuZXh0ID0gLTE7CiAgICBjb25zdCBsaW1pdCA9IE1hdGgubWluKGVuZCAtIDQsIG9mZnNldCArIDQwOTYpOwogICAgZm9yIChsZXQgaSA9IG9mZnNldCArIDE7IGkgPD0gbGltaXQ7IGkrKykgewogICAgICBpZiAoYltpXSA9PT0gMHhmZiAmJiBtcDNGcmFtZUF0KGIsIGkpKSB7IG5leHQgPSBpOyBicmVhazsgfQogICAgfQogICAgaWYgKG5leHQgPCAwKSBicmVhazsKICAgIG9mZnNldCA9IG5leHQ7CiAgfQogIGlmICghZnJhbWVzKSByZXR1cm4gbnVsbDsKICAvLyBGcmFtZXMgbXVzdCBhY2NvdW50IGZvciBtb3N0IG9mIHRoZSBhdWRpbyByZWdpb247IG90aGVyd2lzZSB0aGUgZmlsZQogIC8vIGlzIG1vc3RseSBzb21ldGhpbmcgZWxzZSBhbmQgaXRzIGR1cmF0aW9uIGlzIG5vdCBwcm92ZW4uCiAgY29uc3QgcmVnaW9uID0gZW5kIC0gYXVkaW9TdGFydDsKICBpZiAocmVnaW9uID4gMCAmJiBjb3ZlcmVkIDwgcmVnaW9uICogMC42KSByZXR1cm4gbnVsbDsKICByZXR1cm4gc2FuZShzZWNvbmRzKTsKfQoKLy8gLS0tIE1QNC9NT1YvTTRBIChJU08tQk1GRik6IG1heCBvZiBtdmhkLCBtZGhkLCBhbmQgc3R0cyBkdXJhdGlvbnMuIC0tLQpmdW5jdGlvbiBtcDREdXJhdGlvbihiOiBVaW50OEFycmF5KTogbnVtYmVyIHwgbnVsbCB7CiAgbGV0IGJlc3QgPSAwOwogIGxldCBib3hlcyA9IDA7CiAgY29uc3QgaGVhZGVyRHVyYXRpb24gPSAoc3RhcnQ6IG51bWJlciwgZW5kOiBudW1iZXIpOiBudW1iZXIgPT4gewogICAgaWYgKHN0YXJ0ICsgNCA+IGVuZCkgcmV0dXJuIDA7CiAgICBjb25zdCB2ZXJzaW9uID0gYltzdGFydF07CiAgICBpZiAodmVyc2lvbiA9PT0gMSkgewogICAgICBpZiAoc3RhcnQgKyAzMiA+IGVuZCkgcmV0dXJuIDA7CiAgICAgIGNvbnN0IHRpbWVzY2FsZSA9IHUzMmJlKGIsIHN0YXJ0ICsgMjApOwogICAgICBjb25zdCBkdXJhdGlvbiA9IHU2NGJlKGIsIHN0YXJ0ICsgMjQpOwogICAgICByZXR1cm4gdGltZXNjYWxlID8gZHVyYXRpb24gLyB0aW1lc2NhbGUgOiAwOwogICAgfQogICAgaWYgKHN0YXJ0ICsgMjAgPiBlbmQpIHJldHVybiAwOwogICAgY29uc3QgdGltZXNjYWxlID0gdTMyYmUoYiwgc3RhcnQgKyAxMik7CiAgICBjb25zdCBkdXJhdGlvbiA9IHUzMmJlKGIsIHN0YXJ0ICsgMTYpOwogICAgcmV0dXJuIHRpbWVzY2FsZSA/IGR1cmF0aW9uIC8gdGltZXNjYWxlIDogMDsKICB9OwogIGNvbnN0IHdhbGsgPSAoc3RhcnQ6IG51bWJlciwgZW5kOiBudW1iZXIsIGRlcHRoOiBudW1iZXIsIHRyYWNrVGltZXNjYWxlOiBudW1iZXIpOiB2b2lkID0+IHsKICAgIGxldCBvZmZzZXQgPSBzdGFydDsKICAgIGxldCB0aW1lc2NhbGUgPSB0cmFja1RpbWVzY2FsZTsKICAgIHdoaWxlIChvZmZzZXQgKyA4IDw9IGVuZCAmJiBib3hlcyA8IDIwXzAwMCkgewogICAgICBib3hlcysrOwogICAgICBsZXQgc2l6ZSA9IHUzMmJlKGIsIG9mZnNldCk7CiAgICAgIGNvbnN0IHR5cGUgPSBhc2NpaShiLCBvZmZzZXQgKyA0LCA0KTsKICAgICAgbGV0IGhlYWRlciA9IDg7CiAgICAgIGlmIChzaXplID09PSAxKSB7IHNpemUgPSB1NjRiZShiLCBvZmZzZXQgKyA4KTsgaGVhZGVyID0gMTY7IH0KICAgICAgZWxzZSBpZiAoc2l6ZSA9PT0gMCkgc2l6ZSA9IGVuZCAtIG9mZnNldDsgLy8gYm94IGV4dGVuZHMgdG8gcGFyZW50IGVuZAogICAgICBpZiAoc2l6ZSA8IGhlYWRlciB8fCBvZmZzZXQgKyBzaXplID4gZW5kICsgOCkgcmV0dXJuOwogICAgICBjb25zdCBib3hFbmQgPSBNYXRoLm1pbihvZmZzZXQgKyBzaXplLCBlbmQpOwogICAgICBjb25zdCBwYXlsb2FkID0gb2Zmc2V0ICsgaGVhZGVyOwogICAgICBpZiAodHlwZSA9PT0gIm12aGQiIHx8IHR5cGUgPT09ICJtZGhkIikgewogICAgICAgIGJlc3QgPSBNYXRoLm1heChiZXN0LCBoZWFkZXJEdXJhdGlvbihwYXlsb2FkLCBib3hFbmQpKTsKICAgICAgICBpZiAodHlwZSA9PT0gIm1kaGQiKSB7CiAgICAgICAgICB0aW1lc2NhbGUgPSBiW3BheWxvYWRdID09PSAxID8gdTMyYmUoYiwgcGF5bG9hZCArIDIwKSA6IHUzMmJlKGIsIHBheWxvYWQgKyAxMik7CiAgICAgICAgfQogICAgICB9IGVsc2UgaWYgKHR5cGUgPT09ICJzdHRzIiAmJiB0aW1lc2NhbGUgPiAwICYmIHBheWxvYWQgKyA4IDw9IGJveEVuZCkgewogICAgICAgIC8vIERlY29kaW5nLXRpbWUgdGFibGU6IHRvdGFsIHNhbXBsZXMgLyB0cmFjayB0aW1lc2NhbGUuIFRoaXMgaXMKICAgICAgICAvLyBzdHJ1Y3R1cmFsOyBhIGx5aW5nIG12aGQgY2Fubm90IHNocmluayBpdC4KICAgICAgICBjb25zdCBlbnRyaWVzID0gTWF0aC5taW4odTMyYmUoYiwgcGF5bG9hZCArIDQpLCAxMDBfMDAwKTsKICAgICAgICBsZXQgc2FtcGxlcyA9IDA7CiAgICAgICAgZm9yIChsZXQgaSA9IDA7IGkgPCBlbnRyaWVzOyBpKyspIHsKICAgICAgICAgIGNvbnN0IGF0ID0gcGF5bG9hZCArIDggKyBpICogODsKICAgICAgICAgIGlmIChhdCArIDggPiBib3hFbmQpIGJyZWFrOwogICAgICAgICAgc2FtcGxlcyArPSB1MzJiZShiLCBhdCkgKiB1MzJiZShiLCBhdCArIDQpOwogICAgICAgIH0KICAgICAgICBiZXN0ID0gTWF0aC5tYXgoYmVzdCwgc2FtcGxlcyAvIHRpbWVzY2FsZSk7CiAgICAgIH0gZWxzZSBpZiAoWyJtb292IiwgInRyYWsiLCAibWRpYSIsICJtaW5mIiwgInN0YmwiLCAiZWR0cyIsICJ1ZHRhIl0uaW5jbHVkZXModHlwZSkgJiYgZGVwdGggPCA4KSB7CiAgICAgICAgd2FsayhwYXlsb2FkLCBib3hFbmQsIGRlcHRoICsgMSwgdHlwZSA9PT0gInRyYWsiID8gMCA6IHRpbWVzY2FsZSk7CiAgICAgIH0KICAgICAgb2Zmc2V0ICs9IHNpemU7CiAgICB9CiAgfTsKICB3YWxrKDAsIGIubGVuZ3RoLCAwLCAwKTsKICByZXR1cm4gc2FuZShiZXN0KTsKfQoKLy8gLS0tIFdlYk0gKEVCTUwpOiBJbmZvL0R1cmF0aW9uLCBjcm9zcy1jaGVja2VkIHdpdGggY2x1c3RlciB0aW1lc3RhbXBzLiAtLS0KZnVuY3Rpb24gZWJtbFZpbnQoYjogVWludDhBcnJheSwgbzogbnVtYmVyLCBrZWVwTWFya2VyOiBib29sZWFuKTogeyB2YWx1ZTogbnVtYmVyOyBsZW5ndGg6IG51bWJlciB9IHwgbnVsbCB7CiAgaWYgKG8gPj0gYi5sZW5ndGgpIHJldHVybiBudWxsOwogIGNvbnN0IGZpcnN0ID0gYltvXTsKICBpZiAoIWZpcnN0KSByZXR1cm4gbnVsbDsKICBsZXQgbGVuZ3RoID0gMTsKICB3aGlsZSAobGVuZ3RoIDw9IDggJiYgIShmaXJzdCAmICgweDgwID4+IChsZW5ndGggLSAxKSkpKSBsZW5ndGgrKzsKICBpZiAobGVuZ3RoID4gOCB8fCBvICsgbGVuZ3RoID4gYi5sZW5ndGgpIHJldHVybiBudWxsOwogIGxldCB2YWx1ZSA9IGtlZXBNYXJrZXIgPyBmaXJzdCA6IGZpcnN0ICYgKDB4ZmYgPj4gbGVuZ3RoKTsKICBmb3IgKGxldCBpID0gMTsgaSA8IGxlbmd0aDsgaSsrKSB2YWx1ZSA9IHZhbHVlICogMjU2ICsgYltvICsgaV07CiAgcmV0dXJuIHsgdmFsdWUsIGxlbmd0aCB9Owp9CgpmdW5jdGlvbiB3ZWJtRHVyYXRpb24oYjogVWludDhBcnJheSk6IG51bWJlciB8IG51bGwgewogIGxldCBzY2FsZU5zID0gMV8wMDBfMDAwOyAvLyBUaW1lc3RhbXBTY2FsZSBkZWZhdWx0CiAgbGV0IGRlY2xhcmVkOiBudW1iZXIgfCBudWxsID0gbnVsbDsKICBsZXQgbWF4Q2x1c3RlclRzID0gLTE7CiAgbGV0IGVsZW1lbnRzID0gMDsKCiAgY29uc3QgcmVhZFVpbnQgPSAoc3RhcnQ6IG51bWJlciwgc2l6ZTogbnVtYmVyKTogbnVtYmVyID0+IHsKICAgIGxldCB2YWx1ZSA9IDA7CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IHNpemU7IGkrKykgdmFsdWUgPSB2YWx1ZSAqIDI1NiArIGJbc3RhcnQgKyBpXTsKICAgIHJldHVybiB2YWx1ZTsKICB9OwogIC8vIFdhbGsgb25lIEVCTUwgbGV2ZWw7IGB2aXNpdGAgcmV0dXJucyB0cnVlIHRvIGRlc2NlbmQgaW50byBhbiBlbGVtZW50LgogIGNvbnN0IHdhbGsgPSAoc3RhcnQ6IG51bWJlciwgZW5kOiBudW1iZXIsIGRlcHRoOiBudW1iZXIsCiAgICB2aXNpdDogKGlkOiBudW1iZXIsIHBheWxvYWQ6IG51bWJlciwgc2l6ZTogbnVtYmVyKSA9PiBib29sZWFuKTogdm9pZCA9PiB7CiAgICBsZXQgb2Zmc2V0ID0gc3RhcnQ7CiAgICB3aGlsZSAob2Zmc2V0IDwgZW5kICYmIGVsZW1lbnRzIDwgMTAwXzAwMCkgewogICAgICBlbGVtZW50cysrOwogICAgICBjb25zdCBpZCA9IGVibWxWaW50KGIsIG9mZnNldCwgdHJ1ZSk7CiAgICAgIGlmICghaWQpIHJldHVybjsKICAgICAgY29uc3Qgc2l6ZUZpZWxkID0gZWJtbFZpbnQoYiwgb2Zmc2V0ICsgaWQubGVuZ3RoLCBmYWxzZSk7CiAgICAgIGlmICghc2l6ZUZpZWxkKSByZXR1cm47CiAgICAgIGNvbnN0IHBheWxvYWQgPSBvZmZzZXQgKyBpZC5sZW5ndGggKyBzaXplRmllbGQubGVuZ3RoOwogICAgICBjb25zdCB1bmtub3duU2l6ZSA9IHNpemVGaWVsZC52YWx1ZSA9PT0gMiAqKiAoNyAqIHNpemVGaWVsZC5sZW5ndGgpIC0gMTsKICAgICAgY29uc3Qgc2l6ZSA9IHVua25vd25TaXplID8gZW5kIC0gcGF5bG9hZCA6IHNpemVGaWVsZC52YWx1ZTsKICAgICAgaWYgKHBheWxvYWQgKyBzaXplID4gZW5kICsgMTYpIHJldHVybjsKICAgICAgY29uc3QgYm94RW5kID0gTWF0aC5taW4ocGF5bG9hZCArIHNpemUsIGVuZCk7CiAgICAgIGlmICh2aXNpdChpZC52YWx1ZSwgcGF5bG9hZCwgYm94RW5kIC0gcGF5bG9hZCkgJiYgZGVwdGggPCA2KSB7CiAgICAgICAgd2FsayhwYXlsb2FkLCBib3hFbmQsIGRlcHRoICsgMSwgdmlzaXQpOwogICAgICB9CiAgICAgIGlmICh1bmtub3duU2l6ZSkgcmV0dXJuOyAvLyBjb25zdW1lcyB0aGUgcmVzdCBvZiB0aGUgcGFyZW50CiAgICAgIG9mZnNldCA9IHBheWxvYWQgKyBzaXplOwogICAgfQogIH07CgogIHdhbGsoMCwgYi5sZW5ndGgsIDAsIChpZCwgcGF5bG9hZCwgc2l6ZSkgPT4gewogICAgaWYgKGlkID09PSAweDE4NTM4MDY3KSByZXR1cm4gdHJ1ZTsgLy8gU2VnbWVudDogZGVzY2VuZAogICAgaWYgKGlkID09PSAweDE1NDlhOTY2KSB7IC8vIEluZm8KICAgICAgd2FsayhwYXlsb2FkLCBwYXlsb2FkICsgc2l6ZSwgMSwgKGNoaWxkSWQsIGNoaWxkUGF5bG9hZCwgY2hpbGRTaXplKSA9PiB7CiAgICAgICAgaWYgKGNoaWxkSWQgPT09IDB4MmFkN2IxICYmIGNoaWxkU2l6ZSA8PSA4KSBzY2FsZU5zID0gcmVhZFVpbnQoY2hpbGRQYXlsb2FkLCBjaGlsZFNpemUpIHx8IHNjYWxlTnM7CiAgICAgICAgaWYgKGNoaWxkSWQgPT09IDB4NDQ4OSAmJiAoY2hpbGRTaXplID09PSA0IHx8IGNoaWxkU2l6ZSA9PT0gOCkpIHsKICAgICAgICAgIGNvbnN0IHZpZXcgPSBuZXcgRGF0YVZpZXcoYi5idWZmZXIsIGIuYnl0ZU9mZnNldCArIGNoaWxkUGF5bG9hZCwgY2hpbGRTaXplKTsKICAgICAgICAgIGRlY2xhcmVkID0gY2hpbGRTaXplID09PSA0ID8gdmlldy5nZXRGbG9hdDMyKDApIDogdmlldy5nZXRGbG9hdDY0KDApOwogICAgICAgIH0KICAgICAgICByZXR1cm4gZmFsc2U7CiAgICAgIH0pOwogICAgICByZXR1cm4gZmFsc2U7CiAgICB9CiAgICBpZiAoaWQgPT09IDB4MWY0M2I2NzUpIHsgLy8gQ2x1c3RlcjogZmlyc3QgVGltZXN0YW1wIGNoaWxkIGJvdW5kcyBsZW5ndGgKICAgICAgd2FsayhwYXlsb2FkLCBwYXlsb2FkICsgc2l6ZSwgMSwgKGNoaWxkSWQsIGNoaWxkUGF5bG9hZCwgY2hpbGRTaXplKSA9PiB7CiAgICAgICAgaWYgKGNoaWxkSWQgPT09IDB4ZTcgJiYgY2hpbGRTaXplIDw9IDgpIHsKICAgICAgICAgIG1heENsdXN0ZXJUcyA9IE1hdGgubWF4KG1heENsdXN0ZXJUcywgcmVhZFVpbnQoY2hpbGRQYXlsb2FkLCBjaGlsZFNpemUpKTsKICAgICAgICB9CiAgICAgICAgcmV0dXJuIGZhbHNlOwogICAgICB9KTsKICAgICAgcmV0dXJuIGZhbHNlOwogICAgfQogICAgcmV0dXJuIGZhbHNlOwogIH0pOwoKICBjb25zdCBzaWduYWxzOiBudW1iZXJbXSA9IFtdOwogIGlmIChkZWNsYXJlZCAhPT0gbnVsbCAmJiBOdW1iZXIuaXNGaW5pdGUoZGVjbGFyZWQpICYmIGRlY2xhcmVkID4gMCkgewogICAgc2lnbmFscy5wdXNoKChkZWNsYXJlZCAqIHNjYWxlTnMpIC8gMWU5KTsKICB9CiAgaWYgKG1heENsdXN0ZXJUcyA+PSAwKSB7CiAgICAvLyBMYXN0IGNsdXN0ZXIgc3RhcnQgaXMgYSBsb3dlciBib3VuZDsgY2x1c3RlcnMgc3BhbiBzZWNvbmRzLCBzbyBhZGQKICAgIC8vIGEgY29uc2VydmF0aXZlIHRhaWwgcmF0aGVyIHRoYW4gdW5kZXJzdGF0aW5nIHRoZSBmaW5hbCBjbHVzdGVyLgogICAgc2lnbmFscy5wdXNoKChtYXhDbHVzdGVyVHMgKiBzY2FsZU5zKSAvIDFlOSArIDEwKTsKICB9CiAgcmV0dXJuIHNpZ25hbHMubGVuZ3RoID8gc2FuZShNYXRoLm1heCguLi5zaWduYWxzKSkgOiBudWxsOwp9CgovKiogUHJvdmVuIGR1cmF0aW9uIGluIHNlY29uZHMgZnJvbSBjb250YWluZXIgc3RydWN0dXJlLCBvciBudWxsLiAqLwpleHBvcnQgZnVuY3Rpb24gbWVkaWFEdXJhdGlvblNlY29uZHMoYnl0ZXM6IFVpbnQ4QXJyYXksIGZvcm1hdDogTWVkaWFGb3JtYXQpOiBudW1iZXIgfCBudWxsIHsKICAvLyBEZWZlbnNlIGluIGRlcHRoOiBjYWxsZXJzIGNhcCB1cGxvYWRzIGF0IDEwIE1CLCBidXQgdGhlIHBhcnNlcnMgbXVzdAogIC8vIG5ldmVyIHNjYW4gYW4gdW5ib3VuZGVkIGJ1ZmZlciBpZiBhIGZ1dHVyZSBjYWxsZXIgZm9yZ2V0cy4KICBpZiAoIShieXRlcyBpbnN0YW5jZW9mIFVpbnQ4QXJyYXkpIHx8IGJ5dGVzLmxlbmd0aCA+IE1FRElBX0RVUkFUSU9OX01BWF9CWVRFUykgcmV0dXJuIG51bGw7CiAgc3dpdGNoIChmb3JtYXQpIHsKICAgIGNhc2UgIndhdiI6IHJldHVybiB3YXZEdXJhdGlvbihieXRlcyk7CiAgICBjYXNlICJmbGFjIjogcmV0dXJuIGZsYWNEdXJhdGlvbihieXRlcyk7CiAgICBjYXNlICJvZ2ciOiByZXR1cm4gb2dnRHVyYXRpb24oYnl0ZXMpOwogICAgY2FzZSAibXAzIjogcmV0dXJuIG1wM0R1cmF0aW9uKGJ5dGVzKTsKICAgIGNhc2UgIm1wNCI6IHJldHVybiBtcDREdXJhdGlvbihieXRlcyk7CiAgICBjYXNlICJ3ZWJtIjogcmV0dXJuIHdlYm1EdXJhdGlvbihieXRlcyk7CiAgICBkZWZhdWx0OiByZXR1cm4gbnVsbDsgLy8gdW5rbm93biBmb3JtYXQ6IGZhaWwgY2xvc2VkLCBuZXZlciBndWVzcwogIH0KfQo=
+// Structural media-duration parsing for transcribe_video pricing.
+//
+// The provider (Workers AI Whisper) bills per audio minute, so Ownerz must
+// know the real duration before reserving credits or calling the provider.
+// Declared duration and file size are both attacker-controlled and a
+// compressed long recording is small, so neither is a pricing signal.
+// This module reads duration from the container structure itself (frame
+// counts, sample counts, granule positions, movie/track headers) and
+// takes the maximum of every signal present, so a header that understates
+// duration cannot undercut a structural signal that states it plainly.
+//
+// Every parser is bounded (input is already capped at 10 MB) and returns
+// null when duration cannot be proven. Callers fail closed on null:
+// media whose duration cannot be verified is rejected before any charge
+// or provider call, never transcribed on a guess.
+
+export type MediaFormat = "mp3" | "wav" | "ogg" | "flac" | "webm" | "mp4";
+
+/** Hard input cap, matching the transcribe_video 10 MB limit. */
+export const MEDIA_DURATION_MAX_BYTES = 10_000_000;
+/** Durations past a day are not provable media for this surface. */
+export const MEDIA_DURATION_MAX_SECONDS = 86_400;
+
+const ascii = (bytes: Uint8Array, start: number, length: number) =>
+  String.fromCharCode(...bytes.subarray(start, start + length));
+const u16le = (b: Uint8Array, o: number) => b[o] | (b[o + 1] << 8);
+const u32le = (b: Uint8Array, o: number) =>
+  (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+const u32be = (b: Uint8Array, o: number) =>
+  ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+const u64be = (b: Uint8Array, o: number) => u32be(b, o) * 2 ** 32 + u32be(b, o + 4);
+const u64le = (b: Uint8Array, o: number) => u32le(b, o) + u32le(b, o + 4) * 2 ** 32;
+
+function sane(seconds: number): number | null {
+  return Number.isFinite(seconds) && seconds > 0 && seconds <= MEDIA_DURATION_MAX_SECONDS
+    ? seconds
+    : null;
+}
+
+// --- WAV (RIFF/RF64): data bytes / byte rate, cross-checked with fact. ---
+function wavDuration(b: Uint8Array): number | null {
+  if (b.length < 44 || ascii(b, 8, 4) !== "WAVE") return null;
+  let byteRate = 0, sampleRate = 0, dataBytes = 0, factSamples = 0;
+  let offset = 12;
+  for (let chunks = 0; chunks < 256 && offset + 8 <= b.length; chunks++) {
+    const id = ascii(b, offset, 4);
+    let size = u32le(b, offset + 4);
+    const dataStart = offset + 8;
+    if (id === "ds64" && size >= 28 && dataStart + 28 <= b.length) {
+      // RF64: real data size lives in ds64 (riffSize64, dataSize64, ...).
+      dataBytes = Math.max(dataBytes, u64le(b, dataStart + 8));
+    } else if (id === "fmt " && size >= 16 && dataStart + 16 <= b.length) {
+      sampleRate = u32le(b, dataStart + 4);
+      byteRate = u32le(b, dataStart + 8);
+      // A lying byteRate must not shrink duration: PCM byte rate is
+      // sampleRate * channels * bits/8, so trust the smaller figure.
+      const channels = u16le(b, dataStart + 2);
+      const bits = u16le(b, dataStart + 14);
+      const expected = (sampleRate * channels * bits) / 8;
+      if (expected > 0) byteRate = byteRate > 0 ? Math.min(byteRate, expected) : expected;
+    } else if (id === "fact" && size >= 4 && dataStart + 4 <= b.length) {
+      factSamples = u32le(b, dataStart);
+    } else if (id === "data") {
+      // Streaming writers leave 0xFFFFFFFF; the bytes present are the truth.
+      const present = b.length - dataStart;
+      dataBytes = Math.max(dataBytes, size === 0xffffffff ? present : Math.min(size, present));
+      break; // audio data is last for duration purposes
+    }
+    if (size === 0xffffffff) break;
+    offset = dataStart + size + (size % 2);
+  }
+  const signals: number[] = [];
+  if (byteRate > 0 && dataBytes > 0) signals.push(dataBytes / byteRate);
+  if (sampleRate > 0 && factSamples > 0) signals.push(factSamples / sampleRate);
+  return signals.length ? sane(Math.max(...signals)) : null;
+}
+
+// --- FLAC: STREAMINFO total samples / sample rate. ---
+function flacDuration(b: Uint8Array): number | null {
+  if (b.length < 42 || ascii(b, 0, 4) !== "fLaC") return null;
+  // First metadata block must be STREAMINFO (type 0, 34 bytes).
+  if ((b[4] & 0x7f) !== 0) return null;
+  const info = 8; // STREAMINFO payload start
+  const sampleRate = (b[info + 10] << 12) | (b[info + 11] << 4) | (b[info + 12] >> 4);
+  // 36-bit total samples: low nibble of byte 13, then bytes 14..17.
+  const totalSamples = (b[info + 13] & 0x0f) * 2 ** 32 + u32be(b, info + 14);
+  if (!sampleRate || !totalSamples) return null; // 0 = unknown per spec
+  return sane(totalSamples / sampleRate);
+}
+
+// --- OGG (Vorbis/Opus): last granule position / sample rate. ---
+function oggDuration(b: Uint8Array): number | null {
+  let offset = 0, maxGranule = -1, sampleRate = 0, preskip = 0, pages = 0;
+  let firstPacket: Uint8Array | null = null;
+  while (offset + 27 <= b.length && pages < 200_000) {
+    if (ascii(b, offset, 4) !== "OggS") return null;
+    const granule = u64le(b, offset + 6);
+    // Granule -1 (0xFFFF...F) marks a page with no completed packet.
+    if (granule < 2 ** 63) maxGranule = Math.max(maxGranule, granule);
+    const segmentCount = b[offset + 26];
+    const headerBytes = 27 + segmentCount;
+    if (offset + headerBytes > b.length) return null;
+    let pageBytes = 0;
+    for (let i = 0; i < segmentCount; i++) pageBytes += b[offset + 27 + i];
+    if (pages === 0) {
+      // First packet identifies the codec and its sample rate.
+      const packetBytes = Math.min(pageBytes, 64);
+      firstPacket = b.subarray(offset + headerBytes, offset + headerBytes + packetBytes);
+    }
+    offset += headerBytes + pageBytes;
+    pages++;
+  }
+  if (!firstPacket || maxGranule <= 0) return null;
+  if (firstPacket.length >= 16 && firstPacket[0] === 0x01 && ascii(firstPacket, 1, 6) === "vorbis") {
+    sampleRate = u32le(firstPacket, 12);
+  } else if (firstPacket.length >= 12 && ascii(firstPacket, 0, 8) === "OpusHead") {
+    sampleRate = 48_000; // Opus granules are always 48 kHz
+    preskip = u16le(firstPacket, 10);
+  } else {
+    return null; // e.g. FLAC-in-Ogg: not proven here, fail closed
+  }
+  if (!sampleRate) return null;
+  return sane((maxGranule - preskip) / sampleRate);
+}
+
+// --- MP3: sum of MPEG audio frame durations (exact for CBR and VBR). ---
+const MP3_BITRATES: Record<string, number[]> = {
+  // kbps by bitrate index 1..14
+  v1l1: [32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+  v1l2: [32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+  v1l3: [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+  v2l1: [32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+  v2l23: [8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+};
+const MP3_SAMPLE_RATES: Record<number, number[]> = {
+  3: [44_100, 48_000, 32_000], // MPEG-1
+  2: [22_050, 24_000, 16_000], // MPEG-2
+  0: [11_025, 12_000, 8_000], // MPEG-2.5
+};
+
+interface Mp3Frame { length: number; seconds: number }
+function mp3FrameAt(b: Uint8Array, o: number): Mp3Frame | null {
+  if (o + 4 > b.length || b[o] !== 0xff || (b[o + 1] & 0xe0) !== 0xe0) return null;
+  const version = (b[o + 1] >> 3) & 0x03; // 3=V1, 2=V2, 0=V2.5, 1=reserved
+  const layer = (b[o + 1] >> 1) & 0x03; // 3=I, 2=II, 1=III, 0=reserved
+  const bitrateIndex = (b[o + 2] >> 4) & 0x0f;
+  const rateIndex = (b[o + 2] >> 2) & 0x03;
+  const padding = (b[o + 2] >> 1) & 0x01;
+  if (version === 1 || layer === 0 || bitrateIndex === 0 || bitrateIndex === 15 || rateIndex === 3) return null;
+  const table = version === 3
+    ? (layer === 3 ? MP3_BITRATES.v1l1 : layer === 2 ? MP3_BITRATES.v1l2 : MP3_BITRATES.v1l3)
+    : (layer === 3 ? MP3_BITRATES.v2l1 : MP3_BITRATES.v2l23);
+  const bitrate = table[bitrateIndex - 1] * 1000;
+  const sampleRate = MP3_SAMPLE_RATES[version][rateIndex];
+  let length: number, samples: number;
+  if (layer === 3) { length = Math.floor((12 * bitrate) / sampleRate + padding) * 4; samples = 384; }
+  else if (layer === 2) { length = Math.floor((144 * bitrate) / sampleRate) + padding; samples = 1152; }
+  else {
+    length = Math.floor(((version === 3 ? 144 : 72) * bitrate) / sampleRate) + padding;
+    samples = version === 3 ? 1152 : 576;
+  }
+  if (length < 4 || o + length > b.length) return null;
+  return { length, seconds: samples / sampleRate };
+}
+
+function mp3Duration(b: Uint8Array): number | null {
+  let offset = 0;
+  if (b.length >= 10 && ascii(b, 0, 3) === "ID3") {
+    const size = ((b[6] & 0x7f) << 21) | ((b[7] & 0x7f) << 14) | ((b[8] & 0x7f) << 7) | (b[9] & 0x7f);
+    offset = 10 + size + (b[5] & 0x10 ? 10 : 0); // optional footer
+  }
+  let end = b.length;
+  if (end >= 128 && ascii(b, end - 128, 3) === "TAG") end -= 128; // ID3v1
+  const audioStart = offset;
+  let seconds = 0, frames = 0, covered = 0;
+  while (offset + 4 <= end && frames < 500_000) {
+    const frame = mp3FrameAt(b, offset);
+    if (frame && offset + frame.length <= end) {
+      seconds += frame.seconds;
+      covered += frame.length;
+      offset += frame.length;
+      frames++;
+      continue;
+    }
+    // Resync: find the next plausible frame start within a bounded window.
+    // A large uncovered gap means this is not really an MP3 stream.
+    let next = -1;
+    const limit = Math.min(end - 4, offset + 4096);
+    for (let i = offset + 1; i <= limit; i++) {
+      if (b[i] === 0xff && mp3FrameAt(b, i)) { next = i; break; }
+    }
+    if (next < 0) break;
+    offset = next;
+  }
+  if (!frames) return null;
+  // Frames must account for most of the audio region; otherwise the file
+  // is mostly something else and its duration is not proven.
+  const region = end - audioStart;
+  if (region > 0 && covered < region * 0.6) return null;
+  return sane(seconds);
+}
+
+// --- MP4/MOV/M4A (ISO-BMFF): max of mvhd, mdhd, and stts durations. ---
+function mp4Duration(b: Uint8Array): number | null {
+  let best = 0;
+  let boxes = 0;
+  const headerDuration = (start: number, end: number): number => {
+    if (start + 4 > end) return 0;
+    const version = b[start];
+    if (version === 1) {
+      if (start + 32 > end) return 0;
+      const timescale = u32be(b, start + 20);
+      const duration = u64be(b, start + 24);
+      return timescale ? duration / timescale : 0;
+    }
+    if (start + 20 > end) return 0;
+    const timescale = u32be(b, start + 12);
+    const duration = u32be(b, start + 16);
+    return timescale ? duration / timescale : 0;
+  };
+  const walk = (start: number, end: number, depth: number, trackTimescale: number): void => {
+    let offset = start;
+    let timescale = trackTimescale;
+    while (offset + 8 <= end && boxes < 20_000) {
+      boxes++;
+      let size = u32be(b, offset);
+      const type = ascii(b, offset + 4, 4);
+      let header = 8;
+      if (size === 1) { size = u64be(b, offset + 8); header = 16; }
+      else if (size === 0) size = end - offset; // box extends to parent end
+      if (size < header || offset + size > end + 8) return;
+      const boxEnd = Math.min(offset + size, end);
+      const payload = offset + header;
+      if (type === "mvhd" || type === "mdhd") {
+        best = Math.max(best, headerDuration(payload, boxEnd));
+        if (type === "mdhd") {
+          timescale = b[payload] === 1 ? u32be(b, payload + 20) : u32be(b, payload + 12);
+        }
+      } else if (type === "stts" && timescale > 0 && payload + 8 <= boxEnd) {
+        // Decoding-time table: total samples / track timescale. This is
+        // structural; a lying mvhd cannot shrink it.
+        const entries = Math.min(u32be(b, payload + 4), 100_000);
+        let samples = 0;
+        for (let i = 0; i < entries; i++) {
+          const at = payload + 8 + i * 8;
+          if (at + 8 > boxEnd) break;
+          samples += u32be(b, at) * u32be(b, at + 4);
+        }
+        best = Math.max(best, samples / timescale);
+      } else if (["moov", "trak", "mdia", "minf", "stbl", "edts", "udta"].includes(type) && depth < 8) {
+        walk(payload, boxEnd, depth + 1, type === "trak" ? 0 : timescale);
+      }
+      offset += size;
+    }
+  };
+  walk(0, b.length, 0, 0);
+  return sane(best);
+}
+
+// --- WebM (EBML): Info/Duration, cross-checked with cluster timestamps. ---
+function ebmlVint(b: Uint8Array, o: number, keepMarker: boolean): { value: number; length: number } | null {
+  if (o >= b.length) return null;
+  const first = b[o];
+  if (!first) return null;
+  let length = 1;
+  while (length <= 8 && !(first & (0x80 >> (length - 1)))) length++;
+  if (length > 8 || o + length > b.length) return null;
+  let value = keepMarker ? first : first & (0xff >> length);
+  for (let i = 1; i < length; i++) value = value * 256 + b[o + i];
+  return { value, length };
+}
+
+function webmDuration(b: Uint8Array): number | null {
+  let scaleNs = 1_000_000; // TimestampScale default
+  let declared: number | null = null;
+  let maxClusterTs = -1;
+  let elements = 0;
+
+  const readUint = (start: number, size: number): number => {
+    let value = 0;
+    for (let i = 0; i < size; i++) value = value * 256 + b[start + i];
+    return value;
+  };
+  // Walk one EBML level; `visit` returns true to descend into an element.
+  const walk = (start: number, end: number, depth: number,
+    visit: (id: number, payload: number, size: number) => boolean): void => {
+    let offset = start;
+    while (offset < end && elements < 100_000) {
+      elements++;
+      const id = ebmlVint(b, offset, true);
+      if (!id) return;
+      const sizeField = ebmlVint(b, offset + id.length, false);
+      if (!sizeField) return;
+      const payload = offset + id.length + sizeField.length;
+      const unknownSize = sizeField.value === 2 ** (7 * sizeField.length) - 1;
+      const size = unknownSize ? end - payload : sizeField.value;
+      if (payload + size > end + 16) return;
+      const boxEnd = Math.min(payload + size, end);
+      if (visit(id.value, payload, boxEnd - payload) && depth < 6) {
+        walk(payload, boxEnd, depth + 1, visit);
+      }
+      if (unknownSize) return; // consumes the rest of the parent
+      offset = payload + size;
+    }
+  };
+
+  walk(0, b.length, 0, (id, payload, size) => {
+    if (id === 0x18538067) return true; // Segment: descend
+    if (id === 0x1549a966) { // Info
+      walk(payload, payload + size, 1, (childId, childPayload, childSize) => {
+        if (childId === 0x2ad7b1 && childSize <= 8) scaleNs = readUint(childPayload, childSize) || scaleNs;
+        if (childId === 0x4489 && (childSize === 4 || childSize === 8)) {
+          const view = new DataView(b.buffer, b.byteOffset + childPayload, childSize);
+          declared = childSize === 4 ? view.getFloat32(0) : view.getFloat64(0);
+        }
+        return false;
+      });
+      return false;
+    }
+    if (id === 0x1f43b675) { // Cluster: first Timestamp child bounds length
+      walk(payload, payload + size, 1, (childId, childPayload, childSize) => {
+        if (childId === 0xe7 && childSize <= 8) {
+          maxClusterTs = Math.max(maxClusterTs, readUint(childPayload, childSize));
+        }
+        return false;
+      });
+      return false;
+    }
+    return false;
+  });
+
+  const signals: number[] = [];
+  if (declared !== null && Number.isFinite(declared) && declared > 0) {
+    signals.push((declared * scaleNs) / 1e9);
+  }
+  if (maxClusterTs >= 0) {
+    // Last cluster start is a lower bound; clusters span seconds, so add
+    // a conservative tail rather than understating the final cluster.
+    signals.push((maxClusterTs * scaleNs) / 1e9 + 10);
+  }
+  return signals.length ? sane(Math.max(...signals)) : null;
+}
+
+/** Proven duration in seconds from container structure, or null. */
+export function mediaDurationSeconds(bytes: Uint8Array, format: MediaFormat): number | null {
+  // Defense in depth: callers cap uploads at 10 MB, but the parsers must
+  // never scan an unbounded buffer if a future caller forgets.
+  if (!(bytes instanceof Uint8Array) || bytes.length > MEDIA_DURATION_MAX_BYTES) return null;
+  switch (format) {
+    case "wav": return wavDuration(bytes);
+    case "flac": return flacDuration(bytes);
+    case "ogg": return oggDuration(bytes);
+    case "mp3": return mp3Duration(bytes);
+    case "mp4": return mp4Duration(bytes);
+    case "webm": return webmDuration(bytes);
+    default: return null; // unknown format: fail closed, never guess
+  }
+}
