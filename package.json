@@ -1,6 +1,6 @@
 {
   "name": "ownerz-mcp",
-  "version": "0.32.14",
+  "version": "0.32.15",
   "private": false,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Private tools for agents: source-available MCP server, HTTP API, and local Ownerz Private Brain agent for sensitive documents and user-owned Proton Drive vaults.",
@@ -17,29 +17,33 @@
   "scripts": {
     "dev": "wrangler dev",
     "build:wallet": "esbuild src/browser/wallet-entry.ts --bundle --minify --format=esm --platform=browser --target=es2022 --outfile=/tmp/ownerz-wallet.js && python3 scripts/embed-wallet-bundle.py",
+    "build:ready-mobile": "esbuild src/browser/ready-mobile-entry.ts --bundle --minify --format=esm --platform=browser --target=es2022 --outfile=/tmp/ownerz-ready-mobile.js && python3 scripts/embed-ready-mobile-bundle.py",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply ownerz-mcp --local",
     "test:context": "node --test context-agent/test/context.check.mjs",
-    "test:all": "npm test && npm run test:context"
+    "test:all": "npm test && npm run test:context",
+    "check:supply-chain": "node scripts/supply-chain-check.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
-    "@starknet-io/get-starknet-discovery": "^6.1.4",
-    "@starknet-io/get-starknet-wallet-standard": "^6.1.4",
+    "@starknet-io/get-starknet-discovery": "6.1.4",
+    "@starknet-io/get-starknet-wallet-standard": "6.1.4",
     "agents": "0.37.1",
     "hono": "5.0.3",
     "pdf-lib": "1.17.1",
-    "qrcode": "^1.5.4",
+    "qrcode": "1.5.4",
     "starknet": "11.14.2",
-    "unpdf": "^3.1.0",
+    "starknetkit": "3.4.3",
+    "unpdf": "3.1.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "latest",
-    "@types/qrcode": "^1.5.6",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/qrcode": "1.5.6",
     "typescript": "7.1.2",
+    "vite": "8.4.5",
     "vitest": "5.1.2",
     "wrangler": "4.176.0"
   }
