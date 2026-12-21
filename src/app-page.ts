@@ -366,8 +366,29 @@ function paramFieldHtml(tool, param) {
         + ' step="' + (param.step ?? 1) + '"' : "")
       + ' placeholder="' + (param.placeholder || "") + '">';
   }
-  return "<div><label for=\\"param-" + param.name + "\\">" + label + "</label>" + field
+  return '<div data-param-wrap="' + param.name + '"><label data-param-label for="param-' + param.name + '">' + label + "</label>" + field
     + (param.hint ? '<p class="small param-hint">' + param.hint + "</p>" : "") + "</div>";
+}
+function updateConditionalParams() {
+  const tool = currentTool();
+  if (!tool) return;
+  for (const param of tool.params) {
+    const wrap = document.querySelector('[data-param-wrap="' + param.name + '"]');
+    if (!wrap) continue;
+    const field = document.querySelector("#param-" + param.name);
+    if (param.showWhen) {
+      const control = document.querySelector("#param-" + param.showWhen.param);
+      const visible = !!control && control.value === param.showWhen.equals;
+      wrap.hidden = !visible;
+      if (field && "disabled" in field) field.disabled = !visible;
+    }
+    if (param.labelByValue) {
+      const control = document.querySelector("#param-" + param.labelByValue.param);
+      const next = control ? param.labelByValue.labels[control.value] : null;
+      const labelEl = wrap.querySelector("[data-param-label]");
+      if (next && labelEl) labelEl.textContent = next + (param.optional ? " (optional)" : "");
+    }
+  }
 }
 function renderWorkspace() {
   const tool = currentTool();
@@ -392,6 +413,7 @@ function renderWorkspace() {
     const value = (paramValues[tool.id] || {})[param.name] ?? param.defaultValue ?? "";
     if (field) field.value = value;
   }
+  updateConditionalParams();
   const isResponsive = tool.id === "responsive_preview";
   $("#rpRotate").hidden = !isResponsive;
   $("#rpReload").hidden = !isResponsive;
@@ -481,6 +503,7 @@ function selectTool(id, open, push) {
     openModal();
   }
 }
+$("#paramFields").addEventListener("change", () => updateConditionalParams());
 $("#modalClose").addEventListener("click", () => closeModal(false));
 $("#modalBackdrop").addEventListener("click", () => closeModal(false));
 document.addEventListener("keydown", (event) => {
