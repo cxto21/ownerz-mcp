@@ -65,3 +65,7 @@ binding (manifest vs endpoint origin) is labeled. Query search matches
 tool ID, creator, and manifest URI across scanned records; names and
 descriptions load per page. Deregistered IDs revert onchain and are
 absent. No mainnet spend: reads only.
+
+## SEO tool landings
+
+Indexable search-intent pages at /free-tools and /<tool-intent> (for example /convert-mp4-to-mp3), with sitemap.xml and robots.txt. Free local tools need no sign-in or payment; free hosted tools need wallet sign-in; paid tools are indexable to read but execution requires wallet sign-in and quoted credits.
