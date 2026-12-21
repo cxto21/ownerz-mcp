@@ -1,8 +1,8 @@
 # Ownerz agent registry and explorer
 
-Status: preview, read-only. Short term: a simple explorer with our own
-agents shown as preview profiles. Later: create and register agents
-with skills/capabilities. Registration is gated on owner decisions.
+Status: live. Ownerz Private Tools is registered on Starknet Sepolia
+as agent #209 (2026-12-21), with a reachable registration file, MCP
+and A2A endpoints, and skills. Mainnet registration stays gated.
 
 ## Live preview
 
@@ -41,18 +41,33 @@ paid in its registration file extension:
 - Absent: shown as "Payment not declared", never guessed. Private
   STRK20 is not x402 and is never labelled as such.
 
-## Own agents (preview, not registered)
+## Own agent (registered, Sepolia #209)
 
-The explorer shows the Ownerz Private Tools profile exactly as it will
-appear after registration: skills are the live catalog capabilities
-(MCP tools, OCR, redact, clean metadata, channels, payment links,
-private agent, translate), payment mode configurable per listing.
+- Registry: IdentityRegistry `0x72eb37b0389e570bf8b158ce7f0e1e3489de85ba43ab3876a0594df7231631`
+  (Starknet Sepolia), agentId 209, owner/agent wallet = the Ownerz
+  Sepolia deployer lab account. Registration tx:
+  `0x01fad074398c7dd138f637f116df4b1ad1c8cef998b9d636352a2568e93034ab`.
+- Registration file (token URI):
+  `https://ownerz.naiamstudio.com/.well-known/agent-registration.json`
+  declaring MCP (`/mcp`), A2A card, web and llms.txt services, skills
+  (discover_agents, private_tools, private_channels, payment_links,
+  private_agent), `x402Support: false`, and
+  `io.ownerz.payment.mode: "both"` (credits bought publicly or
+  privately via STRK20; strict private-only per payment link).
+- A2A: card at `/.well-known/agent-card.json`, JSON-RPC
+  `message/send` discovery at `POST /a2a` (public, read-only,
+  bounded; answers with the live registry listing). Paid tools stay
+  on MCP with quote-before-charge.
+- Catalog/MCP tool `agent_discovery` (free, daily caps 60/account,
+  1000/global): same engine as `/agents` and `/api/agents`;
+  inputs network/page/agent_id.
+- Not on 8004scan: it does not index Starknet registries today.
+  Reputation stays off as a trust signal (Sybil-farmable).
 
 ## Later, gated
 
-Creating/registering an agent (identity NFT, registration file with
-services + skills, agent wallet binding) requires, in order: holder
-wallet and custody decision, chain choice, gas budget after
-simulation, terms/support, and legal review before real value.
+Mainnet registration, third-party agent listings and reputation
+require holder/custody, gas budget after simulation, terms/support
+and legal review before real value.
 Reputation stays off as a trust signal while it is Sybil-farmable; if
 enabled later it binds to signed-receipt hashes only.
