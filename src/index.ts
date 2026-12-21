@@ -34,7 +34,7 @@ import { redactSecrets } from "./secret-redaction";
 import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, ownerzRegistrationFile, type AgentNetwork } from "./agents-explorer";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.31";
+const VERSION = "0.32.32";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
