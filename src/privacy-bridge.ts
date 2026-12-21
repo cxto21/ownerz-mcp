@@ -19,6 +19,7 @@
 // recorded burn, never by re-paying.
 
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { assertObjectNetwork, creationNetwork, objectNetwork } from "./network";
 
 export const PRIVACY_BRIDGE_REPO = "https://github.com/starkware-libs/privacy-bridge";
 
@@ -249,6 +250,7 @@ function intentView(row: IntentRow) {
     amount_usd: row.amount_usd,
     amount_micro_usdc: row.amount_micro_usdc,
     status: row.status,
+    network: row.network === undefined ? "starknet-sepolia" : objectNetwork(row),
     burn_tx_hash: row.burn_tx_hash ?? null,
     claim_tx_hash: row.claim_tx_hash ?? null,
     attestation_status: row.attestation_status ?? null,
@@ -280,10 +282,12 @@ async function getIntent(env: Env, auth: AuthContext, intentId: string): Promise
     "SELECT * FROM privacy_bridge_intents WHERE id = ? AND account_id = ?",
   ).bind(intentId, auth.accountId).first<IntentRow>();
   if (!row) throw new OwnerzError("not_found", "Privacy Bridge intent not found", 404);
+  assertObjectNetwork(row, auth);
   return row;
 }
 
 export async function createPrivacyBridgeIntent(env: Env, auth: AuthContext, input: Record<string, unknown>) {
+  const network = creationNetwork(auth);
   const { direction, chain, amount, enabled } = parsePlanInput(env, input);
   if (!enabled) {
     throw new OwnerzError("privacy_bridge_not_enabled", "Privacy Bridge testnet execution is disabled (PRIVACY_BRIDGE_ENABLED).", 503);
@@ -300,6 +304,7 @@ export async function createPrivacyBridgeIntent(env: Env, auth: AuthContext, inp
   }
   const idempotencyKey = typeof rawKey === "string" && rawKey !== "" ? rawKey : null;
   const duplicateResult = (existing: IntentRow) => {
+    assertObjectNetwork(existing, auth);
     if (existing.direction !== direction || existing.evm_chain !== chain || existing.amount_micro_usdc !== amount.microUsdc) {
       throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
     }
@@ -315,7 +320,7 @@ export async function createPrivacyBridgeIntent(env: Env, auth: AuthContext, inp
   }
   const ts = now();
   const row: IntentRow = {
-    id: newId(), direction, evm_chain: chain, amount_usd: amount.display,
+    id: newId(), direction, evm_chain: chain, amount_usd: amount.display, network,
     amount_micro_usdc: amount.microUsdc, status: "created",
     burn_tx_hash: null, claim_tx_hash: null, attestation_status: null,
     created_at: ts, updated_at: ts,
@@ -328,10 +333,10 @@ export async function createPrivacyBridgeIntent(env: Env, auth: AuthContext, inp
   try {
     inserted = await env.DB.prepare(
       `INSERT INTO privacy_bridge_intents
-         (id, account_id, idempotency_key, direction, evm_chain, amount_usd, amount_micro_usdc, status, created_at, updated_at)
-       SELECT ?, ?, ?, ?, ?, ?, ?, 'created', ?, ?
+         (id, account_id, idempotency_key, direction, evm_chain, amount_usd, amount_micro_usdc, status, created_at, updated_at, network)
+       SELECT ?, ?, ?, ?, ?, ?, ?, 'created', ?, ?, ?
        WHERE (SELECT COUNT(*) FROM privacy_bridge_intents WHERE account_id = ?) < ${MAX_INTENTS_PER_ACCOUNT}`,
-    ).bind(row.id, auth.accountId, idempotencyKey, direction, chain, amount.display, amount.microUsdc, ts, ts, auth.accountId).run();
+    ).bind(row.id, auth.accountId, idempotencyKey, direction, chain, amount.display, amount.microUsdc, ts, ts, network, auth.accountId).run();
   } catch (error) {
     if (idempotencyKey) {
       const existing = await findByKey();

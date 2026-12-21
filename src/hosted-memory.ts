@@ -135,6 +135,8 @@ export function quoteHostedMemory(input: Record<string, unknown>) {
   return {
     quote_credits: credits, usd_reference: credits / 100, byte_size: byteSize,
     retention_days: days, grace_days: HOSTED_MEMORY.graceDays,
+    marginal_cost: "storage",
+    testnet_cap: "100,000 characters per memory, 5 MB and 500 memories per account, retention up to 365 days on Sepolia testnet.",
     pricing: "3 credits base + 1 credit per started 10 KB per started 30 days",
     local_alternative: "Local Private Brain remember is free in your own vault; hosted pays for Ownerz storage time.",
     crypto: "AES-256-GCM envelope at rest, PQC-ready versioned wrap layer (not full PQC). Worker sees plaintext in memory on write/recall; not end-to-end encrypted.",

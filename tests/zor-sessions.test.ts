@@ -3,6 +3,7 @@ import { buyZorSession, extendZorSession, zorBrowse, zorFetch, zorSessionStatus,
 import { appPage } from "../src/app-page";
 import { transformBrowseHtml } from "../src/zor-browse";
 import type { AuthContext, Env } from "../src/types";
+import { sha512Hex } from "../src/crypto";
 
 interface DatabaseSyncInstance {
   exec(sql: string): void;
@@ -56,6 +57,18 @@ function makeEnv(balance = 200) {
   return { env: { DB: new FakeD1(db) } as unknown as Env, db, ts };
 }
 
+
+// Slice 0.6: new ZOR packs are mainnet-only, so Sepolia tests seed a
+// session pack paid for before the slice (honored until expiry).
+async function seedZorSession(db: any, ts: number) {
+  const token = "zor_sess_seeded_prepaid_session_token";
+  db.prepare(`INSERT INTO zor_sessions
+      (id, account_id, api_key_id, token_hash, pack_minutes, credits, requests_cap, bytes_cap, starts_at, expires_at, created_at)
+     VALUES (?, 'acct_1', 'key_1', ?, 10, 15, 60, 25000000, ?, ?, ?)`)
+    .run("zor_seeded", await sha512Hex(token), ts, ts + 600, ts);
+  return { session_token: token, session_id: "zor_seeded" };
+}
+
 describe("zor time sessions", () => {
   afterEach(() => vi.unstubAllGlobals());
   it("packs are priced far above worst-case Cloudflare cost", () => {
@@ -65,24 +78,17 @@ describe("zor time sessions", () => {
       expect(margin).toBeGreaterThan(0.99);
     }
   });
-  it("buys once, stores only the token hash, replay does not recharge", async () => {
+  it("new packs are mainnet-only: buy rejects on Sepolia without charging", async () => {
     const { env, db } = makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10, idempotency_key: "k1" });
-    expect(bought.session_token).toMatch(/^zor_sess_/);
-    expect(bought.balance_credits).toBe(185);
-    expect(bought.warning).toBeNull();
-    const row = db.prepare("SELECT token_hash FROM zor_sessions").get() as Record<string, unknown>;
-    expect(String(row.token_hash)).not.toContain(bought.session_token);
-    expect(String(row.token_hash)).toHaveLength(128);
-    const replay = await buyZorSession(env, auth, { minutes: 10, idempotency_key: "k1" }) as any;
-    expect(replay.session_token).toBeNull();
-    expect(replay.already_purchased).toBe(true);
+    await expect(buyZorSession(env, auth, { minutes: 10, idempotency_key: "k1" }))
+      .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
+    expect(Number((db.prepare("SELECT COUNT(*) AS n FROM zor_sessions").get() as any).n)).toBe(0);
     const balance = db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_1'").get() as Record<string, unknown>;
-    expect(Number(balance.balance_credits)).toBe(185);
+    expect(Number(balance.balance_credits)).toBe(200);
   });
   it("fetch deducts request/bandwidth caps and reports time remaining + warning", async () => {
     const { env, db, ts } = makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    const bought = await seedZorSession(db, ts);
     // Move expiry to 90 seconds out: warning must fire (<=2 min).
     db.prepare("UPDATE zor_sessions SET expires_at = ?").run(ts + 90);
     vi.stubGlobal("fetch", vi.fn(async () => new Response("<html><head><title>T</title></head><body>Hello zor</body></html>",
@@ -96,28 +102,25 @@ describe("zor time sessions", () => {
     expect(out.session.warning).toBe("session_expiring_soon");
     expect(out.session.warning_message).toContain("running out");
   });
-  it("extend adds 10 minutes on the same token, even just after expiry", async () => {
+  it("extend is mainnet-only: a prepaid session cannot extend on Sepolia", async () => {
     const { env, db, ts } = makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
-    db.prepare("UPDATE zor_sessions SET expires_at = ?").run(ts - 60); // expired 1 min ago, inside grace
-    const status = await zorSessionStatus(env, auth, bought.session_token!) as any;
+    const bought = await seedZorSession(db, ts);
+    db.prepare("UPDATE zor_sessions SET expires_at = ?").run(ts - 60);
+    const status = await zorSessionStatus(env, auth, bought.session_token) as any;
     expect(status.session.warning).toBe("session_expired");
-    const extended = await extendZorSession(env, auth, { session_token: bought.session_token });
-    expect(extended.credits_charged).toBe(12);
-    expect(extended.balance_credits).toBe(200 - 15 - 12);
-    expect(extended.session!.time_remaining_seconds).toBeGreaterThan(590);
-    expect(extended.session!.requests_cap).toBe(100);
-    expect(extended.session!.extensions_used).toBe(1);
-    expect(extended.session!.warning).toBeNull();
+    await expect(extendZorSession(env, auth, { session_token: bought.session_token }))
+      .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
+    const balance = db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_1'").get() as Record<string, unknown>;
+    expect(Number(balance.balance_credits)).toBe(200);
   });
   it("expired beyond grace and exhausted caps are rejected without fetch", async () => {
     const { env, db, ts } = makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    const bought = await seedZorSession(db, ts);
     db.prepare("UPDATE zor_sessions SET expires_at = ?").run(ts - 3600);
     await expect(zorFetch(env, auth, { session_token: bought.session_token, url: "example.com" }))
       .rejects.toMatchObject({ code: "zor_session_expired" });
     await expect(extendZorSession(env, auth, { session_token: bought.session_token }))
-      .rejects.toMatchObject({ code: "zor_session_expired" });
+      .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
     db.prepare("UPDATE zor_sessions SET expires_at = ?, requests_used = requests_cap").run(ts + 600);
     await expect(zorFetch(env, auth, { session_token: bought.session_token, url: "example.com" }))
       .rejects.toMatchObject({ code: "zor_requests_exhausted" });
@@ -143,8 +146,8 @@ describe("zor time sessions", () => {
     expect(out.images).toEqual(["https://example.com/i.png"]);
   });
   it("browse consumes session caps and returns proxied html", async () => {
-    const { env } = makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    const { env, db, ts } = makeEnv();
+    const bought = await seedZorSession(db, ts);
     vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).endsWith(".css")
       ? new Response("body{color:red}", { status: 200, headers: { "content-type": "text/css" } })
       : new Response(`<html><head><title>P</title><link rel="stylesheet" href="/a.css"></head><body><a href="/x">X</a></body></html>`,

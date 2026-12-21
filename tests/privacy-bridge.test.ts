@@ -32,7 +32,7 @@ function fakeEnv() {
                   id: args[0], account_id: args[1], idempotency_key: args[2], direction: args[3],
                   evm_chain: args[4], amount_usd: args[5], amount_micro_usdc: args[6],
                   status: "created", burn_tx_hash: null, claim_tx_hash: null,
-                  attestation_status: null, created_at: args[7], updated_at: args[8],
+                  attestation_status: null, created_at: args[7], updated_at: args[8], network: args[9],
                 });
               } else if (sql.includes("burn_tx_hash = ?")) {
                 const row = rows.find((r) => r.id === args[2])!;

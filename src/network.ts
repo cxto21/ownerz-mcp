@@ -214,3 +214,81 @@ export function assertNetworkMatchesChainId(
   }
   return network;
 }
+
+/**
+ * Per-object network binding (Phase 0 slice 0.7).
+ *
+ * Payment links, paid file unlocks, soulbound badges/claims, private
+ * channels (including their payment links and token-gate challenges),
+ * and Privacy Bridge intents each store the network they were created
+ * on (migration 0036, default starknet-sepolia for pre-existing rows).
+ * Creation binds the creator credential's network and is rejected while
+ * that network is disabled, so no mainnet object can be created today.
+ * Paying, claiming, clearing, or completing an object from another
+ * network is rejected before any intent, RPC, or provider work.
+ */
+
+/** Network a new object is created on: the credential's, enabled only. */
+export function creationNetwork(
+  auth: { network?: Network } | null | undefined,
+): Network {
+  return requireNetworkEnabled(authNetwork(auth));
+}
+
+/**
+ * Stored network of an existing object row. A missing/corrupt value
+ * fails closed: it must never silently become Sepolia and let a
+ * mainnet (or unknown) object be paid or claimed on Sepolia.
+ */
+export function objectNetwork(row: Record<string, unknown>): Network {
+  const network = credentialNetwork(row.network);
+  if (!network) {
+    throw new OwnerzError(
+      "object_network_invalid",
+      "This record has no valid network and cannot be paid, claimed, or completed. No credits were charged.",
+      409,
+    );
+  }
+  return network;
+}
+
+/**
+ * Gate acting on an existing object: its network must be enabled, and
+ * when the caller acts under a credential, the credential's network
+ * must match the object's. Public pay/claim paths pass no credential;
+ * the object's own network (plus the intent/claim binding) decides.
+ */
+export function assertObjectNetwork(
+  row: Record<string, unknown>,
+  auth?: { network?: Network } | null,
+): Network {
+  const network = objectNetwork(row);
+  if (auth && authNetwork(auth) !== network) {
+    throw new OwnerzError(
+      "cross_network_object",
+      `This record belongs to ${network}; a ${authNetwork(auth)} credential cannot pay, claim, or complete it. No credits were charged.`,
+      403,
+      { network, credential_network: authNetwork(auth) },
+    );
+  }
+  requireNetworkEnabled(network);
+  return network;
+}
+
+/** Two stored records (object + its intent/claim/challenge) must agree. */
+export function assertSameObjectNetwork(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>,
+): Network {
+  const networkA = objectNetwork(a);
+  const networkB = objectNetwork(b);
+  if (networkA !== networkB) {
+    throw new OwnerzError(
+      "cross_network_object",
+      "These records belong to different networks and cannot be combined. No credits were charged.",
+      409,
+      { network: networkA, other_network: networkB },
+    );
+  }
+  return networkA;
+}
