@@ -98,6 +98,7 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `image_resize` | Resize/compress image; free locally in `/app`, hosted for agents | 2 hosted / 0 web | processor / local |
 | `qr_generate` | QR code PNG from text/URL; also local in `/app` | 0 | sandbox / local |
 | `ocr_image` | Image/screenshot text via Workers AI vision model | 10 | processor |
+| `transcribe_video` | Speech-to-text from audio/video file or direct media URL via Workers AI Whisper | 5 + 2/min | processor |
 | `website_screenshot` | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
 | `cert_search` | Certificate Transparency records for a domain/subdomains, proxied from crt.sh | 0 | processor |
 | `zor_proxy` | Fetch a public URL through Ownerz egress; clean text, title and links back. Or buy a ZOR time pack (10/30/60 min = 15/36/60 credits) and fetch inside the session, extend +10 min for 12 | 2 / pack | processor |
@@ -113,7 +114,7 @@ Privacy levels:
   (AES-GCM) and expire after one hour.
 - **account** — no content is processed at all; only account metadata.
 - **processor** — a named external provider processes plaintext (declared
-  per tool before charging); used by `remove_background`, `image_resize` (hosted), `ocr_image`, `website_screenshot`, and `cert_search` (public CT data from crt.sh; the query leaves from Ownerz, not the caller IP), each with a daily cap protecting account quotas.
+  per tool before charging); used by `remove_background`, `image_resize` (hosted), `ocr_image`, `transcribe_video`, `website_screenshot`, and `cert_search` (public CT data from crt.sh; the query leaves from Ownerz, not the caller IP), each with a daily cap protecting account quotas.
 - **local** — runs on your device and never uploads; the `/app` web runner
   also runs palette extraction and MP4-to-MP3 locally for free.
 
