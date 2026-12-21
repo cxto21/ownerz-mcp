@@ -3,12 +3,18 @@
 // Inbound/Outbound anonymizer contracts, so funding and withdrawal sides
 // are not linked on-chain.
 //
-// Testnet execution is live: the upstream bridge-core release and the
-// Sepolia anonymizer/CCTP addresses below are pinned from the upstream
-// config at the pinned commit and verified on-chain (class hashes match
-// the upstream comments). Execution signs in the user's own wallets via
-// the upstream engine; Ownerz never custodies funds, keys, or viewing
-// keys, and never touches mainnet. Ownerz persists a recovery intent per
+// Testnet execution is live in the /app popup, signing in the user's own
+// EVM and Starknet wallets: CCTP V2 burn, Circle attestation, destination
+// claim, then shield (inbound) or unshield first (outbound) through the
+// STRK20 Wallet API. The upstream anonymizer engine (bridge-core
+// moveIntoPool/cashOut) is NOT bundled yet: its package and privacy SDK
+// need GitHub Packages auth, and its prover/indexer endpoints plus AVNU
+// paymaster access are not available to Ownerz, so the popup legs are
+// publicly linked (EVM address <-> Starknet address <-> shield deposit)
+// and only the resulting pool note is private. The Sepolia anonymizer/CCTP
+// addresses below stay pinned from the upstream config at the pinned
+// commit. Ownerz never custodies funds, keys, or viewing keys, and never
+// touches mainnet. Ownerz persists a recovery intent per
 // transfer so a stalled CCTP attestation is resumed by verifying the
 // recorded burn, never by re-paying.
 
@@ -45,13 +51,17 @@ export const PRIVACY_BRIDGE_EVM_TESTNET = {
     chainId: 84532, cctpDomain: 6, chainName: "Base Sepolia",
     usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
     tokenMessengerV2: "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    messageTransmitterV2: "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275",
     rpcUrl: "https://sepolia.base.org",
+    explorerTxUrl: "https://sepolia.basescan.org/tx/",
   },
   ethereum_sepolia: {
     chainId: 11155111, cctpDomain: 0, chainName: "Ethereum Sepolia",
     usdc: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
     tokenMessengerV2: "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA",
+    messageTransmitterV2: "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275",
     rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
+    explorerTxUrl: "https://sepolia.etherscan.io/tx/",
   },
 } as const;
 
@@ -76,6 +86,8 @@ export function privacyBridgeStatus(env: Env) {
     status: enabled ? "live_testnet" : "gated_not_enabled",
     execution_enabled: enabled,
     execution_network: "testnet_only",
+    execution_mode: "wallet_executed_cctp_plus_shield_unshield",
+    anonymizer_engine: "gated_github_packages_auth_prover_indexer_avnu_paymaster",
     mainnet_enabled: false,
     mainnet_approved: flag(env.PRIVACY_BRIDGE_MAINNET_APPROVED),
     network: "testnet_only",
@@ -93,10 +105,10 @@ export function privacyBridgeStatus(env: Env) {
     recovery: "Record the burn transaction on the intent; Ownerz polls Circle Iris sandbox for the attestation. A stalled transfer resumes from the recorded burn and is verified, never re-paid. The attested CCTP message stays replayable until claimed once.",
     honest_limits: [
       "Testnet only: Base/Ethereum Sepolia <-> Starknet Sepolia. Mainnet chains are rejected in code until explicit approval and legal review.",
-      "Execution signs in your own EVM and Starknet wallets through the pinned upstream engine; Ownerz never asks for or stores a wallet private key, seed, or STRK20 viewing key.",
-      "Bridge amounts and timing on the EVM and CCTP legs are public; the pool note is private, this is not absolute anonymity.",
+      "Execution signs in your own EVM and Starknet wallets in the /app popup (CCTP V2 burn, attestation, claim, shield/unshield); Ownerz never asks for or stores a wallet private key, seed, or STRK20 viewing key.",
+      "The upstream anonymizer engine is not bundled yet (GitHub Packages auth, prover/indexer endpoints, and AVNU paymaster access are unavailable to Ownerz), so the popup legs are publicly linked: EVM address, Starknet address, amount, and timing are public, and only the resulting STRK20 pool note is private. This is not absolute anonymity and not the anonymizer unlinkability.",
       "STRK20 wallet signatures and viewing keys remain classical, not PQC.",
-      "Upstream bridge-core is early (0.1.x, GitHub Packages); the exact pinned version above is what Ownerz configures, and derived-account deploy needs the upstream prover/paymaster path in the user's browser.",
+      "Upstream bridge-core is early (0.1.x, GitHub Packages); the pinned version above is the reference config. Bundling it needs GitHub Packages access, StarkWare prover/indexer endpoints, an AVNU paymaster key with the Sepolia pool whitelisted, and the confirmed OZ account class hash.",
     ],
     gates_before_mainnet: [
       "legal review for cross-chain value movement",
@@ -163,31 +175,53 @@ export function planPrivacyBridge(env: Env, input: Record<string, unknown>) {
       credits_charged: 0,
       executable: enabled,
       execution: enabled
-        ? "Create a recovery intent, then execute in your own wallets with the pinned upstream bridge-core engine; record the burn tx on the intent for attestation tracking."
+        ? "Create a recovery intent, then execute in your own wallets from the /app popup: CCTP V2 burn, attestation polling, destination claim, shield/unshield. The burn tx is recorded on the intent immediately."
         : "Execution is disabled by PRIVACY_BRIDGE_ENABLED; this is a plan only.",
       contracts: {
         evm_usdc: evm.usdc,
         evm_token_messenger_v2: evm.tokenMessengerV2,
+        evm_message_transmitter_v2: evm.messageTransmitterV2,
         starknet_usdc: PRIVACY_BRIDGE_SEPOLIA.usdc,
         pool: PRIVACY_BRIDGE_SEPOLIA.pool,
         anonymizer: inbound ? PRIVACY_BRIDGE_SEPOLIA.inboundAnonymizer : PRIVACY_BRIDGE_SEPOLIA.outboundAnonymizer,
+        starknet_token_messenger_minter: PRIVACY_BRIDGE_SEPOLIA.cctpTokenMessengerMinter,
+        starknet_message_transmitter: PRIVACY_BRIDGE_SEPOLIA.cctpMessageTransmitter,
+        starknet_strk: "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d",
+      },
+      // Everything the /app popup needs to execute in the user's own
+      // wallets without hardcoding a second copy of the pinned config.
+      execution_descriptor: {
+        evm_chain_name: evm.chainName,
+        evm_rpc_url: evm.rpcUrl,
+        evm_explorer_tx_url: evm.explorerTxUrl,
+        starknet_network: "sepolia",
+        starknet_rpc_url: "https://starknet-sepolia-rpc.publicnode.com",
+        iris_attestation_api: IRIS_SANDBOX,
+        cctp: {
+          version: 2,
+          // Standard finality, zero max fee: the attestation waits for
+          // finality instead of paying Circle's fast-transfer fee.
+          min_finality_threshold: 2000,
+          max_fee_micro_usdc: "0",
+          destination_caller: "0x" + "0".repeat(64),
+        },
       },
       steps: inbound
         ? [
             "Create the Ownerz recovery intent (idempotent) before signing anything.",
-            "Sign in your own EVM wallet on the Sepolia testnet; Ownerz never sees the key.",
-            "Upstream moveIntoPool/returnToPool burns USDC over Circle CCTP V2 toward Starknet Sepolia (domain 25), the return leg carrying the inbound commitment in hookData.",
-            "Record the burn tx hash on the intent; Ownerz polls Circle Iris sandbox until the attestation is complete. If it stalls, resume from the same burn, never re-pay.",
-            "InboundAnonymizer binds the attested message to a private STRK20 note atomically (privacy_compute + privacy_invoke_with_computation); mark the intent complete with the claim tx.",
+            "Connect your Starknet wallet (claim destination) and EVM wallet on the Sepolia testnet; Ownerz never sees either key.",
+            "Approve USDC if needed, then burn over Circle CCTP V2 (depositForBurn, standard finality, zero max fee) toward your Starknet address (domain 25).",
+            "The popup records the burn tx hash on the intent immediately; Ownerz polls Circle Iris sandbox until the attestation is complete. If it stalls, resume from the same burn, never re-pay.",
+            "Claim the mint on Starknet Sepolia (MessageTransmitter receive_message) in your Starknet wallet, then shield the USDC into the STRK20 pool through the Wallet API. The EVM/Starknet legs are publicly linked; only the pool note is private.",
             "Shielded balance can then fund Ownerz credits through the existing private STRK20 top-up.",
           ]
         : [
             "Create the Ownerz recovery intent (idempotent) before signing anything.",
-            "Authorize the pool withdrawal in your own Starknet wallet; the viewing key never leaves the wallet.",
-            "OutboundAnonymizer moves shielded USDC into the outbound CCTP V2 flow toward the EVM Sepolia domain.",
-            "Record the burn tx hash on the intent; Ownerz polls Circle Iris sandbox until the attestation is complete. If it stalls, resume from the same burn, never re-pay.",
-            "Circle CCTP mints USDC to the destination EVM wallet on receiveMessage; mark the intent complete with the mint tx.",
-            "Funding and withdrawal sides are not linked on-chain by the anonymizer pair; amounts and timing remain public.",
+            "Unshield shielded USDC to your own Starknet address through the Wallet API (plus 2 STRK shielded pool fee; skipped if your public USDC already covers the amount). The viewing key never leaves the wallet.",
+            "Approve and burn on Starknet Sepolia (TokenMessengerMinter deposit_for_burn, standard finality, zero max fee) toward the destination EVM address.",
+            "The popup records the burn tx hash on the intent immediately; Ownerz polls Circle Iris sandbox until the attestation is complete. If it stalls, resume from the same burn, never re-pay.",
+            "Claim the mint in your EVM wallet (MessageTransmitterV2 receiveMessage); the intent completes with the mint tx.",
+            "The unshield, burn, and mint legs are publicly linked; amounts and timing are public. The anonymizer engine that would unlink them is gated (see honest_limits).",
           ],
       next_action: enabled
         ? "POST /api/privacy-bridge/intents with an idempotency_key to start, then execute in your wallets."
@@ -328,11 +362,21 @@ export async function getPrivacyBridgeIntent(
     : PRIVACY_BRIDGE_SEPOLIA.cctpDomain;
   const fetchFn = deps.fetchFn ?? fetch;
   let attestationStatus = "pending";
+  // The attested message + attestation bytes are what the destination
+  // claim (receiveMessage / InboundAnonymizer) consumes, so the popup
+  // needs them verbatim. They are public CCTP data, never stored.
+  let attestation: { status: string; message: string | null; attestation: string | null } | null = null;
   try {
     const res = await fetchFn(`${IRIS_SANDBOX}/v2/messages/${sourceDomain}?transactionHash=${row.burn_tx_hash}`);
     if (res.ok) {
-      const data = await res.json() as { messages?: Array<{ status?: string }> };
-      attestationStatus = data.messages?.[0]?.status ?? "pending";
+      const data = await res.json() as { messages?: Array<{ status?: string; message?: string; attestation?: string }> };
+      const first = data.messages?.[0];
+      attestationStatus = first?.status ?? "pending";
+      attestation = {
+        status: attestationStatus,
+        message: typeof first?.message === "string" ? first.message : null,
+        attestation: typeof first?.attestation === "string" ? first.attestation : null,
+      };
     } else if (res.status === 404) {
       attestationStatus = "not_indexed_yet";
     } else {
@@ -345,5 +389,8 @@ export async function getPrivacyBridgeIntent(
   await env.DB.prepare(
     "UPDATE privacy_bridge_intents SET attestation_status = ?, status = ?, updated_at = ? WHERE id = ? AND account_id = ?",
   ).bind(attestationStatus, status, now(), intentId, auth.accountId).run();
-  return { intent: intentView({ ...row, attestation_status: attestationStatus, status }) };
+  return {
+    intent: intentView({ ...row, attestation_status: attestationStatus, status }),
+    attestation: attestation ?? { status: attestationStatus, message: null, attestation: null },
+  };
 }
