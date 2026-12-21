@@ -374,7 +374,7 @@ export async function listExternalTools(
   }));
   return {
     source: "external", verifiedByOwnerz: false,
-    warning: "External ERC-8257 tools are listed from the public EVM registry and are NOT verified by Ownerz. Ownerz does not invoke, proxy, or endorse them; check the creator, manifest hash, and endpoint before any use or payment.",
+    warning: "External ERC-8257 tools are listed from the public EVM registry (Base/Ethereum) and are NOT verified by Ownerz. They are not STRK20 tools, are not payable here, and cannot be paid with Ownerz credits; any payment goes directly to the third party under its own terms (typically x402 USDC on Base/Ethereum). Ownerz does not invoke, proxy, or endorse them; check the creator, manifest hash, and endpoint before any use or payment.",
     chain, chainId: EXTERNAL_CHAINS[chain].chainId, registry: ERC8257_REGISTRY,
     registryTotal: total, scanned: configs.length, truncated, rpcOk,
     rpcDiagnostics: rpcDiagnostics.slice(-8),
@@ -395,7 +395,7 @@ export async function externalToolDetail(
   const m = await fetchManifest(cfg, fetchImpl);
   return {
     source: "external", verifiedByOwnerz: false,
-    warning: "Not verified by Ownerz. Listed from the public ERC-8257 EVM registry only.",
+    warning: "Not verified by Ownerz. Listed from the public ERC-8257 EVM registry only. Not STRK20, not payable here, and not payable with Ownerz credits.",
     tool: {
       ...cfg, source: "external", verifiedByOwnerz: false, verification: "not_verified_by_ownerz",
       chain, chainId: EXTERNAL_CHAINS[chain].chainId, registry: ERC8257_REGISTRY,

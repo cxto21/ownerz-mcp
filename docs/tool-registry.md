@@ -12,7 +12,11 @@ discovery layer on Starknet terms, ready to anchor if a Starknet
 registry appears:
 
 - `/tools` (alias `/8257`): searchable explorer over Ownerz tool
-  manifests, filter by task keywords, family and free/paid.
+  manifests, filter by task keywords, family and free/paid. This is
+  the default view: Ownerz tools only. External EVM tools are hidden
+  behind the explicit "External · not verified" tab
+  (`/tools?source=external`); a legacy `source=all` page link is
+  normalized to Ownerz tools.
 - `/api/tools?q=&family=&price=&page=&limit=` and `/api/tools?id=`:
   same data as JSON, with manifest URL, endpoint, price, access,
   privacy label and `registrationStatus: not_registered_onchain`.
@@ -48,7 +52,11 @@ scan cap per chain, and a 5-minute cache. Surfaces:
 `source=external|all` and `chain=base|ethereum`.
 
 Every external entry carries `verifiedByOwnerz: false` /
-`not_verified_by_ownerz`. Ownerz never invokes or proxies external
+`not_verified_by_ownerz`, with a prominent warning: external tools
+are not STRK20 tools, are not payable on Ownerz, and cannot be paid
+with Ownerz credits; any payment goes directly to the third party
+under its own terms (typically x402 USDC on Base/Ethereum).
+Listing is discovery only. Ownerz never invokes or proxies external
 tools. Manifests are fetched only over public https with the agents
 explorer SSRF gate (no private/local hosts, per-hop redirect
 revalidation, 64 KB / 4 s caps, no credentials); the JCS keccak256

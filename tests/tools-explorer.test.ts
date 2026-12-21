@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listTools, toolDetail, toolsPage } from "../src/tools-explorer";
+import { listExternalTools } from "../src/external-tools";
 import { TOOLS, findTool } from "../src/catalog";
 import { quoteCredits } from "../src/tools/registry";
 
@@ -36,6 +37,24 @@ describe("tool discovery explorer", () => {
     expect(html).toContain("not registered onchain");
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("/api/tools");
+  });
+  it("page defaults to Ownerz tools only, external behind explicit tab", async () => {
+    for (const q of [{}, { source: "all" }, { source: "bogus" }]) {
+      const html = await toolsPage(ORIGIN, q, "0.32.37");
+      expect(html).toContain("<h2>Ownerz tools</h2>");
+      expect(html).toContain("External · not verified");
+      expect(html).not.toContain("All tools</a>");
+      expect(html).not.toContain("External tools · base");
+      expect(html).not.toContain("base #");
+      expect(html).toContain("not STRK20, not payable");
+    }
+  });
+  it("external warning says not STRK20 and not payable here", async () => {
+    const data = await listExternalTools(ORIGIN, { chain: "base" }, async () => { throw new Error("offline"); });
+    expect(data.warning).toContain("not STRK20");
+    expect(data.warning).toContain("not payable here");
+    expect(data.warning).toContain("cannot be paid with Ownerz credits");
+    expect(data.tools).toEqual([]);
   });
   it("tool_discovery is a free catalog tool with bounded input", () => {
     const tool = findTool("tool_discovery");

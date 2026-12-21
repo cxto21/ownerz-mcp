@@ -9,7 +9,7 @@ import type { ToolModule } from "./types";
 export const toolDiscoveryTool: ToolModule = {
   manifest: {
     id: "tool_discovery", family: "agents", title: "Discover agent tools",
-    description: "Search agent tools: Ownerz tools ERC-8257-style (manifest, endpoint, price, privacy) and, with source=external, third-party tools from the live ERC-8257 EVM registry on Base/Ethereum, explicitly NOT verified by Ownerz. No Starknet ERC-8257 registry exists yet. Free with daily caps. Explorer: /tools.",
+    description: "Search agent tools: Ownerz tools ERC-8257-style (manifest, endpoint, price, privacy) and, with source=external, third-party tools from the live ERC-8257 EVM registry on Base/Ethereum, explicitly NOT verified by Ownerz, not STRK20 and not payable here or with Ownerz credits (discovery only). No Starknet ERC-8257 registry exists yet. Free with daily caps. Explorer: /tools.",
     taskKeywords: ["tool", "discovery", "erc-8257", "8257", "registry", "search", "manifest", "catalog", "explorer", "starknet"],
     baseCredits: 0, variableUnit: "call", variableCredits: 0,
     execution: "hosted", availability: "live",
@@ -20,7 +20,7 @@ export const toolDiscoveryTool: ToolModule = {
       query: "Task keywords, e.g. ocr or redact (max 512 chars)",
       family: "Optional family filter: documents, media, security, agents, private-brain, account",
       price: "Optional: free or paid (Ownerz tools)",
-      source: "Optional: ownerz (default), external (ERC-8257 EVM registry, not verified by Ownerz), or all",
+      source: "Optional: ownerz (default), external (ERC-8257 EVM registry on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here), or all",
       chain: "Optional external chain: base (default) or ethereum",
       page: "Page, 1-10000",
     },

@@ -16,6 +16,17 @@ export function listTools(origin: string, q: ToolDiscoveryQuery = {}) {
   return searchToolManifests(TOOLS, origin, q);
 }
 
+export const BLOCKER_EXPLANATIONS: Record<string, string> = {
+  creator_address_pending_ethan_approval: "No EVM creator wallet chosen yet. ERC-8257 requires creatorAddress in the manifest and the same address must send registerTool; it is immutable, so this is an owner custody decision. Without it the manifest is not yet a valid ERC-8257 manifest. It cannot be the Starknet wallet.",
+  original_asset_images_pending_ethan_visual_approval: "Registry icon/featured images exist but still need the owner's visual approval before the manifest hash is frozen.",
+  prepaid_credit_pricing_not_verified_with_registry: "Pricing model undecided for the registry: ERC-8257 pricing is a fixed amount per call (x402-style). Ownerz credits are variable prepaid balances, so pricing is omitted rather than faked; how indexers display omitted pricing must be verified, or a fixed x402 price approved for a pilot tool.",
+  local_tool_not_hosted_for_registry_execution: "Local tool: endpoint is not HTTPS, so it cannot be registered; it runs on the user's device by design.",
+  access_predicate_decision_pending: "Access predicate undecided (open address(0) vs a gating contract).",
+  pricing_model_decision_pending: "Pricing model undecided for the registry.",
+  public_terms_pending: "Public terms URL pending.",
+  support_contact_pending: "Support contact pending.",
+};
+
 export function toolDetail(origin: string, id: string, version: string) {
   const tool = TOOLS.find((t) => t.id === id || t.id.replaceAll("_", "-") === id);
   if (!tool) return null;
@@ -33,7 +44,7 @@ export function toolDetail(origin: string, id: string, version: string) {
   } catch { /* hash is advisory in the explorer; manifest route is canonical */ }
   return {
     ...TOOL_DISCOVERY_STANDARD,
-    tool: { ...toolEntry(tool, origin), input: tool.input, output: tool.output, manifestPreviewHash: previewHash, registrationBlockers: blockers },
+    tool: { ...toolEntry(tool, origin), input: tool.input, output: tool.output, manifestPreviewHash: previewHash, registrationBlockers: blockers, registrationBlockerExplanations: blockers.map((b) => BLOCKER_EXPLANATIONS[b] ?? b), registrationNextStep: "Pilot one tool on Base Sepolia testnet registry first (same ToolRegistry address as Base/Ethereum), then Base mainnet only with explicit owner approval. See docs/erc-8257-registration-plan.md." },
   };
 }
 
@@ -45,14 +56,18 @@ export async function toolsPage(
   q: ToolDiscoveryQuery & { id?: string; source?: string; chain?: string },
   version: string,
 ): Promise<string> {
-  const source = ["ownerz", "external", "all"].includes(String(q.source)) ? String(q.source) : "all";
+  // Default is Ownerz tools only. External EVM tools appear only
+  // behind the explicit External tab (source=external); a legacy
+  // source=all link is normalized to Ownerz so external Base/Ethereum
+  // listings never surprise a Starknet/STRK20 visitor.
+  const source = q.source === "external" ? "external" : "ownerz";
   const chain = q.chain === "ethereum" ? "ethereum" : "base";
-  const external = source === "ownerz" ? null
-    : await listExternalTools(origin, { query: q.query, chain, page: q.page, limit: 12 });
-  const externalDetail = source !== "ownerz" && q.id && /^\d+$/.test(q.id)
+  const external = source === "external"
+    ? await listExternalTools(origin, { query: q.query, chain, page: q.page, limit: 12 }) : null;
+  const externalDetail = source === "external" && q.id && /^\d+$/.test(q.id)
     ? await externalToolDetail(origin, chain, Number(q.id)) : null;
   const data = listTools(origin, q);
-  const detail = q.id && source !== "external" ? toolDetail(origin, q.id, version) : null;
+  const detail = q.id && source === "ownerz" ? toolDetail(origin, q.id, version) : null;
   const query = esc(String(q.query ?? "").slice(0, 128));
   const famLinks = ["", ...data.families].map((f) =>
     `<a class="tab${(q.family ?? "") === f ? " on" : ""}" href="/tools${f ? `?family=${encodeURIComponent(f)}` : ""}">${f || "All"}</a>`).join("");
@@ -72,12 +87,12 @@ export async function toolsPage(
     <dt>Manifest</dt><dd><a class="link" href="${esc(d.manifestUrl)}">${esc(d.manifestUrl)}</a></dd>
     <dt>Manifest preview hash</dt><dd><code>${esc(d.manifestPreviewHash ?? "unavailable")}</code></dd>
     <dt>Registration</dt><dd>Not registered onchain. ${esc(TOOL_DISCOVERY_STANDARD.note)}</dd>
-    ${d.registrationBlockers.length ? `<dt>Blockers</dt><dd>${esc(d.registrationBlockers.join("; "))}</dd>` : ""}
+    ${d.registrationBlockers.length ? `<dt>Why not registered</dt><dd><ul>${d.registrationBlockerExplanations.map((b) => `<li>${esc(b)}</li>`).join("")}</ul><p>${esc(d.registrationNextStep)}</p></dd>` : ""}
     </dl></section>` : "";
   const extCards = external ? external.tools.map((t) => `<article class="card ext">
     <div class="top"><span class="tid">${esc(t.chain)} #${t.toolId}</span><span class="badge extb">not verified by Ownerz</span></div>
     <h3>${esc(t.title)}</h3><p>${esc(t.description.slice(0, 180))}</p>
-    <div class="chips"><span>external</span><span>${esc(t.access)}</span><span>manifest ${esc(t.manifestStatus)}</span><span>hash ${t.manifestHashMatches === null ? "unchecked" : t.manifestHashMatches ? "matches" : "MISMATCH"}</span>${t.tags.slice(0, 4).map((tag) => `<span>${esc(tag)}</span>`).join("")}</div>
+    <div class="chips"><span>external</span><span>not STRK20 · not payable here</span><span>${esc(t.access)}</span><span>manifest ${esc(t.manifestStatus)}</span><span>hash ${t.manifestHashMatches === null ? "unchecked" : t.manifestHashMatches ? "matches" : "MISMATCH"}</span>${t.tags.slice(0, 4).map((tag) => `<span>${esc(tag)}</span>`).join("")}</div>
     <div class="links"><a href="/tools?source=external&chain=${esc(t.chain)}&id=${t.toolId}">Details →</a><a href="${esc(t.metadataURI)}" rel="nofollow noopener">Manifest</a>${t.endpoint ? `<a href="${esc(t.endpoint)}" rel="nofollow noopener">Endpoint</a>` : ""}</div>
   </article>`).join("") : "";
   const ed = externalDetail?.tool;
@@ -90,11 +105,11 @@ export async function toolsPage(
     <dt>Manifest hash</dt><dd><code>${esc(ed.manifestHash)}</code></dd>
     <dt>Endpoint</dt><dd>${ed.endpoint ? `<code>${esc(ed.endpoint)}</code>` : "not readable from manifest"}</dd>
     ${ed.pricing ? `<dt>Pricing (manifest)</dt><dd><code>${esc(ed.pricing)}</code></dd>` : ""}
-    <dt>Warning</dt><dd>External tool, not verified by Ownerz. Ownerz does not invoke, proxy, or endorse it. Check creator, hash, and endpoint before any use or payment.</dd>
+    <dt>Warning</dt><dd><b>Not STRK20 and not payable here.</b> External tool, not verified by Ownerz. Ownerz credits cannot pay for it and Ownerz does not invoke, proxy, or endorse it. Any payment would go directly to the third party under its own terms (typically x402 USDC on Base/Ethereum). Check creator, hash, and endpoint before any use or payment.</dd>
     </dl></section>` : "";
-  const sourceTabs = [["all", "All tools"], ["ownerz", "Ownerz tools"], ["external", "External · not verified"]]
-    .map(([v, label]) => `<a class="tab${source === v ? " on" : ""}" href="/tools?source=${v}${v !== "ownerz" ? `&chain=${chain}` : ""}">${label}</a>`).join("")
-    + (source !== "ownerz" ? ["base", "ethereum"].map((c) =>
+  const sourceTabs = [["ownerz", "Ownerz tools"], ["external", "External · not verified"]]
+    .map(([v, label]) => `<a class="tab${source === v ? " on" : ""}" href="/tools?source=${v}${v === "external" ? `&chain=${chain}` : ""}">${label}</a>`).join("")
+    + (source === "external" ? ["base", "ethereum"].map((c) =>
       `<a class="tab${chain === c ? " on" : ""}" href="/tools?source=${source}&chain=${c}">${c}</a>`).join("") : "");
   const pager = (label: string, page: number) => {
     const p = new URLSearchParams();
@@ -102,10 +117,12 @@ export async function toolsPage(
     if (q.family) p.set("family", String(q.family));
     if (q.price) p.set("price", String(q.price));
     p.set("source", source);
-    if (source !== "ownerz") p.set("chain", chain);
+    if (source === "external") p.set("chain", chain);
     p.set("page", String(page));
     return `<a href="/tools?${p.toString()}">${label}</a>`;
   };
+  const activePage = external ? external.page : data.page;
+  const activePages = external ? external.pages : data.pages;
   return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: "Tool Discovery", description: "ERC-8257-style tool discovery for Starknet agents, by Ownerz. Search manifests, prices and privacy labels. Not registered onchain.", origin, path: "/tools" })}
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef2ff;background:#050716 url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed}
@@ -128,29 +145,35 @@ h1{font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}.hero p{col
 .detail dl{display:grid;grid-template-columns:190px 1fr;gap:8px 16px;font-size:13.5px}.detail dt{color:#93a3cf}.detail dd{margin:0;overflow-wrap:anywhere}
 .pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:28px 0;color:#aebadd;font-size:13px}
 .pager a{padding:9px 16px;border-radius:999px;border:1px solid rgba(143,216,255,.4);color:#fff;text-decoration:none}
+.warn{border:1px solid rgba(255,180,60,.7);background:rgba(255,160,40,.12);color:#ffe1a8;border-radius:16px;padding:14px 18px;line-height:1.6;font-size:14px;max-width:900px}
 .note{color:#93a3cf;font-size:12.5px;line-height:1.6;max-width:820px}
 @media(max-width:640px){.detail dl{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">${navbarHtml("/tools")}
 <section class="hero"><div class="eyebrow">// ERC-8257-style · Starknet · discovery</div>
 <h1>Tools agents<br>can find.</h1>
-<p>Two sources, clearly separated. <b>Ownerz tools</b>: our manifests, endpoint, price and privacy label;
+<p><b>Ownerz tools</b> by default: our manifests, endpoint, price and privacy label;
 not registered onchain (no Starknet ERC-8257 registry yet), paid with prepaid credits bought publicly or
-privately via STRK20 on Sepolia, quote before charge. <b>External tools</b>: third-party tools read live from
-the ERC-8257 EVM registry on Base/Ethereum — <b>not verified by Ownerz</b>, never invoked or proxied here.</p></section>
-<form class="search" method="get" action="/tools"><input type="hidden" name="source" value="${source}"><input type="hidden" name="chain" value="${chain}">
+privately via STRK20 on Sepolia, quote before charge. Third-party ERC-8257 tools from the EVM registry on
+Base/Ethereum live only behind the <b>External · not verified</b> tab: they are <b>not STRK20, not payable
+here and not payable with Ownerz credits</b> — discovery only, never invoked or proxied by Ownerz.</p></section>
+<form class="search" method="get" action="/tools"><input type="hidden" name="source" value="${source}">${source === "external" ? `<input type="hidden" name="chain" value="${chain}">` : ""}
 <input name="q" value="${query}" placeholder="Search tools: ocr, redact, metadata, agents…" maxlength="128" aria-label="Search tools">
 <select name="price" aria-label="Price"><option value="">Free + paid</option><option value="free"${q.price === "free" ? " selected" : ""}>Free</option><option value="paid"${q.price === "paid" ? " selected" : ""}>Paid</option></select>
 <button type="submit">Search</button></form>
-<div class="tabs">${sourceTabs}</div>${source !== "external" ? `<div class="tabs">${famLinks}</div>` : ""}
+<div class="tabs">${sourceTabs}</div>${source === "ownerz" ? `<div class="tabs">${famLinks}</div>` : ""}
 ${detailHtml}${externalDetailHtml}
-${source !== "external" ? `<h2>Ownerz tools</h2><p class="note">${data.total} tools · page ${data.page} of ${data.pages} · JSON: <a class="link" href="/api/tools">/api/tools</a> · Agents: <a class="link" href="/agents">/agents</a></p>
+${source === "ownerz" ? `<h2>Ownerz tools</h2><p class="note">${data.total} tools · page ${data.page} of ${data.pages} · JSON: <a class="link" href="/api/tools">/api/tools</a> · Agents: <a class="link" href="/agents">/agents</a></p>
 <div class="grid">${cards || "<p>No Ownerz tools match. Try a shorter search.</p>"}</div>` : ""}
 ${external ? `<h2>External tools · ${esc(external.chain)} · not verified by Ownerz</h2>
+<p class="warn"><b>Not STRK20 · not payable here.</b> These are third-party tools from the ERC-8257 EVM
+registry on ${esc(external.chain)}. Ownerz credits cannot pay for them, Ownerz does not invoke or proxy
+them, and any payment would go directly to the third party under its own terms (typically x402 USDC on
+Base/Ethereum). Listing here is discovery only, not verification or endorsement.</p>
 <p class="note">${external.rpcOk ? `${external.total} matching · registry total ${external.registryTotal} · scanned ${external.scanned}${external.truncated ? " (newest only)" : ""}` : "Registry RPC did not respond; showing no external tools rather than inventing any."}
 · JSON: <a class="link" href="/api/tools?source=external&chain=${chain}">/api/tools?source=external&chain=${chain}</a></p>
 <p class="note">${esc(external.warning)} ${esc(external.searchScope)}</p>
 <div class="grid">${extCards || "<p>No external tools match on this page.</p>"}</div>` : ""}
-<nav class="pager">${data.page > 1 ? pager("← Previous", data.page - 1) : ""}<span>Page ${data.page} of ${data.pages}</span>${data.page < data.pages ? pager("Next →", data.page + 1) : ""}</nav>
+<nav class="pager">${activePage > 1 ? pager("← Previous", activePage - 1) : ""}<span>Page ${activePage} of ${activePages}</span>${activePage < activePages ? pager("Next →", activePage + 1) : ""}</nav>
 <p class="note">${esc(TOOL_DISCOVERY_STANDARD.note)} Manifest preview hashes commit to the served manifest JSON;
 they are not an onchain commitment until a registry registration exists.</p>
 </div></body></html>`;
