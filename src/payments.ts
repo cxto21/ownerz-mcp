@@ -197,6 +197,7 @@ export function amountMicroUsdcForCredits(credits: number): number {
 
 export type TopupCurrency = "USDC" | "STRK";
 export const SEPOLIA_STRK_ADDRESS = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
+export const SEPOLIA_USDC_ADDRESS = "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343";
 export const TOPUP_CURRENCIES: Record<TopupCurrency, { decimals: number; faucetUrl: string }> = {
   USDC: { decimals: 6, faucetUrl: "https://faucet.circle.com" },
   STRK: { decimals: 18, faucetUrl: "https://faucet.starknet.io/" },

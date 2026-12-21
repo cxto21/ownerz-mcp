@@ -3,7 +3,7 @@ import { consumeRateLimit } from "./security";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { createPaymentLink, getPublicPaymentLink } from "./payment-links";
 import {
-  canonicalFelt, normalizeStarknetAddressOrNull, SEPOLIA_STRK_ADDRESS,
+  canonicalFelt, normalizeStarknetAddressOrNull, SEPOLIA_STRK_ADDRESS, SEPOLIA_USDC_ADDRESS,
   STRK20_POOL_FEE_STRK_ATOMIC,
 } from "./payments";
 import { FAVICON_VERSION, siteHeadHtml } from "./site-meta";
@@ -78,46 +78,119 @@ export const PRIVATE_CHANNEL = {
   maxCiphertextChunkChars: 360_000,
   maxFilesPerChannel: 50,
   maxFileBytesPerChannel: 25 * 1024 * 1024,
-  // Token gate: creator-chosen shielded-STRK threshold, cleared on
-  // Sepolia through the Ownerz gate anonymizer when configured.
+  // Token gate: creator-chosen gate token (STRK or USDC) and shielded
+  // threshold amount, cleared on Sepolia through the per-token Ownerz
+  // gate anonymizer when configured. The token is a parameter, never
+  // hardcoded: each anonymizer instance pins exactly one token.
   // Recheck is periodic, never per message: each clearance is an
   // on-chain pool transaction with a flat pool fee, so per-message
   // re-proof would cost more than the chat is worth.
   gateModes: ["off", "read_write", "public_read_write"] as const,
   gateRecheckOptions: [3600, 86400, 604800] as const,
+  gateThresholdMax: 10_000_000,
+  // Legacy alias kept for older imports; the cap is per gate token.
   gateThresholdMaxStrk: 10_000_000,
 } as const;
+export const GATE_TOKENS = {
+  STRK: { symbol: "STRK", decimals: 18, address: SEPOLIA_STRK_ADDRESS },
+  USDC: { symbol: "USDC", decimals: 6, address: SEPOLIA_USDC_ADDRESS },
+} as const;
+export type GateToken = keyof typeof GATE_TOKENS;
+export function normalizeGateToken(value: unknown): GateToken {
+  const token = String(value ?? "STRK").trim().toUpperCase();
+  if (token !== "STRK" && token !== "USDC") {
+    throw new OwnerzError("invalid_input", "token_gate_token must be STRK or USDC, chosen at channel creation");
+  }
+  return token;
+}
+/** Exact decimal threshold -> atomic units. No floats: string parse only. */
+export function gateThresholdAtomic(token: GateToken, value: unknown): bigint {
+  const { decimals } = GATE_TOKENS[token];
+  const text = typeof value === "number" ? String(value) : String(value ?? "").trim();
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(text);
+  if (!match || (match[2] ?? "").length > decimals) {
+    throw new OwnerzError("invalid_input",
+      `token_gate_threshold must be a positive decimal amount of shielded ${token} with at most ${decimals} decimal places`);
+  }
+  const atomic = BigInt(match[1]) * 10n ** BigInt(decimals)
+    + BigInt((match[2] ?? "").padEnd(decimals, "0") || "0");
+  if (atomic <= 0n || atomic > BigInt(PRIVATE_CHANNEL.gateThresholdMax) * 10n ** BigInt(decimals)) {
+    throw new OwnerzError("invalid_input",
+      `token_gate_threshold must be greater than 0 and at most ${PRIVATE_CHANNEL.gateThresholdMax} shielded ${token}`);
+  }
+  return atomic;
+}
+export function formatGateThreshold(token: GateToken, atomic: bigint): string {
+  const { decimals } = GATE_TOKENS[token];
+  const base = 10n ** BigInt(decimals);
+  const frac = String(atomic % base).padStart(decimals, "0").replace(/0+$/, "");
+  return frac ? `${atomic / base}.${frac}` : String(atomic / base);
+}
+/** Gate config read from a channel row, legacy STRK rows included. */
+export function rowGate(row: Record<string, unknown>) {
+  const token = normalizeGateToken(row.gate_token ?? "STRK");
+  const atomic = row.gate_threshold_atomic !== undefined && row.gate_threshold_atomic !== null
+    && String(row.gate_threshold_atomic) !== ""
+    ? BigInt(String(row.gate_threshold_atomic))
+    : BigInt(Number(row.gate_threshold_strk ?? 0)) * 10n ** 18n;
+  return { token, thresholdAtomic: atomic,
+    threshold: formatGateThreshold(token, atomic),
+    legacy: row.gate_threshold_atomic === undefined || row.gate_threshold_atomic === null };
+}
 export type ChannelGateMode = typeof PRIVATE_CHANNEL.gateModes[number];
 export const CHANNEL_GATE_NOTE =
-  "Token gate (Starknet Sepolia): clearance mobilises exactly the threshold in shielded STRK through the Ownerz gate anonymizer and returns it to a shielded note in the same transaction, plus the 2 STRK STRK20 pool fee paid from shielded STRK. It is a bearer proof of mobilised capital, not proof of ownership or of a total balance: borrowed capital satisfies it and, because the threshold returns immediately, the same capital can clear seats sequentially. The threshold and timing are public; your total shielded balance, notes and wallet are not shown to channel members, and Ownerz never asks for a viewing key. Recheck is periodic (1h/24h/7d), never per message, because each clearance is a paid pool transaction. Clearance is live on Sepolia when the gate anonymizer is configured; until then gated channels enforce the rule but no clearance can be issued.";
-/** Configured gate anonymizer (normalized), or null when clearance is gated. */
-export function tokenGateAnonymizerAddress(env?: Pick<Env, "TOKEN_GATE_ANONYMIZER_ADDRESS"> | null): string | null {
-  return normalizeStarknetAddressOrNull(env?.TOKEN_GATE_ANONYMIZER_ADDRESS);
+  "Token gate (Starknet Sepolia): clearance mobilises exactly the threshold in the creator-chosen shielded gate token (STRK or USDC) through that token's Ownerz gate anonymizer and returns it to a shielded note in the same transaction, plus the 2 STRK STRK20 pool fee paid from shielded STRK. It is a bearer proof of mobilised capital, not proof of ownership or of a total balance: borrowed capital satisfies it and, because the threshold returns immediately, the same capital can clear seats sequentially. The threshold and timing are public; your total shielded balance, notes and wallet are not shown to channel members, and Ownerz never asks for a viewing key. Recheck is periodic (1h/24h/7d), never per message, because each clearance is a paid pool transaction. Clearance is live on Sepolia when that token's gate anonymizer is configured; until then gated channels enforce the rule but no clearance can be issued.";
+type GateEnv = Pick<Env, "TOKEN_GATE_ANONYMIZER_ADDRESS" | "TOKEN_GATE_ANONYMIZER_STRK_ADDRESS" | "TOKEN_GATE_ANONYMIZER_USDC_ADDRESS">;
+/** Configured gate anonymizer for one gate token, or null when gated.
+ *  The legacy single address is the STRK instance. */
+export function tokenGateAnonymizerAddress(env?: GateEnv | null, token: GateToken = "STRK"): string | null {
+  const configured = token === "USDC"
+    ? env?.TOKEN_GATE_ANONYMIZER_USDC_ADDRESS
+    : env?.TOKEN_GATE_ANONYMIZER_STRK_ADDRESS ?? env?.TOKEN_GATE_ANONYMIZER_ADDRESS;
+  return normalizeStarknetAddressOrNull(configured);
 }
-export function tokenGateStatus(env?: Pick<Env, "TOKEN_GATE_ANONYMIZER_ADDRESS"> | null): "live_sepolia" | "gated_anonymizer_not_configured" {
-  return tokenGateAnonymizerAddress(env) ? "live_sepolia" : "gated_anonymizer_not_configured";
+export function tokenGateStatus(env?: GateEnv | null, token?: GateToken): "live_sepolia" | "gated_anonymizer_not_configured" {
+  if (token) return tokenGateAnonymizerAddress(env, token) ? "live_sepolia" : "gated_anonymizer_not_configured";
+  return (Object.keys(GATE_TOKENS) as GateToken[]).some((t) => tokenGateAnonymizerAddress(env, t))
+    ? "live_sepolia" : "gated_anonymizer_not_configured";
 }
 export function parseChannelGate(input: Record<string, unknown>) {
   const mode = String(input.token_gate_mode ?? "off") as ChannelGateMode;
   if (!(PRIVATE_CHANNEL.gateModes as readonly string[]).includes(mode)) {
     throw new OwnerzError("invalid_input", "token_gate_mode must be off, read_write, or public_read_write, chosen at channel creation");
   }
-  if (mode === "off") return { mode, thresholdStrk: 0, recheckSeconds: 0 };
-  const thresholdStrk = Math.floor(Number(input.token_gate_threshold_strk));
-  if (!Number.isFinite(thresholdStrk) || thresholdStrk < 1 || thresholdStrk > PRIVATE_CHANNEL.gateThresholdMaxStrk) {
-    throw new OwnerzError("invalid_input", `token_gate_threshold_strk must be an integer 1-${PRIVATE_CHANNEL.gateThresholdMaxStrk} shielded STRK`);
-  }
+  if (mode === "off") return { mode, token: "STRK" as GateToken, threshold: "0",
+    thresholdAtomic: "0", thresholdStrk: 0, recheckSeconds: 0 };
+  const token = normalizeGateToken(input.token_gate_token);
+  // token_gate_threshold is the generic amount in the chosen token;
+  // token_gate_threshold_strk stays as the legacy STRK-only alias.
+  const raw = input.token_gate_threshold !== undefined && input.token_gate_threshold !== null
+    && String(input.token_gate_threshold) !== ""
+    ? input.token_gate_threshold
+    : token === "STRK" ? input.token_gate_threshold_strk : undefined;
+  const atomic = gateThresholdAtomic(token, raw);
   const recheckSeconds = Number(input.token_gate_recheck_seconds ?? 86400);
   if (!(PRIVATE_CHANNEL.gateRecheckOptions as readonly number[]).includes(recheckSeconds)) {
     throw new OwnerzError("invalid_input", "token_gate_recheck_seconds must be 3600, 86400, or 604800; per-message re-proof is not offered because each clearance is a paid pool transaction");
   }
-  return { mode, thresholdStrk, recheckSeconds };
+  return { mode, token, threshold: formatGateThreshold(token, atomic),
+    thresholdAtomic: atomic.toString(),
+    // Legacy column mirror: whole STRK only, 0 for USDC gates.
+    thresholdStrk: token === "STRK" ? Number(atomic / 10n ** 18n) : 0,
+    recheckSeconds };
 }
-export function gateView(row: Record<string, unknown>, env?: Pick<Env, "TOKEN_GATE_ANONYMIZER_ADDRESS"> | null) {
+export function gateView(row: Record<string, unknown>, env?: GateEnv | null) {
   const mode = String(row.gate_mode ?? "off");
-  return { mode, threshold_strk: Number(row.gate_threshold_strk ?? 0),
+  const gate = rowGate(row);
+  return { mode, token: gate.token, threshold: gate.threshold,
+    threshold_atomic: gate.thresholdAtomic.toString(),
+    token_address: GATE_TOKENS[gate.token].address,
+    decimals: GATE_TOKENS[gate.token].decimals,
+    // Legacy mirror for older clients; 0 unless the gate token is STRK.
+    threshold_strk: gate.token === "STRK" ? Number(gate.threshold) : 0,
     recheck_seconds: Number(row.gate_recheck_seconds ?? 0),
-    status: mode === "off" ? "off" : tokenGateStatus(env),
+    status: mode === "off" ? "off" : tokenGateStatus(env, gate.token),
+    anonymizer_address: mode === "off" ? null : tokenGateAnonymizerAddress(env, gate.token),
     note: mode === "off" ? null : CHANNEL_GATE_NOTE };
 }
 function requireGateClearance(row: Record<string, unknown>, member: Record<string, unknown> | null, action: "read" | "write", env?: Env) {
@@ -126,9 +199,10 @@ function requireGateClearance(row: Record<string, unknown>, member: Record<strin
   if (action === "read" && mode === "public_read_write") return;
   const until = Number(member?.gate_cleared_until ?? 0);
   if (!member || until <= now()) {
-    const live = tokenGateStatus(env) === "live_sepolia";
+    const gate = rowGate(row);
+    const live = tokenGateStatus(env, gate.token) === "live_sepolia";
     throw new OwnerzError("token_gate_clearance_required",
-      `This channel requires mobilising exactly ${Number(row.gate_threshold_strk)} shielded STRK through the gate anonymizer (it returns to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK) to ${action}. Clearance is a bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially. The threshold and timing are public, recheck is periodic (every ${Number(row.gate_recheck_seconds)}s), and Ownerz never asks for your viewing key.${live ? " Clear it from the token-gate section on the channel page." : " Clearance is gated until the Ownerz Sepolia gate anonymizer is configured."}`,
+      `This channel requires mobilising exactly ${gate.threshold} shielded ${gate.token} through the ${gate.token} gate anonymizer (it returns to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK) to ${action}. Clearance is a bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially. The threshold and timing are public, recheck is periodic (every ${Number(row.gate_recheck_seconds)}s), and Ownerz never asks for your viewing key.${live ? " Clear it from the token-gate section on the channel page." : " Clearance is gated until the Ownerz Sepolia gate anonymizer for this token is configured."}`,
       403, { token_gate: gateView(row, env), cleared_until: until || null });
   }
 }
@@ -197,6 +271,7 @@ export async function channelConfigHash(input: {
   maxMembers: number; expiresAt: number; accessVerifier: string;
   messageTtlSeconds?: number;
   gateMode?: string; gateThresholdStrk?: number; gateRecheckSeconds?: number;
+  gateToken?: string; gateThresholdAtomic?: string;
   // 2 = SHA-512 config hash (every newly created channel).
   // 1 = legacy SHA-256 verification for channels created before the
   // migration; only used when the stored hash is 64 hex chars.
@@ -204,7 +279,23 @@ export async function channelConfigHash(input: {
 }): Promise<string> {
   const ttl = input.messageTtlSeconds ?? 0;
   if ((input.configHashVersion ?? 2) === 2) {
+    if (input.gateMode && input.gateMode !== "off" && input.gateThresholdAtomic !== undefined) {
+      // v5: gate token is a creator-chosen parameter (STRK or USDC),
+      // bound with its exact atomic threshold. Tampering with either
+      // breaks the hash.
+      return sha512Hex(JSON.stringify({
+        v: 5, crypto_version: channelCryptoVersion(input.accessVerifier),
+        channel_id: input.channelId,
+        allow_files: input.allowFiles, allow_payments: input.allowPayments,
+        max_members: input.maxMembers, expires_at: input.expiresAt,
+        access_verifier: input.accessVerifier, message_ttl_seconds: ttl,
+        gate_mode: input.gateMode, gate_token: input.gateToken ?? "STRK",
+        gate_threshold_atomic: input.gateThresholdAtomic,
+        gate_recheck_seconds: input.gateRecheckSeconds ?? 0,
+      }));
+    }
     if (input.gateMode && input.gateMode !== "off") {
+      // v4 legacy: STRK-only gate rows created before the token parameter.
       return sha512Hex(JSON.stringify({
         v: 4, crypto_version: channelCryptoVersion(input.accessVerifier),
         channel_id: input.channelId,
@@ -410,6 +501,7 @@ export async function createPrivateChannel(
     channelId, allowFiles, allowPayments, maxMembers,
     expiresAt: ts + ttl, accessVerifier: verifier, messageTtlSeconds,
     gateMode: gate.mode, gateThresholdStrk: gate.thresholdStrk, gateRecheckSeconds: gate.recheckSeconds,
+    gateToken: gate.token, gateThresholdAtomic: gate.mode === "off" ? undefined : gate.thresholdAtomic,
   });
   await charge(env, auth, credits, channelId, ts);
   try {
@@ -418,12 +510,13 @@ export async function createPrivateChannel(
          (id, account_id, api_key_id, idempotency_key, input_hash, access_verifier,
           name_ciphertext, name_iv, max_members, credits_paid, status, created_at, expires_at,
           allow_files, allow_payments, config_hash, message_ttl_seconds,
-          gate_mode, gate_threshold_strk, gate_recheck_seconds)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          gate_mode, gate_threshold_strk, gate_recheck_seconds, gate_token, gate_threshold_atomic)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(channelId, auth.accountId, auth.apiKeyId, idempotencyKey, inputHash, verifier,
       nameCiphertext, nameIv, maxMembers, credits, ts, ts + ttl,
       allowFiles ? 1 : 0, allowPayments ? 1 : 0, configHash, messageTtlSeconds,
-      gate.mode, gate.thresholdStrk, gate.recheckSeconds).run();
+      gate.mode, gate.thresholdStrk, gate.recheckSeconds, gate.token,
+      gate.mode === "off" ? null : gate.thresholdAtomic).run();
   } catch (error) {
     await refund(env, auth, credits, channelId, ts);
     throw error;
@@ -492,6 +585,9 @@ async function requireChannel(env: Env, channelId: string, accessToken: string) 
       gateMode: String(row.gate_mode ?? "off"),
       gateThresholdStrk: Number(row.gate_threshold_strk ?? 0),
       gateRecheckSeconds: Number(row.gate_recheck_seconds ?? 0),
+      gateToken: String(row.gate_token ?? "STRK"),
+      gateThresholdAtomic: row.gate_threshold_atomic === undefined || row.gate_threshold_atomic === null
+        ? undefined : String(row.gate_threshold_atomic),
       // Stored length selects the era: 128 hex = SHA-512 (new),
       // 64 hex = legacy SHA-256 verification, preserved as created.
       configHashVersion: isHex128(String(row.config_hash)) ? 2 : 1,
@@ -1408,9 +1504,9 @@ function applyGateConfig(data){
   const cleared = gateClearedUntil > Date.now() / 1000;
   $("#gateNote").textContent = "Token gate ("
     + (gateInfo.mode === "public_read_write" ? "link holders read, cleared members write" : "clearance required to read and write")
-    + "): mobilise exactly " + gateInfo.threshold_strk + " shielded STRK through the Ownerz gate anonymizer on Starknet Sepolia; it returns to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK. Bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially. Threshold and timing are public; your total shielded balance, notes and wallet are not shown to members, Ownerz never asks for a viewing key, and you stay anonymous by default. Recheck every "
+    + "): mobilise exactly " + gateInfo.threshold + " shielded " + gateInfo.token + " through the " + gateInfo.token + " gate anonymizer on Starknet Sepolia; it returns to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK. Bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially. Threshold and timing are public; your total shielded balance, notes and wallet are not shown to members, Ownerz never asks for a viewing key, and you stay anonymous by default. Recheck every "
     + Math.round(gateInfo.recheck_seconds / 3600) + "h, never per message."
-    + (gateInfo.status === "live_sepolia" ? "" : " Clearance is gated until the Sepolia gate anonymizer is configured.")
+    + (gateInfo.status === "live_sepolia" ? "" : " Clearance is gated until the Sepolia gate anonymizer for this token is configured.")
     + (cleared ? " You are cleared until " + new Date(gateClearedUntil * 1000).toLocaleString() + "." : "");
   $("#clearGate").textContent = cleared ? "Clear token gate again (recheck)" : "Clear token gate";
 }
@@ -1421,8 +1517,8 @@ function gateErrText(e){
 }
 function humanGateError(e){
   const text = gateErrText(e);
-  const need = gateInfo ? gateInfo.threshold_strk + " STRK plus 2 STRK pool fee" : "the threshold plus 2 STRK pool fee";
-  if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded STRK: clearance needs " + need + ", shielded. Shield STRK Sepolia in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.";
+  const need = gateInfo ? gateInfo.threshold + " " + gateInfo.token + " plus 2 STRK pool fee" : "the threshold plus 2 STRK pool fee";
+  if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded balance: clearance needs " + need + ", shielded. Shield the gate token and STRK Sepolia in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.";
   if (/NOT_REGISTERED|not registered/i.test(text)) return "This wallet is not registered in the STRK20 pool yet. Enable private tokens inside Ready, shield " + need + ", wait about 10 blocks, then clear again. No funds moved.";
   if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved. Check Starknet Sepolia with Ready/Xverse updated and " + need + " shielded, then clear again.";
   if (/USER_REFUSED|user refused|rejected/i.test(text)) return "You rejected the request in the wallet. Nothing was submitted and no funds moved.";
@@ -1460,17 +1556,19 @@ async function connectGateWallet(){
   return gateAccount;
 }
 async function preflightGate(acct){
-  const threshold = BigInt(gateInfo.threshold_strk);
-  const required = (threshold + 2n) * 10n ** 18n;
+  const gateToken = GATE_TOKENS[gateInfo.token] || GATE_TOKENS.STRK;
+  const thresholdAtomic = BigInt(gateInfo.threshold_atomic);
+  const feeAtomic = 2n * 10n ** 18n;
+  const needText = gateInfo.threshold + " " + gateInfo.token + " plus 2 STRK pool fee";
   if (typeof acct.strk20Balances !== "function") {
-    gateSay("This wallet does not expose the shielded-balance read, so no preflight: clearance needs " + gateInfo.threshold_strk + " STRK plus 2 STRK pool fee, shielded. The wallet will check before submitting.");
+    gateSay("This wallet does not expose the shielded-balance read, so no preflight: clearance needs " + needText + ", shielded. The wallet will check before submitting.");
     return;
   }
-  gateSay("Checking shielded STRK in your wallet (approve the balance read). Clearance needs " + gateInfo.threshold_strk + " STRK plus 2 STRK pool fee, shielded...");
+  gateSay("Checking shielded " + gateInfo.token + " and STRK in your wallet (approve the balance read). Clearance needs " + needText + ", shielded...");
   let entries;
   try {
     entries = await Promise.race([
-      acct.strk20Balances([gateCanonFelt(GATE_STRK_TOKEN)]),
+      acct.strk20Balances([gateCanonFelt(gateToken.address), gateCanonFelt(GATE_TOKENS.STRK.address)]),
       new Promise((_, rej) => setTimeout(() => rej(new Error("Shielded balance check timed out. Approve the balance read in your wallet, then clear again. No funds moved.")), 120000)),
     ]);
   } catch (e) {
@@ -1478,18 +1576,30 @@ async function preflightGate(acct){
     throw new Error(humanGateError(e));
   }
   const byToken = new Map((entries || []).map((en) => [gateCanonFelt(en.token), BigInt(en.balance)]));
-  const shielded = byToken.get(gateCanonFelt(GATE_STRK_TOKEN)) || 0n;
-  if (shielded < required) {
-    throw new Error("Not enough shielded STRK: you have " + (shielded / 10n ** 18n) + " STRK shielded (whole STRK), need " + gateInfo.threshold_strk + " plus 2 STRK pool fee. Shield STRK Sepolia in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.");
+  const shieldedGate = byToken.get(gateCanonFelt(gateToken.address)) || 0n;
+  const shieldedStrk = byToken.get(gateCanonFelt(GATE_TOKENS.STRK.address)) || 0n;
+  const fmt = (atomic, decimals) => {
+    const base = 10n ** BigInt(decimals);
+    const frac = String(atomic % base).padStart(decimals, "0").replace(/0+$/, "").slice(0, 6);
+    return frac ? (atomic / base) + "." + frac : String(atomic / base);
+  };
+  if (gateInfo.token === "STRK" && shieldedStrk < thresholdAtomic + feeAtomic) {
+    throw new Error("Not enough shielded STRK: you have " + fmt(shieldedStrk, 18) + " STRK shielded, need " + needText + ". Shield STRK Sepolia in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.");
   }
-  gateSay("Shielded STRK OK for the threshold plus the 2 STRK pool fee.");
+  if (gateInfo.token !== "STRK" && shieldedGate < thresholdAtomic) {
+    throw new Error("Not enough shielded " + gateInfo.token + ": you have " + fmt(shieldedGate, gateToken.decimals) + " " + gateInfo.token + " shielded, need " + gateInfo.threshold + " " + gateInfo.token + " plus 2 STRK pool fee shielded. Shield " + gateInfo.token + " Sepolia in Ready (Privacy / shield), wait about 10 blocks, then clear again. Public balance does not count. No funds moved.");
+  }
+  if (gateInfo.token !== "STRK" && shieldedStrk < feeAtomic) {
+    throw new Error("Not enough shielded STRK for the pool fee: you have " + fmt(shieldedStrk, 18) + " STRK shielded, need 2 STRK shielded for the pool fee on top of the " + gateInfo.threshold + " " + gateInfo.token + " threshold. Shield STRK Sepolia in Ready, wait about 10 blocks, then clear again. No funds moved.");
+  }
+  gateSay("Shielded " + gateInfo.token + " and STRK pool fee OK.");
 }
 async function clearGate(){
   $("#clearGate").disabled = true;
   try {
     if (!gateInfo || gateInfo.mode === "off") throw new Error("This channel has no token gate.");
     if (gateInfo.status !== "live_sepolia") {
-      throw new Error("Clearance is gated until the Ownerz Sepolia gate anonymizer is configured; the channel rule is enforced but no clearance can be issued yet. Ownerz never asks for a viewing key.");
+      throw new Error("Clearance is gated until the Ownerz Sepolia gate anonymizer for this token is configured; the channel rule is enforced but no clearance can be issued yet. Ownerz never asks for a viewing key.");
     }
     const acct = await connectGateWallet();
     await preflightGate(acct);
@@ -1502,7 +1612,7 @@ async function clearGate(){
     if (typeof acct.strk20InvokeTransaction !== "function") {
       throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse and reconnect. No funds were sent.");
     }
-    gateSay("Approve the token-gate clearance in your wallet: exactly " + gateInfo.threshold_strk + " shielded STRK mobilises through the anonymizer and returns to a shielded note in the same transaction, plus the 2 STRK pool fee. Proving can take a while.");
+    gateSay("Approve the token-gate clearance in your wallet: exactly " + gateInfo.threshold + " shielded " + gateInfo.token + " mobilises through the anonymizer and returns to a shielded note in the same transaction, plus the 2 STRK pool fee. Proving can take a while.");
     let submitted;
     try {
       submitted = await acct.strk20InvokeTransaction(challenge.wallet_api_actions);
@@ -1586,7 +1696,7 @@ $("#text").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); }
 
 // Token-gate clearance challenge/verify. The challenge binds channel +
 // member seat + threshold + nonce for 15 minutes. Clearance is live on
-// Sepolia when TOKEN_GATE_ANONYMIZER_ADDRESS is configured; until then
+// Sepolia when that token's gate anonymizer is configured; until then
 // verify stays gated (501) and no clearance is issued. No viewing key
 // is ever requested and no balance is ever read by Ownerz: the member's
 // wallet mobilises exactly the threshold through the anonymizer and it
@@ -1612,20 +1722,25 @@ export async function channelGateChallenge(env: Env, channelId: string, input: R
     throw new OwnerzError("invalid_input",
       "wallet_address must be a Starknet Sepolia address (it only fills the open-note recipient in wallet_api_actions; it is not stored or shown to members)");
   }
-  const anonymizerAddress = tokenGateAnonymizerAddress(env);
+  const gate = rowGate(row);
+  const anonymizerAddress = tokenGateAnonymizerAddress(env, gate.token);
   const ts = now();
   const challengeId = id("gatechal");
   const nonce = crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
   await env.DB.prepare(
-    "INSERT INTO private_channel_gate_challenges (id, channel_id, member_id, nonce, threshold_strk, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-  ).bind(challengeId, channelId, memberId, nonce, Number(row.gate_threshold_strk), ts + 900, ts).run();
+    "INSERT INTO private_channel_gate_challenges (id, channel_id, member_id, nonce, threshold_strk, expires_at, created_at, gate_token, threshold_atomic) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).bind(challengeId, channelId, memberId, nonce,
+    gate.token === "STRK" ? Number(gate.threshold) : 0, ts + 900, ts,
+    gate.token, gate.thresholdAtomic.toString()).run();
   // Canonical minimal felt: the wallet-api FELT pattern rejects leading
   // zeros, so every felt in the actions below is canonicalFelt-encoded.
   const challengeFelt = canonicalFelt(
-    "0x" + (await sha512Hex(`OWNERZ_GATE_V1:${channelId}:${memberId}:${row.gate_threshold_strk}:${nonce}`)).slice(0, 62));
-  const thresholdAtomic = BigInt(Number(row.gate_threshold_strk)) * 10n ** 18n;
+    "0x" + (await sha512Hex(gate.legacy
+      ? `OWNERZ_GATE_V1:${channelId}:${memberId}:${row.gate_threshold_strk}:${nonce}`
+      : `OWNERZ_GATE_V2:${channelId}:${memberId}:${gate.token}:${gate.thresholdAtomic}:${nonce}`)).slice(0, 62));
+  const thresholdAtomic = gate.thresholdAtomic;
   const amountFelt = `0x${thresholdAtomic.toString(16)}`;
-  const token = canonicalFelt(SEPOLIA_STRK_ADDRESS);
+  const token = canonicalFelt(GATE_TOKENS[gate.token].address);
   // Placeholders keep the template shape explicit when a value is not
   // known yet: no wallet_address means the open-note recipient must be
   // filled with the clearing wallet, and no configured anonymizer
@@ -1636,14 +1751,20 @@ export async function channelGateChallenge(env: Env, channelId: string, input: R
   return {
     challenge_id: challengeId, challenge_felt: challengeFelt,
     token_gate: gateView(row, env), expires_at: ts + 900,
-    status: tokenGateStatus(env),
+    status: tokenGateStatus(env, gate.token),
     network: "Starknet Sepolia testnet", chain_id: "SN_SEPOLIA",
     anonymizer_address: anonymizerAddress,
-    token_address: SEPOLIA_STRK_ADDRESS,
+    token: gate.token, threshold: gate.threshold,
+    token_address: GATE_TOKENS[gate.token].address,
     threshold_atomic: thresholdAtomic.toString(),
     pool_fee: STRK20_POOL_FEE_STRK_ATOMIC.toString(),
     pool_fee_strk_atomic: STRK20_POOL_FEE_STRK_ATOMIC.toString(),
-    shielded_required_atomic: (thresholdAtomic + STRK20_POOL_FEE_STRK_ATOMIC).toString(),
+    // Pool fee is always shielded STRK, separate from a USDC threshold.
+    shielded_required_atomic: gate.token === "STRK"
+      ? (thresholdAtomic + STRK20_POOL_FEE_STRK_ATOMIC).toString()
+      : thresholdAtomic.toString(),
+    shielded_required: { token: gate.token, threshold_atomic: thresholdAtomic.toString(),
+      pool_fee_token: "STRK", pool_fee_atomic: STRK20_POOL_FEE_STRK_ATOMIC.toString() },
     wallet_address: walletAddress,
     wallet_api_actions_template: isTemplate,
     // Classic three-action STRK20 shape (same as private top-ups):
@@ -1657,10 +1778,10 @@ export async function channelGateChallenge(env: Env, channelId: string, input: R
     ],
     wallet_instructions: [
       "Use Ready or Xverse on Starknet Sepolia with STRK20 Wallet API support. Never share a viewing key; your wallet is not shown to channel members and you stay anonymous by default.",
-      `Shield at least ${Number(row.gate_threshold_strk)} STRK plus 2 STRK for the pool fee (shielded), then wait for note maturity (about 10 blocks) if the wallet requires it.`,
+      `Shield at least ${gate.threshold} ${gate.token} plus 2 STRK for the pool fee (both shielded), then wait for note maturity (about 10 blocks) if the wallet requires it.`,
       "Register in the STRK20 pool if the wallet prompts (register must be its own request), then approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw exactly the threshold to the gate anonymizer, open a note to your wallet, then invoke the anonymizer with [challenge_felt, token, amount, openNoteId]. The threshold returns to your shielded note in the same transaction; only the 2 STRK pool fee is spent.",
       ...(walletAddress ? [] : ["Template only: wallet_api_actions contains the literal placeholder ${walletAddress} as the open-note recipient. Re-request the challenge with wallet_address set to your clearing wallet (or substitute it locally) before submitting; never submit the placeholder."]),
-      ...(anonymizerAddress ? [] : ["Not executable yet: wallet_api_actions contains the literal placeholder ${anonymizerAddress} because no Sepolia gate anonymizer is configured. The channel rule is enforced, but clearance cannot be issued until it is."]),
+      ...(anonymizerAddress ? [] : ["Not executable yet: wallet_api_actions contains the literal placeholder ${anonymizerAddress} because no Sepolia gate anonymizer is configured for this token. The channel rule is enforced, but clearance cannot be issued until it is."]),
       "Submit only the transaction hash to the gate verify endpoint before challenge expiry. One transaction clears one challenge exactly once; recheck is periodic, never per message.",
     ],
     note: CHANNEL_GATE_NOTE,
@@ -1669,10 +1790,11 @@ export async function channelGateChallenge(env: Env, channelId: string, input: R
 
 export async function verifyChannelGate(env: Env, channelId: string, input: Record<string, unknown>) {
   const { row, memberId } = await requireChannelMember(env, channelId, input);
-  const anonymizerAddress = tokenGateAnonymizerAddress(env);
+  const gate = rowGate(row);
+  const anonymizerAddress = tokenGateAnonymizerAddress(env, gate.token);
   if (!anonymizerAddress) {
     throw new OwnerzError("token_gate_not_configured",
-      "Token-gate clearance is gated: no Ownerz Sepolia gate anonymizer is deployed/configured, browser wallets cannot prove a shielded balance, and Ownerz never asks for a viewing key. The channel rule is enforced; clearance cannot be issued yet.",
+      `Token-gate clearance is gated: no Ownerz Sepolia ${gate.token} gate anonymizer is deployed/configured, browser wallets cannot prove a shielded balance, and Ownerz never asks for a viewing key. The channel rule is enforced; clearance cannot be issued yet.`,
       501, { token_gate: gateView(row, env) });
   }
   const challenge = await env.DB.prepare(
@@ -1696,9 +1818,20 @@ export async function verifyChannelGate(env: Env, channelId: string, input: Reco
   if (!receipt || receipt.execution_status !== "SUCCEEDED") {
     throw new OwnerzError("gate_tx_not_succeeded", "Clearance transaction not found or not succeeded on Sepolia", 409);
   }
-  const challengeFelt = "0x" + (await sha512Hex(`OWNERZ_GATE_V1:${channelId}:${memberId}:${row.gate_threshold_strk}:${challenge.nonce}`)).slice(0, 62);
+  // The challenge row pins token + atomic threshold at issue time; a
+  // mismatch with the channel gate can never clear.
+  if (challenge.gate_token && String(challenge.gate_token) !== gate.token) {
+    throw new OwnerzError("gate_clearance_not_found", "Challenge gate token does not match this channel", 409);
+  }
+  const challengeFelt = "0x" + (await sha512Hex(gate.legacy
+    ? `OWNERZ_GATE_V1:${channelId}:${memberId}:${row.gate_threshold_strk}:${challenge.nonce}`
+    : `OWNERZ_GATE_V2:${channelId}:${memberId}:${gate.token}:${gate.thresholdAtomic}:${challenge.nonce}`)).slice(0, 62);
   const norm = (v: unknown) => "0x" + BigInt(String(v)).toString(16);
-  const thresholdAtomic = BigInt(Number(row.gate_threshold_strk)) * 10n ** 18n;
+  const thresholdAtomic = challenge.threshold_atomic
+    ? BigInt(String(challenge.threshold_atomic)) : gate.thresholdAtomic;
+  if (thresholdAtomic !== gate.thresholdAtomic) {
+    throw new OwnerzError("gate_clearance_not_found", "Challenge threshold does not match this channel", 409);
+  }
   const event = (receipt.events ?? []).find((e: any) =>
     norm(e.from_address) === norm(anonymizerAddress) &&
     Array.isArray(e.keys) && e.keys.length >= 2 && norm(e.keys[1]) === norm(challengeFelt) &&
@@ -1706,7 +1839,7 @@ export async function verifyChannelGate(env: Env, channelId: string, input: Reco
     (BigInt(e.data[0]) + (BigInt(e.data[1]) << 128n)) === thresholdAtomic);
   if (!event) {
     throw new OwnerzError("gate_clearance_not_found",
-      "No GateCleared event from the configured anonymizer matches this challenge and exact threshold", 409);
+      "No GateCleared event from the configured anonymizer for this gate token matches this challenge and exact threshold", 409);
   }
   const ts = now();
   const clearedUntil = ts + Number(row.gate_recheck_seconds);
