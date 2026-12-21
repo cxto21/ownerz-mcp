@@ -1,1 +1,124 @@
-Ly8gSW5saW5lIHdhbGxldCBjb25uZWN0IGNsaWVudCBmb3IgL2FwcDogc2FtZSBzaWduLW9uY2Ugc2Vzc2lvbiBhcyB0aGUKLy8gaG9tZSBwYWdlLCBubyByZWRpcmVjdC4gSW5qZWN0ZWQgaW50byB0aGUgcGFnZSBzY3JpcHQ7IGV4cGVjdHMgJCwgCi8vIGZldGNoSnNvbiwgcmVmcmVzaEJhbGFuY2UsIHNldFN0YXR1cywgYW5kIHNhbWVXYWxsZXQgZnJvbSB0aGUgaG9zdCBwYWdlLgoKZXhwb3J0IGNvbnN0IEFQUF9XQUxMRVRfQ0xJRU5UX0pTID0gYAovLyBJbmxpbmUgd2FsbGV0IGNvbm5lY3Q6IHNhbWUgc2lnbi1vbmNlIHNlc3Npb24gYXMgdGhlIGhvbWUgcGFnZSwgbm8KLy8gcmVkaXJlY3QuIElmIHRoZSBzaGFyZWQgY29va2llIHNlc3Npb24gYWxyZWFkeSBjb3ZlcnMgdGhpcyB3YWxsZXQsCi8vIGNvbm5lY3RpbmcgdGhlIHdhbGxldCBleHRlbnNpb24gaXMgZW5vdWdoIGFuZCBub3RoaW5nIGlzIHNpZ25lZC4KbGV0IGFwcFdhbGxldHMgPSBbXTsKbGV0IHdhbGxldE1vZHVsZXNQcm9taXNlID0gbnVsbDsKZnVuY3Rpb24gbG9hZFdhbGxldE1vZHVsZXMoKSB7CiAgaWYgKCF3YWxsZXRNb2R1bGVzUHJvbWlzZSkgd2FsbGV0TW9kdWxlc1Byb21pc2UgPSBpbXBvcnQoIi9hc3NldHMvd2FsbGV0LmpzP3Y9MC4zMi4xIik7CiAgcmV0dXJuIHdhbGxldE1vZHVsZXNQcm9taXNlOwp9CmFzeW5jIGZ1bmN0aW9uIHJlZnJlc2hBcHBXYWxsZXRzKCkgewogIHRyeSB7CiAgICBjb25zdCBtb2QgPSBhd2FpdCBsb2FkV2FsbGV0TW9kdWxlcygpOwogICAgY29uc3Qgc3RvcmUgPSBtb2QuY3JlYXRlU3RvcmUoKTsKICAgIGNvbnN0IGZvdW5kID0gWy4uLnN0b3JlLmdldFdhbGxldHMoKV07CiAgICBmb3IgKGNvbnN0IGtleSBvZiBPYmplY3QuZ2V0T3duUHJvcGVydHlOYW1lcyh3aW5kb3cpKSB7CiAgICAgIGlmICgha2V5LnN0YXJ0c1dpdGgoInN0YXJrbmV0IikpIGNvbnRpbnVlOwogICAgICBjb25zdCBwcm92aWRlciA9IHdpbmRvd1trZXldOwogICAgICBpZiAoIXByb3ZpZGVyIHx8IHR5cGVvZiBwcm92aWRlciAhPT0gIm9iamVjdCIgfHwgdHlwZW9mIHByb3ZpZGVyLnJlcXVlc3QgIT09ICJmdW5jdGlvbiIpIGNvbnRpbnVlOwogICAgICBpZiAoZm91bmQuc29tZSgodykgPT4gU3RyaW5nKHcubmFtZSB8fCAiIikudG9Mb3dlckNhc2UoKS5pbmNsdWRlcyhrZXkuaW5jbHVkZXMoInh2ZXJzZSIpID8gInh2ZXJzZSIgOiAicmVhZHkiKSkpIGNvbnRpbnVlOwogICAgICB0cnkgewogICAgICAgIGZvdW5kLnB1c2gobmV3IG1vZC5TdGFya25ldEluamVjdGVkV2FsbGV0KHsKICAgICAgICAgIGlkOiBwcm92aWRlci5pZCB8fCBrZXksIG5hbWU6IHByb3ZpZGVyLm5hbWUgfHwgKGtleS5pbmNsdWRlcygieHZlcnNlIikgPyAiWHZlcnNlIiA6ICJSZWFkeSIpLAogICAgICAgICAgdmVyc2lvbjogcHJvdmlkZXIudmVyc2lvbiB8fCAiMS4wLjAiLAogICAgICAgICAgaWNvbjogcHJvdmlkZXIuaWNvbiB8fCAiZGF0YTppbWFnZS9wbmc7YmFzZTY0LGlWQk9SdzBLR2dvQUFBQU5TVWhFVWdBQUFBRUFBQUFCQ0FRQUFBQzFIQXdDQUFBQUMwbEVRVlI0Mm1QOFh3OEFBd01DQU8raXAxc0FBQUFBU1VWT1JLNUNZSUk9IiwKICAgICAgICAgIHJlcXVlc3Q6IHByb3ZpZGVyLnJlcXVlc3QuYmluZChwcm92aWRlciksCiAgICAgICAgICBvbjogdHlwZW9mIHByb3ZpZGVyLm9uID09PSAiZnVuY3Rpb24iID8gcHJvdmlkZXIub24uYmluZChwcm92aWRlcikgOiAoKSA9PiB7fSwKICAgICAgICAgIG9mZjogdHlwZW9mIHByb3ZpZGVyLm9mZiA9PT0gImZ1bmN0aW9uIiA/IHByb3ZpZGVyLm9mZi5iaW5kKHByb3ZpZGVyKSA6ICgpID0+IHt9LAogICAgICAgIH0pKTsKICAgICAgfSBjYXRjaCB7fQogICAgfQogICAgYXBwV2FsbGV0cyA9IGZvdW5kOwogICAgY29uc3Qgc2VsZWN0ID0gJCgiI3dhbGxldFNlbGVjdCIpOwogICAgc2VsZWN0LmlubmVySFRNTCA9IGFwcFdhbGxldHMubGVuZ3RoID8gIiIgOiAnPG9wdGlvbiB2YWx1ZT0iIj5ObyBTdGFya25ldCB3YWxsZXQgZGV0ZWN0ZWQ8L29wdGlvbj4nOwogICAgYXBwV2FsbGV0cy5mb3JFYWNoKCh3YWxsZXQsIGluZGV4KSA9PiB7CiAgICAgIGNvbnN0IG9wdGlvbiA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoIm9wdGlvbiIpOwogICAgICBvcHRpb24udmFsdWUgPSBTdHJpbmcoaW5kZXgpOwogICAgICBvcHRpb24udGV4dENvbnRlbnQgPSB3YWxsZXQubmFtZSB8fCB3YWxsZXQuaWQgfHwgKCJXYWxsZXQgIiArIChpbmRleCArIDEpKTsKICAgICAgc2VsZWN0LmFwcGVuZChvcHRpb24pOwogICAgfSk7CiAgfSBjYXRjaCB7ICQoIiN3YWxsZXRTZWxlY3QiKS5pbm5lckhUTUwgPSAnPG9wdGlvbiB2YWx1ZT0iIj5XYWxsZXQgZGV0ZWN0aW9uIGZhaWxlZDwvb3B0aW9uPic7IH0KfQpmdW5jdGlvbiBub3JtYWxpemVTaWduYXR1cmVBcHAoaW5wdXQpIHsKICBsZXQgdmFsdWUgPSBpbnB1dDsKICBmb3IgKGxldCBkZXB0aCA9IDA7IGRlcHRoIDwgNDsgZGVwdGgrKykgewogICAgaWYgKEFycmF5LmlzQXJyYXkodmFsdWUpKSBicmVhazsKICAgIGlmICh2YWx1ZSAmJiB0eXBlb2YgdmFsdWUgPT09ICJvYmplY3QiKSB7CiAgICAgIGlmICgic2lnbmF0dXJlIiBpbiB2YWx1ZSkgeyB2YWx1ZSA9IHZhbHVlLnNpZ25hdHVyZTsgY29udGludWU7IH0KICAgICAgaWYgKCJyZXN1bHQiIGluIHZhbHVlKSB7IHZhbHVlID0gdmFsdWUucmVzdWx0OyBjb250aW51ZTsgfQogICAgICBpZiAoInIiIGluIHZhbHVlICYmICJzIiBpbiB2YWx1ZSkgeyB2YWx1ZSA9IFt2YWx1ZS5yLCB2YWx1ZS5zXTsgYnJlYWs7IH0KICAgICAgY29uc3Qga2V5cyA9IE9iamVjdC5rZXlzKHZhbHVlKTsKICAgICAgaWYgKGtleXMubGVuZ3RoICYmIGtleXMuZXZlcnkoKGspID0+IC9eWzAtOV0rJC8udGVzdChrKSkpIHsgdmFsdWUgPSBrZXlzLnNvcnQoKGEsIGIpID0+IE51bWJlcihhKSAtIE51bWJlcihiKSkubWFwKChrKSA9PiB2YWx1ZVtrXSk7IGJyZWFrOyB9CiAgICB9CiAgICBicmVhazsKICB9CiAgaWYgKCFBcnJheS5pc0FycmF5KHZhbHVlKSB8fCAhdmFsdWUubGVuZ3RoKSB0aHJvdyBuZXcgRXJyb3IoIldhbGxldCByZXR1cm5lZCBhbiB1bnN1cHBvcnRlZCBzaWduYXR1cmUuIFJldHJ5IENvbm5lY3QuIik7CiAgcmV0dXJuIHZhbHVlLmZsYXRNYXAoKHBhcnQpID0+IEFycmF5LmlzQXJyYXkocGFydCkgPyBwYXJ0IDogW3BhcnRdKS5tYXAoKHBhcnQpID0+ICIweCIgKyBCaWdJbnQocGFydCkudG9TdHJpbmcoMTYpKTsKfQphc3luYyBmdW5jdGlvbiBjb25uZWN0V2FsbGV0SW5saW5lKG9wdGlvbnMpIHsKICBjb25zdCBmb3JjZVNpZ24gPSBCb29sZWFuKG9wdGlvbnMgJiYgb3B0aW9ucy5mb3JjZVNpZ24pOwogIGNvbnN0IGJ1dHRvbiA9ICQoIiNjb25uZWN0V2FsbGV0Iik7CiAgYnV0dG9uLmRpc2FibGVkID0gdHJ1ZTsKICB0cnkgewogICAgYXdhaXQgcmVmcmVzaEFwcFdhbGxldHMoKTsKICAgIGNvbnN0IHdhbGxldCA9IGFwcFdhbGxldHNbTnVtYmVyKCQoIiN3YWxsZXRTZWxlY3QiKS52YWx1ZSB8fCAwKV07CiAgICBpZiAoIXdhbGxldCkgdGhyb3cgbmV3IEVycm9yKCJObyBTdGFya25ldCB3YWxsZXQgZGV0ZWN0ZWQuIFVubG9jayBSZWFkeS9YdmVyc2UsIGFsbG93IHRoaXMgc2l0ZSwgdGhlbiByZXRyeS4iKTsKICAgIGNvbnN0IG1vZCA9IGF3YWl0IGxvYWRXYWxsZXRNb2R1bGVzKCk7CiAgICAkKCIjYWNjb3VudFN0YXR1cyIpLnRleHRDb250ZW50ID0gIkFwcHJvdmUgdGhlIGNvbm5lY3Rpb24gaW4gIiArICh3YWxsZXQubmFtZSB8fCAieW91ciB3YWxsZXQiKSArICIuLi4iOwogICAgY29uc3QgcHJvdmlkZXIgPSBuZXcgbW9kLlJwY1Byb3ZpZGVyKHsgbm9kZVVybDogImh0dHBzOi8vc3RhcmtuZXQtc2Vwb2xpYS1ycGMucHVibGljbm9kZS5jb20iIH0pOwogICAgY29uc3QgYWNjb3VudCA9IGF3YWl0IG1vZC5XYWxsZXRBY2NvdW50VjYuY29ubmVjdChwcm92aWRlciwgd2FsbGV0KTsKICAgIGlmICghYWNjb3VudD8uYWRkcmVzcykgdGhyb3cgbmV3IEVycm9yKCJXYWxsZXQgY29ubmVjdGVkIHdpdGhvdXQgYW4gYWRkcmVzcy4gQWxsb3cgdGhpcyBzaXRlIGluIHRoZSB3YWxsZXQgYW5kIHJldHJ5LiIpOwogICAgY29uc3Qgc2VzcyA9IGF3YWl0IGZldGNoSnNvbigiL2FwaS9zZXNzaW9uIiwgeyBoZWFkZXJzOiB7IGF1dGhvcml6YXRpb246ICIiIH0gfSkuY2F0Y2goKCkgPT4gbnVsbCk7CiAgICBpZiAoIWZvcmNlU2lnbiAmJiBzZXNzPy5hdXRoZW50aWNhdGVkICYmIHNhbWVXYWxsZXQoc2Vzcy53YWxsZXRfYWRkcmVzcywgYWNjb3VudC5hZGRyZXNzKSkgewogICAgICBhd2FpdCByZWZyZXNoQmFsYW5jZSgpOwogICAgICBzZXRTdGF0dXMoIldhbGxldCBjb25uZWN0ZWQuIFlvdXIgc2F2ZWQgc2Vzc2lvbiBjb3ZlcnMgdGhpcyB3YWxsZXQsIHNvIG5vIHNpZ25hdHVyZSB3YXMgbmVlZGVkLiIpOwogICAgICByZXR1cm47CiAgICB9CiAgICAkKCIjYWNjb3VudFN0YXR1cyIpLnRleHRDb250ZW50ID0gIkNvbm5lY3RlZCAiICsgYWNjb3VudC5hZGRyZXNzLnNsaWNlKDAsIDEwKSArICIuLi4gU2lnbiB0aGUgT3duZXJ6IGNoYWxsZW5nZSBvbmNlOyB0aGUgc2Vzc2lvbiB0aGVuIGxhc3RzIDcgZGF5cyBhY3Jvc3MgaG9tZSBhbmQgYXBwLiI7CiAgICBjb25zdCBjaGFsbGVuZ2UgPSBhd2FpdCBmZXRjaEpzb24oIi9hcGkvd2FsbGV0L2NoYWxsZW5nZSIsIHsgbWV0aG9kOiAiUE9TVCIsIGhlYWRlcnM6IHsgImNvbnRlbnQtdHlwZSI6ICJhcHBsaWNhdGlvbi9qc29uIiB9LCBib2R5OiBKU09OLnN0cmluZ2lmeSh7IHdhbGxldF9hZGRyZXNzOiBhY2NvdW50LmFkZHJlc3MgfSkgfSk7CiAgICBjb25zdCBzaWduYXR1cmUgPSBub3JtYWxpemVTaWduYXR1cmVBcHAoYXdhaXQgYWNjb3VudC5zaWduTWVzc2FnZShjaGFsbGVuZ2UudHlwZWRfZGF0YSkpOwogICAgY29uc3QgaXNzdWVkID0gYXdhaXQgZmV0Y2hKc29uKCIvYXBpL3dhbGxldC92ZXJpZnkiLCB7IG1ldGhvZDogIlBPU1QiLCBoZWFkZXJzOiB7ICJjb250ZW50LXR5cGUiOiAiYXBwbGljYXRpb24vanNvbiIgfSwgYm9keTogSlNPTi5zdHJpbmdpZnkoeyBjaGFsbGVuZ2VfaWQ6IGNoYWxsZW5nZS5jaGFsbGVuZ2VfaWQsIHdhbGxldF9hZGRyZXNzOiBhY2NvdW50LmFkZHJlc3MsIHNpZ25hdHVyZSB9KSB9KTsKICAgIGF3YWl0IHJlZnJlc2hCYWxhbmNlKCk7CiAgICBzZXRTdGF0dXMoIldhbGxldCB2ZXJpZmllZC4gQmFsYW5jZTogIiArIGlzc3VlZC5iYWxhbmNlX2NyZWRpdHMgKyAiIGNyZWRpdHMuIFNlc3Npb24gc2F2ZWQ7IHJlY29ubmVjdGluZyB3aWxsIG5vdCBhc2sgeW91IHRvIHNpZ24gYWdhaW4uIik7CiAgfSBjYXRjaCAoZXJyb3IpIHsKICAgICQoIiNhY2NvdW50U3RhdHVzIikudGV4dENvbnRlbnQgPSAiQ29ubmVjdCBzdG9wcGVkOiAiICsgZXJyb3IubWVzc2FnZTsKICAgIHRocm93IGVycm9yOwogIH0gZmluYWxseSB7IGJ1dHRvbi5kaXNhYmxlZCA9IGZhbHNlOyB9Cn0Kd2luZG93Lm93bmVyelN0ZXBVcCA9ICgpID0+IGNvbm5lY3RXYWxsZXRJbmxpbmUoeyBmb3JjZVNpZ246IHRydWUgfSk7CiQoIiNjb25uZWN0V2FsbGV0IikuYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLCAoKSA9PiBjb25uZWN0V2FsbGV0SW5saW5lKCkuY2F0Y2goKCkgPT4ge30pKTsKJCgiI2Rpc2Nvbm5lY3RXYWxsZXQiKS5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsIGFzeW5jICgpID0+IHsKICB0cnkgeyBhd2FpdCBmZXRjaEpzb24oIi9hcGkvc2Vzc2lvbi9sb2dvdXQiLCB7IG1ldGhvZDogIlBPU1QiLCBoZWFkZXJzOiB7ICJjb250ZW50LXR5cGUiOiAiYXBwbGljYXRpb24vanNvbiIgfSwgYm9keTogInt9IiB9KTsgfSBjYXRjaCB7fQogIHNlc3Npb25BY3RpdmUgPSBmYWxzZTsgc2Vzc2lvbldhbGxldCA9ICIiOwogIHBhc3RlZEFwaUtleSA9ICIiOwogICQoIiNhcGlLZXlJbnB1dCIpLnZhbHVlID0gIiI7CiAgJCgiI2Rpc2Nvbm5lY3RXYWxsZXQiKS5oaWRkZW4gPSB0cnVlOwogICQoIiNjb25uZWN0V2FsbGV0IikudGV4dENvbnRlbnQgPSAiQ29ubmVjdCB3YWxsZXQiOwogICQoIiNhY2NvdW50U3RhdHVzIikudGV4dENvbnRlbnQgPSAiRGlzY29ubmVjdGVkLiBUaGUgc2Vzc2lvbiB3YXMgcmV2b2tlZCBvbiB0aGUgc2VydmVyIGZvciBib3RoIGhvbWUgYW5kIGFwcDsgY29ubmVjdGluZyBhZ2FpbiBhc2tzIGZvciBvbmUgc2lnbmF0dXJlLiI7CiAgd2luZG93LmRpc3BhdGNoRXZlbnQobmV3IEV2ZW50KCJvd25lcno6c2Vzc2lvbiIpKTsKfSk7CnJlZnJlc2hBcHBXYWxsZXRzKCk7CiQoIiNyZWZyZXNoQmFsYW5jZSIpLmFkZEV2ZW50TGlzdGVuZXIoImNsaWNrIiwgcmVmcmVzaEJhbGFuY2UpOwokKCIjdXNlS2V5IikuYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLCAoKSA9PiB7CiAgY29uc3Qga2V5ID0gJCgiI2FwaUtleUlucHV0IikudmFsdWUudHJpbSgpOwogIGlmICgha2V5KSByZXR1cm47CiAgcGFzdGVkQXBpS2V5ID0ga2V5OyAvLyBtZW1vcnkgb25seTsgY2xlYXJlZCBvbiBkaXNjb25uZWN0IG9yIHJlbG9hZAogICQoIiNhcGlLZXlJbnB1dCIpLnZhbHVlID0gIiI7CiAgcmVmcmVzaEJhbGFuY2UoKTsKfSk7CnJlZnJlc2hCYWxhbmNlKCk7CmA7Cg==
+// Inline wallet connect client for /app: same sign-once session as the
+// home page, no redirect. Injected into the page script; expects $, 
+// fetchJson, refreshBalance, setStatus, and sameWallet from the host page.
+
+import { READY_MOBILE_CLIENT_JS } from "./ready-mobile-client";
+
+export const APP_WALLET_CLIENT_JS = `
+${READY_MOBILE_CLIENT_JS}
+// Inline wallet connect: same sign-once session as the home page, no
+// redirect. If the shared cookie session already covers this wallet,
+// connecting the wallet extension is enough and nothing is signed.
+let appWallets = [];
+let walletModulesPromise = null;
+function loadWalletModules() {
+  if (!walletModulesPromise) walletModulesPromise = import("/assets/wallet.js?v=0.32.1");
+  return walletModulesPromise;
+}
+async function refreshAppWallets() {
+  try {
+    const mod = await loadWalletModules();
+    const store = mod.createStore();
+    const found = [...store.getWallets()];
+    for (const key of Object.getOwnPropertyNames(window)) {
+      if (!key.startsWith("starknet")) continue;
+      const provider = window[key];
+      if (!provider || typeof provider !== "object" || typeof provider.request !== "function") continue;
+      if (found.some((w) => String(w.name || "").toLowerCase().includes(key.includes("xverse") ? "xverse" : "ready"))) continue;
+      try {
+        found.push(new mod.StarknetInjectedWallet({
+          id: provider.id || key, name: provider.name || (key.includes("xverse") ? "Xverse" : "Ready"),
+          version: provider.version || "1.0.0",
+          icon: provider.icon || "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=",
+          request: provider.request.bind(provider),
+          on: typeof provider.on === "function" ? provider.on.bind(provider) : () => {},
+          off: typeof provider.off === "function" ? provider.off.bind(provider) : () => {},
+        }));
+      } catch {}
+    }
+    const previousName = appWallets[Number($("#walletSelect").value || 0)]?.name;
+    appWallets = [...found, ownerzReadyMobileEntry()];
+    const select = $("#walletSelect");
+    select.innerHTML = "";
+    appWallets.forEach((wallet, index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = wallet.name || wallet.id || ("Wallet " + (index + 1));
+      select.append(option);
+    });
+    if (previousName) { const index = appWallets.findIndex((w) => w.name === previousName); if (index >= 0) select.value = String(index); }
+  } catch { appWallets = [ownerzReadyMobileEntry()]; const select = $("#walletSelect"); select.innerHTML = ""; const option = document.createElement("option"); option.value = "0"; option.textContent = OWNERZ_READY_MOBILE_NAME; select.append(option); }
+}
+function normalizeSignatureApp(input) {
+  let value = input;
+  for (let depth = 0; depth < 4; depth++) {
+    if (Array.isArray(value)) break;
+    if (value && typeof value === "object") {
+      if ("signature" in value) { value = value.signature; continue; }
+      if ("result" in value) { value = value.result; continue; }
+      if ("r" in value && "s" in value) { value = [value.r, value.s]; break; }
+      const keys = Object.keys(value);
+      if (keys.length && keys.every((k) => /^[0-9]+$/.test(k))) { value = keys.sort((a, b) => Number(a) - Number(b)).map((k) => value[k]); break; }
+    }
+    break;
+  }
+  if (!Array.isArray(value) || !value.length) throw new Error("Wallet returned an unsupported signature. Retry Connect.");
+  return value.flatMap((part) => Array.isArray(part) ? part : [part]).map((part) => "0x" + BigInt(part).toString(16));
+}
+async function connectWalletInline(options) {
+  const forceSign = Boolean(options && options.forceSign);
+  const button = $("#connectWallet");
+  button.disabled = true;
+  try {
+    await refreshAppWallets();
+    let wallet = appWallets[Number($("#walletSelect").value || 0)];
+    if (!wallet) throw new Error("No Starknet wallet detected. Unlock Ready/Xverse, allow this site, then retry.");
+    const mod = await loadWalletModules();
+    if (wallet.__ownerzMobileEntry) {
+      wallet = await ownerzConnectReadyMobile(mod, (text) => { $("#accountStatus").textContent = text; });
+    }
+    window.__ownerzConnectedWallet = wallet;
+    $("#accountStatus").textContent = "Approve the connection in " + (wallet.name || "your wallet") + "...";
+    const provider = new mod.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
+    const account = await mod.WalletAccountV6.connect(provider, wallet);
+    if (!account?.address) throw new Error("Wallet connected without an address. Allow this site in the wallet and retry.");
+    const sess = await fetchJson("/api/session", { headers: { authorization: "" } }).catch(() => null);
+    if (!forceSign && sess?.authenticated && sameWallet(sess.wallet_address, account.address)) {
+      await refreshBalance();
+      setStatus("Wallet connected. Your saved session covers this wallet, so no signature was needed.");
+      return;
+    }
+    $("#accountStatus").textContent = "Connected " + account.address.slice(0, 10) + "... Sign the Ownerz challenge once; the session then lasts 7 days across home and app.";
+    const challenge = await fetchJson("/api/wallet/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet_address: account.address }) });
+    const signature = normalizeSignatureApp(await account.signMessage(challenge.typed_data));
+    const issued = await fetchJson("/api/wallet/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ challenge_id: challenge.challenge_id, wallet_address: account.address, signature }) });
+    await refreshBalance();
+    setStatus("Wallet verified. Balance: " + issued.balance_credits + " credits. Session saved; reconnecting will not ask you to sign again.");
+  } catch (error) {
+    $("#accountStatus").textContent = "Connect stopped: " + error.message;
+    throw error;
+  } finally { button.disabled = false; }
+}
+window.ownerzStepUp = () => connectWalletInline({ forceSign: true });
+$("#connectWallet").addEventListener("click", () => connectWalletInline().catch(() => {}));
+$("#disconnectWallet").addEventListener("click", async () => {
+  try { await fetchJson("/api/session/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch {}
+  sessionActive = false; sessionWallet = "";
+  pastedApiKey = "";
+  $("#apiKeyInput").value = "";
+  $("#disconnectWallet").hidden = true;
+  $("#connectWallet").textContent = "Connect wallet";
+  $("#accountStatus").textContent = "Disconnected. The session was revoked on the server for both home and app; connecting again asks for one signature.";
+  window.dispatchEvent(new Event("ownerz:session"));
+});
+refreshAppWallets();
+$("#refreshBalance").addEventListener("click", refreshBalance);
+$("#useKey").addEventListener("click", () => {
+  const key = $("#apiKeyInput").value.trim();
+  if (!key) return;
+  pastedApiKey = key; // memory only; cleared on disconnect or reload
+  $("#apiKeyInput").value = "";
+  refreshBalance();
+});
+refreshBalance();
+`;
