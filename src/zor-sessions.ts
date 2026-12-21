@@ -173,9 +173,9 @@ export async function buyZorSession(
       ).bind(sessionId, auth.accountId, auth.apiKeyId, await tokenHashHex(token), idempotencyKey,
         pack.minutes, pack.credits, pack.requestsCap, pack.bytesCap, timestamp, expiresAt, timestamp),
       env.DB.prepare(
-        `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-         VALUES (?, ?, 'zor_session', ?, ?, ?)`,
-      ).bind(id("led"), auth.accountId, -pack.credits, sessionId, timestamp),
+        `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+         VALUES (?, ?, 'zor_session', ?, ?, ?, ?)`,
+      ).bind(id("led"), auth.accountId, -pack.credits, sessionId, timestamp, authNetwork(auth)),
     ]);
   } catch (error) {
     await refundCredits(env, auth.accountId, authNetwork(auth), pack.credits, {
@@ -407,15 +407,15 @@ export async function extendZorSession(env: Env, auth: AuthContext, input: { ses
     });
     throw new OwnerzError("zor_extend_failed", "ZOR session could not be extended; credits refunded", 409);
   }
-  // Unique reference per extend: ledger_entries has UNIQUE(kind,
+  // Unique reference per extend: ledger_entries has UNIQUE(network, kind,
   // reference_id), and concurrent extends read the same extensions_used,
   // so a deterministic extN reference made the second insert throw after
   // the charge and update had already landed.
   await env.DB.prepare(
-    `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
-     VALUES (?, ?, 'zor_session_extend', ?, ?, ?)`,
+    `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+     VALUES (?, ?, 'zor_session_extend', ?, ?, ?, ?)`,
   ).bind(id("led"), auth.accountId, -credits,
-    `${String(row.id)}:ext${Number(row.extensions_used ?? 0) + 1}:${randomToken(6)}`, timestamp).run();
+    `${String(row.id)}:ext${Number(row.extensions_used ?? 0) + 1}:${randomToken(6)}`, timestamp, authNetwork(auth)).run();
   const fresh = await env.DB.prepare("SELECT * FROM zor_sessions WHERE id = ?")
     .bind(String(row.id)).first<Record<string, unknown>>();
   const balanceCredits = await availableCredits(env, auth);

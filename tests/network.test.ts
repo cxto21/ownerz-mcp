@@ -77,6 +77,10 @@ function setup() {
     "SELECT SUM(balance_credits) b, SUM(reserved_credits) r, SUM(spent_credits) s FROM accounts",
   ).get();
   db.exec(migration("0032_account_balances_by_network.sql"));
+  db.exec(migration("0009_web_sessions.sql"));
+  db.exec(migration("0033_ledger_jobs_receipts_by_network.sql"));
+  db.exec(migration("0034_credentials_by_network.sql"));
+  db.exec(migration("0035_payment_intents_by_network.sql"));
   const env = { DB: new FakeD1(db), RESULT_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64") } as unknown as Env;
   const auth: AuthContext = {
     accountId: "acct_1",

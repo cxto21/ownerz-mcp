@@ -91,7 +91,7 @@ function makeEnv(overrides: Partial<Env> = {}) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
   for (const migration of [
-    "0001_init.sql", "0032_account_balances_by_network.sql",
+    "0001_init.sql", "0032_account_balances_by_network.sql", "0033_ledger_jobs_receipts_by_network.sql",
     "0002_proton.sql",
     "0003_trial_keys.sql",
     "0005_security_ops.sql",
@@ -99,7 +99,7 @@ function makeEnv(overrides: Partial<Env> = {}) {
     "0007_private_strk20_topups.sql",
     "0008_topup_currencies.sql",
     "0010_escrow_releases.sql",
-    "0011_payment_links.sql",
+    "0011_payment_links.sql", "0035_payment_intents_by_network.sql",
   ]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
@@ -580,7 +580,7 @@ describe("top-up intent flow (mock D1 + mock receipt)", () => {
       timestamp,
     );
     await expect(
-      verifyTopup(env, auth.accountId, auth.walletAddress, "pay_legacy", TX_HASH, {
+      verifyTopup(env, auth.accountId, auth.walletAddress, "pay_legacy", "0x" + "cd".repeat(32), {
         fetchReceipt: async () => {
           throw new Error("RPC must not be called for legacy intents");
         },
