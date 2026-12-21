@@ -33,7 +33,7 @@ import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./to
 import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridgeIntent, listPrivacyBridgeIntents, planPrivacyBridge, privacyBridgeStatus, recordPrivacyBridgeBurn } from "./privacy-bridge";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.16";
+const VERSION = "0.32.17";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -671,7 +671,7 @@ app.get("/.well-known/ownerz.json", (c) => {
     catalog: `${origin}/api/catalog`,
     llms_txt: `${origin}/llms.txt`,
     agent_install: `${origin}/agent-install.md`,
-    auth: { type: "oauth2", preferred: "MCP OAuth 2.1 authorization-code + PKCE, URL-only client setup", protected_resource_metadata: `${origin}/.well-known/oauth-protected-resource`, authorization_server_metadata: `${origin}/.well-known/oauth-authorization-server`, fallback: "legacy Bearer API key via OWNERZ_API_KEY env var / secret store, never in repo config", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", auth_md: `${origin}/auth.md` },
+    auth: { type: "oauth2", preferred: "MCP OAuth 2.1 authorization-code + PKCE, URL-only client setup", protected_resource_metadata: `${origin}/.well-known/oauth-protected-resource`, authorization_server_metadata: `${origin}/.well-known/oauth-authorization-server`, fallback: "legacy Bearer API key via OWNERZ_API_KEY env var / secret store, never in repo config", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", initial_grants: "100 welcome + 25 trial = 125 initial credits", auth_md: `${origin}/auth.md` },
     agent_skills: `${origin}/.well-known/agent-skills/index.json`,
     tool_manifests: TOOLS.map((tool) => `${origin}/.well-known/ai-tool/${tool.id.replaceAll("_", "-")}.json`),
     billing: { unit: "OWNERZ_CREDIT", quote_before_charge: true, idempotency: "required_for_run", pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) },
@@ -959,6 +959,7 @@ app.get("/api/export", async (c) => {
     await guard(c.env, "account_export", c.req.raw, auth);
     const evidence = assertExportSafe(await exportEvidence(c.env, auth));
     await recordAuditEvent(c.env, { accountId: auth.accountId, actorType: "account", eventType: "account.exported", outcome: "completed" }).catch(() => undefined);
+    c.header("content-disposition", 'attachment; filename="ownerz-evidence-export.json"');
     return c.json(evidence);
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
@@ -1102,7 +1103,11 @@ app.post("/api/keys/:id/rotate", async (c) => {
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.get("/api/account/export-manifest", async (c) => {
-  try { return c.json(await getAccountExportManifest(c.env, requireAuth(await authenticate(c.env, c.req.raw)))); }
+  try {
+    const manifest = await getAccountExportManifest(c.env, requireAuth(await authenticate(c.env, c.req.raw)));
+    c.header("content-disposition", 'attachment; filename="ownerz-export-manifest.json"');
+    return c.json(manifest);
+  }
   catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.post("/api/account/delete/request", async (c) => {
@@ -1199,7 +1204,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
 
   server.registerTool(
     "get_trial_key",
-    { description: "Claim the one-time 25-credit trial for an already wallet-verified Ownerz account. Connect and verify a Starknet wallet first; unauthenticated and non-wallet accounts cannot claim." },
+    { description: "Claim the one-time 25-credit trial for an already wallet-verified Ownerz account (100 welcome + 25 trial = 125 initial credits). Connect and verify a Starknet wallet first; unauthenticated and non-wallet accounts cannot claim." },
     async () => textResult(await claimTrialKey(env, auth, crypto.randomUUID())),
   );
 
