@@ -259,6 +259,14 @@ describe("detect_pii", () => {
       expect(serialized).not.toContain(value);
     }
   });
+
+  it("classifies an Argentine mobile with country code as phone, not card", async () => {
+    const result = (await executeDetectPii({
+      text: "Email ana@example.com phone +54 9 351 555 1234",
+    })) as { counts: Record<string, number> };
+    expect(result.counts).toMatchObject({ email: 1, phone: 1 });
+    expect(result.counts.credit_card).toBeUndefined();
+  });
 });
 
 describe("json_validate_repair", () => {

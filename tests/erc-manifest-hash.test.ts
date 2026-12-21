@@ -107,7 +107,10 @@ describe("ERC-8257 served manifest previewHash", () => {
       });
       const registration = registrationOf(build.manifest);
       expect(registration.previewHash).toBe(build.previewHash);
-      expect(build.manifestHash).toBe(build.previewHash);
+      // Onchain commitment hashes the FULL served manifest; previewHash
+      // excludes itself, so the two must differ.
+      expect(build.manifestHash).not.toBe(build.previewHash);
+      expect(build.manifestHash).toBe(keccak256Hex(canonicalizeJson(build.manifest)));
       expect(recomputeFromServedObject(build.manifest)).toBe(build.previewHash);
       expect(verifyErc8257ManifestPreviewHash(build.manifest)).toBe(true);
       // canonicalJson is exactly the hashed payload: the final served
