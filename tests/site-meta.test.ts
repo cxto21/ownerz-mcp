@@ -1,1 +1,78 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyBhcHBQYWdlIH0gZnJvbSAiLi4vc3JjL2FwcC1wYWdlIjsKaW1wb3J0IHsgT1dORVJaX0ZBVklDT05TX0JBU0U2NCB9IGZyb20gIi4uL3NyYy9mYXZpY29uIjsKaW1wb3J0IHsgcHJpY2luZ1BhZ2UgfSBmcm9tICIuLi9zcmMvcGFnZXMiOwppbXBvcnQgeyBjaGFubmVsUGFnZSB9IGZyb20gIi4uL3NyYy9wcml2YXRlLWNoYW5uZWxzIjsKaW1wb3J0IHsgcmVhZEZpbGVTeW5jIH0gZnJvbSAibm9kZTpmcyI7CmltcG9ydCB7IFNJVEVfVElUTEUsIHBhZ2VUaXRsZSwgc2l0ZUhlYWRIdG1sLCB3ZWJNYW5pZmVzdCB9IGZyb20gIi4uL3NyYy9zaXRlLW1ldGEiOwppbXBvcnQgeyBMTE1TX1RYVCwgaG9tZVBhZ2UgfSBmcm9tICIuLi9zcmMvd2ViIjsKCmRlc2NyaWJlKCJzaXRlIGlkZW50aXR5IiwgKCkgPT4gewogIGl0KCJ1c2VzIE93bmVyeiAtIFBvc3QgUXVhbnR1bSBTb3ZlcmVpZ24gYXMgdGhlIHNpdGUgdGl0bGUgZXZlcnl3aGVyZSIsICgpID0+IHsKICAgIGV4cGVjdChTSVRFX1RJVExFKS50b0JlKCJPd25lcnogLSBQb3N0IFF1YW50dW0gU292ZXJlaWduIik7CiAgICBleHBlY3QocGFnZVRpdGxlKCkpLnRvQmUoU0lURV9USVRMRSk7CiAgICBleHBlY3QocGFnZVRpdGxlKCJQcmljaW5nIikpLnRvQmUoYFByaWNpbmcgwrcgJHtTSVRFX1RJVExFfWApOwogICAgY29uc3QgaG9tZSA9IGhvbWVQYWdlKCJodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20iKTsKICAgIGV4cGVjdChob21lKS50b0NvbnRhaW4oYDx0aXRsZT4ke1NJVEVfVElUTEV9PC90aXRsZT5gKTsKICAgIGV4cGVjdChob21lKS50b0NvbnRhaW4oYHByb3BlcnR5PSJvZzp0aXRsZSIgY29udGVudD0iJHtTSVRFX1RJVExFfSJgKTsKICAgIGV4cGVjdChob21lKS50b0NvbnRhaW4oYG5hbWU9InR3aXR0ZXI6dGl0bGUiIGNvbnRlbnQ9IiR7U0lURV9USVRMRX0iYCk7CiAgICBleHBlY3QoaG9tZSkubm90LnRvQ29udGFpbigiT3duZXJ6IE1DUDwvdGl0bGU+Iik7CiAgICBleHBlY3QoYXBwUGFnZSgiaHR0cHM6Ly9vd25lcnoubmFpYW1zdHVkaW8uY29tIikpLnRvQ29udGFpbigKICAgICAgYDx0aXRsZT5BcHAgwrcgJHtTSVRFX1RJVExFfTwvdGl0bGU+YCwKICAgICk7CiAgICBleHBlY3QocHJpY2luZ1BhZ2UoeyBvcmlnaW46ICJodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20iIH0pKS50b0NvbnRhaW4oCiAgICAgIGA8dGl0bGU+UHJpY2luZyDCtyAke1NJVEVfVElUTEV9PC90aXRsZT5gLAogICAgKTsKICAgIGV4cGVjdChjaGFubmVsUGFnZSgiY2hhbl90ZXN0IikpLnRvQ29udGFpbigKICAgICAgYDx0aXRsZT5Qcml2YXRlIGNoYW5uZWwgwrcgJHtTSVRFX1RJVExFfTwvdGl0bGU+YCwKICAgICk7CiAgICBleHBlY3QoTExNU19UWFQuc3RhcnRzV2l0aChgIyAke1NJVEVfVElUTEV9YCkpLnRvQmUodHJ1ZSk7CiAgfSk7CgogIGl0KCJzZXJ2ZXMgYSB0cmFuc3BhcmVudCBidXR0ZXJmbHkgZmF2aWNvbiBzZXQgd2l0aCBjcmlzcCBzaXplcyIsICgpID0+IHsKICAgIGZvciAoY29uc3Qgc2l6ZSBvZiBbMTYsIDMyLCA0OCwgMTgwLCAxOTIsIDUxMl0pIHsKICAgICAgY29uc3QgcG5nID0gQnVmZmVyLmZyb20oT1dORVJaX0ZBVklDT05TX0JBU0U2NFtzaXplXSwgImJhc2U2NCIpOwogICAgICBleHBlY3QocG5nLnN1YmFycmF5KDEsIDQpLnRvU3RyaW5nKCkpLnRvQmUoIlBORyIpOwogICAgICBleHBlY3QocG5nLnJlYWRVSW50MzJCRSgxNikpLnRvQmUoc2l6ZSk7CiAgICAgIGV4cGVjdChwbmcucmVhZFVJbnQzMkJFKDIwKSkudG9CZShzaXplKTsKICAgIH0KICAgIGNvbnN0IGhlYWQgPSBzaXRlSGVhZEh0bWwoeyBvcmlnaW46ICJodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20iIH0pOwogICAgZXhwZWN0KGhlYWQpLnRvQ29udGFpbignc2l6ZXM9IjMyeDMyIicpOwogICAgZXhwZWN0KGhlYWQpLnRvQ29udGFpbigncmVsPSJhcHBsZS10b3VjaC1pY29uIiBzaXplcz0iMTgweDE4MCInKTsKICAgIGV4cGVjdChoZWFkKS50b0NvbnRhaW4oJ3JlbD0ibWFuaWZlc3QiIGhyZWY9Ii9tYW5pZmVzdC53ZWJtYW5pZmVzdCInKTsKICAgIGNvbnN0IG1hbmlmZXN0ID0gd2ViTWFuaWZlc3QoImh0dHBzOi8vb3duZXJ6Lm5haWFtc3R1ZGlvLmNvbSIpOwogICAgZXhwZWN0KG1hbmlmZXN0Lm5hbWUpLnRvQmUoU0lURV9USVRMRSk7CiAgICBleHBlY3QobWFuaWZlc3Quc2hvcnRfbmFtZSkudG9CZSgiT3duZXJ6Iik7CiAgfSk7CgogIGl0KCJzZXJ2ZXMgYSAxMjAweDYzMCBsYXJnZS1pbWFnZSBzb2NpYWwgY2FyZCBmcm9tIG9yaWdpbmFsIGFzc2V0cyIsICgpID0+IHsKICAgIGNvbnN0IGhlYWQgPSBzaXRlSGVhZEh0bWwoeyBvcmlnaW46ICJodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20iIH0pOwogICAgZXhwZWN0KGhlYWQpLnRvQ29udGFpbigKICAgICAgJ3Byb3BlcnR5PSJvZzppbWFnZSIgY29udGVudD0iaHR0cHM6Ly9vd25lcnoubmFpYW1zdHVkaW8uY29tL2Fzc2V0cy9vd25lcnotb2cuanBnP3Y9MC4zMi4xIicsCiAgICApOwogICAgZXhwZWN0KGhlYWQpLnRvQ29udGFpbigncHJvcGVydHk9Im9nOmltYWdlOndpZHRoIiBjb250ZW50PSIxMjAwIicpOwogICAgZXhwZWN0KGhlYWQpLnRvQ29udGFpbigncHJvcGVydHk9Im9nOmltYWdlOmhlaWdodCIgY29udGVudD0iNjMwIicpOwogICAgZXhwZWN0KGhlYWQpLnRvQ29udGFpbigncHJvcGVydHk9Im9nOmltYWdlOnR5cGUiIGNvbnRlbnQ9ImltYWdlL2pwZWciJyk7CiAgICBleHBlY3QoaGVhZCkudG9Db250YWluKCduYW1lPSJ0d2l0dGVyOmNhcmQiIGNvbnRlbnQ9InN1bW1hcnlfbGFyZ2VfaW1hZ2UiJyk7CiAgICBleHBlY3QoaGVhZCkubm90LnRvQ29udGFpbigib3duZXJ6LWJ1dHRlcmZseS1mYXZpY29uLTUxMi5wbmc/dj0wLjI5LjFcIiIpOwoKICAgIGNvbnN0IGpwZWcgPSByZWFkRmlsZVN5bmMobmV3IFVSTCgiLi4vcHVibGljL293bmVyei1vZy5qcGciLCBpbXBvcnQubWV0YS51cmwpKTsKICAgIGV4cGVjdChqcGVnLnN1YmFycmF5KDAsIDMpKS50b0VxdWFsKEJ1ZmZlci5mcm9tKFsweGZmLCAweGQ4LCAweGZmXSkpOwogICAgLy8gV2FsayBKUEVHIG1hcmtlcnMgdG8gdGhlIHN0YXJ0LW9mLWZyYW1lIHNlZ21lbnQgY2FycnlpbmcgZGltZW5zaW9ucy4KICAgIGxldCBvZmZzZXQgPSAyOwogICAgbGV0IHdpZHRoID0gMDsKICAgIGxldCBoZWlnaHQgPSAwOwogICAgd2hpbGUgKG9mZnNldCA8IGpwZWcubGVuZ3RoIC0gOSkgewogICAgICBleHBlY3QoanBlZ1tvZmZzZXRdKS50b0JlKDB4ZmYpOwogICAgICBjb25zdCBtYXJrZXIgPSBqcGVnW29mZnNldCArIDFdOwogICAgICBjb25zdCBsZW5ndGggPSBqcGVnLnJlYWRVSW50MTZCRShvZmZzZXQgKyAyKTsKICAgICAgaWYgKG1hcmtlciA+PSAweGMwICYmIG1hcmtlciA8PSAweGNmICYmIG1hcmtlciAhPT0gMHhjNCAmJiBtYXJrZXIgIT09IDB4YzggJiYgbWFya2VyICE9PSAweGNjKSB7CiAgICAgICAgaGVpZ2h0ID0ganBlZy5yZWFkVUludDE2QkUob2Zmc2V0ICsgNSk7CiAgICAgICAgd2lkdGggPSBqcGVnLnJlYWRVSW50MTZCRShvZmZzZXQgKyA3KTsKICAgICAgICBicmVhazsKICAgICAgfQogICAgICBvZmZzZXQgKz0gMiArIGxlbmd0aDsKICAgIH0KICAgIGV4cGVjdCh7IHdpZHRoLCBoZWlnaHQgfSkudG9FcXVhbCh7IHdpZHRoOiAxMjAwLCBoZWlnaHQ6IDYzMCB9KTsKICB9KTsKfSk7Cg==
+import { describe, expect, it } from "vitest";
+import { appPage } from "../src/app-page";
+import { OWNERZ_FAVICONS_BASE64 } from "../src/favicon";
+import { pricingPage } from "../src/pages";
+import { channelPage } from "../src/private-channels";
+import { readFileSync } from "node:fs";
+import { SITE_TITLE, pageTitle, siteHeadHtml, webManifest } from "../src/site-meta";
+import { LLMS_TXT, homePage } from "../src/web";
+
+describe("site identity", () => {
+  it("uses Ownerz - Post Quantum Sovereign as the site title everywhere", () => {
+    expect(SITE_TITLE).toBe("Ownerz - Post Quantum Sovereign");
+    expect(pageTitle()).toBe(SITE_TITLE);
+    expect(pageTitle("Pricing")).toBe(`Pricing · ${SITE_TITLE}`);
+    const home = homePage("https://ownerz.naiamstudio.com");
+    expect(home).toContain(`<title>${SITE_TITLE}</title>`);
+    expect(home).toContain(`property="og:title" content="${SITE_TITLE}"`);
+    expect(home).toContain(`name="twitter:title" content="${SITE_TITLE}"`);
+    expect(home).not.toContain("Ownerz MCP</title>");
+    expect(appPage("https://ownerz.naiamstudio.com")).toContain(
+      `<title>App · ${SITE_TITLE}</title>`,
+    );
+    expect(pricingPage({ origin: "https://ownerz.naiamstudio.com" })).toContain(
+      `<title>Pricing · ${SITE_TITLE}</title>`,
+    );
+    expect(channelPage("chan_test")).toContain(
+      `<title>Private channel · ${SITE_TITLE}</title>`,
+    );
+    expect(LLMS_TXT.startsWith(`# ${SITE_TITLE}`)).toBe(true);
+  });
+
+  it("serves a transparent butterfly favicon set with crisp sizes", () => {
+    for (const size of [16, 32, 48, 180, 192, 512]) {
+      const png = Buffer.from(OWNERZ_FAVICONS_BASE64[size], "base64");
+      expect(png.subarray(1, 4).toString()).toBe("PNG");
+      expect(png.readUInt32BE(16)).toBe(size);
+      expect(png.readUInt32BE(20)).toBe(size);
+    }
+    const head = siteHeadHtml({ origin: "https://ownerz.naiamstudio.com" });
+    expect(head).toContain('sizes="32x32"');
+    expect(head).toContain('rel="apple-touch-icon" sizes="180x180"');
+    expect(head).toContain('rel="manifest" href="/manifest.webmanifest"');
+    const manifest = webManifest("https://ownerz.naiamstudio.com");
+    expect(manifest.name).toBe(SITE_TITLE);
+    expect(manifest.short_name).toBe("Ownerz");
+  });
+
+  it("serves a 1200x630 large-image social card from original assets", () => {
+    const head = siteHeadHtml({ origin: "https://ownerz.naiamstudio.com" });
+    expect(head).toContain(
+      'property="og:image" content="https://ownerz.naiamstudio.com/assets/ownerz-og.jpg?v=0.32.1"',
+    );
+    expect(head).toContain('property="og:image:width" content="1200"');
+    expect(head).toContain('property="og:image:height" content="630"');
+    expect(head).toContain('property="og:image:type" content="image/jpeg"');
+    expect(head).toContain('name="twitter:card" content="summary_large_image"');
+    expect(head).not.toContain("ownerz-butterfly-favicon-512.png?v=0.29.1\"");
+
+    const jpeg = readFileSync(new URL("../public/ownerz-og.jpg", import.meta.url));
+    expect(jpeg.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+    // Walk JPEG markers to the start-of-frame segment carrying dimensions.
+    let offset = 2;
+    let width = 0;
+    let height = 0;
+    while (offset < jpeg.length - 9) {
+      expect(jpeg[offset]).toBe(0xff);
+      const marker = jpeg[offset + 1];
+      const length = jpeg.readUInt16BE(offset + 2);
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        height = jpeg.readUInt16BE(offset + 5);
+        width = jpeg.readUInt16BE(offset + 7);
+        break;
+      }
+      offset += 2 + length;
+    }
+    expect({ width, height }).toEqual({ width: 1200, height: 630 });
+  });
+});
