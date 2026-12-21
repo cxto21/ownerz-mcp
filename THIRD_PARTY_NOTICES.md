@@ -4,7 +4,7 @@ Ownerz MCP is an independent implementation.
 
 Product-pattern reference: `tomcharlesosman/treg-lens`, MIT License. Patterns adapted conceptually include estimate-before-paid-work, provenance receipts, known versus unknown billing, private per-key history, credential-free evidence export, portable contracts, and a small dependency footprint. No treg-lens source code is copied into this package.
 
-Runtime dependencies retain their own licences: Cloudflare Agents SDK (MIT), Model Context Protocol TypeScript SDK (Apache-2.0/MIT), Hono (MIT), Zod (MIT), unpdf (MIT, bundling PDF.js under Apache-2.0), pdf-lib (MIT), get-starknet (MIT), and starknet.js (MIT).
+Runtime dependencies retain their own licences: Cloudflare Agents SDK (MIT), Model Context Protocol TypeScript SDK (Apache-2.0/MIT), Hono (MIT), Zod (MIT), unpdf (MIT, bundling PDF.js under Apache-2.0), pdf-lib (MIT), qrcode (MIT), get-starknet (MIT), starknet.js (MIT), and StarknetKit (MIT, pinned 3.4.3; Ready mobile connector bundled for browser lazy-load). StarknetKit's WalletConnect/Reown transitive packages carry the WalletConnect Community License: royalty-free below the published RPC/MAU thresholds, commercial license required above; unmodified upstream, browser bundle only. @cartridge/controller is a transitive StarknetKit dependency under a proprietary license; Ownerz never imports it and it is absent from the shipped bundle.
 
 Browser-loaded components, fetched on demand by the web app and not bundled in the Worker: almostnode (MIT) powers the Ownerz Node local runner; ffmpeg.wasm (@ffmpeg/ffmpeg MIT wrapper, @ffmpeg/core GPL-3.0-or-later build of FFmpeg) powers local MP4-to-MP3 conversion. Their licences apply to those components.
 
@@ -13,3 +13,10 @@ The live testnet Privacy Bridge surface pins bridge-core 0.1.24
 (commit 80277215ce66fffa148d7cb33217cfcf3b439bec) and its Sepolia
 Inbound/Outbound anonymizer deployments over Circle CCTP V2; no upstream
 source code is copied or bundled into the Worker, and mainnet is disabled.
+
+Transitive build-time components retain their own licences:
+lightningcss (MPL-2.0, unmodified upstream binary, build time only)
+and caniuse-lite (CC-BY-4.0, browser-support data by the Can I Use /
+Browserslist contributors, unmodified). Dev-only image tooling via
+wrangler/miniflare includes @img/sharp-libvips (LGPL-3.0-or-later);
+none of these are bundled into the deployed Worker.
