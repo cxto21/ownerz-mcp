@@ -58,11 +58,11 @@ Channel identity is anonymous by default; a member may optionally prove
 a registered @username by signing a channel+member-bound challenge
 (ECDSA P-256, plus ML-DSA-44 for dual names, badged butterfly
 PQC-signed; no wallet shown). HTTP: POST /api/channels/<id>/identity/
-challenge|verify|clear. Optional shielded-STRK token gate
+challenge|verify|clear. Optional shielded token gate (creator chooses STRK or USDC)
 (token_gate_mode read_write|public_read_write, threshold, periodic
 recheck 1h/24h/7d, immutable) is live on Sepolia: clearance
-mobilises exactly the threshold in shielded STRK through the Ownerz
-gate anonymizer and returns it to a shielded note in one atomic
+mobilises exactly the threshold in the chosen shielded gate token
+through that token's Ownerz gate anonymizer and returns it to a shielded note in one atomic
 transaction (+2 STRK shielded pool fee; bearer proof, borrowed or
 sequentially reused capital satisfies it; threshold and timing are
 public, wallet and total balance are not shown; Ownerz never asks
