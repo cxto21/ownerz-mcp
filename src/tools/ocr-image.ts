@@ -1,1 +1,169 @@
-aW1wb3J0IHsgdG9CYXNlNjQgfSBmcm9tICIuLi9jcnlwdG8iOwppbXBvcnQgeyBPd25lcnpFcnJvciB9IGZyb20gIi4uL3R5cGVzIjsKaW1wb3J0IHR5cGUgeyBUb29sTW9kdWxlIH0gZnJvbSAiLi90eXBlcyI7CmltcG9ydCB7IExJTUlUUywgdmFsaWRhdGVkSW1hZ2UgfSBmcm9tICIuLi90b2tlbm9taWNzIjsKaW1wb3J0IHsgY2FwUHJvdmlkZXJUZXh0LCByZWFkUmVzcG9uc2VCeXRlc0NhcHBlZCwgd2l0aFByb3ZpZGVyVGltZW91dCB9IGZyb20gIi4vc2hhcmVkIjsKCi8vIE9DUiBuZWVkcyBhIHZpc2lvbiBtb2RlbDsgbmV2ZXIgZmFrZWQuIFdvcmtlcnMgQUkgaW1hZ2UtdG8tdGV4dCBydW5zIG9uCi8vIENsb3VkZmxhcmUgKHNhbWUgcHJvdmlkZXIgYXMgdGhlIFdvcmtlciksIGRlY2xhcmVkIGFzIHByb2Nlc3Nvci4gR2F0ZWQKLy8gdW50aWwgdGhlIEFJIGJpbmRpbmcgKyBPQ1JfRU5BQkxFRCBhcmUgZGVwbG95ZWQsIHdpdGggYSBkYWlseSBjYXAKLy8gcHJvdGVjdGluZyB0aGUgYWNjb3VudCBuZXVyb24gcXVvdGEuIFNlZSBkb2NzL21lZGlhLXRvb2xzLm1kLgovLwovLyBRdWFsaXR5OiB0aGUgZmlyc3QgcHJvbXB0IGRlbWFuZHMgYW4gZXhoYXVzdGl2ZSB0b3AtdG8tYm90dG9tCi8vIHRyYW5zY3JpcHRpb24gKGxpZ2h0IHRleHQgb24gZGFyay9ncmFkaWVudCBiYWNrZ3JvdW5kcyB3YXMgYmVpbmcKLy8gc2tpcHBlZCkuIElmIHRoZSByZXN1bHQgc3RpbGwgbG9va3Mgc3VzcGljaW91c2x5IHNob3J0ICh6ZXJvIG9yIG9uZQovLyBsaW5lKSwgYSBzZWNvbmQgcGFzcyBydW5zIG9uIGEgY29udHJhc3Qvc2hhcnBlbi1lbmhhbmNlZCBjb3B5IHZpYSB0aGUKLy8gSW1hZ2VzIGJpbmRpbmcgd2hlbiBhdmFpbGFibGUsIGFuZCB0aGUgdHdvIHJlc3VsdHMgYXJlIG1lcmdlZCBsaW5lIGJ5Ci8vIGxpbmUuIFdvcnN0IGNhc2UgaXMgdHdvIG1vZGVsIGNhbGxzLCBzdGlsbCBmYXIgYmVsb3cgdGhlIDEwLWNyZWRpdAovLyBwcmljZSBhdCBXb3JrZXJzIEFJIG5ldXJvbiByYXRlcy4KY29uc3QgUFJPTVBUID0KICAiWW91IGFyZSBhbiBPQ1IgZW5naW5lLiBUcmFuc2NyaWJlIEFMTCB0ZXh0IHZpc2libGUgaW4gdGhpcyBpbWFnZSwgdmVyYmF0aW0sIGxpbmUgYnkgbGluZSwgaW4gcmVhZGluZyBvcmRlciBmcm9tIHRvcCB0byBib3R0b20gYW5kIGxlZnQgdG8gcmlnaHQuICIgKwogICJJbmNsdWRlIGV2ZXJ5IGxpbmU6IGhlYWRsaW5lcywgc3ViaGVhZGluZ3MsIHNtYWxsIHByaW50LCBjYXB0aW9ucywgbGFiZWxzLCBhbmQgbGlnaHQgb3IgbG93LWNvbnRyYXN0IHRleHQgb24gZGFyaywgY29sb3JlZCwgb3IgZ3JhZGllbnQgYmFja2dyb3VuZHMuICIgKwogICJTY2FuIHRoZSB3aG9sZSBpbWFnZSByZWdpb24gYnkgcmVnaW9uIGJlZm9yZSBhbnN3ZXJpbmc7IGRvIG5vdCBzdG9wIGFmdGVyIHRoZSBtb3N0IHByb21pbmVudCBsaW5lLiAiICsKICAiUHJlc2VydmUgbGluZSBicmVha3MsIGNhcGl0YWxpemF0aW9uLCBhbmQgcHVuY3R1YXRpb24gZXhhY3RseS4gIiArCiAgIlJldHVybiBvbmx5IHRoZSB0cmFuc2NyaWJlZCB0ZXh0OiBubyBtYXJrZG93biwgbm8gZXhwbGFuYXRpb25zLCBubyBkZXNjcmlwdGlvbnMgb2YgdGhlIGltYWdlLiAiICsKICAiSWYgdGhlcmUgaXMgdHJ1bHkgbm8gdGV4dCBhbnl3aGVyZSwgcmV0dXJuIGV4YWN0bHk6IE5vIHRleHQgZGV0ZWN0ZWQiOwoKY29uc3QgUkVUUllfUFJPTVBUID0KICAiWW91IGFyZSBhbiBPQ1IgZW5naW5lIGRvaW5nIGEgc2Vjb25kLCBleGhhdXN0aXZlIHBhc3MuIEEgcHJldmlvdXMgcGFzcyBtYXkgaGF2ZSBtaXNzZWQgbGluZXMuICIgKwogICJUcmFuc2NyaWJlIEFMTCB0ZXh0IHZpc2libGUgaW4gdGhpcyBpbWFnZSwgdmVyYmF0aW0sIGxpbmUgYnkgbGluZSwgdG9wIHRvIGJvdHRvbS4gIiArCiAgIlBheSBzcGVjaWFsIGF0dGVudGlvbiB0byBsaWdodC1jb2xvcmVkIHRleHQgKHdoaXRlLCBwYWxlLCB5ZWxsb3cpIG9uIGRhcmsgb3IgZ3JhZGllbnQgYmFja2dyb3VuZHMsIHRleHQgbmVhciB0aGUgZWRnZXMsIGFuZCB0ZXh0IG92ZXJsYXBwaW5nIHNoYXBlcyBvciBncmFwaGljcy4gIiArCiAgIkV2ZXJ5IHNlcGFyYXRlIGxpbmUgb2YgdGV4dCBtdXN0IGFwcGVhciBvbiBpdHMgb3duIGxpbmUgaW4geW91ciBhbnN3ZXIuICIgKwogICJSZXR1cm4gb25seSB0aGUgdHJhbnNjcmliZWQgdGV4dDogbm8gbWFya2Rvd24sIG5vIGV4cGxhbmF0aW9ucy4gIiArCiAgIklmIHRoZXJlIGlzIHRydWx5IG5vIHRleHQgYW55d2hlcmUsIHJldHVybiBleGFjdGx5OiBObyB0ZXh0IGRldGVjdGVkIjsKCi8vIFRoZSB2aXNpb24gbW9kZWwgc29tZXRpbWVzIHdyYXBzIHRoZSB0cmFuc2NyaXB0aW9uIGluIG1hcmtkb3duCi8vICgiKipUcmFuc2NyaWJlZCBUZXh0OioqIiwgYnVsbGV0IGxpc3RzLCBhIHRyYWlsaW5nICIqKk5vdGU6KiogLi4uIgovLyBjb21tZW50YXJ5KSBkZXNwaXRlIHRoZSBwcm9tcHQuIFN0cmlwIHRoYXQgd3JhcHBlciBkZXRlcm1pbmlzdGljYWxseS4KZXhwb3J0IGZ1bmN0aW9uIGNsZWFuT2NyVGV4dCh0ZXh0OiBzdHJpbmcpOiBzdHJpbmcgewogIGNvbnN0IG91dDogc3RyaW5nW10gPSBbXTsKICAvLyBCb3VuZGVkIHNjYW46IHByb3ZpZGVyIHRleHQgaXMgY2FwcGVkIGJlZm9yZSB0aGlzIHJ1bnMsIGFuZCB0aGUgY2FwCiAgLy8gaXMgcmVwZWF0ZWQgaGVyZSBzbyBkaXJlY3QgY2FsbGVycyBjYW5ub3QgZmVlZCB1bmJvdW5kZWQgaW5wdXQuCiAgZm9yIChjb25zdCByYXcgb2YgdGV4dC5zbGljZSgwLCAxMDBfMDAwKS5zcGxpdCgvXHI/XG4vKSkgewogICAgY29uc3QgbGluZSA9IHJhdy50cmltKCk7CiAgICBpZiAoIWxpbmUpIGNvbnRpbnVlOwogICAgaWYgKC9eXCp7MCwyfSh0cmFuc2NyaWJlZCB0ZXh0fHRyYW5zY3JpcHRpb258b2NyKCByZXN1bHR8IG91dHB1dCk/fHRleHQpXCp7MCwyfTo/XCp7MCwyfSQvaS50ZXN0KGxpbmUpKSBjb250aW51ZTsKICAgIGlmICgvXlwqezAsMn1ub3RlXCp7MCwyfTovaS50ZXN0KGxpbmUpKSBicmVhazsKICAgIG91dC5wdXNoKGxpbmUucmVwbGFjZSgvXlstKuKAol1ccysvLCAiIikpOwogIH0KICByZXR1cm4gb3V0LmpvaW4oIlxuIik7Cn0KCmZ1bmN0aW9uIGxpbmVzT2YodGV4dDogc3RyaW5nKTogc3RyaW5nW10gewogIHJldHVybiB0ZXh0LnNsaWNlKDAsIDEwMF8wMDApLnNwbGl0KC9ccj9cbi8pLm1hcCgobGluZSkgPT4gbGluZS50cmltKCkpLmZpbHRlcihCb29sZWFuKTsKfQoKLy8gTWVyZ2UgdHdvIE9DUiBwYXNzZXM6IGtlZXAgdGhlIHJpY2hlciByZXN1bHQgZmlyc3QsIHRoZW4gYXBwZW5kIGFueQovLyBsaW5lcyBvbmx5IHRoZSBvdGhlciBwYXNzIGZvdW5kIChjYXNlLWluc2Vuc2l0aXZlIGRlZHVwZSkuCmV4cG9ydCBmdW5jdGlvbiBtZXJnZU9jclBhc3NlcyhmaXJzdDogc3RyaW5nLCBzZWNvbmQ6IHN0cmluZyk6IHN0cmluZyB7CiAgY29uc3QgYSA9IGxpbmVzT2YoZmlyc3QpOwogIGNvbnN0IGIgPSBsaW5lc09mKHNlY29uZCk7CiAgY29uc3QgW3ByaW1hcnksIGV4dHJhXSA9IGIubGVuZ3RoID4gYS5sZW5ndGggPyBbYiwgYV0gOiBbYSwgYl07CiAgY29uc3Qgc2VlbiA9IG5ldyBTZXQocHJpbWFyeS5tYXAoKGxpbmUpID0+IGxpbmUudG9Mb3dlckNhc2UoKSkpOwogIGNvbnN0IG1lcmdlZCA9IFsuLi5wcmltYXJ5XTsKICBmb3IgKGNvbnN0IGxpbmUgb2YgZXh0cmEpIHsKICAgIGlmICghc2Vlbi5oYXMobGluZS50b0xvd2VyQ2FzZSgpKSkgewogICAgICBzZWVuLmFkZChsaW5lLnRvTG93ZXJDYXNlKCkpOwogICAgICBtZXJnZWQucHVzaChsaW5lKTsKICAgIH0KICB9CiAgcmV0dXJuIG1lcmdlZC5qb2luKCJcbiIpOwp9CgpleHBvcnQgY29uc3Qgb2NySW1hZ2VUb29sOiBUb29sTW9kdWxlID0gewogIG1hbmlmZXN0OiB7CiAgICBpZDogIm9jcl9pbWFnZSIsIGZhbWlseTogIm1lZGlhIiwgdGl0bGU6ICJPQ1IgaW1hZ2UgdG8gdGV4dCIsCiAgICBkZXNjcmlwdGlvbjogIkV4dHJhY3QgdGV4dCBmcm9tIGFuIGltYWdlIG9yIHNjcmVlbnNob3Qgd2l0aCBhIFdvcmtlcnMgQUkgdmlzaW9uIG1vZGVsLiBUaGUgaW1hZ2UgaXMgcHJvY2Vzc2VkIGluIHBsYWludGV4dCBieSBDbG91ZGZsYXJlOyB0aGlzIGlzIG5vdCBlbmQtdG8tZW5kIGVuY3J5cHRlZC4iLAogICAgdGFza0tleXdvcmRzOiBbIm9jciIsICJpbWFnZSIsICJ0ZXh0IiwgImV4dHJhY3QiLCAic2NyZWVuc2hvdCIsICJzY2FuIiwgInJlYWQiXSwKICAgIGJhc2VDcmVkaXRzOiAxMCwgdmFyaWFibGVVbml0OiAibWVnYXBpeGVsIG92ZXIgNCBNUCIsIHZhcmlhYmxlQ3JlZGl0czogMiwKICAgIGV4ZWN1dGlvbjogImhvc3RlZCIsIGF2YWlsYWJpbGl0eTogImxpdmUiLAogICAgcHJpdmFjeUxldmVsOiAicHJvY2Vzc29yIiwgY29udGVudEFjY2VzczogImVwaGVtZXJhbF9wbGFpbnRleHQiLAogICAgcmV0ZW50aW9uOiAiZW5jcnlwdGVkX3VudGlsX2V4cGlyeSIsIHRyYW5zcG9ydDogImh5YnJpZF90bHNfd2hlcmVfbmVnb3RpYXRlZCIsCiAgICBwcm92aWRlcjogImNsb3VkZmxhcmUtd29ya2Vycy1haSIsCiAgICBpbnB1dDogeyBpbWFnZV9iYXNlNjQ6ICJCYXNlNjQgSlBFRy9QTkcvV2ViUCwgbWF4aW11bSA1IE1CIGRlY29kZWQsIDQwOTZweCBwZXIgc2lkZSAvIDE2IE1QIiB9LAogICAgb3V0cHV0OiB7IHRleHQ6ICJFeHRyYWN0ZWQgdGV4dCIgfSwKICB9LAogIGFzeW5jIHJ1bihpbnB1dCwgZW52KSB7CiAgICBpZiAoIWVudj8uQUkgfHwgZW52Lk9DUl9FTkFCTEVEICE9PSAidHJ1ZSIpIHsKICAgICAgdGhyb3cgbmV3IE93bmVyekVycm9yKCJwcm92aWRlcl9ub3RfZW5hYmxlZCIsICJvY3JfaW1hZ2UgaXMgZ2F0ZWQ6IHRoZSBXb3JrZXJzIEFJIHByb3ZpZGVyIGlzIG5vdCBlbmFibGVkIHlldC4gTm8gY3JlZGl0cyB3ZXJlIGNoYXJnZWQuIiwgNTAzKTsKICAgIH0KICAgIGNvbnN0IHsgYnl0ZXMgfSA9IHZhbGlkYXRlZEltYWdlKGlucHV0KTsKICAgIGNvbnN0IG1vZGVsID0gZW52Lk9DUl9NT0RFTCB8fCAiQGNmL21ldGEvbGxhbWEtMy4yLTExYi12aXNpb24taW5zdHJ1Y3QiOwogICAgY29uc3QgbWltZSA9IGJ5dGVzWzBdID09PSAweDg5ID8gImltYWdlL3BuZyIgOiBieXRlc1swXSA9PT0gMHhmZiA/ICJpbWFnZS9qcGVnIiA6ICJpbWFnZS93ZWJwIjsKCiAgICBjb25zdCBhaSA9IGVudi5BSTsKICAgIGNvbnN0IGNhbGxNb2RlbCA9IGFzeW5jIChpbWFnZUJ5dGVzOiBVaW50OEFycmF5LCBpbWFnZU1pbWU6IHN0cmluZywgcHJvbXB0OiBzdHJpbmcpOiBQcm9taXNlPHN0cmluZz4gPT4gewogICAgICBsZXQgcmVzdWx0OiB7IHJlc3BvbnNlPzogdW5rbm93bjsgcmVzdWx0PzogeyByZXNwb25zZT86IHVua25vd24gfSB9OwogICAgICB0cnkgewogICAgICAgIHJlc3VsdCA9IGF3YWl0IHdpdGhQcm92aWRlclRpbWVvdXQoYWkucnVuKG1vZGVsLCB7CiAgICAgICAgICBtZXNzYWdlczogW3sgcm9sZTogInVzZXIiLCBjb250ZW50OiBwcm9tcHQgfV0sCiAgICAgICAgICBpbWFnZTogYGRhdGE6JHtpbWFnZU1pbWV9O2Jhc2U2NCwke3RvQmFzZTY0KGltYWdlQnl0ZXMpfWAsCiAgICAgICAgICBtYXhfdG9rZW5zOiBMSU1JVFMub2NyTWF4VG9rZW5zLAogICAgICAgICAgdGVtcGVyYXR1cmU6IDAsCiAgICAgICAgfSksIDYwXzAwMCwgIldvcmtlcnMgQUkgT0NSIikgYXMgeyByZXNwb25zZT86IHVua25vd247IHJlc3VsdD86IHsgcmVzcG9uc2U/OiB1bmtub3duIH0gfTsKICAgICAgfSBjYXRjaCAoZXJyb3IpIHsKICAgICAgICBpZiAoZXJyb3IgaW5zdGFuY2VvZiBPd25lcnpFcnJvcikgdGhyb3cgZXJyb3I7CiAgICAgICAgLy8gUHJvdmlkZXIgZmFpbHVyZXMgKG92ZXJzaXplZC91bnN1cHBvcnRlZCBpbWFnZSBmb3IgdGhlIG1vZGVsLAogICAgICAgIC8vIHF1b3RhLCB0cmFuc2llbnQgQUkgZXJyb3JzKSBtdXN0IG5ldmVyIHN1cmZhY2UgYXMgYSByYXcKICAgICAgICAvLyBpbnRlcm5hbCBlcnJvci4gTG9nIG9ubHkgdGhlIGVycm9yIG5hbWUsIG5ldmVyIGltYWdlIGNvbnRlbnQuCiAgICAgICAgY29uc29sZS5lcnJvcigib2NyIHByb3ZpZGVyIGZhaWxlZCIsIGVycm9yIGluc3RhbmNlb2YgRXJyb3IgPyBlcnJvci5uYW1lIDogInVua25vd24iKTsKICAgICAgICB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoInByb3ZpZGVyX2ZhaWxlZCIsCiAgICAgICAgICAiVGhlIE9DUiBwcm92aWRlciBjb3VsZCBub3QgcmVhZCB0aGlzIGltYWdlLiBObyBjcmVkaXRzIHdlcmUgY2hhcmdlZC4gVHJ5IGEgc21hbGxlciBKUEVHIG9yIFBORyBzY3JlZW5zaG90IGFuZCByZXRyeS4iLCA1MDIpOwogICAgICB9CiAgICAgIC8vIEJvdW5kIHByb3ZpZGVyIHRleHQgYmVmb3JlIGxpbmUgc3BsaXR0aW5nOiBtYXhfdG9rZW5zIGFscmVhZHkKICAgICAgLy8ga2VlcHMgYSB3ZWxsLWJlaGF2ZWQgbW9kZWwgZmFyIGJlbG93IHRoaXMsIHNvIG9ubHkgYSBmYXVsdHkgb3IKICAgICAgLy8gaG9zdGlsZSBwcm92aWRlciByZXNwb25zZSBpcyBldmVyIGN1dC4KICAgICAgY29uc3QgcmF3ID0gY2FwUHJvdmlkZXJUZXh0KHJlc3VsdC5yZXNwb25zZSA/PyByZXN1bHQucmVzdWx0Py5yZXNwb25zZSwgMTAwXzAwMCk7CiAgICAgIHJldHVybiBjbGVhbk9jclRleHQocmF3LnRyaW0oKSk7CiAgICB9OwoKICAgIC8vIE5vcm1hbGl6ZWQgY29weSB2aWEgSW1hZ2VzOiBib3VuZGVkIHdpZHRoLCBQTkcuIFVzZWQgd2hlbiB0aGUKICAgIC8vIG1vZGVsIHJlamVjdHMgdGhlIG9yaWdpbmFsIChsYXJnZSBwaG90bywgZXhvdGljIEpQRUcvV2ViUCkgYW5kCiAgICAvLyBmb3IgdGhlIGV4aGF1c3RpdmUgc2Vjb25kIHBhc3MuIEJlc3QtZWZmb3J0OiBudWxsIG9uIGZhaWx1cmUuCiAgICBjb25zdCBub3JtYWxpemVkID0gYXN5bmMgKCk6IFByb21pc2U8VWludDhBcnJheSB8IG51bGw+ID0+IHsKICAgICAgaWYgKCFlbnYuSU1BR0VTKSByZXR1cm4gbnVsbDsKICAgICAgdHJ5IHsKICAgICAgICBjb25zdCBlbmhhbmNlZCA9IGF3YWl0IHdpdGhQcm92aWRlclRpbWVvdXQoCiAgICAgICAgICBlbnYuSU1BR0VTCiAgICAgICAgICAgIC5pbnB1dChuZXcgQmxvYihbYnl0ZXMuc2xpY2UoKS5idWZmZXIgYXMgQXJyYXlCdWZmZXJdKS5zdHJlYW0oKSkKICAgICAgICAgICAgLnRyYW5zZm9ybSh7IHdpZHRoOiAxNjAwLCBmaXQ6ICJjb250YWluIiwgY29udHJhc3Q6IDEuMjUsIHNoYXJwZW46IDEuNSwgc2F0dXJhdGlvbjogMC42IH0pCiAgICAgICAgICAgIC5vdXRwdXQoeyBmb3JtYXQ6ICJpbWFnZS9wbmciIH0pLAogICAgICAgICAgMzBfMDAwLAogICAgICAgICAgIkNsb3VkZmxhcmUgSW1hZ2VzIE9DUiBlbmhhbmNlbWVudCIsCiAgICAgICAgKTsKICAgICAgICBjb25zdCBvdXQgPSBhd2FpdCByZWFkUmVzcG9uc2VCeXRlc0NhcHBlZChlbmhhbmNlZC5yZXNwb25zZSgpLCA4XzAwMF8wMDAsICgpID0+CiAgICAgICAgICBuZXcgT3duZXJ6RXJyb3IoInByb3ZpZGVyX291dHB1dF90b29fbGFyZ2UiLCAiRW5oYW5jZWQgaW1hZ2UgZXhjZWVkZWQgdGhlIHNpemUgY2FwIiwgNTAyKSk7CiAgICAgICAgcmV0dXJuIG91dC5sZW5ndGggPiAwID8gb3V0IDogbnVsbDsKICAgICAgfSBjYXRjaCB7CiAgICAgICAgcmV0dXJuIG51bGw7CiAgICAgIH0KICAgIH07CgogICAgbGV0IHRleHQ6IHN0cmluZzsKICAgIHRyeSB7CiAgICAgIHRleHQgPSBhd2FpdCBjYWxsTW9kZWwoYnl0ZXMsIG1pbWUsIFBST01QVCk7CiAgICB9IGNhdGNoIChlcnJvcikgewogICAgICAvLyBPbmUgcmV0cnkgb24gdGhlIG5vcm1hbGl6ZWQgY29weSBiZWZvcmUgZ2l2aW5nIHVwOiBtb3N0IG1vZGVsCiAgICAgIC8vIHJlamVjdGlvbnMgYXJlIHNpemUvZm9ybWF0LCB3aGljaCBub3JtYWxpemF0aW9uIGZpeGVzLgogICAgICBjb25zdCBjb3B5ID0gYXdhaXQgbm9ybWFsaXplZCgpOwogICAgICBpZiAoIWNvcHkpIHRocm93IGVycm9yOwogICAgICB0ZXh0ID0gYXdhaXQgY2FsbE1vZGVsKGNvcHksICJpbWFnZS9wbmciLCBQUk9NUFQpOwogICAgfQoKICAgIC8vIFN1c3BpY2lvdXNseSBzaG9ydCByZXN1bHQ6IGxpa2VseSBtaXNzZWQgbGluZXMuIFJldHJ5IG9uY2Ugb24gYW4KICAgIC8vIGVuaGFuY2VkIGNvcHkgYW5kIG1lcmdlLiBBIGZhaWxlZCBzZWNvbmQgcGFzcyBuZXZlciBkaXNjYXJkcyBhCiAgICAvLyBzdWNjZXNzZnVsIGZpcnN0IHBhc3MuCiAgICBpZiAobGluZXNPZih0ZXh0KS5sZW5ndGggPD0gMSkgewogICAgICBjb25zdCBjb3B5ID0gYXdhaXQgbm9ybWFsaXplZCgpOwogICAgICB0cnkgewogICAgICAgIGNvbnN0IHNlY29uZCA9IGF3YWl0IGNhbGxNb2RlbChjb3B5ID8/IGJ5dGVzLCBjb3B5ID8gImltYWdlL3BuZyIgOiBtaW1lLCBSRVRSWV9QUk9NUFQpOwogICAgICAgIHRleHQgPSBtZXJnZU9jclBhc3Nlcyh0ZXh0LCBzZWNvbmQpOwogICAgICB9IGNhdGNoIHsKICAgICAgICAvLyBLZWVwIHRoZSBmaXJzdC1wYXNzIHRleHQuCiAgICAgIH0KICAgIH0KCiAgICBpZiAoIXRleHQpIHRocm93IG5ldyBPd25lcnpFcnJvcigicHJvdmlkZXJfZmFpbGVkIiwgIldvcmtlcnMgQUkgcmV0dXJuZWQgbm8gdGV4dDsgY3JlZGl0cyByZWZ1bmRlZCIsIDUwMik7CiAgICByZXR1cm4geyB0ZXh0OiB0ZXh0LnNsaWNlKDAsIDEwMF8wMDApLCBtb2RlbCB9OwogIH0sCn07Cg==
+import { toBase64 } from "../crypto";
+import { OwnerzError } from "../types";
+import type { ToolModule } from "./types";
+import { LIMITS, validatedImage } from "../tokenomics";
+import { capProviderText, readResponseBytesCapped, withProviderTimeout } from "./shared";
+
+// OCR needs a vision model; never faked. Workers AI image-to-text runs on
+// Cloudflare (same provider as the Worker), declared as processor. Gated
+// until the AI binding + OCR_ENABLED are deployed, with a daily cap
+// protecting the account neuron quota. See docs/media-tools.md.
+//
+// Quality: the first prompt demands an exhaustive top-to-bottom
+// transcription (light text on dark/gradient backgrounds was being
+// skipped). If the result still looks suspiciously short (zero or one
+// line), a second pass runs on a contrast/sharpen-enhanced copy via the
+// Images binding when available, and the two results are merged line by
+// line. Worst case is two model calls, still far below the 10-credit
+// price at Workers AI neuron rates.
+const PROMPT =
+  "You are an OCR engine. Transcribe ALL text visible in this image, verbatim, line by line, in reading order from top to bottom and left to right. " +
+  "Include every line: headlines, subheadings, small print, captions, labels, and light or low-contrast text on dark, colored, or gradient backgrounds. " +
+  "Scan the whole image region by region before answering; do not stop after the most prominent line. " +
+  "Preserve line breaks, capitalization, and punctuation exactly. " +
+  "Return only the transcribed text: no markdown, no explanations, no descriptions of the image. " +
+  "If there is truly no text anywhere, return exactly: No text detected";
+
+const RETRY_PROMPT =
+  "You are an OCR engine doing a second, exhaustive pass. A previous pass may have missed lines. " +
+  "Transcribe ALL text visible in this image, verbatim, line by line, top to bottom. " +
+  "Pay special attention to light-colored text (white, pale, yellow) on dark or gradient backgrounds, text near the edges, and text overlapping shapes or graphics. " +
+  "Every separate line of text must appear on its own line in your answer. " +
+  "Return only the transcribed text: no markdown, no explanations. " +
+  "If there is truly no text anywhere, return exactly: No text detected";
+
+// The vision model sometimes wraps the transcription in markdown
+// ("**Transcribed Text:**", bullet lists, a trailing "**Note:** ..."
+// commentary) despite the prompt. Strip that wrapper deterministically.
+export function cleanOcrText(text: string): string {
+  const out: string[] = [];
+  // Bounded scan: provider text is capped before this runs, and the cap
+  // is repeated here so direct callers cannot feed unbounded input.
+  for (const raw of text.slice(0, 100_000).split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/^\*{0,2}(transcribed text|transcription|ocr( result| output)?|text)\*{0,2}:?\*{0,2}$/i.test(line)) continue;
+    if (/^\*{0,2}note\*{0,2}:/i.test(line)) break;
+    out.push(line.replace(/^[-*•]\s+/, ""));
+  }
+  return out.join("\n");
+}
+
+function linesOf(text: string): string[] {
+  return text.slice(0, 100_000).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+// Merge two OCR passes: keep the richer result first, then append any
+// lines only the other pass found (case-insensitive dedupe).
+export function mergeOcrPasses(first: string, second: string): string {
+  const a = linesOf(first);
+  const b = linesOf(second);
+  const [primary, extra] = b.length > a.length ? [b, a] : [a, b];
+  const seen = new Set(primary.map((line) => line.toLowerCase()));
+  const merged = [...primary];
+  for (const line of extra) {
+    if (!seen.has(line.toLowerCase())) {
+      seen.add(line.toLowerCase());
+      merged.push(line);
+    }
+  }
+  return merged.join("\n");
+}
+
+export const ocrImageTool: ToolModule = {
+  manifest: {
+    id: "ocr_image", family: "media", title: "OCR image to text",
+    description: "Extract text from an image or screenshot with a Workers AI vision model. The image is processed in plaintext by Cloudflare; this is not end-to-end encrypted.",
+    taskKeywords: ["ocr", "image", "text", "extract", "screenshot", "scan", "read"],
+    baseCredits: 10, variableUnit: "megapixel over 4 MP", variableCredits: 2,
+    execution: "hosted", availability: "live",
+    privacyLevel: "processor", contentAccess: "ephemeral_plaintext",
+    retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated",
+    provider: "cloudflare-workers-ai",
+    input: { image_base64: "Base64 JPEG/PNG/WebP, maximum 5 MB decoded, 4096px per side / 16 MP" },
+    output: { text: "Extracted text" },
+  },
+  async run(input, env) {
+    if (!env?.AI || env.OCR_ENABLED !== "true") {
+      throw new OwnerzError("provider_not_enabled", "ocr_image is gated: the Workers AI provider is not enabled yet. No credits were charged.", 503);
+    }
+    const { bytes } = validatedImage(input);
+    const model = env.OCR_MODEL || "@cf/meta/llama-3.2-11b-vision-instruct";
+    const mime = bytes[0] === 0x89 ? "image/png" : bytes[0] === 0xff ? "image/jpeg" : "image/webp";
+
+    const ai = env.AI;
+    const callModel = async (imageBytes: Uint8Array, imageMime: string, prompt: string): Promise<string> => {
+      let result: { response?: unknown; result?: { response?: unknown } };
+      try {
+        result = await withProviderTimeout(ai.run(model, {
+          messages: [{ role: "user", content: prompt }],
+          image: `data:${imageMime};base64,${toBase64(imageBytes)}`,
+          max_tokens: LIMITS.ocrMaxTokens,
+          temperature: 0,
+        }), 60_000, "Workers AI OCR") as { response?: unknown; result?: { response?: unknown } };
+      } catch (error) {
+        if (error instanceof OwnerzError) throw error;
+        // Provider failures (oversized/unsupported image for the model,
+        // quota, transient AI errors) must never surface as a raw
+        // internal error. Log only the error name, never image content.
+        console.error("ocr provider failed", error instanceof Error ? error.name : "unknown");
+        throw new OwnerzError("provider_failed",
+          "The OCR provider could not read this image. No credits were charged. Try a smaller JPEG or PNG screenshot and retry.", 502);
+      }
+      // Bound provider text before line splitting: max_tokens already
+      // keeps a well-behaved model far below this, so only a faulty or
+      // hostile provider response is ever cut.
+      const raw = capProviderText(result.response ?? result.result?.response, 100_000);
+      return cleanOcrText(raw.trim());
+    };
+
+    // Normalized copy via Images: bounded width, PNG. Used when the
+    // model rejects the original (large photo, exotic JPEG/WebP) and
+    // for the exhaustive second pass. Best-effort: null on failure.
+    const normalized = async (): Promise<Uint8Array | null> => {
+      if (!env.IMAGES) return null;
+      try {
+        const enhanced = await withProviderTimeout(
+          env.IMAGES
+            .input(new Blob([bytes.slice().buffer as ArrayBuffer]).stream())
+            .transform({ width: 1600, fit: "contain", contrast: 1.25, sharpen: 1.5, saturation: 0.6 })
+            .output({ format: "image/png" }),
+          30_000,
+          "Cloudflare Images OCR enhancement",
+        );
+        const out = await readResponseBytesCapped(enhanced.response(), 8_000_000, () =>
+          new OwnerzError("provider_output_too_large", "Enhanced image exceeded the size cap", 502));
+        return out.length > 0 ? out : null;
+      } catch {
+        return null;
+      }
+    };
+
+    let text: string;
+    try {
+      text = await callModel(bytes, mime, PROMPT);
+    } catch (error) {
+      // One retry on the normalized copy before giving up: most model
+      // rejections are size/format, which normalization fixes.
+      const copy = await normalized();
+      if (!copy) throw error;
+      text = await callModel(copy, "image/png", PROMPT);
+    }
+
+    // Suspiciously short result: likely missed lines. Retry once on an
+    // enhanced copy and merge. A failed second pass never discards a
+    // successful first pass.
+    if (linesOf(text).length <= 1) {
+      const copy = await normalized();
+      try {
+        const second = await callModel(copy ?? bytes, copy ? "image/png" : mime, RETRY_PROMPT);
+        text = mergeOcrPasses(text, second);
+      } catch {
+        // Keep the first-pass text.
+      }
+    }
+
+    if (!text) throw new OwnerzError("provider_failed", "Workers AI returned no text; credits refunded", 502);
+    return { text: text.slice(0, 100_000), model };
+  },
+};

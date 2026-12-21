@@ -1,1 +1,51 @@
-aW1wb3J0IHsgZXh0cmFjdFRleHQsIGdldERvY3VtZW50UHJveHkgfSBmcm9tICJ1bnBkZiI7CmltcG9ydCB7IGRlY29kZUJhc2U2NENhcHBlZCB9IGZyb20gIi4vc2hhcmVkIjsKaW1wb3J0IHsgT3duZXJ6RXJyb3IgfSBmcm9tICIuLi90eXBlcyI7CmltcG9ydCB0eXBlIHsgVG9vbE1vZHVsZSB9IGZyb20gIi4vdHlwZXMiOwppbXBvcnQgeyBMSU1JVFMgfSBmcm9tICIuLi90b2tlbm9taWNzIjsKCmNvbnN0IE1BWF9QREZfQllURVMgPSA1XzAwMF8wMDA7CgpleHBvcnQgY29uc3QgcGRmVG9UZXh0VG9vbDogVG9vbE1vZHVsZSA9IHsKICBtYW5pZmVzdDogewogICAgaWQ6ICJwZGZfdG9fdGV4dCIsIGZhbWlseTogImRvY3VtZW50cyIsIHRpdGxlOiAiUERGIHRvIHRleHQiLAogICAgZGVzY3JpcHRpb246ICJFeHRyYWN0IHRleHQgZnJvbSBhIHNtYWxsIFBERiB3aXRob3V0IHJldGFpbmluZyB0aGUgZG9jdW1lbnQuIiwKICAgIHRhc2tLZXl3b3JkczogWyJwZGYiLCAiZXh0cmFjdCIsICJ0ZXh0IiwgImRvY3VtZW50IiwgInJlYWQiXSwKICAgIGJhc2VDcmVkaXRzOiAxMCwgdmFyaWFibGVVbml0OiAiMTAwIEtCIiwgdmFyaWFibGVDcmVkaXRzOiAyLAogICAgcHJpdmFjeUxldmVsOiAic2FuZGJveCIsIGNvbnRlbnRBY2Nlc3M6ICJlcGhlbWVyYWxfcGxhaW50ZXh0IiwKICAgIHJldGVudGlvbjogImVuY3J5cHRlZF91bnRpbF9leHBpcnkiLCB0cmFuc3BvcnQ6ICJoeWJyaWRfdGxzX3doZXJlX25lZ290aWF0ZWQiLAogICAgcHJvdmlkZXI6ICJvd25lcnoiLAogICAgaW5wdXQ6IHsgcGRmX2Jhc2U2NDogIkJhc2U2NCBQREYsIG1heGltdW0gNSBNQiIgfSwKICAgIG91dHB1dDogeyB0ZXh0OiAiRXh0cmFjdGVkIHRleHQiLCBwYWdlczogIlBhZ2UgY291bnQiIH0sCiAgfSwKICBhc3luYyBydW4oaW5wdXQpIHsKICAgIC8vIEVuY29kZWQgbGVuZ3RoIGlzIGNoZWNrZWQgYmVmb3JlIGRlY29kaW5nIGFsbG9jYXRlcyBhbnl0aGluZy4KICAgIGNvbnN0IGJ5dGVzID0gZGVjb2RlQmFzZTY0Q2FwcGVkKGlucHV0LnBkZl9iYXNlNjQsIE1BWF9QREZfQllURVMsICJwZGZfYmFzZTY0Iik7CiAgICBjb25zdCBwZGYgPSBhd2FpdCBnZXREb2N1bWVudFByb3h5KGJ5dGVzKTsKICAgIGlmICghTnVtYmVyLmlzRmluaXRlKHBkZi5udW1QYWdlcykgfHwgcGRmLm51bVBhZ2VzIDwgMSkgewogICAgICB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoImludmFsaWRfaW5wdXQiLCAicGRmX2Jhc2U2NCBpcyBub3QgYSByZWFkYWJsZSBQREYiKTsKICAgIH0KICAgIGlmIChwZGYubnVtUGFnZXMgPiAxMDApIHRocm93IG5ldyBPd25lcnpFcnJvcigiaW5wdXRfdG9vX2xhcmdlIiwgIlBERiBleGNlZWRzIDEwMCBwYWdlcyIsIDQxMyk7CiAgICBjb25zdCBleHRyYWN0ZWQgPSBhd2FpdCBleHRyYWN0VGV4dChwZGYsIHsgbWVyZ2VQYWdlczogdHJ1ZSB9KTsKICAgIGlmIChleHRyYWN0ZWQudGV4dC5sZW5ndGggPiBMSU1JVFMucGRmT3V0cHV0Q2hhcnMpIHRocm93IG5ldyBPd25lcnpFcnJvcigib3V0cHV0X3Rvb19sYXJnZSIsICJFeHRyYWN0ZWQgdGV4dCBleGNlZWRzIDEsMDAwLDAwMCBjaGFyYWN0ZXJzOyBjcmVkaXRzIHJlZnVuZGVkIiwgNDEzKTsKICAgIHJldHVybiB7IHRleHQ6IGV4dHJhY3RlZC50ZXh0LCBwYWdlczogZXh0cmFjdGVkLnRvdGFsUGFnZXMgfTsKICB9LAp9Owo=
+import { extractText, getDocumentProxy } from "unpdf";
+import { decodeBase64Capped } from "./shared";
+import { OwnerzError } from "../types";
+import type { ToolModule } from "./types";
+import { LIMITS } from "../tokenomics";
+
+const MAX_PDF_BYTES = 5_000_000;
+
+export const pdfToTextTool: ToolModule = {
+  manifest: {
+    id: "pdf_to_text", family: "documents", title: "PDF to text",
+    description: "Extract text from a small PDF without retaining the document.",
+    taskKeywords: ["pdf", "extract", "text", "document", "read"],
+    baseCredits: 10, variableUnit: "100 KB", variableCredits: 2,
+    privacyLevel: "sandbox", contentAccess: "ephemeral_plaintext",
+    retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated",
+    provider: "ownerz",
+    input: { pdf_base64: "Base64 PDF, maximum 5 MB" },
+    output: { text: "Extracted text", pages: "Page count" },
+  },
+  async run(input) {
+    // Encoded length is checked before decoding allocates anything.
+    const bytes = decodeBase64Capped(input.pdf_base64, MAX_PDF_BYTES, "pdf_base64");
+    // Parser failures fail closed with a fixed message: the raw parser
+    // error can echo document internals and is never forwarded.
+    let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
+    try {
+      pdf = await getDocumentProxy(bytes);
+    } catch {
+      throw new OwnerzError("invalid_input", "pdf_base64 is not a readable PDF");
+    }
+    if (!Number.isFinite(pdf.numPages) || pdf.numPages < 1) {
+      throw new OwnerzError("invalid_input", "pdf_base64 is not a readable PDF");
+    }
+    if (pdf.numPages > 100) throw new OwnerzError("input_too_large", "PDF exceeds 100 pages", 413);
+    let extracted: Awaited<ReturnType<typeof extractText>>;
+    try {
+      extracted = await extractText(pdf, { mergePages: true });
+    } catch {
+      throw new OwnerzError("invalid_input", "pdf_base64 is not a readable PDF");
+    }
+    if (typeof extracted.text !== "string") {
+      throw new OwnerzError("provider_failed", "PDF text extraction failed; credits refunded", 502);
+    }
+    if (extracted.text.length > LIMITS.pdfOutputChars) throw new OwnerzError("output_too_large", "Extracted text exceeds 1,000,000 characters; credits refunded", 413);
+    const pages = Number.isFinite(extracted.totalPages) && extracted.totalPages >= 1
+      ? Math.min(extracted.totalPages, pdf.numPages)
+      : pdf.numPages;
+    return { text: extracted.text, pages };
+  },
+};

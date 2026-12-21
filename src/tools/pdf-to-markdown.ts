@@ -1,1 +1,87 @@
-aW1wb3J0IHsgZXh0cmFjdFRleHQsIGdldERvY3VtZW50UHJveHkgfSBmcm9tICJ1bnBkZiI7CmltcG9ydCB7IGRlY29kZUJhc2U2NENhcHBlZCB9IGZyb20gIi4vc2hhcmVkIjsKaW1wb3J0IHsgT3duZXJ6RXJyb3IgfSBmcm9tICIuLi90eXBlcyI7CmltcG9ydCB0eXBlIHsgVG9vbE1vZHVsZSB9IGZyb20gIi4vdHlwZXMiOwppbXBvcnQgeyBMSU1JVFMgfSBmcm9tICIuLi90b2tlbm9taWNzIjsKCmNvbnN0IE1BWF9QREZfQllURVMgPSA1XzAwMF8wMDA7CgovLyBIZXVyaXN0aWMgc3RydWN0dXJlIHJlY292ZXJ5OiBzaG9ydCBBTEwtQ0FQUyBvciBudW1iZXJlZCBsaW5lcyBiZWNvbWUKLy8gaGVhZGluZ3MsIGJ1bGxldCBnbHlwaHMgYmVjb21lIGxpc3QgaXRlbXMsIHBhZ2VzIGFyZSBzZXBhcmF0ZWQuIFRoaXMgaXMKLy8gZGV0ZXJtaW5pc3RpYyB0ZXh0IGV4dHJhY3Rpb24sIG5vdCBsYXlvdXQgQUk7IHRhYmxlcyBhcmUgbm90IHJlY29uc3RydWN0ZWQuCmZ1bmN0aW9uIHRvTWFya2Rvd24ocGFnZXM6IHN0cmluZ1tdKTogc3RyaW5nIHsKICBjb25zdCBvdXQ6IHN0cmluZ1tdID0gW107CiAgcGFnZXMuZm9yRWFjaCgocGFnZSwgaW5kZXgpID0+IHsKICAgIGlmIChpbmRleCA+IDApIG91dC5wdXNoKCIiLCAiLS0tIiwgIiIpOwogICAgZm9yIChjb25zdCByYXdMaW5lIG9mIHBhZ2Uuc3BsaXQoL1xuLykpIHsKICAgICAgY29uc3QgbGluZSA9IHJhd0xpbmUudHJpbSgpOwogICAgICBpZiAoIWxpbmUpIHsgb3V0LnB1c2goIiIpOyBjb250aW51ZTsgfQogICAgICBjb25zdCBidWxsZXQgPSBsaW5lLm1hdGNoKC9eW+KAosK34paq4pemKi1dXHMrKC4qKSQvKTsKICAgICAgaWYgKGJ1bGxldCkgeyBvdXQucHVzaChgLSAke2J1bGxldFsxXX1gKTsgY29udGludWU7IH0KICAgICAgY29uc3QgbnVtYmVyZWQgPSBsaW5lLm1hdGNoKC9eKFxkKyg/OlwuXGQrKSopWy4pXVxzKyguezMsODB9KSQvKTsKICAgICAgY29uc3QgaXNDYXBzID0gbGluZS5sZW5ndGggPj0gMyAmJiBsaW5lLmxlbmd0aCA8PSA4MCAmJiBsaW5lID09PSBsaW5lLnRvVXBwZXJDYXNlKCkgJiYgL1tBLVpdLy50ZXN0KGxpbmUpOwogICAgICBpZiAoaXNDYXBzKSBvdXQucHVzaCgiIiwgYCMjICR7bGluZS5jaGFyQXQoMCl9JHtsaW5lLnNsaWNlKDEpLnRvTG93ZXJDYXNlKCl9YCwgIiIpOwogICAgICBlbHNlIGlmIChudW1iZXJlZCAmJiAhL1suIT9dJC8udGVzdChudW1iZXJlZFsyXSkpIG91dC5wdXNoKCIiLCBgIyMjICR7bnVtYmVyZWRbMV19LiAke251bWJlcmVkWzJdfWAsICIiKTsKICAgICAgZWxzZSBvdXQucHVzaChsaW5lKTsKICAgIH0KICB9KTsKICByZXR1cm4gb3V0LmpvaW4oIlxuIikucmVwbGFjZSgvXG57Myx9L2csICJcblxuIikudHJpbSgpOwp9CgpleHBvcnQgY29uc3QgcGRmVG9NYXJrZG93blRvb2w6IFRvb2xNb2R1bGUgPSB7CiAgbWFuaWZlc3Q6IHsKICAgIGlkOiAicGRmX3RvX21hcmtkb3duIiwgZmFtaWx5OiAiZG9jdW1lbnRzIiwgdGl0bGU6ICJQREYgdG8gTWFya2Rvd24iLAogICAgZGVzY3JpcHRpb246ICJFeHRyYWN0IGEgc21hbGwgUERGIGFzIE1hcmtkb3duIHdpdGggaGVhZGluZ3MsIGxpc3RzLCBhbmQgcGFnZSBicmVha3MgcmVjb3ZlcmVkIGhldXJpc3RpY2FsbHkuIFRhYmxlcyBhcmUgbm90IHJlY29uc3RydWN0ZWQuIiwKICAgIHRhc2tLZXl3b3JkczogWyJwZGYiLCAibWFya2Rvd24iLCAiY29udmVydCIsICJleHRyYWN0IiwgImRvY3VtZW50IiwgIm1kIl0sCiAgICBiYXNlQ3JlZGl0czogMTAsIHZhcmlhYmxlVW5pdDogIjEwMCBLQiIsIHZhcmlhYmxlQ3JlZGl0czogMiwKICAgIHByaXZhY3lMZXZlbDogInNhbmRib3giLCBjb250ZW50QWNjZXNzOiAiZXBoZW1lcmFsX3BsYWludGV4dCIsCiAgICByZXRlbnRpb246ICJlbmNyeXB0ZWRfdW50aWxfZXhwaXJ5IiwgdHJhbnNwb3J0OiAiaHlicmlkX3Rsc193aGVyZV9uZWdvdGlhdGVkIiwKICAgIHByb3ZpZGVyOiAib3duZXJ6IiwKICAgIGlucHV0OiB7IHBkZl9iYXNlNjQ6ICJCYXNlNjQgUERGLCBtYXhpbXVtIDUgTUIgLyAxMDAgcGFnZXMiIH0sCiAgICBvdXRwdXQ6IHsgbWFya2Rvd246ICJNYXJrZG93biB0ZXh0IiwgcGFnZXM6ICJQYWdlIGNvdW50IiB9LAogIH0sCiAgYXN5bmMgcnVuKGlucHV0KSB7CiAgICAvLyBFbmNvZGVkIGxlbmd0aCBpcyBjaGVja2VkIGJlZm9yZSBkZWNvZGluZyBhbGxvY2F0ZXMgYW55dGhpbmcuCiAgICBjb25zdCBieXRlcyA9IGRlY29kZUJhc2U2NENhcHBlZChpbnB1dC5wZGZfYmFzZTY0LCBNQVhfUERGX0JZVEVTLCAicGRmX2Jhc2U2NCIpOwogICAgY29uc3QgcGRmID0gYXdhaXQgZ2V0RG9jdW1lbnRQcm94eShieXRlcyk7CiAgICBpZiAoIU51bWJlci5pc0Zpbml0ZShwZGYubnVtUGFnZXMpIHx8IHBkZi5udW1QYWdlcyA8IDEpIHsKICAgICAgdGhyb3cgbmV3IE93bmVyekVycm9yKCJpbnZhbGlkX2lucHV0IiwgInBkZl9iYXNlNjQgaXMgbm90IGEgcmVhZGFibGUgUERGIik7CiAgICB9CiAgICBpZiAocGRmLm51bVBhZ2VzID4gMTAwKSB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoImlucHV0X3Rvb19sYXJnZSIsICJQREYgZXhjZWVkcyAxMDAgcGFnZXMiLCA0MTMpOwogICAgY29uc3QgZXh0cmFjdGVkID0gYXdhaXQgZXh0cmFjdFRleHQocGRmLCB7IG1lcmdlUGFnZXM6IGZhbHNlIH0pOwogICAgY29uc3QgcGFnZXMgPSBBcnJheS5pc0FycmF5KGV4dHJhY3RlZC50ZXh0KSA/IGV4dHJhY3RlZC50ZXh0IDogW2V4dHJhY3RlZC50ZXh0XTsKICAgIC8vIEN1bXVsYXRpdmUgYm91bmQgYmVmb3JlIHN0cnVjdHVyZSByZWNvdmVyeSBidWlsZHMgYSBzZWNvbmQgY29weToKICAgIC8vIGEgc21hbGwgY29tcHJlc3NlZCBQREYgbXVzdCBub3QgZXhwYW5kIGludG8gdW5ib3VuZGVkIHRleHQgd29yay4KICAgIGxldCBleHRyYWN0ZWRDaGFycyA9IDA7CiAgICBmb3IgKGNvbnN0IHBhZ2Ugb2YgcGFnZXMpIHsKICAgICAgZXh0cmFjdGVkQ2hhcnMgKz0gdHlwZW9mIHBhZ2UgPT09ICJzdHJpbmciID8gcGFnZS5sZW5ndGggOiAwOwogICAgICBpZiAoZXh0cmFjdGVkQ2hhcnMgPiBMSU1JVFMucGRmT3V0cHV0Q2hhcnMpIHsKICAgICAgICB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoIm91dHB1dF90b29fbGFyZ2UiLCAiRXh0cmFjdGVkIE1hcmtkb3duIGV4Y2VlZHMgMSwwMDAsMDAwIGNoYXJhY3RlcnM7IGNyZWRpdHMgcmVmdW5kZWQiLCA0MTMpOwogICAgICB9CiAgICB9CiAgICBjb25zdCBtYXJrZG93biA9IHRvTWFya2Rvd24ocGFnZXMpOwogICAgaWYgKG1hcmtkb3duLmxlbmd0aCA+IExJTUlUUy5wZGZPdXRwdXRDaGFycykgdGhyb3cgbmV3IE93bmVyekVycm9yKCJvdXRwdXRfdG9vX2xhcmdlIiwgIkV4dHJhY3RlZCBNYXJrZG93biBleGNlZWRzIDEsMDAwLDAwMCBjaGFyYWN0ZXJzOyBjcmVkaXRzIHJlZnVuZGVkIiwgNDEzKTsKICAgIHJldHVybiB7IG1hcmtkb3duLCBwYWdlczogZXh0cmFjdGVkLnRvdGFsUGFnZXMgfTsKICB9LAp9Owo=
+import { extractText, getDocumentProxy } from "unpdf";
+import { decodeBase64Capped } from "./shared";
+import { OwnerzError } from "../types";
+import type { ToolModule } from "./types";
+import { LIMITS } from "../tokenomics";
+
+const MAX_PDF_BYTES = 5_000_000;
+
+// Heuristic structure recovery: short ALL-CAPS or numbered lines become
+// headings, bullet glyphs become list items, pages are separated. This is
+// deterministic text extraction, not layout AI; tables are not reconstructed.
+function toMarkdown(pages: string[]): string {
+  const out: string[] = [];
+  pages.forEach((page, index) => {
+    if (index > 0) out.push("", "---", "");
+    for (const rawLine of page.split(/\n/)) {
+      const line = rawLine.trim();
+      if (!line) { out.push(""); continue; }
+      const bullet = line.match(/^[•·▪◦*-]\s+(.*)$/);
+      if (bullet) { out.push(`- ${bullet[1]}`); continue; }
+      // Headings are short by construction; the length guard keeps the
+      // numbered-heading pattern off arbitrarily long digit lines, where
+      // it backtracks quadratically.
+      const numbered = line.length <= 256 ? line.match(/^(\d+(?:\.\d+)*)[.)]\s+(.{3,80})$/) : null;
+      const isCaps = line.length >= 3 && line.length <= 80 && line === line.toUpperCase() && /[A-Z]/.test(line);
+      if (isCaps) out.push("", `## ${line.charAt(0)}${line.slice(1).toLowerCase()}`, "");
+      else if (numbered && !/[.!?]$/.test(numbered[2])) out.push("", `### ${numbered[1]}. ${numbered[2]}`, "");
+      else out.push(line);
+    }
+  });
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+export const pdfToMarkdownTool: ToolModule = {
+  manifest: {
+    id: "pdf_to_markdown", family: "documents", title: "PDF to Markdown",
+    description: "Extract a small PDF as Markdown with headings, lists, and page breaks recovered heuristically. Tables are not reconstructed.",
+    taskKeywords: ["pdf", "markdown", "convert", "extract", "document", "md"],
+    baseCredits: 10, variableUnit: "100 KB", variableCredits: 2,
+    privacyLevel: "sandbox", contentAccess: "ephemeral_plaintext",
+    retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated",
+    provider: "ownerz",
+    input: { pdf_base64: "Base64 PDF, maximum 5 MB / 100 pages" },
+    output: { markdown: "Markdown text", pages: "Page count" },
+  },
+  async run(input) {
+    // Encoded length is checked before decoding allocates anything.
+    const bytes = decodeBase64Capped(input.pdf_base64, MAX_PDF_BYTES, "pdf_base64");
+    // Parser failures fail closed with a fixed message: the raw parser
+    // error can echo document internals and is never forwarded.
+    let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
+    try {
+      pdf = await getDocumentProxy(bytes);
+    } catch {
+      throw new OwnerzError("invalid_input", "pdf_base64 is not a readable PDF");
+    }
+    if (!Number.isFinite(pdf.numPages) || pdf.numPages < 1) {
+      throw new OwnerzError("invalid_input", "pdf_base64 is not a readable PDF");
+    }
+    if (pdf.numPages > 100) throw new OwnerzError("input_too_large", "PDF exceeds 100 pages", 413);
+    let extracted: Awaited<ReturnType<typeof extractText>>;
+    try {
+      extracted = await extractText(pdf, { mergePages: false });
+    } catch {
+      throw new OwnerzError("invalid_input", "pdf_base64 is not a readable PDF");
+    }
+    const pages = Array.isArray(extracted.text) ? extracted.text : [extracted.text];
+    if (pages.length > 100 || pages.some((page) => typeof page !== "string")) {
+      throw new OwnerzError("provider_failed", "PDF text extraction failed; credits refunded", 502);
+    }
+    // Cumulative bound before structure recovery builds a second copy:
+    // a small compressed PDF must not expand into unbounded text work.
+    let extractedChars = 0;
+    for (const page of pages) {
+      extractedChars += typeof page === "string" ? page.length : 0;
+      if (extractedChars > LIMITS.pdfOutputChars) {
+        throw new OwnerzError("output_too_large", "Extracted Markdown exceeds 1,000,000 characters; credits refunded", 413);
+      }
+    }
+    const markdown = toMarkdown(pages);
+    if (markdown.length > LIMITS.pdfOutputChars) throw new OwnerzError("output_too_large", "Extracted Markdown exceeds 1,000,000 characters; credits refunded", 413);
+    const totalPages = Number.isFinite(extracted.totalPages) && extracted.totalPages >= 1
+      ? Math.min(extracted.totalPages, pdf.numPages)
+      : pdf.numPages;
+    return { markdown, pages: totalPages };
+  },
+};
