@@ -31,6 +31,7 @@ export interface PaymentEnv {
    */
   TREASURY_ADDRESS?: string;
   STARKNET_CHAIN_ID?: string;
+  STARKNET_RPC_URL?: string;
   USDC_ADDRESS?: string;
   STRK_ADDRESS?: string;
   /** Mainnet slots: unset in production; setting them enables nothing. */
@@ -119,6 +120,79 @@ export const OPEN_NOTE_DUST_ATOMIC = 1n;
  * in intents for preflight display; the wallet remains the authority.
  */
 export const STRK20_POOL_FEE_STRK_ATOMIC = 2_000_000_000_000_000_000n;
+
+export interface PoolFeeReading {
+  pool_fee_strk_atomic: string;
+  pool_fee_strk: string;
+  source: "live_rpc" | "last_verified";
+  network: "starknet-sepolia";
+  note: string;
+}
+
+function formatStrkAtomic(atomic: bigint): string {
+  const whole = atomic / 10n ** 18n;
+  const frac = (atomic % 10n ** 18n).toString().padStart(18, "0").replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : whole.toString();
+}
+
+/**
+ * Live STRK20 pool-fee display (P0): read `get_fee_amount()` from the
+ * configured Sepolia pool over RPC, bounded and fail-soft. On any
+ * failure the last on-chain-verified value is returned and labeled as
+ * such — never presented as live. The wallet remains the authority at
+ * signing time; a changed fee must be re-shown before signing.
+ */
+export async function readPoolFee(
+  env: PaymentEnv,
+  fetchFn: typeof fetch = fetch,
+): Promise<PoolFeeReading> {
+  const fallback = (note: string): PoolFeeReading => ({
+    pool_fee_strk_atomic: STRK20_POOL_FEE_STRK_ATOMIC.toString(),
+    pool_fee_strk: formatStrkAtomic(STRK20_POOL_FEE_STRK_ATOMIC),
+    source: "last_verified",
+    network: "starknet-sepolia",
+    note,
+  });
+  const pool = normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS);
+  const rpc = (env.STARKNET_RPC_URL ?? "").trim();
+  if (!pool || !/^https:\/\//.test(rpc) || rpc.length > 2048) {
+    return fallback("Pool fee last verified on-chain 2026-12-19; live read not configured. The wallet shows the fee before you sign.");
+  }
+  try {
+    const res = await fetchFn(rpc, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: AbortSignal.timeout(4000),
+      body: JSON.stringify({
+        jsonrpc: "2.0", id: 1, method: "starknet_call",
+        params: [{
+          contract_address: pool,
+          entry_point_selector: hash.getSelectorFromName("get_fee_amount"),
+          calldata: [],
+        }, "latest"],
+      }),
+    });
+    if (!res.ok) throw new Error(`pool fee rpc ${res.status}`);
+    const data = await res.json() as { result?: unknown };
+    const result = Array.isArray(data.result) ? data.result : [];
+    // u256 return: [low, high] bounded felts.
+    if (result.length < 1 || result.length > 2
+      || !result.every((v) => typeof v === "string" && /^0x[0-9a-fA-F]{1,64}$/.test(v))) {
+      throw new Error("pool fee result is not a bounded u256");
+    }
+    const atomic = BigInt(result[0] as string) + (result[1] ? BigInt(result[1] as string) << 128n : 0n);
+    if (atomic <= 0n || atomic > 1000n * 10n ** 18n) throw new Error("pool fee out of sane range");
+    return {
+      pool_fee_strk_atomic: atomic.toString(),
+      pool_fee_strk: formatStrkAtomic(atomic),
+      source: "live_rpc",
+      network: "starknet-sepolia",
+      note: "Read live from the STRK20 pool (get_fee_amount) on Starknet Sepolia. Paid from shielded STRK on top of the amount; the wallet re-checks before signing.",
+    };
+  } catch {
+    return fallback("Live pool-fee read failed; showing the fee last verified on-chain 2026-12-19. The wallet shows the fee before you sign.");
+  }
+}
 
 export function resolvePaymentConfig(
   env: PaymentEnv,
