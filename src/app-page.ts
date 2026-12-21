@@ -30,7 +30,7 @@ ${siteHeadHtml({ page: "App", origin, path: "/app", description: "Run private Ow
 <style>
 :root{color-scheme:dark;--ink:#eef2ff;--muted:#cbd6f5;--line:#43508a;--panel:rgba(8,12,34,.82);--accent:#8fd8ff}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{overflow-x:clip}
-body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94),rgba(5,10,42,.78) 46%,rgba(5,7,22,.35)),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.9) 78%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716;min-height:100vh}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94),rgba(5,10,42,.78) 46%,rgba(5,7,22,.35)),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.9) 78%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #050716;min-height:100vh}
 main{max-width:1120px;margin:auto;padding:28px 20px 64px}
 .brand{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
 .brand img{width:min(260px,62vw);height:auto}
@@ -103,7 +103,7 @@ a{color:var(--accent)}
 .rp-blocked{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:22px;background:#0a1030;color:var(--ink);font-size:14px;line-height:1.55}
 
 /* Glass navbar + components (Ownerz original site language) */
-body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716}
+body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #050716}
 header.brand{position:sticky;top:10px;z-index:60;padding:10px 16px;border:1px solid rgba(143,216,255,.38);border-radius:18px;background:linear-gradient(145deg,rgba(16,24,68,.52),rgba(6,10,34,.42));backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(238,242,255,.16)}
 header.brand img{width:min(180px,42vw)}
 .nav a{border-radius:999px;padding:9px 12px;transition:background .2s,color .2s,border-color .2s;border:1px solid transparent}
@@ -1057,8 +1057,8 @@ async function runPanel(tool, scope) {
       body: JSON.stringify({ text: paramValue("text", tool.id), target: paramValue("target", tool.id),
         formality: paramValue("formality", tool.id) || undefined,
         lumo_api_key: sessionKey || undefined }) });
-    headline = data.translations.map((t) => t.text).join("\n\n") +
-      "\n\n— Proton Translate (" + data.mode + ", " + data.characters + " characters" +
+    headline = data.translations.map((t) => t.text).join("\\n\\n") +
+      "\\n\\n— Proton Translate (" + data.mode + ", " + data.characters + " characters" +
       (data.credits ? ", " + data.credits + " credits" : ", no Ownerz credits") + ")";
   } else if (tool.id === "payment_links") {
     data = await fetchJson("/api/payment-links", { method: "POST", headers: { "content-type": "application/json" },
