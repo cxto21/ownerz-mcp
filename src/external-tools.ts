@@ -36,7 +36,7 @@ export const EXTERNAL_LIMITS = {
 } as const;
 
 // Function selectors: keccak256(signature)[0:4].
-const SEL = { toolCount: "0x2f23b23b", getToolConfig: "0x17845355" } as const;
+const SEL = { toolCount: "0xfaf23b23", getToolConfig: "0xa0178453" } as const;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
 export interface ExternalToolConfig {
