@@ -107,7 +107,7 @@ export function ownerzAgentCard(origin: string): Record<string, unknown> {
     preferredTransport: "JSONRPC",
     additionalInterfaces: [{ url: `${o}/mcp`, transport: "MCP" }],
     provider: { organization: "Ownerz", url: o },
-    version: "0.32.34",
+    version: "0.32.35",
     documentationUrl: `${o}/developers`,
     capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false },
     defaultInputModes: ["text/plain", "application/json"],
