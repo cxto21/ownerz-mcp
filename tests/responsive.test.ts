@@ -80,7 +80,10 @@ describe("/app responsive preview UI", () => {
     expect(html).toContain("never strip");
     expect(html).toContain("blocks embedding");
     expect(html).toContain("/api/responsive/frame-check");
-    expect(html).toContain("allow-scripts allow-same-origin allow-forms allow-popups");
+    // No allow-same-origin: allow-scripts + allow-same-origin lets framed
+    // script reach this page's DOM, where session keys live.
+    expect(html).toContain('sandbox", "allow-scripts allow-forms allow-popups"');
+    expect(html).not.toContain("allow-same-origin");
     expect(html).not.toContain("allow-top-navigation");
   });
 });

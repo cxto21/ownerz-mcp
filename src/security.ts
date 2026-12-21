@@ -84,7 +84,12 @@ function assertSafeIdentifier(value: string, label: string, maxLength = 160): st
 export function clientIp(request: Request): string {
   // Cloudflare sets cf-connecting-ip. Do not trust x-forwarded-for by default:
   // clients can spoof it when the Worker is reached through another proxy.
-  return request.headers.get("cf-connecting-ip")?.trim() || "unknown";
+  // Bound and shape-check the value: it becomes a rate-limit subject,
+  // and a garbage or oversize header must collapse to one bucket
+  // instead of minting a fresh bucket (or a huge hash input) per value.
+  const value = request.headers.get("cf-connecting-ip")?.trim() ?? "";
+  if (!value || value.length > 64 || !/^[0-9A-Fa-f:.]+$/.test(value)) return "unknown";
+  return value;
 }
 
 export async function rateLimitSubjectHash(scope: string, subject: string): Promise<string> {
@@ -105,17 +110,30 @@ export async function consumeRateLimit(
   input: { scope: string; subject: string; limit: number; windowSeconds: number; cost?: number; now?: number },
 ): Promise<RateLimitResult> {
   const scope = assertSafeIdentifier(input.scope, "Rate-limit scope", 80);
+  // Finite checks first: NaN comparisons are all false, so a NaN
+  // limit/window/cost would otherwise slip past every bound below.
+  if (![input.limit, input.windowSeconds, input.cost ?? 1, input.now ?? nowSeconds()]
+      .every((value) => typeof value === "number" && Number.isFinite(value))) {
+    throw new OwnerzError("invalid_rate_limit_policy", "Rate-limit policy is invalid", 500);
+  }
   const limit = Math.floor(input.limit);
   const windowSeconds = Math.floor(input.windowSeconds);
   const cost = Math.floor(input.cost ?? 1);
   const timestamp = Math.floor(input.now ?? nowSeconds());
-  if (limit < 1 || windowSeconds < 1 || cost < 1 || cost > limit) {
+  if (limit < 1 || limit > 1_000_000 || windowSeconds < 1 || windowSeconds > 31 * 86_400
+      || cost < 1 || cost > limit || timestamp < 0 || timestamp > 4_102_444_800) {
     throw new OwnerzError("invalid_rate_limit_policy", "Rate-limit policy is invalid", 500);
   }
+  // Subjects are IPs, account/key ids, or wallet addresses. Bound the
+  // hash input pre-DB; an empty subject shares the "unknown" bucket.
+  if (typeof input.subject !== "string" || input.subject.length > 256) {
+    throw new OwnerzError("invalid_rate_limit_subject", "Rate-limit subject is invalid", 400);
+  }
+  const subject = input.subject || "unknown";
 
   const windowStart = Math.floor(timestamp / windowSeconds) * windowSeconds;
   const resetAt = windowStart + windowSeconds;
-  const subjectHash = await rateLimitSubjectHash(scope, input.subject);
+  const subjectHash = await rateLimitSubjectHash(scope, subject);
   const row = await env.DB.prepare(
     `INSERT INTO rate_limit_buckets (scope, subject_hash, window_start, window_seconds, count, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)
@@ -211,13 +229,18 @@ const AUDIT_METADATA_KEYS = new Set([
 
 export function sanitizeAuditMetadata(metadata: Record<string, unknown> = {}): Record<string, string | number | boolean> {
   const safe: Record<string, string | number | boolean> = {};
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return safe;
+  let scanned = 0;
   for (const [key, value] of Object.entries(metadata)) {
+    if (++scanned > 64) break;
     if (!AUDIT_METADATA_KEYS.has(key)) continue;
-    if (typeof value === "number" && Number.isFinite(value)) safe[key] = value;
+    if (typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 1_000_000_000_000) safe[key] = value;
     else if (typeof value === "boolean") safe[key] = value;
-    else if (typeof value === "string") {
-      const normalized = value.trim().slice(0, 128);
-      if (!normalized || normalized.includes("@") || /ownerz(?:_[a-z]+)*_[A-Za-z0-9_-]{8,}/.test(normalized) || /^Bearer\s+/i.test(normalized)) continue;
+    else if (typeof value === "string" && value.length <= 256) {
+      // Drop oversize values instead of truncating them into the log:
+      // allowlisted metadata (ids, codes, scopes) is never this long.
+      const normalized = value.trim();
+      if (!normalized || normalized.length > 128 || normalized.includes("@") || /ownerz(?:_[a-z]+)*_[A-Za-z0-9_-]{8,}/.test(normalized) || /^Bearer\s+/i.test(normalized)) continue;
       safe[key] = normalized;
     }
   }
@@ -238,6 +261,19 @@ export async function recordAuditEvent(
   },
 ): Promise<{ audit_event_id: string }> {
   const eventType = assertSafeIdentifier(input.eventType, "Audit event type", 80);
+  // Runtime enum checks: TypeScript types do not stop a JS caller or
+  // a corrupt value from writing an unqueryable actor/outcome row.
+  if (!["account", "anonymous", "operator", "system"].includes(input.actorType)
+      || !["allowed", "denied", "completed", "failed"].includes(input.outcome)) {
+    throw new OwnerzError("invalid_audit_event", "Audit event is invalid", 500);
+  }
+  if (input.subject !== undefined && (typeof input.subject !== "string" || input.subject.length > 512)) {
+    throw new OwnerzError("invalid_audit_event", "Audit event is invalid", 500);
+  }
+  const timestamp = Math.floor(input.now ?? nowSeconds());
+  if (!Number.isFinite(timestamp) || timestamp < 0 || timestamp > 4_102_444_800) {
+    throw new OwnerzError("invalid_audit_event", "Audit event is invalid", 500);
+  }
   const auditEventId = newId("audit");
   const subjectHash = input.subject ? await sha256Hex(`ownerz-audit-subject:${input.subject}`) : null;
   await env.DB.prepare(
@@ -246,14 +282,14 @@ export async function recordAuditEvent(
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     auditEventId,
-    input.accountId ?? null,
+    input.accountId ? assertSafeIdentifier(input.accountId, "Account ID", 128) : null,
     input.actorType,
     eventType,
     input.outcome,
     input.requestId ? assertSafeIdentifier(input.requestId, "Request ID", 128) : null,
     subjectHash,
     JSON.stringify(sanitizeAuditMetadata(input.metadata)),
-    Math.floor(input.now ?? nowSeconds()),
+    timestamp,
   ).run();
   return { audit_event_id: auditEventId };
 }
@@ -262,7 +298,17 @@ export async function setOperationalBlock(
   env: SecurityEnv,
   input: { operation: Operation | "global"; blocked: boolean; reasonCode: string; actorSubject: string; requestId?: string },
 ): Promise<{ operation: string; blocked: boolean; reason_code: string }> {
-  const operation = input.operation === "global" ? "global" : assertSafeIdentifier(input.operation, "Operation", 80);
+  const OPERATIONS: Operation[] = [
+    "tool_execution", "quote", "wallet_challenge", "trial_key", "topup",
+    "channel_payment", "mail_simulation", "account_export", "account_deletion",
+  ];
+  if (input.operation !== "global" && !OPERATIONS.includes(input.operation)) {
+    throw new OwnerzError("invalid_security_identifier", "Operation is invalid");
+  }
+  if (typeof input.actorSubject !== "string" || !input.actorSubject || input.actorSubject.length > 256) {
+    throw new OwnerzError("invalid_security_identifier", "Operator subject is invalid");
+  }
+  const operation = input.operation;
   const reasonCode = assertSafeIdentifier(input.reasonCode, "Reason code", 80);
   const actorHash = await sha256Hex(`ownerz-operator:${input.actorSubject}`);
   await env.DB.prepare(
@@ -286,13 +332,13 @@ export async function setOperationalBlock(
 
 export async function getOperationalBlocks(env: SecurityEnv): Promise<Array<{ operation: string; blocked: boolean; reason_code: string; updated_at: number }>> {
   const rows = await env.DB.prepare(
-    "SELECT flag_key, blocked, reason_code, updated_at FROM operational_flags ORDER BY flag_key",
+    "SELECT flag_key, blocked, reason_code, updated_at FROM operational_flags ORDER BY flag_key LIMIT 100",
   ).all<Record<string, unknown>>();
   return rows.results.map((row) => ({
-    operation: String(row.flag_key),
+    operation: String(row.flag_key).slice(0, 80),
     blocked: Number(row.blocked) === 1,
-    reason_code: String(row.reason_code),
-    updated_at: Number(row.updated_at),
+    reason_code: String(row.reason_code).slice(0, 80),
+    updated_at: Number.isFinite(Number(row.updated_at)) ? Number(row.updated_at) : 0,
   }));
 }
 
@@ -307,9 +353,14 @@ export async function assertOperationEnabled(
   else if (disabledByEnv.has("global") || disabledByEnv.has(operation)) reasonCode = "environment_disabled_operation";
   else {
     const rows = await env.DB.prepare(
-      "SELECT flag_key, reason_code FROM operational_flags WHERE blocked = 1 AND flag_key IN ('global', ?)",
+      "SELECT flag_key, reason_code FROM operational_flags WHERE blocked = 1 AND flag_key IN ('global', ?) LIMIT 2",
     ).bind(operation).all<Record<string, unknown>>();
-    if (rows.results.length) reasonCode = String(rows.results[0].reason_code || "operational_block");
+    if (rows.results.length) {
+      // A corrupt reason code still blocks (fail closed) but is never
+      // reflected unbounded into errors or audit metadata.
+      const stored = String(rows.results[0].reason_code ?? "");
+      reasonCode = /^[A-Za-z0-9._:@/-]{1,80}$/.test(stored) ? stored : "operational_block";
+    }
   }
 
   if (reasonCode) {
@@ -361,33 +412,38 @@ export function validateSecurityConfig(
 
   let resultKeyValid = false;
   try {
-    resultKeyValid = Boolean(env.RESULT_ENCRYPTION_KEY) && fromBase64(env.RESULT_ENCRYPTION_KEY!).length === 32;
+    // 32 bytes encode to at most 44 base64 chars; bound before decoding
+    // so a misconfigured secret cannot force a huge allocation.
+    resultKeyValid = Boolean(env.RESULT_ENCRYPTION_KEY)
+      && env.RESULT_ENCRYPTION_KEY!.length <= 64
+      && fromBase64(env.RESULT_ENCRYPTION_KEY!).length === 32;
   } catch {
     resultKeyValid = false;
   }
   checks.result_encryption_key = resultKeyValid;
   if (!resultKeyValid) (production ? errors : warnings).push("result_encryption_key_missing_or_invalid");
 
-  let receiptPrivateValid = false;
-  let receiptPublicValid = false;
-  try {
-    const jwk = JSON.parse(env.RECEIPT_PRIVATE_KEY_JWK ?? "{}") as JsonWebKey;
-    receiptPrivateValid = jwk.kty === "OKP" && jwk.crv === "Ed25519" && Boolean(jwk.x) && Boolean(jwk.d);
-  } catch {
-    receiptPrivateValid = false;
-  }
-  try {
-    const jwk = JSON.parse(env.RECEIPT_PUBLIC_KEY_JWK ?? "{}") as JsonWebKey;
-    receiptPublicValid = jwk.kty === "OKP" && jwk.crv === "Ed25519" && Boolean(jwk.x) && !jwk.d;
-  } catch {
-    receiptPublicValid = false;
-  }
+  // Ed25519 JWK coordinates are exactly 32 bytes: 43-char base64url.
+  const edCoord = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value);
+  const parseBoundedJwk = (raw: string | undefined): JsonWebKey | null => {
+    if (!raw || raw.length > 4096) return null;
+    try { return JSON.parse(raw) as JsonWebKey; } catch { return null; }
+  };
+  const receiptPrivateJwk = parseBoundedJwk(env.RECEIPT_PRIVATE_KEY_JWK);
+  const receiptPublicJwk = parseBoundedJwk(env.RECEIPT_PUBLIC_KEY_JWK);
+  const receiptPrivateValid = Boolean(receiptPrivateJwk)
+    && receiptPrivateJwk!.kty === "OKP" && receiptPrivateJwk!.crv === "Ed25519"
+    && edCoord(receiptPrivateJwk!.x) && edCoord(receiptPrivateJwk!.d);
+  const receiptPublicValid = Boolean(receiptPublicJwk)
+    && receiptPublicJwk!.kty === "OKP" && receiptPublicJwk!.crv === "Ed25519"
+    && edCoord(receiptPublicJwk!.x) && !receiptPublicJwk!.d;
   checks.receipt_private_key = receiptPrivateValid;
   checks.receipt_public_key = receiptPublicValid;
   if (!receiptPrivateValid) (production ? errors : warnings).push("receipt_private_key_missing_or_invalid");
   if (!receiptPublicValid) (production ? errors : warnings).push("receipt_public_key_missing_or_invalid");
 
-  checks.starknet_rpc_https = /^https:\/\//i.test(env.STARKNET_RPC_URL ?? "");
+  checks.starknet_rpc_https = (env.STARKNET_RPC_URL ?? "").length <= 2048
+    && /^https:\/\//i.test(env.STARKNET_RPC_URL ?? "");
   checks.starknet_chain = ["SN_SEPOLIA", "SN_MAIN"].includes(env.STARKNET_CHAIN_ID ?? "");
   checks.usdc_address = /^0x[0-9a-fA-F]{64}$/.test(env.USDC_ADDRESS ?? "");
   // Payment destination is the checkout contract. The beneficiary is
@@ -430,9 +486,14 @@ export function assertSecurityConfig(
 }
 
 function parseScopes(value: unknown): string[] {
+  // Corrupt stored scopes fail closed to none, never to a partially
+  // filtered subset of an unbounded blob.
+  if (typeof value !== "string" || value.length > 4096) return [];
   try {
-    const parsed = JSON.parse(String(value));
-    return Array.isArray(parsed) ? parsed.filter((scope): scope is string => typeof scope === "string") : [];
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed) || parsed.length > 32) return [];
+    if (!parsed.every((scope) => typeof scope === "string" && scope.length >= 1 && scope.length <= 64)) return [];
+    return parsed as string[];
   } catch {
     return [];
   }
@@ -440,8 +501,16 @@ function parseScopes(value: unknown): string[] {
 
 function keyStatus(row: Record<string, unknown>, timestamp: number): "active" | "revoked" | "expired" {
   if (row.revoked_at) return "revoked";
-  if (Number(row.expires_at) <= timestamp) return "expired";
+  // A corrupt (non-finite) expiry is expired, never active: NaN
+  // comparisons would otherwise report the key as live forever.
+  const expiresAt = Number(row.expires_at);
+  if (!Number.isFinite(expiresAt) || expiresAt <= timestamp) return "expired";
   return "active";
+}
+
+function safeCount(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
 }
 
 export type ApiKeyKind = "user" | "trial" | "session" | "oauth";
@@ -458,8 +527,9 @@ export function normalizeKeyKind(value: unknown): ApiKeyKind {
  * is truncated to ownerz_ + 4 (trial: ownerz_trial_ + 4) for every row. */
 function displayKeyPrefix(prefix: string, kind: ApiKeyKind): string {
   if (kind === "trial") return prefix.slice(0, 17);
-  if (kind === "user") return prefix.slice(0, 11);
-  return prefix;
+  // Internal kinds are never listed, but never reflect a full stored
+  // prefix either: older rows carry more secret characters.
+  return prefix.slice(0, 11);
 }
 
 /**
@@ -505,6 +575,16 @@ function validateIntegerOption(value: number | undefined, label: string, min: nu
   return value;
 }
 
+/** Bounded, de-duplicated scope list; rejects oversize input pre-DB. */
+function validateScopesOption(scopes: string[] | undefined, ceiling: string[]): string[] {
+  const requested = scopes ?? ceiling;
+  if (!Array.isArray(requested) || requested.length > 32
+      || requested.some((scope) => typeof scope !== "string" || scope.length < 1 || scope.length > 64)) {
+    throw new OwnerzError("invalid_key_option", "scopes must be at most 32 strings of at most 64 characters.", 400);
+  }
+  return [...new Set(requested)];
+}
+
 async function claimKeyIdempotency(
   env: SecurityEnv,
   auth: AuthContext,
@@ -513,7 +593,7 @@ async function claimKeyIdempotency(
   idempotencyKey?: string,
 ): Promise<boolean> {
   if (!idempotencyKey) return false;
-  if (idempotencyKey.length > 128) {
+  if (typeof idempotencyKey !== "string" || idempotencyKey.length > 128) {
     throw new OwnerzError("invalid_idempotency_key", "idempotency_key must be at most 128 characters.", 400);
   }
   try {
@@ -561,11 +641,11 @@ export async function listApiKeys(env: SecurityEnv, auth: AuthContext) {
         kind,
         key_prefix: displayKeyPrefix(String(row.key_prefix), kind),
         scopes: parseScopes(row.scopes),
-        spending_cap_credits: Number(row.spending_cap_credits),
-        spent_credits: Number(row.spent_credits),
-        expires_at: Number(row.expires_at),
-        revoked_at: row.revoked_at ? Number(row.revoked_at) : null,
-        created_at: Number(row.created_at),
+        spending_cap_credits: safeCount(row.spending_cap_credits),
+        spent_credits: safeCount(row.spent_credits),
+        expires_at: Number.isFinite(Number(row.expires_at)) ? Number(row.expires_at) : 0,
+        revoked_at: row.revoked_at && Number.isFinite(Number(row.revoked_at)) ? Number(row.revoked_at) : (row.revoked_at ? 0 : null),
+        created_at: Number.isFinite(Number(row.created_at)) ? Number(row.created_at) : 0,
         status: keyStatus(row, timestamp),
         current: String(row.id) === auth.apiKeyId,
       };
@@ -590,9 +670,12 @@ export async function createApiKey(
   if (auth.authMethod !== "session") {
     throw new OwnerzError("wallet_session_required", "Create API keys from the connected wallet session on the website.", 403);
   }
-  const scopes = options.scopes ?? auth.scopes;
+  const scopes = validateScopesOption(options.scopes, auth.scopes);
   if (!scopes.length || scopes.some((scope) => !auth.scopes.includes(scope))) {
     throw new OwnerzError("scope_broadening_not_allowed", "A new API key cannot broaden the wallet session scopes.", 403);
+  }
+  if (!Number.isFinite(auth.spendingCapCredits) || auth.spendingCapCredits < 0) {
+    throw new OwnerzError("invalid_key_option", "Wallet session spending cap is invalid.", 500);
   }
   const requestedCap = validateIntegerOption(options.spendingCapCredits, "spending_cap_credits", 0, 1_000_000);
   const spendingCapCredits = requestedCap ?? Math.min(auth.spendingCapCredits, 10_000);
@@ -740,11 +823,19 @@ export async function rotateApiKey(
   // Scopes must stay within caller ∩ old: a bearer key rotating itself
   // cannot widen, and a session cannot widen the key it rotates.
   const ceilingScopes = method === "api_key" ? oldScopes.filter((scope) => auth.scopes.includes(scope)) : oldScopes;
-  const scopes = options.scopes ?? ceilingScopes;
+  const scopes = validateScopesOption(options.scopes, ceilingScopes);
   if (!scopes.length || scopes.some((scope) => !ceilingScopes.includes(scope))) {
     throw new OwnerzError("scope_broadening_not_allowed", "Rotation cannot broaden API-key scopes.", 403);
   }
   const oldCap = Number(old!.spending_cap_credits);
+  const oldSpent = Number(old!.spent_credits);
+  // Corrupt cap/spent values fail closed: NaN ceilings would otherwise
+  // let any requested cap through and carry NaN into the new row.
+  if (!Number.isSafeInteger(oldCap) || oldCap < 0 || oldCap > 1_000_000
+      || !Number.isSafeInteger(oldSpent) || oldSpent < 0
+      || (method === "api_key" && (!Number.isFinite(auth.spendingCapCredits) || auth.spendingCapCredits < 0))) {
+    throw new OwnerzError("api_key_not_active", "API key state is invalid and cannot be rotated.", 409);
+  }
   const capCeiling = method === "api_key" ? Math.min(oldCap, auth.spendingCapCredits) : oldCap;
   const requestedCap = validateIntegerOption(options.spendingCapCredits, "spending_cap_credits", 0, 1_000_000);
   const spendingCapCredits = requestedCap ?? capCeiling;
@@ -788,7 +879,7 @@ export async function rotateApiKey(
         isTrial ? apiKey.slice(0, 17) : apiKey.slice(0, 11),
         JSON.stringify(scopes),
         spendingCapCredits,
-        Number(old!.spent_credits),
+        oldSpent,
         expiresAt,
         timestamp,
         kind,
@@ -839,7 +930,7 @@ export async function rotateApiKey(
     key_prefix: isTrial ? apiKey.slice(0, 17) : apiKey.slice(0, 11),
     scopes,
     spending_cap_credits: spendingCapCredits,
-    spent_credits: Number(old!.spent_credits),
+    spent_credits: oldSpent,
     expires_at: expiresAt,
     previous_key_status: graceSeconds ? "expiring" : "revoked",
     previous_key_expires_at: graceSeconds ? oldExpiresAt : null,
@@ -867,23 +958,34 @@ const FORBIDDEN_EXPORT_KEYS = new Set([
 
 export function validateExportPayload(payload: unknown): { ok: boolean; violations: string[] } {
   const violations: string[] = [];
-  const visit = (value: unknown, path: string) => {
+  // Bounded walk: depth, node, and violation caps fail closed on
+  // cyclic or pathological payloads instead of recursing forever.
+  let nodes = 0;
+  let overflow = false;
+  const visit = (value: unknown, path: string, depth: number) => {
+    if (overflow) return;
+    if (++nodes > 10_000 || depth > 32) {
+      overflow = true;
+      violations.push("export_payload_too_large_or_deep");
+      return;
+    }
     if (Array.isArray(value)) {
-      value.forEach((item, index) => visit(item, `${path}[${index}]`));
+      value.forEach((item, index) => visit(item, `${path}[${index}]`, depth + 1));
       return;
     }
     if (!value || typeof value !== "object") return;
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
       const normalized = key.toLowerCase();
-      const childPath = path ? `${path}.${key}` : key;
+      const childPath = (path ? `${path}.${key}` : key).slice(0, 256);
       const receiptSignature = normalized === "signature" && /(^|\.)receipts(\[|\.)/.test(childPath);
       if (FORBIDDEN_EXPORT_KEYS.has(normalized) || (normalized === "signature" && !receiptSignature)) {
-        violations.push(childPath);
+        if (violations.length < 100) violations.push(childPath);
       }
-      visit(child, childPath);
+      visit(child, childPath, depth + 1);
+      if (overflow) return;
     }
   };
-  visit(payload, "");
+  visit(payload, "", 0);
   return { ok: violations.length === 0, violations };
 }
 
@@ -910,14 +1012,14 @@ export async function getAccountExportManifest(env: SecurityEnv, auth: AuthConte
   return {
     schema_version: "ownerz.account-export-manifest.v1",
     account_deleted: Boolean(account.deleted_at),
-    balance_credits: Number(account.balance_credits),
-    reserved_credits: Number(account.reserved_credits),
-    spent_credits: Number(account.spent_credits),
+    balance_credits: safeCount(account.balance_credits),
+    reserved_credits: safeCount(account.reserved_credits),
+    spent_credits: safeCount(account.spent_credits),
     counts: {
-      jobs: Number(jobs?.count ?? 0),
-      receipts: Number(receipts?.count ?? 0),
-      ledger_entries: Number(ledger?.count ?? 0),
-      unrevoked_api_keys: Number(keys?.count ?? 0),
+      jobs: safeCount(jobs?.count),
+      receipts: safeCount(receipts?.count),
+      ledger_entries: safeCount(ledger?.count),
+      unrevoked_api_keys: safeCount(keys?.count),
     },
     excludes: ["file_content", "extracted_text", "api_keys", "key_hashes", "result_ciphertext", "proton_email", "wallet_signatures", "private_keys", "viewing_keys"],
   };
@@ -939,10 +1041,15 @@ export async function getAccountDeletionBlockers(
   if (!account) return ["account_not_found"];
   const blockers: string[] = [];
   if (account.deleted_at) blockers.push("account_already_deleted");
+  // Corrupt balances block deletion: NaN comparisons would otherwise
+  // read as "no reserved credits, no positive balance".
+  if (!Number.isFinite(Number(account.reserved_credits)) || !Number.isFinite(Number(account.balance_credits))) {
+    blockers.push("account_state_invalid");
+  }
   if (Number(account.reserved_credits) > 0) blockers.push("reserved_credits_present");
   if (Number(account.balance_credits) > 0 && !options.forfeitCredits) blockers.push("positive_balance_requires_forfeit_confirmation");
-  if (Number(activeJobs?.count ?? 0) > 0) blockers.push("active_jobs_present");
-  if (Number(pendingIntents?.count ?? 0) > 0) blockers.push("pending_payment_intents_present");
+  if (safeCount(activeJobs?.count) > 0) blockers.push("active_jobs_present");
+  if (safeCount(pendingIntents?.count) > 0) blockers.push("pending_payment_intents_present");
   return blockers;
 }
 
@@ -1000,6 +1107,11 @@ export async function confirmAccountDeletion(
   input: { confirmationToken: string; requestId?: string },
 ) {
   await assertOperationEnabled(env, "account_deletion", { requestId: input.requestId, accountId: auth.accountId });
+  // Bound before hashing: issued tokens are ownerz_delete_ + 43 chars.
+  if (typeof input.confirmationToken !== "string" || input.confirmationToken.length > 128
+      || !input.confirmationToken.startsWith("ownerz_delete_")) {
+    throw new OwnerzError("deletion_token_invalid", "Deletion confirmation token is invalid or expired.", 400);
+  }
   const timestamp = nowSeconds();
   const request = await env.DB.prepare(
     `SELECT id, forfeit_credits FROM account_deletion_requests
@@ -1067,8 +1179,11 @@ export async function cleanupExpiredSecurityData(
   env: SecurityEnv,
   options: { now?: number; auditRetentionDays?: number } = {},
 ) {
-  const timestamp = Math.floor(options.now ?? nowSeconds());
-  const auditRetentionDays = Math.min(3650, Math.max(30, Math.floor(options.auditRetentionDays ?? 365)));
+  const rawTimestamp = Math.floor(options.now ?? nowSeconds());
+  const timestamp = Number.isFinite(rawTimestamp) && rawTimestamp >= 0 ? rawTimestamp : nowSeconds();
+  const rawRetention = Math.floor(options.auditRetentionDays ?? 365);
+  const auditRetentionDays = Number.isFinite(rawRetention)
+    ? Math.min(3650, Math.max(30, rawRetention)) : 365;
   const results = await env.DB.batch([
     env.DB.prepare("DELETE FROM rate_limit_buckets WHERE window_start + window_seconds < ?")
       .bind(timestamp - 24 * 3600),
@@ -1080,6 +1195,8 @@ export async function cleanupExpiredSecurityData(
       .bind(timestamp - 7 * 24 * 3600),
     env.DB.prepare("DELETE FROM web_sessions WHERE expires_at < ? OR revoked_at < ?")
       .bind(timestamp - 7 * 24 * 3600, timestamp - 7 * 24 * 3600),
+    env.DB.prepare("DELETE FROM username_challenges WHERE expires_at < ?")
+      .bind(timestamp - 7 * 24 * 3600),
   ]);
   return {
     rate_limit_buckets_deleted: Number(results[0]?.meta.changes ?? 0),
@@ -1087,6 +1204,7 @@ export async function cleanupExpiredSecurityData(
     deletion_requests_expired: Number(results[2]?.meta.changes ?? 0),
     wallet_challenges_deleted: Number(results[3]?.meta.changes ?? 0),
     web_sessions_deleted: Number(results[4]?.meta.changes ?? 0),
+    username_challenges_deleted: Number(results[5]?.meta.changes ?? 0),
   };
 }
 
@@ -1104,7 +1222,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
   // qrcode dynamic imports), never bare https:. img/media/connect/frame
   // stay https: for ZOR proxied browsing, wallet RPC and user media;
   // object/base/form hijacking and framing of Ownerz itself are killed.
-  "content-security-policy": "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://unpkg.com https://esm.sh blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https: wss:; frame-src https: data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://unpkg.com https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https: wss:; frame-src https: data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests",
 };
 export function applySecurityHeaders(headers: Headers): void {
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);

@@ -1,1 +1,262 @@
-Ly8gUHJpdmF0ZSBhZ2VudCBjaGF0IHNlc3Npb24gVUkgZm9yIC9hcHA/dG9vbD1wcml2YXRlX2FnZW50LgovLwovLyBDaGF0IHNoYXBlLCByZW1vdGUgcnVudGltZTogRXRoYW4gYXNrZWQgZm9yIGEgY29udmVyc2F0aW9uIHVzYWJsZQovLyBmcm9tIHRoZSBicm93c2VyLCBub3QgYSBjb3B5LWEtY29tbWFuZCBmb3JtLiBUaGUgbG9vcCBydW5zIGluIHRoZQovLyBXb3JrZXIgKHNyYy9wcml2YXRlLWFnZW50LXJ1bnRpbWUudHMpIHdpdGggT3duZXJ6IHRvb2xzIHByZWNvbm5lY3RlZC4KLy8gU2Vzc2lvbiBrZXk6IHRhYiBtZW1vcnkgb25seSwgc2VudCBwZXIgbWVzc2FnZSwgbmV2ZXIgc3RvcmVkL2xvZ2dlZC4KLy8gT3duZXJ6LWhvc3RlZCBtb2RlIHN0YXlzIGdhdGVkIHVudGlsIGl0cyBzZXJ2ZXIgc2VjcmV0IGlzIGNvbmZpZ3VyZWQKLy8gKGEgc3BlbmQgZGVjaXNpb24pLiBUaGUgbG9jYWwgYWdlbnQgcmVtYWlucyB6ZXJvLWN1c3RvZHkuCgpleHBvcnQgY29uc3QgQUdFTlRfQ0hBVF9DU1MgPSBgCi5hZ2VudC1jaGF0e21hcmdpbi10b3A6MTRweDtib3JkZXI6MXB4IHNvbGlkIHJnYmEoMTQzLDIxNiwyNTUsLjM1KTtib3JkZXItcmFkaXVzOjE4cHg7YmFja2dyb3VuZDpsaW5lYXItZ3JhZGllbnQoMTQ1ZGVnLHJnYmEoMTYsMjQsNjgsLjUwKSxyZ2JhKDYsMTAsMzQsLjQyKSk7YmFja2Ryb3AtZmlsdGVyOmJsdXIoMTRweCk7b3ZlcmZsb3c6aGlkZGVufQouYWdlbnQtY2hhdC1oZWFke2Rpc3BsYXk6ZmxleDtmbGV4LXdyYXA6d3JhcDtnYXA6OHB4O2FsaWduLWl0ZW1zOmNlbnRlcjtwYWRkaW5nOjEycHggMTRweDtib3JkZXItYm90dG9tOjFweCBzb2xpZCByZ2JhKDE0MywyMTYsMjU1LC4yNSl9Ci5hZ2VudC1jaGF0LWhlYWQgLmRvdHt3aWR0aDo5cHg7aGVpZ2h0OjlweDtib3JkZXItcmFkaXVzOjUwJTtiYWNrZ3JvdW5kOiM3ZGZmYjI7Ym94LXNoYWRvdzowIDAgMTBweCAjN2RmZmIyO2ZsZXg6MCAwIGF1dG99Ci5hZ2VudC1jaGF0LWhlYWQgLndob3tmb250LWZhbWlseTpPcmJpdHJvbixJbnRlcixzYW5zLXNlcmlmO2ZvbnQtc2l6ZToxM3B4O3RleHQtdHJhbnNmb3JtOnVwcGVyY2FzZTtsZXR0ZXItc3BhY2luZzouMDRlbX0KLmFnZW50LWNoYXQtaGVhZCAud2hlcmV7Zm9udC1zaXplOjEycHg7Y29sb3I6dmFyKC0tbXV0ZWQpfQouYWdlbnQtY2hhdC1oZWFkIHNlbGVjdHt3aWR0aDphdXRvO21pbi1oZWlnaHQ6NDBweDtwYWRkaW5nOjhweCAxMHB4O2ZvbnQtc2l6ZToxM3B4O2JvcmRlci1yYWRpdXM6OTk5cHh9Ci5hZ2VudC1jaGF0LWhlYWQgYnV0dG9ue3BhZGRpbmc6OXB4IDE0cHg7bWluLWhlaWdodDo0MHB4fQouYWdlbnQtbXNnc3tkaXNwbGF5OmZsZXg7ZmxleC1kaXJlY3Rpb246Y29sdW1uO2dhcDoxMnB4O3BhZGRpbmc6MTZweCAxNHB4O21heC1oZWlnaHQ6bWluKDUyZHZoLDUyMHB4KTtvdmVyZmxvdy15OmF1dG87b3ZlcnNjcm9sbC1iZWhhdmlvcjpjb250YWlufQouYWdlbnQtbXNne21heC13aWR0aDo4OCU7cGFkZGluZzoxMnB4IDE0cHg7Ym9yZGVyLXJhZGl1czoxNnB4O2xpbmUtaGVpZ2h0OjEuNTU7Zm9udC1zaXplOjE1cHg7b3ZlcmZsb3ctd3JhcDphbnl3aGVyZTt3aGl0ZS1zcGFjZTpwcmUtd3JhcH0KLmFnZW50LW1zZy51c2Vye2FsaWduLXNlbGY6ZmxleC1lbmQ7YmFja2dyb3VuZDojZWVmMmZmO2NvbG9yOiMwNzEwMmU7Ym9yZGVyLWJvdHRvbS1yaWdodC1yYWRpdXM6NnB4fQouYWdlbnQtbXNnLmFzc2lzdGFudHthbGlnbi1zZWxmOmZsZXgtc3RhcnQ7YmFja2dyb3VuZDpyZ2JhKDUsNywyMiwuNjYpO2JvcmRlcjoxcHggc29saWQgcmdiYSgxNDMsMjE2LDI1NSwuMzApO2JvcmRlci1ib3R0b20tbGVmdC1yYWRpdXM6NnB4fQouYWdlbnQtbXNnIC53aG97ZGlzcGxheTpibG9jaztmb250LWZhbWlseToiSUJNIFBsZXggTW9ubyIsbW9ub3NwYWNlO2ZvbnQtc2l6ZToxMHB4O2xldHRlci1zcGFjaW5nOi4xOGVtO3RleHQtdHJhbnNmb3JtOnVwcGVyY2FzZTtvcGFjaXR5Oi43NTttYXJnaW4tYm90dG9tOjZweH0KLmFnZW50LW1zZyBwcmV7bWFyZ2luOjEwcHggMDttYXgtaGVpZ2h0OjE4MHB4O2ZvbnQtc2l6ZToxMnB4fQouYWdlbnQtbXNnIC5yb3d7ZGlzcGxheTpmbGV4O2ZsZXgtd3JhcDp3cmFwO2dhcDo4cHg7bWFyZ2luLXRvcDoxMHB4fQouYWdlbnQtbXNnIC5yb3cgYnV0dG9ue3BhZGRpbmc6OXB4IDE0cHg7bWluLWhlaWdodDo0MHB4fQouYWdlbnQtdG9vbHN7ZGlzcGxheTpmbGV4O2ZsZXgtd3JhcDp3cmFwO2dhcDo2cHg7bWFyZ2luLXRvcDoxMHB4fQouYWdlbnQtdG9vbHMgc3Bhbntib3JkZXI6MXB4IHNvbGlkIHJnYmEoMTQzLDIxNiwyNTUsLjQ1KTtib3JkZXItcmFkaXVzOjk5OXB4O3BhZGRpbmc6M3B4IDlweDtmb250LWZhbWlseToiSUJNIFBsZXggTW9ubyIsbW9ub3NwYWNlO2ZvbnQtc2l6ZToxMHB4O2xldHRlci1zcGFjaW5nOi4wOGVtO2NvbG9yOnZhcigtLWFjY2VudCl9Ci5hZ2VudC10eXBpbmd7YWxpZ24tc2VsZjpmbGV4LXN0YXJ0O2NvbG9yOnZhcigtLW11dGVkKTtmb250LXNpemU6MTNweDtwYWRkaW5nOjRweCA2cHh9Ci5hZ2VudC10eXBpbmcgaXtkaXNwbGF5OmlubGluZS1ibG9jazt3aWR0aDo2cHg7aGVpZ2h0OjZweDtib3JkZXItcmFkaXVzOjUwJTtiYWNrZ3JvdW5kOnZhcigtLWFjY2VudCk7bWFyZ2luLXJpZ2h0OjRweDthbmltYXRpb246YWdlbnRQdWxzZSAxcyBpbmZpbml0ZX0KLmFnZW50LXR5cGluZyBpOm50aC1jaGlsZCgyKXthbmltYXRpb24tZGVsYXk6LjE1c30uYWdlbnQtdHlwaW5nIGk6bnRoLWNoaWxkKDMpe2FuaW1hdGlvbi1kZWxheTouM3N9CkBrZXlmcmFtZXMgYWdlbnRQdWxzZXswJSwxMDAle29wYWNpdHk6LjI1fTUwJXtvcGFjaXR5OjF9fQpAbWVkaWEocHJlZmVycy1yZWR1Y2VkLW1vdGlvbjpyZWR1Y2Upey5hZ2VudC10eXBpbmcgaXthbmltYXRpb246bm9uZX19Ci5hZ2VudC1jb21wb3NlcntkaXNwbGF5OmZsZXg7Z2FwOjhweDthbGlnbi1pdGVtczpmbGV4LWVuZDtwYWRkaW5nOjEycHggMTRweDtib3JkZXItdG9wOjFweCBzb2xpZCByZ2JhKDE0MywyMTYsMjU1LC4yNSl9Ci5hZ2VudC1jb21wb3NlciB0ZXh0YXJlYXtmbGV4OjE7bWluLWhlaWdodDo1MnB4O21heC1oZWlnaHQ6MTQwcHg7cmVzaXplOnZlcnRpY2FsO2JvcmRlci1yYWRpdXM6MTZweH0KLmFnZW50LWNvbXBvc2VyIC5jb2x7ZGlzcGxheTpmbGV4O2ZsZXgtZGlyZWN0aW9uOmNvbHVtbjtnYXA6OHB4fQouYWdlbnQtY29tcG9zZXIgYnV0dG9ue3BhZGRpbmc6MTJweCAxOHB4fQouYWdlbnQtaGludHtwYWRkaW5nOjAgMTRweCAxMnB4O2ZvbnQtc2l6ZToxMnB4O2NvbG9yOnZhcigtLW11dGVkKTtsaW5lLWhlaWdodDoxLjV9Ci5hZ2VudC1jb25uZWN0e2JvcmRlci10b3A6MXB4IHNvbGlkIHJnYmEoMTQzLDIxNiwyNTUsLjI1KTtwYWRkaW5nOjEycHggMTRweH0KLmFnZW50LWNvbm5lY3Qgc3VtbWFyeXtjdXJzb3I6cG9pbnRlcjtmb250LWZhbWlseToiSUJNIFBsZXggTW9ubyIsbW9ub3NwYWNlO2ZvbnQtc2l6ZToxMXB4O2xldHRlci1zcGFjaW5nOi4xNmVtO3RleHQtdHJhbnNmb3JtOnVwcGVyY2FzZTtjb2xvcjp2YXIoLS1hY2NlbnQpO3BhZGRpbmc6NnB4IDB9Ci5hZ2VudC1jb25uZWN0IC5zbWFsbHttYXJnaW46OHB4IDB9Ci5hZ2VudC1rZXliYXJ7ZGlzcGxheTpmbGV4O2ZsZXgtd3JhcDp3cmFwO2dhcDo4cHg7YWxpZ24taXRlbXM6Y2VudGVyO3BhZGRpbmc6MTJweCAxNHB4O2JvcmRlci1ib3R0b206MXB4IHNvbGlkIHJnYmEoMTQzLDIxNiwyNTUsLjI1KX0KLmFnZW50LWtleWJhciBpbnB1dHtmbGV4OjEgMSAyMjBweDttaW4taGVpZ2h0OjQ0cHg7Ym9yZGVyLXJhZGl1czo5OTlweH0KLmFnZW50LWtleWJhciBidXR0b257cGFkZGluZzoxMHB4IDE2cHg7bWluLWhlaWdodDo0NHB4fQouYWdlbnQta2V5YmFyIC5ub3Rle2ZsZXg6MSAxIDEwMCU7Zm9udC1zaXplOjEycHg7Y29sb3I6dmFyKC0tbXV0ZWQpO2xpbmUtaGVpZ2h0OjEuNX0KQG1lZGlhKG1heC13aWR0aDo2NDBweCl7LmFnZW50LW1zZ3ttYXgtd2lkdGg6OTQlfS5hZ2VudC1tc2dze21heC1oZWlnaHQ6NDZkdmg7cGFkZGluZzoxMnB4IDEwcHh9LmFnZW50LWNvbXBvc2Vye3BhZGRpbmc6MTBweH0uYWdlbnQtY29tcG9zZXIgYnV0dG9ue3BhZGRpbmc6MTJweCAxNHB4fS5hZ2VudC1jaGF0LWhlYWQgc2VsZWN0e2ZsZXg6MSAxIDEzMHB4fX0KYDsKCmV4cG9ydCBjb25zdCBBR0VOVF9DSEFUX0hUTUwgPSBgCjxkaXYgY2xhc3M9ImFnZW50LWNoYXQiIGlkPSJhZ2VudENoYXQiIGhpZGRlbj4KICA8ZGl2IGNsYXNzPSJhZ2VudC1jaGF0LWhlYWQiPgogICAgPHNwYW4gY2xhc3M9ImRvdCIgYXJpYS1oaWRkZW49InRydWUiPjwvc3Bhbj4KICAgIDxzcGFuIGNsYXNzPSJ3aG8iPlByaXZhdGUgYWdlbnQ8L3NwYW4+CiAgICA8c3BhbiBjbGFzcz0id2hlcmUiPmNoYXQgc2Vzc2lvbiDCtyBPd25lcnogdG9vbHMgcHJlY29ubmVjdGVkPC9zcGFuPgogICAgPHNlbGVjdCBpZD0iYWdlbnRNb2RlbCIgYXJpYS1sYWJlbD0iTHVtbyBtb2RlbCI+CiAgICAgIDxvcHRpb24gdmFsdWU9Imx1bW8tbGl0ZSI+THVtbyBMaXRlPC9vcHRpb24+CiAgICAgIDxvcHRpb24gdmFsdWU9Imx1bW8tbWF4Ij5MdW1vIE1heDwvb3B0aW9uPgogICAgPC9zZWxlY3Q+CiAgICA8c2VsZWN0IGlkPSJhZ2VudENhcCIgYXJpYS1sYWJlbD0iSG9zdGVkLXRvb2wgY3JlZGl0IGNhcCI+CiAgICAgIDxvcHRpb24gdmFsdWU9IjAiPlBhaWQgdG9vbHMgb2ZmPC9vcHRpb24+CiAgICAgIDxvcHRpb24gdmFsdWU9IjEwIj5DYXAgMTAgY3JlZGl0czwvb3B0aW9uPgogICAgICA8b3B0aW9uIHZhbHVlPSIyNSI+Q2FwIDI1IGNyZWRpdHM8L29wdGlvbj4KICAgICAgPG9wdGlvbiB2YWx1ZT0iNTAiPkNhcCA1MCBjcmVkaXRzPC9vcHRpb24+CiAgICAgIDxvcHRpb24gdmFsdWU9IjEwMCI+Q2FwIDEwMCBjcmVkaXRzPC9vcHRpb24+CiAgICA8L3NlbGVjdD4KICAgIDxidXR0b24gaWQ9ImFnZW50TmV3IiB0eXBlPSJidXR0b24iIGNsYXNzPSJzZWNvbmRhcnkiPk5ldyBjaGF0PC9idXR0b24+CiAgPC9kaXY+CiAgPGRpdiBjbGFzcz0iYWdlbnQta2V5YmFyIiBpZD0iYWdlbnRLZXliYXIiPgogICAgPGlucHV0IGlkPSJhZ2VudEtleSIgdHlwZT0icGFzc3dvcmQiIGF1dG9jb21wbGV0ZT0ib2ZmIiBwbGFjZWhvbGRlcj0iUGFzdGUgeW91ciBMdW1vIEFQSSBrZXkgZm9yIHRoaXMgdGFiIiBhcmlhLWxhYmVsPSJZb3VyIEx1bW8gQVBJIGtleSwgdGhpcyB0YWIgb25seSI+CiAgICA8YnV0dG9uIGlkPSJhZ2VudEtleUNsZWFyIiB0eXBlPSJidXR0b24iIGNsYXNzPSJzZWNvbmRhcnkiIGhpZGRlbj5Gb3JnZXQga2V5PC9idXR0b24+CiAgICA8c3BhbiBjbGFzcz0ibm90ZSIgaWQ9ImFnZW50S2V5Tm90ZSI+WW91ciBrZXkgc3RheXMgaW4gdGhpcyB0YWIncyBtZW1vcnksIGlzIHNlbnQgd2l0aCBlYWNoIG1lc3NhZ2Ugb3ZlciBUTFMsIGFuZCBpcyBuZXZlciBzdG9yZWQgb3IgbG9nZ2VkIGJ5IE93bmVyei4gWW91IHBheSBQcm90b24gcGVyIHRva2VuLiBObyBrZXkgeWV0PyA8YSBocmVmPSJodHRwczovL3Byb3Rvbi5tZS9sdW1vL2FwaSIgdGFyZ2V0PSJfYmxhbmsiIHJlbD0ibm9vcGVuZXIiPkdldCBvbmUgYXQgcHJvdG9uLm1lL2x1bW8vYXBpPC9hPi48L3NwYW4+CiAgPC9kaXY+CiAgPGRpdiBjbGFzcz0iYWdlbnQtbXNncyIgaWQ9ImFnZW50TXNncyIgYXJpYS1saXZlPSJwb2xpdGUiIGFyaWEtbGFiZWw9IkNoYXQgd2l0aCB5b3VyIHByaXZhdGUgYWdlbnQiPjwvZGl2PgogIDxkaXYgY2xhc3M9ImFnZW50LWNvbXBvc2VyIj4KICAgIDx0ZXh0YXJlYSBpZD0iYWdlbnRJbnB1dCIgcm93cz0iMiIgbWF4bGVuZ3RoPSI4MDAwIiBwbGFjZWhvbGRlcj0iTWVzc2FnZSB5b3VyIHByaXZhdGUgYWdlbnTigKYiIGFyaWEtbGFiZWw9Ik1lc3NhZ2UgeW91ciBwcml2YXRlIGFnZW50Ij48L3RleHRhcmVhPgogICAgPGRpdiBjbGFzcz0iY29sIj4KICAgICAgPGJ1dHRvbiBpZD0iYWdlbnRTZW5kIiB0eXBlPSJidXR0b24iPlNlbmQ8L2J1dHRvbj4KICAgIDwvZGl2PgogIDwvZGl2PgogIDxwIGNsYXNzPSJhZ2VudC1oaW50Ij5FbnRlciBzZW5kcywgU2hpZnQrRW50ZXIgZm9yIGEgbmV3IGxpbmUuIFRoZSBhZ2VudCBhbnN3ZXJzIGhlcmUuIEhpc3Rvcnkgc3RheXMgaW4gdGhpcyB0YWIgb25seTsgcmVsb2FkIGNsZWFycyBpdCBhbmQgeW91ciBrZXkuPC9wPgogIDxkZXRhaWxzIGNsYXNzPSJhZ2VudC1jb25uZWN0IiBpZD0iYWdlbnRDb25uZWN0Ij4KICAgIDxzdW1tYXJ5PkhvdyB0aGlzIHdvcmtzIMK3IHByaXZhY3kgwrcgb3RoZXIgd2F5cyB0byBydW4gaXQ8L3N1bW1hcnk+CiAgICA8cCBjbGFzcz0ic21hbGwiPlRoaXMgY2hhdCBydW5zIGluIHRoZSBPd25lcnogV29ya2VyIHdpdGggT3duZXJ6IHRvb2xzIHByZWNvbm5lY3RlZC4gUGFzdGUgeW91ciBvd24gTHVtbyBrZXkgYWJvdmU6IHRhYiBtZW1vcnkgb25seSwgc2VudCBwZXIgbWVzc2FnZSwgbmV2ZXIgc3RvcmVkIG9yIGxvZ2dlZDsgeW91IHBheSBQcm90b24gcGVyIHRva2VuLCBPd25lcnogY2hhcmdlcyBubyBjcmVkaXRzIGZvciBpbmZlcmVuY2UuIEFuIE93bmVyei1ob3N0ZWQgbW9kZSAobm8gUHJvdG9uIHBsYW4sIGluZmVyZW5jZSBpbiBjcmVkaXRzKSBzd2l0Y2hlcyBvbiBvbmx5IHdoZW4gaXRzIHNlcnZlciBrZXkgaXMgY29uZmlndXJlZCDigJQgaXQgaXMgbm90IG9uIHlldCwgYmVjYXVzZSB0aGF0IGlzIGEgc3BlbmQgZGVjaXNpb24uPC9wPgogICAgPHAgY2xhc3M9InNtYWxsIj5Cb3VuZHMgcGVyIHR1cm46IDgsMDAwIGNoYXJhY3RlcnMsIGxhc3QgMjAgbWVzc2FnZXMsIDYgc3RlcHMsIDQgdG9vbCBjYWxscywgMSwwMjQgb3V0cHV0IHRva2VucyBwZXIgc3RlcC4gQ2F0YWxvZyBzZWFyY2ggaXMgZnJlZTsgaG9zdGVkIHRvb2xzIHJ1biBvbmx5IHVuZGVyIHlvdXIgY3JlZGl0IGNhcCwgcXVvdGVkIGJlZm9yZSBlYWNoIGNhbGwuPC9wPgogICAgPHAgY2xhc3M9InNtYWxsIj5aZXJvLWN1c3RvZHkgcGF0aDogcnVuIHRoZSBzYW1lIGFnZW50IGxvY2FsbHkgKDxjb2RlPm5vZGUgY29udGV4dC1hZ2VudC9iaW4vb3duZXJ6LWFnZW50Lm1qcyAtLWNoYXQ8L2NvZGU+KSB3aGVyZSB0aGUga2V5IG5ldmVyIGxlYXZlcyB5b3VyIGRldmljZS4gR2V0IGEga2V5IGF0IDxhIGhyZWY9Imh0dHBzOi8vcHJvdG9uLm1lL2x1bW8vYXBpIiB0YXJnZXQ9Il9ibGFuayIgcmVsPSJub29wZW5lciI+cHJvdG9uLm1lL2x1bW8vYXBpPC9hPiAoTHVtbyBVbHRyYSwgVmlzaW9uYXJ5LCBvciBidXNpbmVzcyBwbGFuIHBsdXMgcHJlcGFpZCBjcmVkaXRzKS48L3A+CiAgICA8cCBjbGFzcz0ic21hbGwiPlByZWZlciBhIGZ1bGwgdGVybWluYWwgY2hhdD8gZnggd2l0aCBMdW1vIGFzIG1vZGVsIGFuZCBPd25lcnogTUNQIHByZWNvbm5lY3RlZDogYWRkIGEgbHVtbyBjb25uZWN0aW9uIGluIH4vLmZ4L3NldHRpbmdzLmpzb24gKHByb3RvY29sIG9wZW5haS1jaGF0LWNvbXBsZXRpb25zLCBiYXNlX3VybCBodHRwczovL2x1bW8tYXBpLnByb3Rvbi5tZS92MSwgYXV0aCBiZWFyZXIgZnJvbSBMVU1PX0FQSV9LRVkpLCBydW4gPGNvZGU+ZnggcHJvdmlkZXIgbHVtbzwvY29kZT4sIHRoZW4gPGNvZGU+L21jcCBhZGQgb3duZXJ6IGh0dHBzOi8vb3duZXJ6Lm5haWFtc3R1ZGlvLmNvbS9tY3A8L2NvZGU+LiBPciBhZGQgT3duZXJ6IHRvIEx1bW8gQ29kZTogPGNvZGU+bHVtbyBtY3AgYWRkIG93bmVyeiBodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20vbWNwPC9jb2RlPiDigJQgUHJvdG9uIE1haWwgaXMgaW4gaXRzIE1DUCBjYXRhbG9nIHRvbyAoPGNvZGU+bHVtbyBtY3AgYWRkIHByb3Rvbi1tYWlsPC9jb2RlPiwgdmlhIEJyaWRnZSkuIFRoZXJlIGlzIG5vIHN0YW5kYWxvbmUgb2ZmaWNpYWwgUHJvdG9uIE1DUCBzZXJ2ZXIuPC9wPgogICAgPHAgY2xhc3M9InNtYWxsIj5Qcml2YXRlIHJlcG9zaXRvcnk/IEx1bW8gQ29kZSBlbmNyeXB0cyByZXF1ZXN0cyB1c2VyLXRvLUx1bW8gYW5kIGNhbiBtYXNrIHBlcnNvbmFsIGRhdGE7IFUyTCBlbmNyeXB0aW9uIGlzIGEgTHVtbyBDb2RlIGZlYXR1cmUsIHRoZSByYXcgQVBJIGhlcmUgaXMgVExTIG9ubHkuIEd1aWRlOiA8YSBocmVmPSJodHRwczovL2RldmVsb3Blci5wcm90b24ubWUvbHVtby1jb2RlL2d1aWRlcy9wcml2YXRlLXJlcG9zaXRvcmllcyIgdGFyZ2V0PSJfYmxhbmsiIHJlbD0ibm9vcGVuZXIiPmRldmVsb3Blci5wcm90b24ubWUvbHVtby1jb2RlL2d1aWRlcy9wcml2YXRlLXJlcG9zaXRvcmllczwvYT48L3A+CiAgICA8cCBjbGFzcz0ic21hbGwiPkhvbmVzdCBsaW1pdHM6IEx1bW8gc2VlcyB0aGUgcHJvbXB0IHBsYWludGV4dCBhdCBQcm90b24gKGRlY2xhcmVkIHByb2Nlc3Nvciwgbm90IGVuZC10by1lbmQgZW5jcnlwdGVkLCBubyBhbm5vdW5jZWQgUFFDIGxheWVyKS48L3A+CiAgPC9kZXRhaWxzPgo8L2Rpdj5gOwoKZXhwb3J0IGNvbnN0IEFHRU5UX0NIQVRfSlMgPSBgCmxldCBhZ2VudE1lc3NhZ2VzID0gW107CmxldCBhZ2VudFNlZWRlZCA9IGZhbHNlOwpsZXQgYWdlbnRTZXNzaW9uS2V5ID0gIiI7CmxldCBhZ2VudENlbnRyYWwgPSBmYWxzZTsKZnVuY3Rpb24gYWdlbnRTY3JvbGwoKSB7IGNvbnN0IGJveCA9ICQoIiNhZ2VudE1zZ3MiKTsgYm94LnNjcm9sbFRvcCA9IGJveC5zY3JvbGxIZWlnaHQ7IH0KZnVuY3Rpb24gYWdlbnRCdWJibGUocm9sZSwgdGV4dCkgewogIGNvbnN0IG5vZGUgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJkaXYiKTsKICBub2RlLmNsYXNzTmFtZSA9ICJhZ2VudC1tc2cgIiArIHJvbGU7CiAgY29uc3Qgd2hvID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgic3BhbiIpOwogIHdoby5jbGFzc05hbWUgPSAid2hvIjsKICB3aG8udGV4dENvbnRlbnQgPSByb2xlID09PSAidXNlciIgPyAiWW91IiA6ICJQcml2YXRlIGFnZW50IMK3IEx1bW8iOwogIG5vZGUuYXBwZW5kKHdobywgZG9jdW1lbnQuY3JlYXRlVGV4dE5vZGUodGV4dCkpOwogICQoIiNhZ2VudE1zZ3MiKS5hcHBlbmQobm9kZSk7CiAgYWdlbnRTY3JvbGwoKTsKICByZXR1cm4gbm9kZTsKfQpmdW5jdGlvbiBhZ2VudFNlZWQoKSB7CiAgaWYgKGFnZW50U2VlZGVkKSByZXR1cm47CiAgYWdlbnRTZWVkZWQgPSB0cnVlOwogIGFnZW50QnViYmxlKCJhc3Npc3RhbnQiLCAiSGkg4oCUIEknbSB5b3VyIHByaXZhdGUgYWdlbnQuIFRhbGsgdG8gbWUgaGVyZSBsaWtlIGEgbm9ybWFsIGNoYXQ7IEkgYW5zd2VyIHJpZ2h0IGhlcmUuXFxuXFxuT3duZXJ6IHRvb2xzIGFyZSBwcmVjb25uZWN0ZWQ6IEkgY2FuIHNlYXJjaCB0aGUgY2F0YWxvZyBmb3IgZnJlZSwgYW5kIHJ1biBob3N0ZWQgdG9vbHMgb25seSB1bmRlciB0aGUgY3JlZGl0IGNhcCB5b3UgcGljayBhYm92ZS5cXG5cXG5UbyBzdGFydCwgcGFzdGUgeW91ciBMdW1vIEFQSSBrZXkgYWJvdmUgKHRoaXMgdGFiJ3MgbWVtb3J5IG9ubHksIG5ldmVyIHN0b3JlZCBvciBsb2dnZWQ7IHlvdSBwYXkgUHJvdG9uIHBlciB0b2tlbiksIGNvbm5lY3QgeW91ciB3YWxsZXQsIGFuZCBzZW5kIGEgbWVzc2FnZS4iKTsKICBmZXRjaEpzb24oIi9hcGkvcHJpdmF0ZS1hZ2VudC9zdGF0dXMiLCB7fSkudGhlbigoc3RhdHVzKSA9PiB7CiAgICBhZ2VudENlbnRyYWwgPSBCb29sZWFuKHN0YXR1cy5jZW50cmFsX2tleV9jb25maWd1cmVkKTsKICAgIGlmIChhZ2VudENlbnRyYWwpIHsKICAgICAgJCgiI2FnZW50S2V5Tm90ZSIpLnRleHRDb250ZW50ID0gIk93bmVyei1ob3N0ZWQgbW9kZSBpcyBvbjogbm8ga2V5IG5lZWRlZCwgaW5mZXJlbmNlIGlzIGJpbGxlZCBpbiBjcmVkaXRzIChyZXNlcnZlZCwgc2V0dGxlZCBvbiB1c2FnZSkuIE9yIHBhc3RlIHlvdXIgb3duIEx1bW8ga2V5IHRvIHBheSBQcm90b24gZGlyZWN0bHkgaW5zdGVhZC4iOwogICAgICAkKCIjYWdlbnRLZXkiKS5wbGFjZWhvbGRlciA9ICJPcHRpb25hbDogeW91ciBvd24gTHVtbyBBUEkga2V5IGZvciB0aGlzIHRhYiI7CiAgICB9CiAgfSkuY2F0Y2goKCkgPT4ge30pOwp9CmFzeW5jIGZ1bmN0aW9uIGFnZW50U2VuZCgpIHsKICBjb25zdCBpbnB1dCA9ICQoIiNhZ2VudElucHV0Iik7CiAgY29uc3QgdGV4dCA9IGlucHV0LnZhbHVlLnRyaW0oKTsKICBpZiAoIXRleHQpIHsgaW5wdXQuZm9jdXMoKTsgcmV0dXJuOyB9CiAgaWYgKHRleHQubGVuZ3RoID4gODAwMCkgeyBzZXRTdGF0dXMoIk1lc3NhZ2UgZXhjZWVkcyA4LDAwMCBjaGFyYWN0ZXJzOyBuYXJyb3cgaXQgdG8gb25lIHByZWNpc2UgYXNrLiIpOyByZXR1cm47IH0KICBhZ2VudFNlc3Npb25LZXkgPSAkKCIjYWdlbnRLZXkiKS52YWx1ZS50cmltKCk7CiAgaWYgKCFhZ2VudFNlc3Npb25LZXkgJiYgIWFnZW50Q2VudHJhbCkgewogICAgYWdlbnRCdWJibGUoImFzc2lzdGFudCIsICJJIG5lZWQgYSBMdW1vIGtleSB0byBhbnN3ZXI6IHBhc3RlIHlvdXJzIGFib3ZlICh0YWIgbWVtb3J5IG9ubHksIG5ldmVyIHN0b3JlZCBvciBsb2dnZWQpLiBHZXQgb25lIGF0IHByb3Rvbi5tZS9sdW1vL2FwaSDigJQgaXQgbmVlZHMgTHVtbyBVbHRyYSwgVmlzaW9uYXJ5LCBvciBhIGJ1c2luZXNzIHBsYW4uIFRoZSBPd25lcnotaG9zdGVkIG1vZGUgaXMgbm90IHN3aXRjaGVkIG9uIHlldC4iKTsKICAgICQoIiNhZ2VudEtleSIpLmZvY3VzKCk7CiAgICByZXR1cm47CiAgfQogIGlmICghYXBpS2V5KCkgJiYgIXNlc3Npb25BY3RpdmUpIHsKICAgIGFnZW50QnViYmxlKCJhc3Npc3RhbnQiLCAiQ29ubmVjdCB5b3VyIHdhbGxldCBmaXJzdCAoQWNjb3VudCBzZWN0aW9uIGFib3ZlKSBzbyB0b29sIGNhbGxzIGFuZCBjYXBzIGF0dGFjaCB0byB5b3VyIGFjY291bnQsIHRoZW4gc2VuZCBhZ2Fpbi4iKTsKICAgIHJldHVybjsKICB9CiAgaW5wdXQudmFsdWUgPSAiIjsKICBhZ2VudE1lc3NhZ2VzLnB1c2goeyByb2xlOiAidXNlciIsIGNvbnRlbnQ6IHRleHQgfSk7CiAgYWdlbnRCdWJibGUoInVzZXIiLCB0ZXh0KTsKICBjb25zdCB0eXBpbmcgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJkaXYiKTsKICB0eXBpbmcuY2xhc3NOYW1lID0gImFnZW50LXR5cGluZyI7CiAgdHlwaW5nLmlubmVySFRNTCA9ICI8aT48L2k+PGk+PC9pPjxpPjwvaT4gdGhpbmtpbmfigKYiOwogICQoIiNhZ2VudE1zZ3MiKS5hcHBlbmQodHlwaW5nKTsKICBhZ2VudFNjcm9sbCgpOwogIGNvbnN0IHNjb3BlID0gY2FwdHVyZVNjb3BlKCJwcml2YXRlX2FnZW50Iik7CiAgY29uc3Qgc2VuZEJ1dHRvbiA9ICQoIiNhZ2VudFNlbmQiKTsKICBzZW5kQnV0dG9uLmRpc2FibGVkID0gdHJ1ZTsKICB0cnkgewogICAgY29uc3QgZGF0YSA9IGF3YWl0IGZldGNoSnNvbigiL2FwaS9wcml2YXRlLWFnZW50L2NoYXQiLCB7CiAgICAgIG1ldGhvZDogIlBPU1QiLAogICAgICBoZWFkZXJzOiB7ICJjb250ZW50LXR5cGUiOiAiYXBwbGljYXRpb24vanNvbiIgfSwKICAgICAgYm9keTogSlNPTi5zdHJpbmdpZnkoewogICAgICAgIG1lc3NhZ2VzOiBhZ2VudE1lc3NhZ2VzLnNsaWNlKC0yMCksCiAgICAgICAgbW9kZWw6ICQoIiNhZ2VudE1vZGVsIikudmFsdWUsCiAgICAgICAgbWF4X2NyZWRpdHM6IE51bWJlcigkKCIjYWdlbnRDYXAiKS52YWx1ZSkgfHwgMCwKICAgICAgICAuLi4oYWdlbnRTZXNzaW9uS2V5ID8geyBsdW1vX2FwaV9rZXk6IGFnZW50U2Vzc2lvbktleSB9IDoge30pLAogICAgICB9KSwKICAgIH0pOwogICAgdHlwaW5nLnJlbW92ZSgpOwogICAgaWYgKCFpc0N1cnJlbnRTY29wZShzY29wZSkpIHJldHVybjsKICAgIGFnZW50TWVzc2FnZXMucHVzaCh7IHJvbGU6ICJhc3Npc3RhbnQiLCBjb250ZW50OiBkYXRhLmFuc3dlciB8fCAiIiB9KTsKICAgIGNvbnN0IG5vZGUgPSBhZ2VudEJ1YmJsZSgiYXNzaXN0YW50IiwgZGF0YS5hbnN3ZXIgfHwgIihlbXB0eSByZXBseSkiKTsKICAgIGNvbnN0IGNoaXBzID0gW107CiAgICBmb3IgKGNvbnN0IHN0ZXAgb2YgZGF0YS50cmFjZSB8fCBbXSkgY2hpcHMucHVzaChzdGVwLnRvb2wgKyAoc3RlcC5jcmVkaXRzID8gIiDCtyAiICsgc3RlcC5jcmVkaXRzICsgIiBjcmVkaXRzIiA6ICIgwrcgZnJlZSIpKTsKICAgIGlmIChkYXRhLmluZmVyZW5jZV9jcmVkaXRzKSBjaGlwcy5wdXNoKCJpbmZlcmVuY2UgwrcgIiArIGRhdGEuaW5mZXJlbmNlX2NyZWRpdHMgKyAiIGNyZWRpdHMiKTsKICAgIGlmIChkYXRhLmx1bW9fY29zdF91c2RfZXN0aW1hdGUgIT0gbnVsbCkgY2hpcHMucHVzaCgiTHVtbyDiiYggVVNEICIgKyBOdW1iZXIoZGF0YS5sdW1vX2Nvc3RfdXNkX2VzdGltYXRlKS50b0ZpeGVkKDQpKTsKICAgIGlmIChjaGlwcy5sZW5ndGgpIHsKICAgICAgY29uc3QgdG9vbHMgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJkaXYiKTsKICAgICAgdG9vbHMuY2xhc3NOYW1lID0gImFnZW50LXRvb2xzIjsKICAgICAgZm9yIChjb25zdCBsYWJlbCBvZiBjaGlwcykgeyBjb25zdCBjaGlwID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgic3BhbiIpOyBjaGlwLnRleHRDb250ZW50ID0gbGFiZWw7IHRvb2xzLmFwcGVuZChjaGlwKTsgfQogICAgICBub2RlLmFwcGVuZCh0b29scyk7CiAgICB9CiAgICBhZ2VudFNjcm9sbCgpOwogICAgaWYgKGRhdGEuY3JlZGl0c19zcGVudCB8fCBkYXRhLmluZmVyZW5jZV9jcmVkaXRzKSByZWZyZXNoQmFsYW5jZSgpOwogIH0gY2F0Y2ggKGVycm9yKSB7CiAgICB0eXBpbmcucmVtb3ZlKCk7CiAgICBpZiAoIWlzQ3VycmVudFNjb3BlKHNjb3BlKSkgcmV0dXJuOwogICAgYWdlbnRNZXNzYWdlcy5wb3AoKTsKICAgIGFnZW50QnViYmxlKCJhc3Npc3RhbnQiLCAiVGhhdCB0dXJuIGRpZCBub3QgcnVuOiAiICsgZXJyb3IubWVzc2FnZSk7CiAgfSBmaW5hbGx5IHsKICAgIHNlbmRCdXR0b24uZGlzYWJsZWQgPSBmYWxzZTsKICAgIGlucHV0LmZvY3VzKCk7CiAgfQp9CmZ1bmN0aW9uIGFnZW50Q2hhdFRvZ2dsZSh0b29sKSB7CiAgY29uc3QgaXNBZ2VudCA9IHRvb2wgJiYgdG9vbC5pZCA9PT0gInByaXZhdGVfYWdlbnQiOwogICQoIiNhZ2VudENoYXQiKS5oaWRkZW4gPSAhaXNBZ2VudDsKICAkKCIjcGFyYW1Gb3JtIikuaGlkZGVuID0gaXNBZ2VudDsKICAkKCIjbWV0YUdyaWQiKS5oaWRkZW4gPSBpc0FnZW50OwogICQoIiN3b3Jrc3BhY2VBY3Rpb25zIikuaGlkZGVuID0gaXNBZ2VudDsKICAkKCIjcmVzdWx0U2VjdGlvbiIpLmhpZGRlbiA9IGlzQWdlbnQ7CiAgJCgiI3dvcmtzcGFjZURlc2NyaXB0aW9uIikuaGlkZGVuID0gaXNBZ2VudDsKICBpZiAoaXNBZ2VudCkgewogICAgYWdlbnRTZWVkKCk7CiAgICBzZXRUaW1lb3V0KCgpID0+IHsgY29uc3QgaW5wdXQgPSAkKCIjYWdlbnRJbnB1dCIpOyBpZiAoaW5wdXQgJiYgbW9kYWxPcGVuKSBpbnB1dC5mb2N1cygpOyB9LCA2MCk7CiAgfQp9CiQoIiNhZ2VudFNlbmQiKS5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsIGFnZW50U2VuZCk7CiQoIiNhZ2VudEtleSIpLmFkZEV2ZW50TGlzdGVuZXIoImlucHV0IiwgKGV2ZW50KSA9PiB7CiAgYWdlbnRTZXNzaW9uS2V5ID0gZXZlbnQudGFyZ2V0LnZhbHVlLnRyaW0oKTsKICAkKCIjYWdlbnRLZXlDbGVhciIpLmhpZGRlbiA9ICFhZ2VudFNlc3Npb25LZXk7Cn0pOwokKCIjYWdlbnRLZXlDbGVhciIpLmFkZEV2ZW50TGlzdGVuZXIoImNsaWNrIiwgKCkgPT4gewogIGFnZW50U2Vzc2lvbktleSA9ICIiOwogICQoIiNhZ2VudEtleSIpLnZhbHVlID0gIiI7CiAgJCgiI2FnZW50S2V5Q2xlYXIiKS5oaWRkZW4gPSB0cnVlOwogICQoIiNhZ2VudEtleSIpLmZvY3VzKCk7Cn0pOwokKCIjYWdlbnROZXciKS5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsICgpID0+IHsKICBhZ2VudE1lc3NhZ2VzID0gW107CiAgJCgiI2FnZW50TXNncyIpLmlubmVySFRNTCA9ICIiOwogIGFnZW50U2VlZGVkID0gZmFsc2U7CiAgYWdlbnRTZWVkKCk7CiAgJCgiI2FnZW50SW5wdXQiKS5mb2N1cygpOwp9KTsKJCgiI2FnZW50SW5wdXQiKS5hZGRFdmVudExpc3RlbmVyKCJrZXlkb3duIiwgKGV2ZW50KSA9PiB7CiAgaWYgKGV2ZW50LmtleSA9PT0gIkVudGVyIiAmJiAhZXZlbnQuc2hpZnRLZXkpIHsgZXZlbnQucHJldmVudERlZmF1bHQoKTsgYWdlbnRTZW5kKCk7IH0KfSk7CmA7Cg==
+// Private agent chat session UI for /app?tool=private_agent.
+//
+// Chat shape, remote runtime: Ethan asked for a conversation usable
+// from the browser, not a copy-a-command form. The loop runs in the
+// Worker (src/private-agent-runtime.ts) with Ownerz tools preconnected.
+// Session key: tab memory only, sent per message, never stored/logged.
+// Ownerz-hosted mode stays gated until its server secret is configured
+// (a spend decision). The local agent remains zero-custody.
+
+export const AGENT_CHAT_CSS = `
+.agent-chat{margin-top:14px;border:1px solid rgba(143,216,255,.35);border-radius:18px;background:linear-gradient(145deg,rgba(16,24,68,.50),rgba(6,10,34,.42));backdrop-filter:blur(14px);overflow:hidden}
+.agent-chat-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(143,216,255,.25)}
+.agent-chat-head .dot{width:9px;height:9px;border-radius:50%;background:#7dffb2;box-shadow:0 0 10px #7dffb2;flex:0 0 auto}
+.agent-chat-head .who{font-family:Orbitron,Inter,sans-serif;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.agent-chat-head .where{font-size:12px;color:var(--muted)}
+.agent-chat-head select{width:auto;min-height:40px;padding:8px 10px;font-size:13px;border-radius:999px}
+.agent-chat-head button{padding:9px 14px;min-height:40px}
+.agent-msgs{display:flex;flex-direction:column;gap:12px;padding:16px 14px;max-height:min(52dvh,520px);overflow-y:auto;overscroll-behavior:contain}
+.agent-msg{max-width:88%;padding:12px 14px;border-radius:16px;line-height:1.55;font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
+.agent-msg.user{align-self:flex-end;background:#eef2ff;color:#07102e;border-bottom-right-radius:6px}
+.agent-msg.assistant{align-self:flex-start;background:rgba(5,7,22,.66);border:1px solid rgba(143,216,255,.30);border-bottom-left-radius:6px}
+.agent-msg .who{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-bottom:6px}
+.agent-msg pre{margin:10px 0;max-height:180px;font-size:12px}
+.agent-msg .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.agent-msg .row button{padding:9px 14px;min-height:40px}
+.agent-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.agent-tools span{border:1px solid rgba(143,216,255,.45);border-radius:999px;padding:3px 9px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;color:var(--accent)}
+.agent-typing{align-self:flex-start;color:var(--muted);font-size:13px;padding:4px 6px}
+.agent-typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:4px;animation:agentPulse 1s infinite}
+.agent-typing i:nth-child(2){animation-delay:.15s}.agent-typing i:nth-child(3){animation-delay:.3s}
+@keyframes agentPulse{0%,100%{opacity:.25}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.agent-typing i{animation:none}}
+.agent-composer{display:flex;gap:8px;align-items:flex-end;padding:12px 14px;border-top:1px solid rgba(143,216,255,.25)}
+.agent-composer textarea{flex:1;min-height:52px;max-height:140px;resize:vertical;border-radius:16px}
+.agent-composer .col{display:flex;flex-direction:column;gap:8px}
+.agent-composer button{padding:12px 18px}
+.agent-hint{padding:0 14px 12px;font-size:12px;color:var(--muted);line-height:1.5}
+.agent-connect{border-top:1px solid rgba(143,216,255,.25);padding:12px 14px}
+.agent-connect summary{cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);padding:6px 0}
+.agent-connect .small{margin:8px 0}
+.agent-keybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(143,216,255,.25)}
+.agent-keybar input{flex:1 1 220px;min-height:44px;border-radius:999px}
+.agent-keybar button{padding:10px 16px;min-height:44px}
+.agent-keybar .note{flex:1 1 100%;font-size:12px;color:var(--muted);line-height:1.5}
+@media(max-width:640px){.agent-msg{max-width:94%}.agent-msgs{max-height:46dvh;padding:12px 10px}.agent-composer{padding:10px}.agent-composer button{padding:12px 14px}.agent-chat-head select{flex:1 1 130px}}
+`;
+
+export const AGENT_CHAT_HTML = `
+<div class="agent-chat" id="agentChat" hidden>
+  <div class="agent-chat-head">
+    <span class="dot" aria-hidden="true"></span>
+    <span class="who">Private agent</span>
+    <span class="where">chat session · Ownerz tools preconnected</span>
+    <select id="agentModel" aria-label="Lumo model">
+      <option value="lumo-lite">Lumo Lite</option>
+      <option value="lumo-max">Lumo Max</option>
+    </select>
+    <select id="agentCap" aria-label="Hosted-tool credit cap">
+      <option value="0">Paid tools off</option>
+      <option value="10">Cap 10 credits</option>
+      <option value="25">Cap 25 credits</option>
+      <option value="50">Cap 50 credits</option>
+      <option value="100">Cap 100 credits</option>
+    </select>
+    <button id="agentNew" type="button" class="secondary">New chat</button>
+  </div>
+  <div class="agent-keybar" id="agentKeybar">
+    <input id="agentKey" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-1p-ignore data-lpignore="true" placeholder="Paste your Lumo API key for this tab" aria-label="Your Lumo API key, this tab only">
+    <button id="agentKeyClear" type="button" class="secondary" hidden>Forget key</button>
+    <span class="note" id="agentKeyNote">Your key stays in this tab's memory only (the field clears once captured), is sent with each message over TLS, is never stored or logged by Ownerz, and is wiped when you switch tools, close this, or leave the page. You pay Proton per token. No key yet? <a href="https://proton.me/lumo/api" target="_blank" rel="noopener">Get one at proton.me/lumo/api</a>.</span>
+  </div>
+  <div class="agent-msgs" id="agentMsgs" aria-live="polite" aria-label="Chat with your private agent"></div>
+  <div class="agent-composer">
+    <textarea id="agentInput" rows="2" maxlength="8000" placeholder="Message your private agent…" aria-label="Message your private agent"></textarea>
+    <div class="col">
+      <button id="agentSend" type="button">Send</button>
+    </div>
+  </div>
+  <p class="agent-hint">Enter sends, Shift+Enter for a new line. The agent answers here. History stays in this tab only; reload clears it and your key.</p>
+  <details class="agent-connect" id="agentConnect">
+    <summary>How this works · privacy · other ways to run it</summary>
+    <p class="small">This chat runs in the Ownerz Worker with Ownerz tools preconnected. Paste your own Lumo key above: tab memory only, sent per message, never stored or logged; you pay Proton per token, Ownerz charges no credits for inference. An Ownerz-hosted mode (no Proton plan, inference in credits) switches on only when its server key is configured — it is not on yet, because that is a spend decision.</p>
+    <p class="small">Bounds per turn: 8,000 characters, last 20 messages, 6 steps, 4 tool calls, 1,024 output tokens per step. Catalog search is free; hosted tools run only under your credit cap, quoted before each call.</p>
+    <p class="small">Zero-custody path: run the same agent locally (<code>node context-agent/bin/ownerz-agent.mjs --chat</code>) where the key never leaves your device. Get a key at <a href="https://proton.me/lumo/api" target="_blank" rel="noopener">proton.me/lumo/api</a> (Lumo Ultra, Visionary, or business plan plus prepaid credits).</p>
+    <p class="small">Prefer a full terminal chat? fx with Lumo as model and Ownerz MCP preconnected: add a lumo connection in ~/.fx/settings.json (protocol openai-chat-completions, base_url https://lumo-api.proton.me/v1, auth bearer from LUMO_API_KEY), run <code>fx provider lumo</code>, then <code>/mcp add ownerz https://ownerz.naiamstudio.com/mcp</code>. Or add Ownerz to Lumo Code: <code>lumo mcp add ownerz https://ownerz.naiamstudio.com/mcp</code> — Proton Mail is in its MCP catalog too (<code>lumo mcp add proton-mail</code>, via Bridge). There is no standalone official Proton MCP server.</p>
+    <p class="small">Private repository? Lumo Code encrypts requests user-to-Lumo and can mask personal data; U2L encryption is a Lumo Code feature, the raw API here is TLS only. Guide: <a href="https://developer.proton.me/lumo-code/guides/private-repositories" target="_blank" rel="noopener">developer.proton.me/lumo-code/guides/private-repositories</a></p>
+    <p class="small">Honest limits: Lumo sees the prompt plaintext at Proton (declared processor, not end-to-end encrypted, no announced PQC layer).</p>
+  </details>
+</div>`;
+
+export const AGENT_CHAT_JS = `
+// Closure-isolated: the session key lives only inside this IIFE. It is not
+// a page global, not in local/session storage, not in the URL, and the DOM
+// input is cleared as soon as the key is captured, so other tools running
+// in this page (Ownerz Node, CDN imports, framed previews) and any stray
+// script cannot read it from the DOM or from a global. Switching tools,
+// closing the modal, or leaving the page wipes it.
+const agentChatToggle = (() => {
+let agentMessages = [];
+let agentSeeded = false;
+let agentSessionKey = "";
+let agentCentral = false;
+function agentRedact(text) {
+  let out = String(text == null ? "" : text);
+  if (agentSessionKey && agentSessionKey.length >= 4) out = out.split(agentSessionKey).join("[redacted]");
+  return out.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [redacted]");
+}
+function agentWipeKey() {
+  agentSessionKey = "";
+  const field = $("#agentKey");
+  if (field) { field.value = ""; field.placeholder = "Paste your Lumo API key for this tab"; }
+  const clear = $("#agentKeyClear");
+  if (clear) clear.hidden = true;
+}
+function agentCaptureKey() {
+  const field = $("#agentKey");
+  const value = field.value.trim();
+  if (value) {
+    agentSessionKey = value;
+    // Clear the DOM immediately: the value now exists only in this closure.
+    field.value = "";
+    field.placeholder = "Key set for this tab (hidden)";
+    $("#agentKeyClear").hidden = false;
+  }
+  return agentSessionKey;
+}
+function agentScroll() { const box = $("#agentMsgs"); box.scrollTop = box.scrollHeight; }
+function agentBubble(role, text) {
+  const node = document.createElement("div");
+  node.className = "agent-msg " + role;
+  const who = document.createElement("span");
+  who.className = "who";
+  who.textContent = role === "user" ? "You" : "Private agent · Lumo";
+  node.append(who, document.createTextNode(agentRedact(text)));
+  $("#agentMsgs").append(node);
+  agentScroll();
+  return node;
+}
+function agentSeed() {
+  if (agentSeeded) return;
+  agentSeeded = true;
+  agentBubble("assistant", "Hi — I'm your private agent. Talk to me here like a normal chat; I answer right here.\\n\\nOwnerz tools are preconnected: I can search the catalog for free, and run hosted tools only under the credit cap you pick above.\\n\\nTo start, paste your Lumo API key above (this tab's memory only, never stored or logged; you pay Proton per token), connect your wallet, and send a message.");
+  fetchJson("/api/private-agent/status", {}).then((status) => {
+    agentCentral = Boolean(status.central_key_configured);
+    if (agentCentral) {
+      $("#agentKeyNote").textContent = "Ownerz-hosted mode is on: no key needed, inference is billed in credits (reserved, settled on usage). Or paste your own Lumo key to pay Proton directly instead.";
+      $("#agentKey").placeholder = "Optional: your own Lumo API key for this tab";
+    }
+  }).catch(() => {});
+}
+async function agentSend() {
+  const input = $("#agentInput");
+  const text = input.value.trim();
+  if (!text) { input.focus(); return; }
+  if (text.length > 8000) { setStatus("Message exceeds 8,000 characters; narrow it to one precise ask."); return; }
+  agentCaptureKey();
+  if (!agentSessionKey && !agentCentral) {
+    agentBubble("assistant", "I need a Lumo key to answer: paste yours above (tab memory only, never stored or logged). Get one at proton.me/lumo/api — it needs Lumo Ultra, Visionary, or a business plan. The Ownerz-hosted mode is not switched on yet.");
+    $("#agentKey").focus();
+    return;
+  }
+  if (!apiKey() && !sessionActive) {
+    agentBubble("assistant", "Connect your wallet first (Account section above) so tool calls and caps attach to your account, then send again.");
+    return;
+  }
+  input.value = "";
+  const safeText = agentRedact(text);
+  agentMessages.push({ role: "user", content: safeText });
+  agentBubble("user", safeText);
+  const typing = document.createElement("div");
+  typing.className = "agent-typing";
+  typing.innerHTML = "<i></i><i></i><i></i> thinking…";
+  $("#agentMsgs").append(typing);
+  agentScroll();
+  const scope = captureScope("private_agent");
+  const sendButton = $("#agentSend");
+  sendButton.disabled = true;
+  try {
+    const data = await fetchJson("/api/private-agent/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        messages: agentMessages.slice(-20),
+        model: $("#agentModel").value,
+        max_credits: Number($("#agentCap").value) || 0,
+        ...(agentSessionKey ? { lumo_api_key: agentSessionKey } : {}),
+      }),
+    });
+    typing.remove();
+    if (!isCurrentScope(scope)) return;
+    agentMessages.push({ role: "assistant", content: agentRedact(data.answer || "") });
+    const node = agentBubble("assistant", agentRedact(data.answer || "(empty reply)"));
+    const chips = [];
+    for (const step of data.trace || []) chips.push(step.tool + (step.credits ? " · " + step.credits + " credits" : " · free"));
+    if (data.inference_credits) chips.push("inference · " + data.inference_credits + " credits");
+    if (data.lumo_cost_usd_estimate != null) chips.push("Lumo ≈ USD " + Number(data.lumo_cost_usd_estimate).toFixed(4));
+    if (chips.length) {
+      const tools = document.createElement("div");
+      tools.className = "agent-tools";
+      for (const label of chips) { const chip = document.createElement("span"); chip.textContent = label; tools.append(chip); }
+      node.append(tools);
+    }
+    agentScroll();
+    if (data.credits_spent || data.inference_credits) refreshBalance();
+  } catch (error) {
+    typing.remove();
+    if (!isCurrentScope(scope)) return;
+    agentMessages.pop();
+    agentBubble("assistant", "That turn did not run: " + agentRedact(error.message));
+  } finally {
+    sendButton.disabled = false;
+    input.focus();
+  }
+}
+function agentChatToggle(tool) {
+  const isAgent = tool && tool.id === "private_agent";
+  if (!isAgent) agentWipeKey();
+  $("#agentChat").hidden = !isAgent;
+  $("#paramForm").hidden = isAgent;
+  $("#metaGrid").hidden = isAgent;
+  $("#workspaceActions").hidden = isAgent;
+  $("#resultSection").hidden = isAgent;
+  $("#workspaceDescription").hidden = isAgent;
+  if (isAgent) {
+    agentSeed();
+    setTimeout(() => { const input = $("#agentInput"); if (input && modalOpen) input.focus(); }, 60);
+  }
+}
+$("#agentSend").addEventListener("click", agentSend);
+$("#agentKey").addEventListener("input", (event) => {
+  $("#agentKeyClear").hidden = !(event.target.value.trim() || agentSessionKey);
+});
+$("#agentKey").addEventListener("change", agentCaptureKey);
+$("#agentKey").addEventListener("blur", agentCaptureKey);
+$("#agentKey").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") { event.preventDefault(); agentCaptureKey(); $("#agentInput").focus(); }
+});
+$("#agentKeyClear").addEventListener("click", () => {
+  agentWipeKey();
+  $("#agentKey").focus();
+});
+// Wipe on every exit path: modal close controls, Escape, navigation away.
+for (const selector of ["#modalClose", "#modalBackdrop"]) {
+  const node = $(selector);
+  if (node) node.addEventListener("click", agentWipeKey);
+}
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") agentWipeKey(); });
+window.addEventListener("pagehide", agentWipeKey);
+window.addEventListener("popstate", agentWipeKey);
+$("#agentNew").addEventListener("click", () => {
+  agentMessages = [];
+  $("#agentMsgs").innerHTML = "";
+  agentSeeded = false;
+  agentSeed();
+  $("#agentInput").focus();
+});
+$("#agentInput").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); agentSend(); }
+});
+return agentChatToggle;
+})();
+`;

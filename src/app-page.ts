@@ -329,6 +329,9 @@ function saveParamValues() {
     if (!field) continue;
     if (param.type === "file") {
       if (field.files && field.files[0]) paramFiles[tool.id + ":" + param.name] = field.files[0];
+    } else if (param.name === "lumo_api_key") {
+      // Session keys are never kept in paramValues across tool switches.
+      delete values[param.name];
     } else if (param.type === "devices") {
       values[param.name] = RP_DEVICES.filter((d) => d.on).map((d) => d.id);
     } else {
@@ -393,7 +396,7 @@ function renderWorkspace() {
   $("#rpRotate").hidden = !isResponsive;
   $("#rpReload").hidden = !isResponsive;
   $("#rpOpen").hidden = !isResponsive;
-  $("#panelList").hidden = tool.runMode !== "panel";
+  $("#panelList").hidden = tool.runMode !== "panel" || tool.id === "proton_translate";
   $("#zorExtend").hidden = !(tool.id === "zor_proxy" && zorSession.token);
   $("#zorBrowser").hidden = tool.id !== "zor_proxy";
   $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : tool.id === "private_channels" ? "List my channels" : tool.id === "paid_file_unlock" ? "List my file unlocks" : tool.id === "usernames" ? "List my usernames" : tool.id === "privacy_bridge" ? "My bridge intents" : "List my badges";
@@ -1045,7 +1048,19 @@ async function runPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. This tool is tied to your account.");
   setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : tool.id === "private_channels" ? "Creating private channel..." : tool.id === "paid_file_unlock" ? "Encrypting file and creating unlock..." : tool.id === "usernames" ? "Generating your key in this tab and registering..." : tool.id === "privacy_bridge" ? "Starting testnet bridge in your wallets..." : "Creating badge claim link...", scope);
   let data, url, headline;
-  if (tool.id === "payment_links") {
+  if (tool.id === "proton_translate") {
+    if (!paramValue("text", tool.id).trim()) throw new Error("Paste text to translate first.");
+    const keyField = document.querySelector("#param-lumo_api_key");
+    const sessionKey = keyField ? keyField.value.trim() : "";
+    if (keyField) keyField.value = "";
+    data = await fetchJson("/api/proton-translate", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: paramValue("text", tool.id), target: paramValue("target", tool.id),
+        formality: paramValue("formality", tool.id) || undefined,
+        lumo_api_key: sessionKey || undefined }) });
+    headline = data.translations.map((t) => t.text).join("\n\n") +
+      "\n\n— Proton Translate (" + data.mode + ", " + data.characters + " characters" +
+      (data.credits ? ", " + data.credits + " credits" : ", no Ownerz credits") + ")";
+  } else if (tool.id === "payment_links") {
     data = await fetchJson("/api/payment-links", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ amount_usd: paramValue("amount_usd", tool.id).trim(), currency: paramValue("currency", tool.id),
         mode: paramValue("mode", tool.id), note: paramValue("note", tool.id) || undefined,
@@ -1197,7 +1212,7 @@ async function runPanel(tool, scope) {
   }
   // Link/badge results are shareable URLs: Copy only, no file download.
   showResult(headline, url ? null : { name: tool.id + ".txt", text: headline, type: "text/plain" }, null,
-    "Created on your account. Also available over MCP for your agent.", url || null, scope);
+    tool.id === "proton_translate" ? "Translated by Proton. Session key never stored or logged." : "Created on your account. Also available over MCP for your agent.", url || null, scope);
   if (data.qr_svg && isCurrentScope(scope)) { const qr = $("#panelQr"); qr.innerHTML = data.qr_svg; qr.hidden = false; }
   setStatus("Done. Copy the link from the result or share the QR.", scope);
 }

@@ -1,1 +1,288 @@
-Ly8gUHJpdmF0ZSBhZ2VudCByZW1vdGUgcnVudGltZTogYSBib3VuZGVkIEx1bW8gY2hhdCBsb29wIGluIHRoZSBXb3JrZXIKLy8gd2l0aCBPd25lcnogdG9vbHMgcHJlY29ubmVjdGVkICh0aGUgc2FtZSByZWdpc3RyeSBhZ2VudHMgcmVhY2ggb3ZlcgovLyBNQ1AsIGNhbGxlZCBpbi1wcm9jZXNzIHdpdGggcXVvdGUtYmVmb3JlLWNoYXJnZSBhbmQgYSBjcmVkaXQgY2FwKS4KLy8KLy8gS2V5IG1vZGVzLCBzdGF0ZWQgcGxhaW5seSBpbiB0aGUgVUk6Ci8vIDEuIFNlc3Npb24ga2V5IChkZWZhdWx0IHRvZGF5KTogdGhlIHVzZXIgcGFzdGVzIHRoZWlyIG93biBMdW1vIEFQSQovLyAgICBrZXkgaW4gdGhlIGNoYXQgdGFiOyBpdCBsaXZlcyBpbiB0YWIgbWVtb3J5LCBpcyBzZW50IG92ZXIgVExTIHdpdGgKLy8gICAgZWFjaCBtZXNzYWdlLCB1c2VkIG9uY2UgdG8gY2FsbCBQcm90b24sIGFuZCBpcyBuZXZlciBzdG9yZWQgb3IKLy8gICAgbG9nZ2VkIGJ5IE93bmVyei4gVGhlIHVzZXIgcGF5cyBQcm90b24gcGVyIHRva2VuOyBPd25lcnogY2hhcmdlcwovLyAgICBubyBjcmVkaXRzIGZvciBpbmZlcmVuY2UuIFRoaXMgaXMgYSBkZWxpYmVyYXRlLCBkaXNjbG9zZWQKLy8gICAgdHJhZGUtb2ZmOiB0aGUga2V5IHBhc3NlcyB0aHJvdWdoIHRoZSBXb3JrZXIgaW4gbWVtb3J5LCB3aGljaCBpcwovLyAgICB3aHkgdGhlIGxvY2FsIGFnZW50IHJlbWFpbnMgdGhlIHplcm8tY3VzdG9keSBwYXRoLgovLyAyLiBPd25lcnoga2V5IChnYXRlZCk6IGlmIHRoZSBMVU1PX0FQSV9LRVkgV29ya2VyIHNlY3JldCBpcyBzZXQsCi8vICAgIHVzZXJzIG5lZWQgbm8gUHJvdG9uIHBsYW4gYW5kIGluZmVyZW5jZSBpcyBiaWxsZWQgaW4gT3duZXJ6Ci8vICAgIGNyZWRpdHMsIHJlc2VydmVkIGF0IHRoZSBib3VuZGVkIHdvcnN0IGNhc2UgYW5kIHNldHRsZWQgb24KLy8gICAgcmVwb3J0ZWQgdXNhZ2UgYXQgYSBkZWNsYXJlZCAyeCBtYXJrdXAsIHJlZnVuZGluZyB0aGUgZGlmZmVyZW5jZS4KLy8gICAgVGhlIHNlY3JldCBpcyBub3Qgc2V0IHRvZGF5IGFuZCBzZXR0aW5nIGl0IGlzIGEgc3BlbmQgZGVjaXNpb24uCgppbXBvcnQgeyBxdW90ZSwgcnVuVG9vbCB9IGZyb20gIi4vY29yZSI7CmltcG9ydCB7IHNlYXJjaFRvb2xzIH0gZnJvbSAiLi9jYXRhbG9nIjsKaW1wb3J0IHsgT3duZXJ6RXJyb3IsIHR5cGUgQXV0aENvbnRleHQsIHR5cGUgRW52IH0gZnJvbSAiLi90eXBlcyI7CgpleHBvcnQgY29uc3QgTFVNT19CQVNFX1VSTCA9ICJodHRwczovL2x1bW8tYXBpLnByb3Rvbi5tZS92MSI7CmV4cG9ydCBjb25zdCBBR0VOVF9NT0RFTFMgPSB7CiAgImx1bW8tbGl0ZSI6IHsgaW5wdXRVc2RQZXIxTTogMC4yNSwgb3V0cHV0VXNkUGVyMU06IDEuMCwgcmVzZXJ2ZUNyZWRpdHM6IDE1IH0sCiAgImx1bW8tbWF4IjogeyBpbnB1dFVzZFBlcjFNOiAxLjUsIG91dHB1dFVzZFBlcjFNOiA1LjAsIHJlc2VydmVDcmVkaXRzOiA3NSB9LAp9IGFzIGNvbnN0OwpleHBvcnQgdHlwZSBBZ2VudE1vZGVsID0ga2V5b2YgdHlwZW9mIEFHRU5UX01PREVMUzsKCmV4cG9ydCBjb25zdCBBR0VOVF9MSU1JVFMgPSB7CiAgbWF4TWVzc2FnZXM6IDIwLAogIG1heE1lc3NhZ2VDaGFyczogOF8wMDAsCiAgbWF4VG90YWxDaGFyczogMTZfMDAwLAogIG1heFN0ZXBzOiA2LAogIG1heFRvb2xDYWxsczogNCwKICBtYXhPdXRwdXRUb2tlbnM6IDFfMDI0LAogIG1heFRvb2xSZXN1bHRDaGFyczogMTJfMDAwLAogIHRpbWVvdXRNczogNjBfMDAwLAp9OwoKY29uc3QgSE9TVEVEX1RPT0xfQUxMT1dMSVNUID0gWyJkZXRlY3RfcGlpIiwgInNlY3JldF9zY2FuIiwgImpzb25fdmFsaWRhdGVfcmVwYWlyIiwgInJlZGFjdF9waWkiLCAic3VtbWFyaXplIl07CgpleHBvcnQgZnVuY3Rpb24gcHJpdmF0ZUFnZW50U3RhdHVzKGVudjogRW52KSB7CiAgY29uc3QgY2VudHJhbCA9IEJvb2xlYW4oZW52LkxVTU9fQVBJX0tFWSk7CiAgcmV0dXJuIHsKICAgIHJ1bnRpbWU6ICJ3b3JrZXJzX3JlbW90ZV9jaGF0IiwKICAgIGNlbnRyYWxfa2V5X2NvbmZpZ3VyZWQ6IGNlbnRyYWwsCiAgICBtb2RlczogY2VudHJhbCA/IFsib3duZXJ6X2tleV9jcmVkaXRzIiwgInNlc3Npb25fa2V5Il0gOiBbInNlc3Npb25fa2V5Il0sCiAgICBzZXNzaW9uX2tleV9jdXN0b2R5OiAidGFiX21lbW9yeV9vbmx5X3NlbnRfcGVyX21lc3NhZ2VfbmV2ZXJfc3RvcmVkX29yX2xvZ2dlZCIsCiAgICBsb2NhbF96ZXJvX2N1c3RvZHlfcGF0aDogImNvbnRleHQtYWdlbnQvYmluL293bmVyei1hZ2VudC5tanMgLS1jaGF0IiwKICAgIHRvb2xzX3ByZWNvbm5lY3RlZDogWyJvd25lcnpfY2F0YWxvZ19zZWFyY2giLCAuLi5IT1NURURfVE9PTF9BTExPV0xJU1QubWFwKCh0KSA9PiBgb3duZXJ6X3Rvb2w6JHt0fWApXSwKICAgIGxpbWl0czogQUdFTlRfTElNSVRTLAogICAgbW9kZWxzOiBPYmplY3QuZnJvbUVudHJpZXMoT2JqZWN0LmVudHJpZXMoQUdFTlRfTU9ERUxTKS5tYXAoKFtpZCwgbV0pID0+IFtpZCwgewogICAgICBpbnB1dF91c2RfcGVyXzFtOiBtLmlucHV0VXNkUGVyMU0sIG91dHB1dF91c2RfcGVyXzFtOiBtLm91dHB1dFVzZFBlcjFNLAogICAgICBjZW50cmFsX3Jlc2VydmVfY3JlZGl0czogbS5yZXNlcnZlQ3JlZGl0cywKICAgIH1dKSksCiAgICBob25lc3RfbGltaXRzOiAiTHVtbyBzZWVzIHByb21wdHMgcGxhaW50ZXh0IGF0IFByb3RvbiAoZGVjbGFyZWQgcHJvY2Vzc29yLCBub3QgZW5kLXRvLWVuZCBlbmNyeXB0ZWQsIG5vIGFubm91bmNlZCBQUUMgbGF5ZXIpLiBTZXNzaW9uIGtleXMgcGFzcyB0aHJvdWdoIHRoZSBXb3JrZXIgaW4gbWVtb3J5OyB0aGUgbG9jYWwgYWdlbnQgaXMgdGhlIHplcm8tY3VzdG9keSBwYXRoLiIsCiAgfTsKfQoKdHlwZSBDaGF0TWVzc2FnZSA9IHsgcm9sZTogInVzZXIiIHwgImFzc2lzdGFudCI7IGNvbnRlbnQ6IHN0cmluZyB9OwoKZnVuY3Rpb24gY2xlYW5NZXNzYWdlcyhyYXc6IHVua25vd24pOiBDaGF0TWVzc2FnZVtdIHsKICBpZiAoIUFycmF5LmlzQXJyYXkocmF3KSB8fCAhcmF3Lmxlbmd0aCkgdGhyb3cgbmV3IE93bmVyekVycm9yKCJpbnZhbGlkX2lucHV0IiwgIlNlbmQgYXQgbGVhc3Qgb25lIG1lc3NhZ2UuIiwgNDAwKTsKICBjb25zdCBtZXNzYWdlcyA9IHJhdwogICAgLmZpbHRlcigobSk6IG0gaXMgQ2hhdE1lc3NhZ2UgPT4gQm9vbGVhbihtKSAmJiB0eXBlb2YgbSA9PT0gIm9iamVjdCIKICAgICAgJiYgKChtIGFzIENoYXRNZXNzYWdlKS5yb2xlID09PSAidXNlciIgfHwgKG0gYXMgQ2hhdE1lc3NhZ2UpLnJvbGUgPT09ICJhc3Npc3RhbnQiKQogICAgICAmJiB0eXBlb2YgKG0gYXMgQ2hhdE1lc3NhZ2UpLmNvbnRlbnQgPT09ICJzdHJpbmciICYmIChtIGFzIENoYXRNZXNzYWdlKS5jb250ZW50LnRyaW0oKS5sZW5ndGggPiAwKQogICAgLnNsaWNlKC1BR0VOVF9MSU1JVFMubWF4TWVzc2FnZXMpCiAgICAubWFwKChtKSA9PiAoeyByb2xlOiBtLnJvbGUsIGNvbnRlbnQ6IG0uY29udGVudC5zbGljZSgwLCBBR0VOVF9MSU1JVFMubWF4TWVzc2FnZUNoYXJzKSB9KSk7CiAgaWYgKCFtZXNzYWdlcy5sZW5ndGggfHwgbWVzc2FnZXNbbWVzc2FnZXMubGVuZ3RoIC0gMV0ucm9sZSAhPT0gInVzZXIiKSB7CiAgICB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoImludmFsaWRfaW5wdXQiLCAiVGhlIGxhc3QgbWVzc2FnZSBtdXN0IGJlIGZyb20gdGhlIHVzZXIuIiwgNDAwKTsKICB9CiAgbGV0IHRvdGFsID0gbWVzc2FnZXMucmVkdWNlKChuLCBtKSA9PiBuICsgbS5jb250ZW50Lmxlbmd0aCwgMCk7CiAgd2hpbGUgKG1lc3NhZ2VzLmxlbmd0aCA+IDEgJiYgdG90YWwgPiBBR0VOVF9MSU1JVFMubWF4VG90YWxDaGFycykgdG90YWwgLT0gbWVzc2FnZXMuc2hpZnQoKSEuY29udGVudC5sZW5ndGg7CiAgcmV0dXJuIG1lc3NhZ2VzOwp9CgpmdW5jdGlvbiB0b29sRGVmaW5pdGlvbnMoYWxsb3dQYWlkVG9vbHM6IGJvb2xlYW4pIHsKICBjb25zdCB0b29sczogUmVjb3JkPHN0cmluZywgdW5rbm93bj5bXSA9IFt7CiAgICB0eXBlOiAiZnVuY3Rpb24iLAogICAgZnVuY3Rpb246IHsKICAgICAgbmFtZTogIm93bmVyel9jYXRhbG9nX3NlYXJjaCIsCiAgICAgIGRlc2NyaXB0aW9uOiAiU2VhcmNoIHRoZSBPd25lcnogdG9vbCBjYXRhbG9nIChwcmVjb25uZWN0ZWQgb3ZlciB0aGUgc2FtZSByZWdpc3RyeSBhcyBNQ1ApLiBGcmVlLiIsCiAgICAgIHBhcmFtZXRlcnM6IHsgdHlwZTogIm9iamVjdCIsIHByb3BlcnRpZXM6IHsgcXVlcnk6IHsgdHlwZTogInN0cmluZyIsIG1heExlbmd0aDogMjAwIH0gfSwgcmVxdWlyZWQ6IFsicXVlcnkiXSB9LAogICAgfSwKICB9XTsKICBpZiAoYWxsb3dQYWlkVG9vbHMpIHsKICAgIHRvb2xzLnB1c2goewogICAgICB0eXBlOiAiZnVuY3Rpb24iLAogICAgICBmdW5jdGlvbjogewogICAgICAgIG5hbWU6ICJvd25lcnpfdG9vbCIsCiAgICAgICAgZGVzY3JpcHRpb246IGBSdW4gb25lIGFsbG93bGlzdGVkIGhvc3RlZCBPd25lcnogdG9vbCAoJHtIT1NURURfVE9PTF9BTExPV0xJU1Quam9pbigiLCAiKX0pLiBRdW90ZWQgZmlyc3Q7IHJlZnVzZWQgb3ZlciB0aGUgY3JlZGl0IGNhcC5gLAogICAgICAgIHBhcmFtZXRlcnM6IHsKICAgICAgICAgIHR5cGU6ICJvYmplY3QiLAogICAgICAgICAgcHJvcGVydGllczogewogICAgICAgICAgICB0b29sX2lkOiB7IHR5cGU6ICJzdHJpbmciLCBlbnVtOiBIT1NURURfVE9PTF9BTExPV0xJU1QgfSwKICAgICAgICAgICAgdGV4dDogeyB0eXBlOiAic3RyaW5nIiwgbWF4TGVuZ3RoOiAyMF8wMDAgfSwKICAgICAgICAgIH0sCiAgICAgICAgICByZXF1aXJlZDogWyJ0b29sX2lkIiwgInRleHQiXSwKICAgICAgICB9LAogICAgICB9LAogICAgfSk7CiAgfQogIHJldHVybiB0b29sczsKfQoKYXN5bmMgZnVuY3Rpb24gY2hhcmdlQ3JlZGl0cyhlbnY6IEVudiwgYXV0aDogQXV0aENvbnRleHQsIGNyZWRpdHM6IG51bWJlciwga2luZDogc3RyaW5nLCByZWZlcmVuY2U6IHN0cmluZykgewogIGNvbnN0IGRlYml0ID0gYXdhaXQgZW52LkRCLnByZXBhcmUoCiAgICAiVVBEQVRFIGFjY291bnRzIFNFVCBiYWxhbmNlX2NyZWRpdHMgPSBiYWxhbmNlX2NyZWRpdHMgLSA/LCBzcGVudF9jcmVkaXRzID0gc3BlbnRfY3JlZGl0cyArID8gV0hFUkUgaWQgPSA/IEFORCBiYWxhbmNlX2NyZWRpdHMgPj0gPyIsCiAgKS5iaW5kKGNyZWRpdHMsIGNyZWRpdHMsIGF1dGguYWNjb3VudElkLCBjcmVkaXRzKS5ydW4oKTsKICBpZiAoIWRlYml0Lm1ldGEuY2hhbmdlcykgewogICAgdGhyb3cgbmV3IE93bmVyekVycm9yKCJpbnN1ZmZpY2llbnRfYmFsYW5jZSIsIGBUaGlzIGNoYXQgcmVzZXJ2ZXMgJHtjcmVkaXRzfSBjcmVkaXRzIGluIE93bmVyei1rZXkgbW9kZS4gVG9wIHVwIG9yIHVzZSB5b3VyIG93biBMdW1vIHNlc3Npb24ga2V5LmAsIDQwMik7CiAgfQogIGNvbnN0IHNwZW5kS2V5ID0gYXdhaXQgZW52LkRCLnByZXBhcmUoCiAgICBgVVBEQVRFIGFwaV9rZXlzIFNFVCBzcGVudF9jcmVkaXRzID0gc3BlbnRfY3JlZGl0cyArID8KICAgICAgV0hFUkUgaWQgPSA/IEFORCByZXZva2VkX2F0IElTIE5VTEwgQU5EIGV4cGlyZXNfYXQgPiA/IEFORCBzcGVudF9jcmVkaXRzICsgPyA8PSBzcGVuZGluZ19jYXBfY3JlZGl0c2AsCiAgKS5iaW5kKGNyZWRpdHMsIGF1dGguYXBpS2V5SWQsIE1hdGguZmxvb3IoRGF0ZS5ub3coKSAvIDEwMDApLCBjcmVkaXRzKS5ydW4oKTsKICBpZiAoIXNwZW5kS2V5Lm1ldGEuY2hhbmdlcykgewogICAgYXdhaXQgZW52LkRCLnByZXBhcmUoCiAgICAgICJVUERBVEUgYWNjb3VudHMgU0VUIGJhbGFuY2VfY3JlZGl0cyA9IGJhbGFuY2VfY3JlZGl0cyArID8sIHNwZW50X2NyZWRpdHMgPSBzcGVudF9jcmVkaXRzIC0gPyBXSEVSRSBpZCA9ID8iLAogICAgKS5iaW5kKGNyZWRpdHMsIGNyZWRpdHMsIGF1dGguYWNjb3VudElkKS5ydW4oKTsKICAgIHRocm93IG5ldyBPd25lcnpFcnJvcigic3BlbmRpbmdfY2FwX2V4Y2VlZGVkIiwgIlNwZW5kaW5nIGNhcCBleGNlZWRlZCBmb3IgdGhpcyBzZXNzaW9uLiIsIDQwMik7CiAgfQogIGF3YWl0IGVudi5EQi5wcmVwYXJlKAogICAgIklOU0VSVCBJTlRPIGxlZGdlcl9lbnRyaWVzIChpZCwgYWNjb3VudF9pZCwga2luZCwgYW1vdW50X2NyZWRpdHMsIHJlZmVyZW5jZV9pZCwgY3JlYXRlZF9hdCkgVkFMVUVTICg/LCA/LCA/LCA/LCA/LCA/KSIsCiAgKS5iaW5kKGBsZWRfJHtjcnlwdG8ucmFuZG9tVVVJRCgpfWAsIGF1dGguYWNjb3VudElkLCBraW5kLCAtY3JlZGl0cywgcmVmZXJlbmNlLCBNYXRoLmZsb29yKERhdGUubm93KCkgLyAxMDAwKSkucnVuKCk7Cn0KCmFzeW5jIGZ1bmN0aW9uIHJlZnVuZENyZWRpdHMoZW52OiBFbnYsIGF1dGg6IEF1dGhDb250ZXh0LCBjcmVkaXRzOiBudW1iZXIsIGtpbmQ6IHN0cmluZywgcmVmZXJlbmNlOiBzdHJpbmcpIHsKICBpZiAoY3JlZGl0cyA8PSAwKSByZXR1cm47CiAgYXdhaXQgZW52LkRCLmJhdGNoKFsKICAgIGVudi5EQi5wcmVwYXJlKCJVUERBVEUgYWNjb3VudHMgU0VUIGJhbGFuY2VfY3JlZGl0cyA9IGJhbGFuY2VfY3JlZGl0cyArID8sIHNwZW50X2NyZWRpdHMgPSBzcGVudF9jcmVkaXRzIC0gPyBXSEVSRSBpZCA9ID8iKQogICAgICAuYmluZChjcmVkaXRzLCBjcmVkaXRzLCBhdXRoLmFjY291bnRJZCksCiAgICBlbnYuREIucHJlcGFyZSgiVVBEQVRFIGFwaV9rZXlzIFNFVCBzcGVudF9jcmVkaXRzID0gc3BlbnRfY3JlZGl0cyAtID8gV0hFUkUgaWQgPSA/IikuYmluZChjcmVkaXRzLCBhdXRoLmFwaUtleUlkKSwKICAgIGVudi5EQi5wcmVwYXJlKCJJTlNFUlQgSU5UTyBsZWRnZXJfZW50cmllcyAoaWQsIGFjY291bnRfaWQsIGtpbmQsIGFtb3VudF9jcmVkaXRzLCByZWZlcmVuY2VfaWQsIGNyZWF0ZWRfYXQpIFZBTFVFUyAoPywgPywgPywgPywgPywgPykiKQogICAgICAuYmluZChgbGVkXyR7Y3J5cHRvLnJhbmRvbVVVSUQoKX1gLCBhdXRoLmFjY291bnRJZCwga2luZCwgY3JlZGl0cywgcmVmZXJlbmNlLCBNYXRoLmZsb29yKERhdGUubm93KCkgLyAxMDAwKSksCiAgXSk7Cn0KCmV4cG9ydCBpbnRlcmZhY2UgUHJpdmF0ZUFnZW50Q2hhdElucHV0IHsKICBtZXNzYWdlcz86IHVua25vd247CiAgbW9kZWw/OiB1bmtub3duOwogIG1heF9jcmVkaXRzPzogdW5rbm93bjsKICBsdW1vX2FwaV9rZXk/OiB1bmtub3duOwp9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gcHJpdmF0ZUFnZW50Q2hhdCgKICBlbnY6IEVudiwKICBhdXRoOiBBdXRoQ29udGV4dCwKICBpbnB1dDogUHJpdmF0ZUFnZW50Q2hhdElucHV0LAogIGZldGNoSW1wbDogdHlwZW9mIGZldGNoID0gZmV0Y2gsCikgewogIGNvbnN0IG1vZGVsOiBBZ2VudE1vZGVsID0gaW5wdXQubW9kZWwgPT09ICJsdW1vLW1heCIgPyAibHVtby1tYXgiIDogImx1bW8tbGl0ZSI7CiAgY29uc3QgbWVzc2FnZXMgPSBjbGVhbk1lc3NhZ2VzKGlucHV0Lm1lc3NhZ2VzKTsKICBjb25zdCBjYXAgPSBNYXRoLm1heCgwLCBNYXRoLm1pbigxMDAwLCBNYXRoLmZsb29yKE51bWJlcihpbnB1dC5tYXhfY3JlZGl0cykgfHwgMCkpKTsKICBjb25zdCBzZXNzaW9uS2V5ID0gdHlwZW9mIGlucHV0Lmx1bW9fYXBpX2tleSA9PT0gInN0cmluZyIgPyBpbnB1dC5sdW1vX2FwaV9rZXkudHJpbSgpLnNsaWNlKDAsIDUxMikgOiAiIjsKICBjb25zdCBjZW50cmFsS2V5ID0gZW52LkxVTU9fQVBJX0tFWT8udHJpbSgpID8/ICIiOwogIGNvbnN0IGtleSA9IHNlc3Npb25LZXkgfHwgY2VudHJhbEtleTsKICBjb25zdCBtb2RlID0gc2Vzc2lvbktleSA/ICJzZXNzaW9uX2tleSIgOiAib3duZXJ6X2tleSI7CiAgaWYgKCFrZXkpIHsKICAgIHRocm93IG5ldyBPd25lcnpFcnJvcigKICAgICAgInByb3ZpZGVyX25vdF9lbmFibGVkIiwKICAgICAgIk5vIEx1bW8ga2V5IHlldDogcGFzdGUgeW91ciBvd24gTHVtbyBBUEkga2V5IGluIHRoZSBjaGF0ICh0YWIgbWVtb3J5IG9ubHksIG5ldmVyIHN0b3JlZCksIG9yIHRoZSBPd25lcnotaG9zdGVkIG1vZGUgc3dpdGNoZXMgb24gd2hlbiBpdHMgc2VydmVyIGtleSBpcyBjb25maWd1cmVkLiBObyBjcmVkaXRzIHdlcmUgY2hhcmdlZC4iLAogICAgICA1MDMsCiAgICApOwogIH0KCiAgY29uc3QgcmVmZXJlbmNlID0gYGFnZW50XyR7Y3J5cHRvLnJhbmRvbVVVSUQoKX1gOwogIGNvbnN0IHJlc2VydmUgPSBtb2RlID09PSAib3duZXJ6X2tleSIgPyBBR0VOVF9NT0RFTFNbbW9kZWxdLnJlc2VydmVDcmVkaXRzIDogMDsKICBpZiAocmVzZXJ2ZSA+IDApIGF3YWl0IGNoYXJnZUNyZWRpdHMoZW52LCBhdXRoLCByZXNlcnZlLCAicHJpdmF0ZV9hZ2VudF9yZXNlcnZlIiwgcmVmZXJlbmNlKTsKCiAgY29uc3Qgd2lyZTogUmVjb3JkPHN0cmluZywgdW5rbm93bj5bXSA9IFsKICAgIHsKICAgICAgcm9sZTogInN5c3RlbSIsCiAgICAgIGNvbnRlbnQ6IFsKICAgICAgICAiWW91IGFyZSB0aGUgT3duZXJ6IFByaXZhdGUgQWdlbnQsIGNoYXR0aW5nIHdpdGggdGhlIHVzZXIuIiwKICAgICAgICAiT3duZXJ6IHRvb2xzIGFyZSBwcmVjb25uZWN0ZWQ6IHNlYXJjaCB0aGUgY2F0YWxvZyBmcmVlbHk7IHJ1biBob3N0ZWQgdG9vbHMgb25seSB3aGVuIHVzZWZ1bCBhbmQgd2l0aGluIHRoZSBjcmVkaXQgY2FwLiIsCiAgICAgICAgIkJlIGNvbmNpc2UgYW5kIGRpcmVjdC4gTmV2ZXIgYXNrIGZvciBwYXNzd29yZHMsIHByaXZhdGUga2V5cywgdmlld2luZyBrZXlzLCBvciBBUEkga2V5cy4iLAogICAgICAgICJZb3UgaGF2ZSBubyBzaGVsbCwgZmlsZS13cml0ZSwgb3IgYXJiaXRyYXJ5LW5ldHdvcmsgdG9vbC4iLAogICAgICBdLmpvaW4oIlxuIiksCiAgICB9LAogICAgLi4ubWVzc2FnZXMsCiAgXTsKICBjb25zdCB0b29scyA9IHRvb2xEZWZpbml0aW9ucyhjYXAgPiAwKTsKICBjb25zdCB0cmFjZTogeyB0b29sOiBzdHJpbmc7IG9rOiBib29sZWFuOyBjcmVkaXRzPzogbnVtYmVyIH1bXSA9IFtdOwogIGxldCB0b29sQ2FsbHMgPSAwOwogIGxldCBjcmVkaXRzU3BlbnQgPSAwOwogIGNvbnN0IHVzYWdlID0geyBpbnB1dF90b2tlbnM6IDAsIG91dHB1dF90b2tlbnM6IDAgfTsKCiAgdHJ5IHsKICAgIGZvciAobGV0IHN0ZXAgPSAxOyBzdGVwIDw9IEFHRU5UX0xJTUlUUy5tYXhTdGVwczsgc3RlcCsrKSB7CiAgICAgIGNvbnN0IHJlc3BvbnNlID0gYXdhaXQgZmV0Y2hJbXBsKGAke0xVTU9fQkFTRV9VUkx9L2NoYXQvY29tcGxldGlvbnNgLCB7CiAgICAgICAgbWV0aG9kOiAiUE9TVCIsCiAgICAgICAgaGVhZGVyczogeyAiY29udGVudC10eXBlIjogImFwcGxpY2F0aW9uL2pzb24iLCBhdXRob3JpemF0aW9uOiBgQmVhcmVyICR7a2V5fWAgfSwKICAgICAgICBib2R5OiBKU09OLnN0cmluZ2lmeSh7IG1vZGVsLCBtZXNzYWdlczogd2lyZSwgdG9vbHMsIHRvb2xfY2hvaWNlOiAiYXV0byIsIG1heF90b2tlbnM6IEFHRU5UX0xJTUlUUy5tYXhPdXRwdXRUb2tlbnMsIHRlbXBlcmF0dXJlOiAwLjIgfSksCiAgICAgICAgc2lnbmFsOiBBYm9ydFNpZ25hbC50aW1lb3V0KEFHRU5UX0xJTUlUUy50aW1lb3V0TXMpLAogICAgICB9KTsKICAgICAgY29uc3QgZGF0YSA9IGF3YWl0IHJlc3BvbnNlLmpzb24oKS5jYXRjaCgoKSA9PiAoe30pKSBhcyBSZWNvcmQ8c3RyaW5nLCBhbnk+OwogICAgICBpZiAoIXJlc3BvbnNlLm9rKSB7CiAgICAgICAgLy8gTmV2ZXIgZWNobyB0aGUga2V5IG9yIHRoZSByZXF1ZXN0IGJhY2suCiAgICAgICAgY29uc3QgZGV0YWlsID0gU3RyaW5nKGRhdGE/LmVycm9yPy5tZXNzYWdlID8/IGRhdGE/LmVycm9yID8/ICJyZXF1ZXN0IGZhaWxlZCIpLnNsaWNlKDAsIDIwMCk7CiAgICAgICAgdGhyb3cgbmV3IE93bmVyekVycm9yKCJwcm92aWRlcl9lcnJvciIsIGBMdW1vIHJldHVybmVkICR7cmVzcG9uc2Uuc3RhdHVzfTogJHtkZXRhaWx9YCwgcmVzcG9uc2Uuc3RhdHVzID09PSA0MDEgPyA0MDEgOiA1MDIpOwogICAgICB9CiAgICAgIHVzYWdlLmlucHV0X3Rva2VucyArPSBOdW1iZXIoZGF0YS51c2FnZT8ucHJvbXB0X3Rva2VucyA/PyAwKTsKICAgICAgdXNhZ2Uub3V0cHV0X3Rva2VucyArPSBOdW1iZXIoZGF0YS51c2FnZT8uY29tcGxldGlvbl90b2tlbnMgPz8gMCk7CiAgICAgIGNvbnN0IG1lc3NhZ2UgPSBkYXRhLmNob2ljZXM/LlswXT8ubWVzc2FnZTsKICAgICAgaWYgKCFtZXNzYWdlKSB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoInByb3ZpZGVyX2Vycm9yIiwgIkx1bW8gcmV0dXJuZWQgbm8gbWVzc2FnZS4iLCA1MDIpOwogICAgICBjb25zdCBjYWxscyA9IEFycmF5LmlzQXJyYXkobWVzc2FnZS50b29sX2NhbGxzKSA/IG1lc3NhZ2UudG9vbF9jYWxscyA6IFtdOwogICAgICBpZiAoIWNhbGxzLmxlbmd0aCkgewogICAgICAgIGNvbnN0IHByaWNlID0gQUdFTlRfTU9ERUxTW21vZGVsXTsKICAgICAgICBjb25zdCBjb3N0VXNkID0gKHVzYWdlLmlucHV0X3Rva2VucyAqIHByaWNlLmlucHV0VXNkUGVyMU0gKyB1c2FnZS5vdXRwdXRfdG9rZW5zICogcHJpY2Uub3V0cHV0VXNkUGVyMU0pIC8gMV8wMDBfMDAwOwogICAgICAgIGxldCBpbmZlcmVuY2VDcmVkaXRzID0gMDsKICAgICAgICBpZiAocmVzZXJ2ZSA+IDApIHsKICAgICAgICAgIGluZmVyZW5jZUNyZWRpdHMgPSBNYXRoLm1pbihyZXNlcnZlLCBNYXRoLm1heCgxLCBNYXRoLmNlaWwoY29zdFVzZCAqIDIwMCkpKTsgLy8gZGVjbGFyZWQgMnggbWFya3VwCiAgICAgICAgICBhd2FpdCByZWZ1bmRDcmVkaXRzKGVudiwgYXV0aCwgcmVzZXJ2ZSAtIGluZmVyZW5jZUNyZWRpdHMsICJwcml2YXRlX2FnZW50X3JlZnVuZCIsIHJlZmVyZW5jZSk7CiAgICAgICAgfQogICAgICAgIHJldHVybiB7CiAgICAgICAgICBhbnN3ZXI6IFN0cmluZyhtZXNzYWdlLmNvbnRlbnQgPz8gIiIpLnNsaWNlKDAsIDIwXzAwMCksCiAgICAgICAgICBtb2RlbCwgbW9kZSwgc3RlcHM6IHN0ZXAsIHRvb2xfY2FsbHM6IHRvb2xDYWxscywgdHJhY2UsCiAgICAgICAgICBjcmVkaXRzX3NwZW50OiBjcmVkaXRzU3BlbnQsIGluZmVyZW5jZV9jcmVkaXRzOiBpbmZlcmVuY2VDcmVkaXRzLAogICAgICAgICAgbHVtb191c2FnZTogdXNhZ2UsIGx1bW9fY29zdF91c2RfZXN0aW1hdGU6IE51bWJlcihjb3N0VXNkLnRvRml4ZWQoNikpLAogICAgICAgICAga2V5X2N1c3RvZHk6IG1vZGUgPT09ICJzZXNzaW9uX2tleSIgPyAidGFiX21lbW9yeV9vbmx5X25ldmVyX3N0b3JlZF9vcl9sb2dnZWQiIDogIm93bmVyel9zZXJ2ZXJfc2VjcmV0IiwKICAgICAgICB9OwogICAgICB9CiAgICAgIHdpcmUucHVzaChtZXNzYWdlKTsKICAgICAgZm9yIChjb25zdCBjYWxsIG9mIGNhbGxzKSB7CiAgICAgICAgdG9vbENhbGxzICs9IDE7CiAgICAgICAgaWYgKHRvb2xDYWxscyA+IEFHRU5UX0xJTUlUUy5tYXhUb29sQ2FsbHMpIHsKICAgICAgICAgIHRocm93IG5ldyBPd25lcnpFcnJvcigiaW52YWxpZF9pbnB1dCIsIGBUb29sIGNhbGwgY2FwIHJlYWNoZWQgKCR7QUdFTlRfTElNSVRTLm1heFRvb2xDYWxsc30pOyBjaGF0IHR1cm4gc3RvcHBlZC5gLCA0MDApOwogICAgICAgIH0KICAgICAgICBjb25zdCBuYW1lID0gU3RyaW5nKGNhbGwuZnVuY3Rpb24/Lm5hbWUgPz8gIiIpOwogICAgICAgIGxldCBhcmdzOiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPiA9IHt9OwogICAgICAgIHRyeSB7IGFyZ3MgPSBKU09OLnBhcnNlKFN0cmluZyhjYWxsLmZ1bmN0aW9uPy5hcmd1bWVudHMgPz8gInt9IikpOyB9IGNhdGNoIHsgLyogaW52YWxpZCBhcmdzIGhhbmRsZWQgYmVsb3cgKi8gfQogICAgICAgIGxldCByZXN1bHQ6IHVua25vd247CiAgICAgICAgbGV0IGNoYXJnZWQgPSAwOwogICAgICAgIGlmIChuYW1lID09PSAib3duZXJ6X2NhdGFsb2dfc2VhcmNoIikgewogICAgICAgICAgcmVzdWx0ID0gc2VhcmNoVG9vbHMoU3RyaW5nKGFyZ3MucXVlcnkgPz8gIiIpLnNsaWNlKDAsIDIwMCkpLnNsaWNlKDAsIDgpCiAgICAgICAgICAgIC5tYXAoKHQpID0+ICh7IGlkOiB0LmlkLCB0aXRsZTogdC50aXRsZSwgcHJpY2VfY3JlZGl0czogdC5iYXNlQ3JlZGl0cywgZXhlY3V0aW9uOiB0LmV4ZWN1dGlvbiA/PyAiaG9zdGVkIiB9KSk7CiAgICAgICAgfSBlbHNlIGlmIChuYW1lID09PSAib3duZXJ6X3Rvb2wiICYmIGNhcCA+IDApIHsKICAgICAgICAgIGNvbnN0IHRvb2xJZCA9IFN0cmluZyhhcmdzLnRvb2xfaWQgPz8gIiIpOwogICAgICAgICAgaWYgKCFIT1NURURfVE9PTF9BTExPV0xJU1QuaW5jbHVkZXModG9vbElkKSkgdGhyb3cgbmV3IE93bmVyekVycm9yKCJpbnZhbGlkX2lucHV0IiwgYFRvb2wgbm90IGFsbG93bGlzdGVkOiAke3Rvb2xJZH1gLCA0MDApOwogICAgICAgICAgY29uc3QgdG9vbElucHV0ID0geyB0ZXh0OiBTdHJpbmcoYXJncy50ZXh0ID8/ICIiKS5zbGljZSgwLCAyMF8wMDApIH07CiAgICAgICAgICBjb25zdCBxdW90ZWQgPSBOdW1iZXIocXVvdGUodG9vbElkLCB0b29sSW5wdXQpLmNyZWRpdHMpOwogICAgICAgICAgaWYgKCFOdW1iZXIuaXNGaW5pdGUocXVvdGVkKSB8fCBjcmVkaXRzU3BlbnQgKyBxdW90ZWQgPiBjYXApIHsKICAgICAgICAgICAgdGhyb3cgbmV3IE93bmVyekVycm9yKCJzcGVuZGluZ19jYXBfZXhjZWVkZWQiLCBgUXVvdGUgJHtxdW90ZWR9IGNyZWRpdHMgd291bGQgZXhjZWVkIHlvdXIgJHtjYXB9LWNyZWRpdCBjYXA7IHRvb2wgbm90IHJ1bi5gLCA0MDIpOwogICAgICAgICAgfQogICAgICAgICAgcmVzdWx0ID0gYXdhaXQgcnVuVG9vbChlbnYsIGF1dGgsIHRvb2xJZCwgdG9vbElucHV0LCBgYWdlbnQtJHtjcnlwdG8ucmFuZG9tVVVJRCgpfWApOwogICAgICAgICAgY2hhcmdlZCA9IHF1b3RlZDsKICAgICAgICAgIGNyZWRpdHNTcGVudCArPSBxdW90ZWQ7CiAgICAgICAgfSBlbHNlIHsKICAgICAgICAgIHRocm93IG5ldyBPd25lcnpFcnJvcigiaW52YWxpZF9pbnB1dCIsIGBUb29sIG5vdCBhdmFpbGFibGUgaW4gdGhpcyBjaGF0OiAke25hbWV9YCwgNDAwKTsKICAgICAgICB9CiAgICAgICAgdHJhY2UucHVzaCh7IHRvb2w6IG5hbWUsIG9rOiB0cnVlLCAuLi4oY2hhcmdlZCA/IHsgY3JlZGl0czogY2hhcmdlZCB9IDoge30pIH0pOwogICAgICAgIHdpcmUucHVzaCh7CiAgICAgICAgICByb2xlOiAidG9vbCIsIHRvb2xfY2FsbF9pZDogY2FsbC5pZCwKICAgICAgICAgIGNvbnRlbnQ6IEpTT04uc3RyaW5naWZ5KHJlc3VsdCkuc2xpY2UoMCwgQUdFTlRfTElNSVRTLm1heFRvb2xSZXN1bHRDaGFycyksCiAgICAgICAgfSk7CiAgICAgIH0KICAgIH0KICAgIHRocm93IG5ldyBPd25lcnpFcnJvcigiaW52YWxpZF9pbnB1dCIsIGBTdGVwIGNhcCByZWFjaGVkICgke0FHRU5UX0xJTUlUUy5tYXhTdGVwc30pOyBjaGF0IHR1cm4gc3RvcHBlZC5gLCA0MDApOwogIH0gY2F0Y2ggKGVycm9yKSB7CiAgICBpZiAocmVzZXJ2ZSA+IDApIGF3YWl0IHJlZnVuZENyZWRpdHMoZW52LCBhdXRoLCByZXNlcnZlLCAicHJpdmF0ZV9hZ2VudF9yZWZ1bmQiLCByZWZlcmVuY2UpLmNhdGNoKCgpID0+IHt9KTsKICAgIHRocm93IGVycm9yOwogIH0KfQo=
+// Private agent remote runtime: a bounded Lumo chat loop in the Worker
+// with Ownerz tools preconnected (the same registry agents reach over
+// MCP, called in-process with quote-before-charge and a credit cap).
+//
+// Key modes, stated plainly in the UI:
+// 1. Session key (default today): the user pastes their own Lumo API
+//    key in the chat tab; it lives in tab memory, is sent over TLS with
+//    each message, used once to call Proton, and is never stored or
+//    logged by Ownerz. The user pays Proton per token; Ownerz charges
+//    no credits for inference. This is a deliberate, disclosed
+//    trade-off: the key passes through the Worker in memory, which is
+//    why the local agent remains the zero-custody path.
+// 2. Ownerz key (gated): if the LUMO_API_KEY Worker secret is set,
+//    users need no Proton plan and inference is billed in Ownerz
+//    credits, reserved at the bounded worst case and settled on
+//    reported usage at a declared 2x markup, refunding the difference.
+//    The secret is not set today and setting it is a spend decision.
+
+import { quote, runTool } from "./core";
+import { searchTools } from "./catalog";
+import { OwnerzError, type AuthContext, type Env } from "./types";
+import { redactSecrets } from "./secret-redaction";
+
+export const LUMO_BASE_URL = "https://lumo-api.proton.me/v1";
+export const AGENT_MODELS = {
+  "lumo-lite": { inputUsdPer1M: 0.25, outputUsdPer1M: 1.0, reserveCredits: 15 },
+  "lumo-max": { inputUsdPer1M: 1.5, outputUsdPer1M: 5.0, reserveCredits: 75 },
+} as const;
+export type AgentModel = keyof typeof AGENT_MODELS;
+
+export const AGENT_LIMITS = {
+  maxMessages: 20,
+  maxMessageChars: 8_000,
+  maxTotalChars: 16_000,
+  maxSteps: 6,
+  maxToolCalls: 4,
+  maxOutputTokens: 1_024,
+  maxToolResultChars: 12_000,
+  timeoutMs: 60_000,
+};
+
+const HOSTED_TOOL_ALLOWLIST = ["detect_pii", "secret_scan", "json_validate_repair", "redact_pii", "summarize"];
+
+export function privateAgentStatus(env: Env) {
+  const central = Boolean(env.LUMO_API_KEY);
+  return {
+    runtime: "workers_remote_chat",
+    central_key_configured: central,
+    modes: central ? ["ownerz_key_credits", "session_key"] : ["session_key"],
+    session_key_custody: "tab_memory_only_sent_per_message_never_stored_or_logged",
+    local_zero_custody_path: "context-agent/bin/ownerz-agent.mjs --chat",
+    tools_preconnected: ["ownerz_catalog_search", ...HOSTED_TOOL_ALLOWLIST.map((t) => `ownerz_tool:${t}`)],
+    limits: AGENT_LIMITS,
+    models: Object.fromEntries(Object.entries(AGENT_MODELS).map(([id, m]) => [id, {
+      input_usd_per_1m: m.inputUsdPer1M, output_usd_per_1m: m.outputUsdPer1M,
+      central_reserve_credits: m.reserveCredits,
+    }])),
+    honest_limits: "Lumo sees prompts plaintext at Proton (declared processor, not end-to-end encrypted, no announced PQC layer). Session keys pass through the Worker in memory; the local agent is the zero-custody path.",
+  };
+}
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+function cleanMessages(raw: unknown): ChatMessage[] {
+  if (!Array.isArray(raw) || !raw.length) throw new OwnerzError("invalid_input", "Send at least one message.", 400);
+  const messages = raw
+    .filter((m): m is ChatMessage => Boolean(m) && typeof m === "object"
+      && ((m as ChatMessage).role === "user" || (m as ChatMessage).role === "assistant")
+      && typeof (m as ChatMessage).content === "string" && (m as ChatMessage).content.trim().length > 0)
+    .slice(-AGENT_LIMITS.maxMessages)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, AGENT_LIMITS.maxMessageChars) }));
+  if (!messages.length || messages[messages.length - 1].role !== "user") {
+    throw new OwnerzError("invalid_input", "The last message must be from the user.", 400);
+  }
+  let total = messages.reduce((n, m) => n + m.content.length, 0);
+  while (messages.length > 1 && total > AGENT_LIMITS.maxTotalChars) total -= messages.shift()!.content.length;
+  return messages;
+}
+
+function toolDefinitions(allowPaidTools: boolean) {
+  const tools: Record<string, unknown>[] = [{
+    type: "function",
+    function: {
+      name: "ownerz_catalog_search",
+      description: "Search the Ownerz tool catalog (preconnected over the same registry as MCP). Free.",
+      parameters: { type: "object", properties: { query: { type: "string", maxLength: 200 } }, required: ["query"] },
+    },
+  }];
+  if (allowPaidTools) {
+    tools.push({
+      type: "function",
+      function: {
+        name: "ownerz_tool",
+        description: `Run one allowlisted hosted Ownerz tool (${HOSTED_TOOL_ALLOWLIST.join(", ")}). Quoted first; refused over the credit cap.`,
+        parameters: {
+          type: "object",
+          properties: {
+            tool_id: { type: "string", enum: HOSTED_TOOL_ALLOWLIST },
+            text: { type: "string", maxLength: 20_000 },
+          },
+          required: ["tool_id", "text"],
+        },
+      },
+    });
+  }
+  return tools;
+}
+
+async function chargeCredits(env: Env, auth: AuthContext, credits: number, kind: string, reference: string) {
+  const debit = await env.DB.prepare(
+    "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
+  ).bind(credits, credits, auth.accountId, credits).run();
+  if (!debit.meta.changes) {
+    throw new OwnerzError("insufficient_balance", `This chat reserves ${credits} credits in Ownerz-key mode. Top up or use your own Lumo session key.`, 402);
+  }
+  const spendKey = await env.DB.prepare(
+    `UPDATE api_keys SET spent_credits = spent_credits + ?
+      WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
+  ).bind(credits, auth.apiKeyId, Math.floor(Date.now() / 1000), credits).run();
+  if (!spendKey.meta.changes) {
+    await env.DB.prepare(
+      "UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?",
+    ).bind(credits, credits, auth.accountId).run();
+    throw new OwnerzError("spending_cap_exceeded", "Spending cap exceeded for this session.", 402);
+  }
+  await env.DB.prepare(
+    "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  ).bind(`led_${crypto.randomUUID()}`, auth.accountId, kind, -credits, reference, Math.floor(Date.now() / 1000)).run();
+}
+
+async function refundCredits(env: Env, auth: AuthContext, credits: number, kind: string, reference: string) {
+  if (credits <= 0) return;
+  await env.DB.batch([
+    env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
+      .bind(credits, credits, auth.accountId),
+    env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
+    env.DB.prepare("INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(`led_${crypto.randomUUID()}`, auth.accountId, kind, credits, reference, Math.floor(Date.now() / 1000)),
+  ]);
+}
+
+export interface PrivateAgentChatInput {
+  messages?: unknown;
+  model?: unknown;
+  max_credits?: unknown;
+  lumo_api_key?: unknown;
+}
+
+export async function privateAgentChat(
+  env: Env,
+  auth: AuthContext,
+  input: PrivateAgentChatInput,
+  fetchImpl: typeof fetch = fetch,
+) {
+  const model: AgentModel = input.model === "lumo-max" ? "lumo-max" : "lumo-lite";
+  const rawMessages = cleanMessages(input.messages);
+  const cap = Math.max(0, Math.min(1000, Math.floor(Number(input.max_credits) || 0)));
+  const rawSessionKey = typeof input.lumo_api_key === "string" ? input.lumo_api_key.trim() : "";
+  // Isolated handling: take the key out of the input object immediately so
+  // no later serialization of the request can carry it, and reject shapes
+  // that cannot be a key instead of silently truncating them.
+  delete input.lumo_api_key;
+  if (rawSessionKey.length > 512 || /[\s\u0000-\u001f\u007f]/.test(rawSessionKey)) {
+    throw new OwnerzError("invalid_input", "That Lumo key shape is not valid. Paste the key exactly as Proton showed it; nothing was charged.", 400);
+  }
+  const sessionKey = rawSessionKey;
+  const centralKey = env.LUMO_API_KEY?.trim() ?? "";
+  const key = sessionKey || centralKey;
+  const secrets = [sessionKey, centralKey].filter(Boolean);
+  const clean = (text: string) => redactSecrets(text, secrets);
+  const mode = sessionKey ? "session_key" : "ownerz_key";
+  if (!key) {
+    throw new OwnerzError(
+      "provider_not_enabled",
+      "No Lumo key yet: paste your own Lumo API key in the chat (tab memory only, never stored), or the Ownerz-hosted mode switches on when its server key is configured. No credits were charged.",
+      503,
+    );
+  }
+
+  // A key pasted into the chat text itself is stripped before the prompt
+  // reaches Proton, any tool, or any stored job result.
+  const messages = rawMessages.map((m) => ({ role: m.role, content: clean(m.content) }));
+  const reference = `agent_${crypto.randomUUID()}`;
+  const reserve = mode === "ownerz_key" ? AGENT_MODELS[model].reserveCredits : 0;
+  if (reserve > 0) await chargeCredits(env, auth, reserve, "private_agent_reserve", reference);
+
+  const wire: Record<string, unknown>[] = [
+    {
+      role: "system",
+      content: [
+        "You are the Ownerz Private Agent, chatting with the user.",
+        "Ownerz tools are preconnected: search the catalog freely; run hosted tools only when useful and within the credit cap.",
+        "Be concise and direct. Never ask for passwords, private keys, viewing keys, or API keys.",
+        "You have no shell, file-write, or arbitrary-network tool.",
+      ].join("\n"),
+    },
+    ...messages,
+  ];
+  const tools = toolDefinitions(cap > 0);
+  const trace: { tool: string; ok: boolean; credits?: number }[] = [];
+  let toolCalls = 0;
+  let creditsSpent = 0;
+  const usage = { input_tokens: 0, output_tokens: 0 };
+
+  try {
+    for (let step = 1; step <= AGENT_LIMITS.maxSteps; step++) {
+      const response = await fetchImpl(`${LUMO_BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model, messages: wire, tools, tool_choice: "auto", max_tokens: AGENT_LIMITS.maxOutputTokens, temperature: 0.2 }),
+        signal: AbortSignal.timeout(AGENT_LIMITS.timeoutMs),
+      });
+      const data = await response.json().catch(() => ({})) as Record<string, any>;
+      if (!response.ok) {
+        // Never echo the key or the request back.
+        const detail = clean(String(data?.error?.message ?? data?.error ?? "request failed")).slice(0, 200);
+        throw new OwnerzError("provider_error", `Lumo returned ${response.status}: ${detail}`, response.status === 401 ? 401 : 502);
+      }
+      usage.input_tokens += Number(data.usage?.prompt_tokens ?? 0);
+      usage.output_tokens += Number(data.usage?.completion_tokens ?? 0);
+      const message = data.choices?.[0]?.message;
+      if (!message) throw new OwnerzError("provider_error", "Lumo returned no message.", 502);
+      const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+      if (!calls.length) {
+        const price = AGENT_MODELS[model];
+        const costUsd = (usage.input_tokens * price.inputUsdPer1M + usage.output_tokens * price.outputUsdPer1M) / 1_000_000;
+        let inferenceCredits = 0;
+        if (reserve > 0) {
+          inferenceCredits = Math.min(reserve, Math.max(1, Math.ceil(costUsd * 200))); // declared 2x markup
+          await refundCredits(env, auth, reserve - inferenceCredits, "private_agent_refund", reference);
+        }
+        return {
+          answer: clean(String(message.content ?? "")).slice(0, 20_000),
+          model, mode, steps: step, tool_calls: toolCalls, trace,
+          credits_spent: creditsSpent, inference_credits: inferenceCredits,
+          lumo_usage: usage, lumo_cost_usd_estimate: Number(costUsd.toFixed(6)),
+          key_custody: mode === "session_key" ? "tab_memory_only_never_stored_or_logged" : "ownerz_server_secret",
+        };
+      }
+      wire.push({ ...message, content: typeof message.content === "string" ? clean(message.content) : message.content,
+        tool_calls: calls.map((call: any) => ({ ...call, function: { ...call.function,
+          arguments: clean(String(call.function?.arguments ?? "")) } })) });
+      for (const call of calls) {
+        toolCalls += 1;
+        if (toolCalls > AGENT_LIMITS.maxToolCalls) {
+          throw new OwnerzError("invalid_input", `Tool call cap reached (${AGENT_LIMITS.maxToolCalls}); chat turn stopped.`, 400);
+        }
+        const name = String(call.function?.name ?? "");
+        let args: Record<string, unknown> = {};
+        try { args = JSON.parse(String(call.function?.arguments ?? "{}")); } catch { /* invalid args handled below */ }
+        let result: unknown;
+        let charged = 0;
+        if (name === "ownerz_catalog_search") {
+          result = searchTools(clean(String(args.query ?? "")).slice(0, 200)).slice(0, 8)
+            .map((t) => ({ id: t.id, title: t.title, price_credits: t.baseCredits, execution: t.execution ?? "hosted" }));
+        } else if (name === "ownerz_tool" && cap > 0) {
+          const toolId = String(args.tool_id ?? "");
+          if (!HOSTED_TOOL_ALLOWLIST.includes(toolId)) throw new OwnerzError("invalid_input", `Tool not allowlisted: ${clean(toolId).slice(0, 64)}`, 400);
+          const toolInput = { text: clean(String(args.text ?? "")).slice(0, 20_000) };
+          const quoted = Number(quote(toolId, toolInput).credits);
+          if (!Number.isFinite(quoted) || creditsSpent + quoted > cap) {
+            throw new OwnerzError("spending_cap_exceeded", `Quote ${quoted} credits would exceed your ${cap}-credit cap; tool not run.`, 402);
+          }
+          result = await runTool(env, auth, toolId, toolInput, `agent-${crypto.randomUUID()}`);
+          charged = quoted;
+          creditsSpent += quoted;
+        } else {
+          throw new OwnerzError("invalid_input", `Tool not available in this chat: ${clean(name).slice(0, 64)}`, 400);
+        }
+        trace.push({ tool: name, ok: true, ...(charged ? { credits: charged } : {}) });
+        wire.push({
+          role: "tool", tool_call_id: call.id,
+          content: clean(JSON.stringify(result)).slice(0, AGENT_LIMITS.maxToolResultChars),
+        });
+      }
+    }
+    throw new OwnerzError("invalid_input", `Step cap reached (${AGENT_LIMITS.maxSteps}); chat turn stopped.`, 400);
+  } catch (error) {
+    if (reserve > 0) await refundCredits(env, auth, reserve, "private_agent_refund", reference).catch(() => {});
+    // Last line of defense: no error leaving this runtime may carry the
+    // key, whatever layer produced it (provider, tool, network, D1).
+    if (error instanceof OwnerzError) {
+      const details = JSON.parse(clean(JSON.stringify(error.details ?? {}))) as Record<string, unknown>;
+      throw new OwnerzError(error.code, clean(error.message), error.status, details);
+    }
+    throw new OwnerzError("provider_error", "The private agent turn failed before completing. No key was stored; try again.", 502);
+  }
+}
