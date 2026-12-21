@@ -3,6 +3,7 @@ import { SITE_TITLE, siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
 import { FAMILY_RIVERS_CSS, FAMILY_RIVERS_JS, familyRiversHtml } from "./alt-landings";
+import { READY_MOBILE_CLIENT_JS, READY_MOBILE_STRK20_LABEL } from "./ready-mobile-client";
 export const LLMS_TXT = `# ${SITE_TITLE}
 
 > Private tools for agents. PQC-ready by layer, agent-native.
@@ -296,6 +297,7 @@ ${FAMILY_RIVERS_CSS}
         <button id="trial" class="secondary" disabled>Claim trial after wallet</button>
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
+      <p class="small">Desktop: Ready/Xverse extension. Phone: open Ownerz inside the Ready app browser and choose Ready mobile (in-app browser). ${READY_MOBILE_STRK20_LABEL}</p>
       <p class="small">100 welcome credits ($1.00) + 25 trial credits ($0.25) = $1.25 reference value. 100 credits = 1 USDC = USD 1. No trial before wallet.</p>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -366,6 +368,7 @@ async function freshTurnstileToken() {
   turnstileToken = ""; turnstileIssuedAt = 0;
   return token;
 }
+${READY_MOBILE_CLIENT_JS}
 const button = document.querySelector("#connect");
 const trialButton = document.querySelector("#trial");
 const disconnectButton = document.querySelector("#disconnect");
@@ -421,8 +424,8 @@ function renderWallets(found) {
   const byKey = new Map();
   for (const wallet of found || []) { const key = walletKey(wallet); if (key && !byKey.has(key)) byKey.set(key, wallet); }
   const previous = wallets[Number(walletSelect.value || 0)];
-  wallets = [...byKey.values()];
-  walletSelect.innerHTML = wallets.length ? "" : '<option value="">Detecting wallets...</option>';
+  wallets = [...byKey.values(), ownerzReadyMobileEntry()];
+  walletSelect.innerHTML = "";
   wallets.forEach((wallet, index) => {
     const option = document.createElement("option");
     option.value = String(index);
@@ -430,12 +433,8 @@ function renderWallets(found) {
     walletSelect.append(option);
   });
   if (previous) { const index = wallets.findIndex((wallet) => walletKey(wallet) === walletKey(previous)); if (index >= 0) walletSelect.value = String(index); }
-  if (!flowBusy) { button.disabled = false; button.textContent = sessionActive ? "Wallet session active" : wallets.length ? "Connect selected wallet" : "Retry wallet detection"; }
-  if (wallets.length && !flowBusy && !sessionActive) status.textContent = "Detected: " + wallets.map((wallet) => wallet.name || wallet.id).join(", ") + ". Click Connect, approve connection, then sign once; your session then lasts 7 days.";
-  else if (!flowBusy && Date.now() - detectionStartedAt > 15000) {
-    walletSelect.innerHTML = '<option value="">No Starknet wallet detected</option>';
-    status.textContent = "No Starknet wallet detected yet. Unlock Ready/Xverse, allow this site in the extension, then retry detection.";
-  }
+  if (!flowBusy) { button.disabled = false; button.textContent = sessionActive ? "Wallet session active" : "Connect selected wallet"; }
+  if (!flowBusy && !sessionActive) status.textContent = "Detected: " + wallets.map((wallet) => wallet.name || wallet.id).join(", ") + ". Click Connect, approve connection, then sign once; your session then lasts 7 days.";
 }
 async function loadWalletModules() {
   if (walletModules) return walletModules;
@@ -485,7 +484,7 @@ async function refreshWallets() {
 }
 detectionStartedAt = Date.now();
 refreshWallets();
-const detectionPoll = setInterval(() => { refreshWallets(); if (wallets.length || Date.now() - detectionStartedAt > 30000) clearInterval(detectionPoll); }, 700);
+const detectionPoll = setInterval(() => { refreshWallets(); if (wallets.length > 1 || Date.now() - detectionStartedAt > 30000) clearInterval(detectionPoll); }, 700);
 window.addEventListener("wallet-standard:register-wallet", () => setTimeout(refreshWallets, 50));
 window.addEventListener("eip6963:announceProvider", () => setTimeout(refreshWallets, 50));
 window.addEventListener("focus", refreshWallets);
@@ -567,9 +566,15 @@ async function verifyWalletFlow(options) {
       diag("captcha_ready");
     }
     await refreshWallets();
-    const wallet = wallets[Number(walletSelect.value || 0)];
+    let wallet = wallets[Number(walletSelect.value || 0)];
     if (!wallet) throw new Error("No wallet selected. Unlock Ready, allow this site in the extension, wait for Detected: Ready, then retry.");
     const starknet = await loadWalletModules();
+    if (wallet.__ownerzMobileEntry) {
+      setFlowStatus("ready_mobile_connect", stepNo(1) + ": linking Ready mobile in-app browser.");
+      wallet = await ownerzConnectReadyMobile(starknet, (text) => { status.textContent = text; });
+      diag("ready_mobile_connected", wallet.__ownerzAddress || "");
+    }
+    window.__ownerzConnectedWallet = wallet;
     let account = connectedAccount;
     if (!account?.address) {
       setFlowStatus("connect_approval", stepNo(1) + ": approve the connection in " + (wallet.name || "your wallet") + ". This approval only connects the site.");
@@ -641,7 +646,7 @@ async function verifyWalletFlow(options) {
     throw error;
   } finally {
     flowBusy = false; button.disabled = false;
-    button.textContent = sessionActive ? "Wallet session active" : wallets.length ? "Connect selected wallet" : "Retry wallet detection";
+    button.textContent = sessionActive ? "Wallet session active" : "Connect selected wallet";
   }
 }
 window.ownerzStepUp = () => verifyWalletFlow({ forceSign: true });
@@ -738,6 +743,8 @@ function humanPayError(error) {
 // balance read is how a clear NOT_REGISTERED turned into an opaque
 // INVALID_REQUEST_PAYLOAD at invoke time.
 async function shieldedBalancesAtomic() {
+  const connectedWallet = window.__ownerzConnectedWallet;
+  if (connectedWallet?.__ownerzMobile && !connectedWallet.__ownerzMobileInApp) throw new Error("STRK20_UNSUPPORTED: " + OWNERZ_READY_MOBILE_STRK20_LABEL);
   if (typeof connectedAccount?.strk20Balances !== "function") throw new Error("STRK20_UNSUPPORTED: this wallet does not expose strk20Balances. Update Ready/Xverse and reconnect.");
   const tokens = [canonicalFeltClient(TOKEN_CONFIG.USDC.address), canonicalFeltClient(TOKEN_CONFIG.STRK.address)];
   const entries = await withTimeout(connectedAccount.strk20Balances(tokens), 120000, "Shielded balance check timed out. Approve the balance read in your wallet, then retry.");
@@ -749,6 +756,8 @@ async function shieldedBalanceAtomic(currency) {
   return balances[currency];
 }
 async function strk20CapabilityCheck() {
+  const connectedWallet = window.__ownerzConnectedWallet;
+  if (connectedWallet?.__ownerzMobile && !connectedWallet.__ownerzMobileInApp) throw new Error("STRK20_UNSUPPORTED: " + OWNERZ_READY_MOBILE_STRK20_LABEL + " No funds moved.");
   // Capability detection via wallet_supportedWalletApi, never by probing
   // balances. Best-effort: older wallets may not answer, and the invoke
   // path still validates. STRK20 core needs Wallet API >= 0.10.3.
