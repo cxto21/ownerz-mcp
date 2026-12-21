@@ -1,1 +1,63 @@
-IyBUb2tlbi1nYXRlZCBwcml2YXRlIGNoYW5uZWxzIChnYXRlZCBjbGVhcmFuY2UpCgpDcmVhdG9yLWNob3NlbiBhdCBjaGFubmVsIGNyZWF0aW9uLCBpbW11dGFibGUsIGJvdW5kIGludG8KYGNvbmZpZ19oYXNoYCB2NDoKCi0gYHRva2VuX2dhdGVfbW9kZWA6IGBvZmZgIChkZWZhdWx0KSwgYHJlYWRfd3JpdGVgIChjbGVhcmFuY2UgdG8gcmVhZAogIGFuZCB3cml0ZSksIG9yIGBwdWJsaWNfcmVhZF93cml0ZWAgKGxpbmsgaG9sZGVycyByZWFkOyBvbmx5IGNsZWFyZWQKICBtZW1iZXJzIHdyaXRlKS4gIlB1YmxpYyIgbWVhbnMgbGluayBob2xkZXJzOiBtZXNzYWdlcyBzdGF5CiAgZW5kLXRvLWVuZCBlbmNyeXB0ZWQgd2l0aCB0aGUgZnJhZ21lbnQga2V5LCBzbyB0cnVseSBwdWJsaWMgcmVhZGluZwogIHdpdGhvdXQgdGhlIGxpbmsgaXMgaW1wb3NzaWJsZSBieSBkZXNpZ24uCi0gYHRva2VuX2dhdGVfdGhyZXNob2xkX3N0cmtgOiBpbnRlZ2VyIHNoaWVsZGVkIFNUUkssIGUuZy4gYDIwMDAwMGAuCi0gYHRva2VuX2dhdGVfcmVjaGVja19zZWNvbmRzYDogYDM2MDBgLCBgODY0MDBgLCBvciBgNjA0ODAwYC4KCkVuZm9yY2VtZW50IGlzIGxpdmUgc2VydmVyLXNpZGU6IHBvc3RpbmcgcmVxdWlyZXMgYSBsaXZlIGNsZWFyYW5jZSBpbgpib3RoIGdhdGVkIG1vZGVzOyBsaXN0aW5nIG1lc3NhZ2VzIHJlcXVpcmVzIG9uZSBpbiBgcmVhZF93cml0ZWAuCkNoYWxsZW5nZXMgKGBQT1NUIC9hcGkvY2hhbm5lbHMvPGlkPi9nYXRlL2NoYWxsZW5nZWApIGJpbmQgY2hhbm5lbCArCm1lbWJlciBzZWF0ICsgdGhyZXNob2xkIGZvciAxNSBtaW51dGVzLiBWZXJpZmljYXRpb24KKGBQT1NUIC9hcGkvY2hhbm5lbHMvPGlkPi9nYXRlL3ZlcmlmeWApIGlzIGdhdGVkIHdpdGgKYHRva2VuX2dhdGVfbm90X2NvbmZpZ3VyZWRgIHVudGlsIGBUT0tFTl9HQVRFX0FOT05ZTUlaRVJfQUREUkVTU2AKcG9pbnRzIGF0IGEgZGVwbG95ZWQgU2Vwb2xpYSBnYXRlIGFub255bWl6ZXIuCgojIyBXaHkgY2xlYXJhbmNlIGlzIGdhdGVkIChyZXNlYXJjaCwgMjAyNi0xMi0yMCkKClNUUksyMCBoYXMgbm8gInByb3ZlIG15IHNoaWVsZGVkIGJhbGFuY2UgPj0gWCIgcHJpbWl0aXZlIGluIHRoZQpicm93c2VyIFdhbGxldCBBUEksIGFuZCBPd25lcnogbmV2ZXIgYXNrcyBmb3IgYSB2aWV3aW5nIGtleSAoaXQgd291bGQKZXhwb3NlIHRoZSB1c2VyJ3Mgd2hvbGUgcHJpdmF0ZSBoaXN0b3J5KS4gVGhlIHByb3ZlbiBtZWNoYW5pc20gaXMKTGltZW4tc3R5bGUgY2FwaXRhbCBtb2JpbGlzYXRpb24gKEFwYWNoZS0yLjAsIGxpdmUgb24gU3RhcmtuZXQKbWFpbm5ldCk6IGV4YWN0bHkgdGhlIHRocmVzaG9sZCBsZWF2ZXMgdGhlIHVzZXIncyBzaGllbGRlZCBub3RlcywKcGFzc2VzIHRocm91Z2ggYW4gYW5vbnltaXplciwgYW5kIHJldHVybnMgdG8gYSBzaGllbGRlZCBub3RlIGluIG9uZQphdG9taWMgdHJhbnNhY3Rpb24uIEl0IHJldmVhbHMgdGhlIHRocmVzaG9sZCwgdGltaW5nLCBhbmQgYSBzY29wZWQKc3ViamVjdCBwc2V1ZG9ueW07IG5ldmVyIHRoZSB0b3RhbCBiYWxhbmNlLCBub3Rlcywgb3Igd2FsbGV0LgoKTGltaXRzIHRoYXQgc2hhcGUgdGhlIHByb2R1Y3Q6CgotIFN1YmplY3QtYm91bmQgY2xlYXJpbmcgbmVlZHMgdGhlIHBvb2wgYENvbXB1dGVBbmRJbnZva2VgIGFjdGlvbiwKICB3aGljaCB0aGUgV2FsbGV0IEFQSSBkb2VzIG5vdCBleHBvc2U7IHRvZGF5IGl0IG5lZWRzIGEga2V5LWhvbGRpbmcKICBQcml2YWN5IFNESyBjbGllbnQgYW5kIGEgcHJvdmVyLiBNYWlubmV0IG9ubHk7IG5vIFNlcG9saWEgTGltZW4KICBkZXBsb3ltZW50IGlzIGtub3duLgotIEVhY2ggY2xlYXJhbmNlIGlzIGEgcG9vbCB0cmFuc2FjdGlvbiB3aXRoIGEgZmxhdCBwb29sIGZlZSwgc28KICBwZXItbWVzc2FnZSByZS1wcm9vZiBpcyBlY29ub21pY2FsbHkgYWJzdXJkLiBSZWNoZWNrIGlzIHBlcmlvZGljLgotIEJvcnJvd2VkIGNhcGl0YWwgc2F0aXNmaWVzIHRoZSBnYXRlLiBXaXRoIGltbWVkaWF0ZSByZXR1cm4sIHRoZQogIHNhbWUgY2FwaXRhbCBjYW4gY2xlYXIgbWFueSBzZWF0cyBzZXF1ZW50aWFsbHkgdW5sZXNzIGNsZWFyYW5jZSBpcwogIHN1YmplY3QtYm91bmQgKG9uZSBzZWF0IHBlciBzdWJqZWN0KSBvciBjYXBpdGFsIGlzIGxvY2tlZCBmb3IgdGhlCiAgY2xlYXJhbmNlIHBlcmlvZCAodGhlbiBpdCBpcyBhIGxvY2svc3Rha2UsIHdpdGggY29udHJhY3QgY3VzdG9keSkuCi0gQSBkaXN0aW5jdGl2ZSB0aHJlc2hvbGQgKGUuZy4gMjAwLDAwMCBTVFJLKSBuYXJyb3dzIHRoZSBhbm9ueW1pdHkKICBzZXQgYW5kIGlzIHB1YmxpYyBvbiBjaGFpbiBhdCBjbGVhcmFuY2UgdGltZS4gT24gU2Vwb2xpYSwgYWNxdWlyaW5nCiAgMjAwLDAwMCBzaGllbGRlZCBTVFJLIGZyb20gZmF1Y2V0cyBpcyB1bnJlYWxpc3RpYzsgdXNlIHNtYWxsCiAgdGhyZXNob2xkcyBmb3IgdGVzdG5ldCB0cmlhbHMuCi0gU1RSSzIwIHZpZXdpbmcga2V5cy9zaWduYXR1cmVzIGFyZSBjbGFzc2ljYWwsIG5vdCBQUUMuCgpOZXh0IHN0ZXAgdG8gdW5nYXRlOiBkZXBsb3kgYW4gT3duZXJ6IGdhdGUgYW5vbnltaXplciBvbiBTZXBvbGlhCihiZWFyZXIgZmlyc3QsIHN1YmplY3QtYm91bmQgd2hlbiBDb21wdXRlQW5kSW52b2tlIHJlYWNoZXMgd2FsbGV0cyksCmNvbmZpZ3VyZSBgVE9LRU5fR0FURV9BTk9OWU1JWkVSX0FERFJFU1NgLCBhbmQgc2hpcCBhIGtleS1ob2xkaW5nCmNsZWFyaW5nIGNsaWVudC4gVGhlIHZlcmlmaWVyIGFscmVhZHkgY2hlY2tzIHRoZSBgR2F0ZUNsZWFyZWRgIGV2ZW50CihjaGFsbGVuZ2UgZmVsdCArIGV4YWN0IHRocmVzaG9sZCkgZXhhY3RseSBvbmNlIHBlciB0cmFuc2FjdGlvbi4K
+# Token-gated private channels (live on Sepolia)
+
+Creator-chosen at channel creation, immutable, bound into
+`config_hash` v4:
+
+- `token_gate_mode`: `off` (default), `read_write` (clearance to read
+  and write), or `public_read_write` (link holders read; only cleared
+  members write). "Public" means link holders: messages stay
+  end-to-end encrypted with the fragment key, so truly public reading
+  without the link is impossible by design.
+- `token_gate_threshold_strk`: integer shielded STRK, e.g. `200000`.
+- `token_gate_recheck_seconds`: `3600`, `86400`, or `604800`.
+
+Enforcement is server-side: posting requires a live clearance in
+both gated modes; listing messages requires one in `read_write`.
+Challenges (`POST /api/channels/<id>/gate/challenge`) bind channel +
+member seat + threshold for 15 minutes and return ready-to-sign
+STRK20 Wallet API actions. Verification
+(`POST /api/channels/<id>/gate/verify`) checks the transaction
+receipt for the anonymizer's `GateCleared` event (challenge felt +
+exact threshold) exactly once per transaction.
+
+## How clearance works
+
+STRK20 has no "prove my shielded balance >= X" primitive in the
+browser Wallet API, and Ownerz never asks for a viewing key (it
+would expose the user's whole private history). Clearance therefore
+mobilises capital: exactly the threshold leaves the member's
+shielded notes, passes through the Ownerz gate anonymizer, and
+returns to a shielded note in one atomic transaction
+(withdraw -> open note -> `privacy_invoke` -> full-amount open-note
+deposit back). The channel page drives this with the member's own
+Ready/Xverse wallet; the wallet is never shown to other members.
+
+Gate anonymizer (Starknet Sepolia, unaudited lab contract):
+`0x01a44f2a436f2a94f83804447fa99b8ea71d611948e6dfd6a0e948b551e0194e`
+(class `0x04ddedde5f158e86796ff3e7636b330f33e15c0a3330fe9f0268747409af3990`,
+source `contracts/ownerz-checkout/src/gate.cairo`). Pool and STRK
+token are pinned immutably in the constructor; only the pool may
+call `privacy_invoke`; each challenge clears exactly once; the held
+balance must equal the threshold exactly, so stray idle funds block
+clearance until the owner rescues them instead of silently
+subsidising a proof.
+
+## Honest limits
+
+- This is a **bearer** proof, not subject-bound: borrowed capital
+  satisfies the gate, and with immediate return the same capital can
+  clear many seats sequentially. Subject binding needs the pool
+  `ComputeAndInvoke` action, which the Wallet API does not expose
+  today; locking capital for the clearance period would be a
+  stake with contract custody, a different product.
+- Each clearance is a pool transaction with the flat pool fee
+  (2 STRK shielded on Sepolia, on top of the threshold), so
+  per-message re-proof is economically absurd. Recheck is periodic.
+- The threshold, timing, and anonymizer interaction are public on
+  chain. A distinctive threshold (e.g. 200,000 STRK) narrows the
+  anonymity set. Total shielded balance, notes, and wallet are not
+  disclosed to Ownerz or to channel members.
+- On Sepolia, acquiring 200,000 shielded STRK from faucets is
+  unrealistic; use small thresholds for testnet trials.
+- STRK20 viewing keys/signatures are classical, not PQC.
+- Sepolia only. Mainnet requires explicit approval and legal review.

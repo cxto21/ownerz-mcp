@@ -140,3 +140,44 @@ pub trait IOwnerzStrk20Helper<TContractState> {
         ref self: TContractState, token: ContractAddress, amount: u256, recipient: ContractAddress,
     );
 }
+
+/// STRK20 gate anonymizer for token-gated private channels.
+///
+/// The pool withdraws exactly the threshold in STRK to this contract and
+/// then calls `privacy_invoke` in the same transaction (the withdraw ->
+/// invoke -> return-span sandwich). The anonymizer emits `GateCleared`
+/// (keys `[selector, challenge]`, data
+/// `[threshold_low, threshold_high, subject_pseudonym]`) and returns one
+/// `OpenNoteDeposit` of the full amount filling the open note the wallet
+/// paired with the invoke, so the threshold returns to a shielded note in
+/// the same atomic transaction. Nothing is kept and no fee is taken here;
+/// the pool fee is separate.
+///
+/// Owner, pool, and STRK token are pinned immutably at construction: there
+/// are no setters and no ownership transfer. `challenge_felt` is derived
+/// off-chain binding channel, member seat, threshold, and a nonce; the
+/// contract never sees any of them. Clearance is bearer in this version:
+/// `subject_pseudonym` in the event equals the challenge, borrowed capital
+/// satisfies the gate, and the same capital can clear further challenges
+/// sequentially. It reveals the threshold and timing, never the total
+/// shielded balance, notes, or wallet.
+#[starknet::interface]
+pub trait IOwnerzGateAnonymizer<TContractState> {
+    fn privacy_invoke(
+        ref self: TContractState,
+        challenge_felt: felt252,
+        token: ContractAddress,
+        amount: u128,
+        note_id: felt252,
+    ) -> Span<OpenNoteDeposit>;
+    fn owner(self: @TContractState) -> ContractAddress;
+    fn pool(self: @TContractState) -> ContractAddress;
+    fn token(self: @TContractState) -> ContractAddress;
+    fn is_claimed(self: @TContractState, challenge_felt: felt252) -> bool;
+    fn is_paused(self: @TContractState) -> bool;
+    fn pause(ref self: TContractState);
+    fn unpause(ref self: TContractState);
+    fn rescue(
+        ref self: TContractState, token: ContractAddress, amount: u256, recipient: ContractAddress,
+    );
+}
