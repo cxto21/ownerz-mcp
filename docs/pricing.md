@@ -61,6 +61,7 @@ for that job size.
 | extract_palette (hosted) | Free | 2 MB PNG, 4096px/side, 16 MP, 200k samples | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | qr_generate | Free | 2,000 chars, 1024px | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | cert_search | Free | domain, limit 1-200, 8 MB upstream cap, KV cache 1h | ~USD 0 (crt.sh public) | courtesy/abuse caps | 30 / 500 |
+| wikipedia_search | Free | query 200 chars, 12 editions, limit 1-10, 512 KB upstream cap, KV cache 1h | ~USD 0 (Wikimedia public API) | courtesy/abuse caps | 60 / 1,000 |
 | zor_proxy | 2 credits | one public URL, 1 MB body cap, 12s timeout, 20k text chars | <USD 0.00001 | >99.9% | 50 / 1,000 |
 | ZOR session 10 min | 15 credits | 60 fetches, 25 MB, 20/min | <USD 0.0006 | >99.6% | 5 packs / 100 packs |
 | ZOR session 30 min | 36 credits | 150 fetches, 60 MB, 20/min | <USD 0.0015 | >99.5% | 5 packs / 100 packs |
