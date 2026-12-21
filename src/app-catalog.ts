@@ -206,7 +206,7 @@ const ACCOUNT_TOOLS = [
 
   {
     id: "hosted_memory", family: "private-brain", title: "Hosted memory",
-    description: "Store a Private Brain memory hosted by Ownerz, encrypted at rest (AES-256-GCM envelope, PQC-ready wrap layer, not full PQC). Priced by size and retention time; warnings before expiry, extend in one click, deleted after a 7-day grace period. Local remember stays free.",
+    description: "Store a Private Brain memory hosted by Ownerz, encrypted at rest (AES-256-GCM envelope, PQC-ready wrap layer, not fully post-quantum). Priced by size and retention time; warnings before expiry, extend in one click, deleted after a 7-day grace period. Local remember stays free.",
     taskKeywords: ["remember", "memory", "hosted", "private brain", "store", "retention", "encrypted"],
     baseCredits: 4, variableCredits: 1, variableUnit: "10 KB / 30 days", priceLabel: "from 4 credits",
     execution: "hosted", availability: "live", privacyLevel: "account",
