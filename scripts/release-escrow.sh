@@ -6,8 +6,9 @@
 # The beneficiary address is server-side config; never commit or publish it.
 set -euo pipefail
 # Pinned toolchain only: no PATH fallback to an unreviewed sncast.
+# Checked after input validation so usage errors report as usage (exit 2)
+# even on machines without the toolchain installed.
 SNCAST="$HOME/.local/share/snfoundry-0.65.0/bin/sncast"
-[ -x "$SNCAST" ] || { echo "Pinned sncast not found at $SNCAST" >&2; exit 1; }
 CHECKOUT="${CHECKOUT:-0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d}"
 : "${BENEFICIARY:?Set BENEFICIARY to the server-side beneficiary address}"
 
@@ -27,6 +28,7 @@ for intent in "$@"; do
   [ -z "${seen[$intent]:-}" ] || { echo "Duplicate intent hash: $intent" >&2; exit 1; }
   seen[$intent]=1
 done
+[ -x "$SNCAST" ] || { echo "Pinned sncast not found at $SNCAST" >&2; exit 1; }
 for intent in "$@"; do
   echo "Releasing $intent"
   "$SNCAST" --account ownerz-sepolia-deployer invoke \
