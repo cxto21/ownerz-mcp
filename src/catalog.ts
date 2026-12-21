@@ -1,1 +1,140 @@
-aW1wb3J0IHR5cGUgeyBUb29sTWFuaWZlc3QgfSBmcm9tICIuL3Rvb2xzL3JlZ2lzdHJ5IjsKCmV4cG9ydCB0eXBlIHsgVG9vbE1hbmlmZXN0LCBUb29sTW9kdWxlIH0gZnJvbSAiLi90b29scy9yZWdpc3RyeSI7CmV4cG9ydCB7IFRPT0xTLCBUT09MX01PRFVMRVMsIGZpbmRUb29sLCBzZWFyY2hUb29scywgcXVvdGVDcmVkaXRzIH0gZnJvbSAiLi90b29scy9yZWdpc3RyeSI7CgoKLy8gQm91bmRlZCBtYW5pZmVzdCBjb25zdHJ1Y3Rpb246IGNhdGFsb2cgZW50cmllcyBhcmUgaW50ZXJuYWwgdG9kYXksIGJ1dCBhCi8vIGNvbnRyaWJ1dGVkIG9yIG1pc2NvbmZpZ3VyZWQgbWFuaWZlc3QgbXVzdCBub3QgYmUgYWJsZSB0byBhbXBsaWZ5IGludG8gYW4KLy8gdW5ib3VuZGVkIHNlcnZlZCBkb2N1bWVudC4gT3ZlcnNpemVkIGZpZWxkcyBmYWlsIGNsb3NlZCBpbnN0ZWFkIG9mIGJlaW5nCi8vIHRydW5jYXRlZCwgYmVjYXVzZSBhIHRydW5jYXRlZCBwcmljZSwgZW5kcG9pbnQsIG9yIHNjaGVtYSB3b3VsZCBsaWUuCmV4cG9ydCBjb25zdCBDQVRBTE9HX01BTklGRVNUX01BWF9PUklHSU5fQ0hBUlMgPSAyXzA0ODsKZXhwb3J0IGNvbnN0IENBVEFMT0dfTUFOSUZFU1RfTUFYX1NDSEVNQV9FTlRSSUVTID0gNjQ7CmV4cG9ydCBjb25zdCBDQVRBTE9HX01BTklGRVNUX01BWF9USVRMRV9DSEFSUyA9IDI1NjsKZXhwb3J0IGNvbnN0IENBVEFMT0dfTUFOSUZFU1RfTUFYX0RFU0NSSVBUSU9OX0NIQVJTID0gMl8wNDg7CmV4cG9ydCBjb25zdCBDQVRBTE9HX01BTklGRVNUX01BWF9GSUVMRF9DSEFSUyA9IDI1NjsKZXhwb3J0IGNvbnN0IENBVEFMT0dfTUFOSUZFU1RfTUFYX0NSRURJVFMgPSAxXzAwMF8wMDA7CgpmdW5jdGlvbiBib3VuZGVkRmllbGQodmFsdWU6IHVua25vd24sIGZpZWxkOiBzdHJpbmcsIG1heENoYXJzOiBudW1iZXIpOiBzdHJpbmcgewogIGlmICh0eXBlb2YgdmFsdWUgIT09ICJzdHJpbmciIHx8IHZhbHVlLmxlbmd0aCA+IG1heENoYXJzKSB7CiAgICB0aHJvdyBuZXcgRXJyb3IoYGNhdGFsb2cgbWFuaWZlc3QgJHtmaWVsZH0gbXVzdCBiZSBhIHN0cmluZyBvZiBhdCBtb3N0ICR7bWF4Q2hhcnN9IGNoYXJhY3RlcnNgKTsKICB9CiAgcmV0dXJuIHZhbHVlOwp9CgpmdW5jdGlvbiBib3VuZGVkQ3JlZGl0cyh2YWx1ZTogdW5rbm93biwgZmllbGQ6IHN0cmluZyk6IG51bWJlciB7CiAgaWYgKHR5cGVvZiB2YWx1ZSAhPT0gIm51bWJlciIgfHwgIU51bWJlci5pc0Zpbml0ZSh2YWx1ZSkgfHwgdmFsdWUgPCAwIHx8IHZhbHVlID4gQ0FUQUxPR19NQU5JRkVTVF9NQVhfQ1JFRElUUykgewogICAgdGhyb3cgbmV3IEVycm9yKGBjYXRhbG9nIG1hbmlmZXN0ICR7ZmllbGR9IG11c3QgYmUgYSBmaW5pdGUgbnVtYmVyIGZyb20gMCB0byAke0NBVEFMT0dfTUFOSUZFU1RfTUFYX0NSRURJVFN9YCk7CiAgfQogIHJldHVybiB2YWx1ZTsKfQoKZnVuY3Rpb24gc2NoZW1hUHJvcGVydGllcyhzY2hlbWE6IFJlY29yZDxzdHJpbmcsIHN0cmluZz4sIGZpZWxkOiBzdHJpbmcpIHsKICBpZiAoIXNjaGVtYSB8fCB0eXBlb2Ygc2NoZW1hICE9PSAib2JqZWN0IiB8fCBBcnJheS5pc0FycmF5KHNjaGVtYSkpIHsKICAgIHRocm93IG5ldyBFcnJvcihgY2F0YWxvZyBtYW5pZmVzdCAke2ZpZWxkfSBzY2hlbWEgbXVzdCBiZSBhbiBvYmplY3RgKTsKICB9CiAgY29uc3QgZW50cmllcyA9IE9iamVjdC5lbnRyaWVzKHNjaGVtYSk7CiAgaWYgKGVudHJpZXMubGVuZ3RoID4gQ0FUQUxPR19NQU5JRkVTVF9NQVhfU0NIRU1BX0VOVFJJRVMpIHsKICAgIHRocm93IG5ldyBFcnJvcigKICAgICAgYGNhdGFsb2cgbWFuaWZlc3QgJHtmaWVsZH0gc2NoZW1hIGV4Y2VlZHMgJHtDQVRBTE9HX01BTklGRVNUX01BWF9TQ0hFTUFfRU5UUklFU30gZW50cmllc2AsCiAgICApOwogIH0KICByZXR1cm4gT2JqZWN0LmZyb21FbnRyaWVzKAogICAgZW50cmllcy5tYXAoKFtrZXksIGRlc2NyaXB0aW9uXSkgPT4gewogICAgICBpZiAoIS9eW0EtWmEtel1bQS1aYS16MC05Xy4tXXswLDEyN30kLy50ZXN0KGtleSkpIHsKICAgICAgICB0aHJvdyBuZXcgRXJyb3IoYGNhdGFsb2cgbWFuaWZlc3QgJHtmaWVsZH0gc2NoZW1hIGhhcyBhbiBpbnZhbGlkIGZpZWxkIG5hbWVgKTsKICAgICAgfQogICAgICByZXR1cm4gWwogICAgICAgIGtleSwKICAgICAgICB7CiAgICAgICAgICB0eXBlOiAic3RyaW5nIiwKICAgICAgICAgIGRlc2NyaXB0aW9uOiBib3VuZGVkRmllbGQoZGVzY3JpcHRpb24sIGAke2ZpZWxkfS4ke2tleX1gLCBDQVRBTE9HX01BTklGRVNUX01BWF9ERVNDUklQVElPTl9DSEFSUyksCiAgICAgICAgfSwKICAgICAgXTsKICAgIH0pLAogICk7Cn0KCmV4cG9ydCBmdW5jdGlvbiBlcmM4MjU3TWFuaWZlc3QodG9vbDogVG9vbE1hbmlmZXN0LCBvcmlnaW46IHN0cmluZykgewogIGlmICghdG9vbCB8fCB0eXBlb2YgdG9vbCAhPT0gIm9iamVjdCIpIHsKICAgIHRocm93IG5ldyBFcnJvcigiY2F0YWxvZyBtYW5pZmVzdCB0b29sIG11c3QgYmUgYW4gb2JqZWN0Iik7CiAgfQogIGlmICh0eXBlb2YgdG9vbC5pZCAhPT0gInN0cmluZyIgfHwgIS9eW2Etel1bYS16MC05X117MCw2M30kLy50ZXN0KHRvb2wuaWQpKSB7CiAgICB0aHJvdyBuZXcgRXJyb3IoImNhdGFsb2cgbWFuaWZlc3QgdG9vbCBpZCBpcyBpbnZhbGlkIik7CiAgfQogIGlmICh0b29sLmV4ZWN1dGlvbiAhPT0gdW5kZWZpbmVkICYmIHRvb2wuZXhlY3V0aW9uICE9PSAiaG9zdGVkIiAmJiB0b29sLmV4ZWN1dGlvbiAhPT0gImxvY2FsIikgewogICAgdGhyb3cgbmV3IEVycm9yKCJjYXRhbG9nIG1hbmlmZXN0IHRvb2wgZXhlY3V0aW9uIGlzIGludmFsaWQiKTsKICB9CiAgY29uc3QgYm91bmRlZE9yaWdpbiA9IGJvdW5kZWRGaWVsZChvcmlnaW4sICJvcmlnaW4iLCBDQVRBTE9HX01BTklGRVNUX01BWF9PUklHSU5fQ0hBUlMpLnJlcGxhY2UoL1wvKyQvLCAiIik7CiAgbGV0IHBhcnNlZE9yaWdpbjogVVJMOwogIHRyeSB7CiAgICBwYXJzZWRPcmlnaW4gPSBuZXcgVVJMKGJvdW5kZWRPcmlnaW4pOwogIH0gY2F0Y2ggewogICAgdGhyb3cgbmV3IEVycm9yKCJjYXRhbG9nIG1hbmlmZXN0IG9yaWdpbiBtdXN0IGJlIGEgdmFsaWQgaHR0cCBvciBodHRwcyBvcmlnaW4iKTsKICB9CiAgaWYgKAogICAgKHBhcnNlZE9yaWdpbi5wcm90b2NvbCAhPT0gImh0dHBzOiIgJiYgcGFyc2VkT3JpZ2luLnByb3RvY29sICE9PSAiaHR0cDoiKSB8fAogICAgcGFyc2VkT3JpZ2luLnVzZXJuYW1lIHx8CiAgICBwYXJzZWRPcmlnaW4ucGFzc3dvcmQgfHwKICAgIHBhcnNlZE9yaWdpbi5zZWFyY2ggfHwKICAgIHBhcnNlZE9yaWdpbi5oYXNoCiAgKSB7CiAgICB0aHJvdyBuZXcgRXJyb3IoImNhdGFsb2cgbWFuaWZlc3Qgb3JpZ2luIG11c3QgYmUgYSB2YWxpZCBodHRwIG9yIGh0dHBzIG9yaWdpbiIpOwogIH0KICBjb25zdCB0aXRsZSA9IGJvdW5kZWRGaWVsZCh0b29sLnRpdGxlLCAidGl0bGUiLCBDQVRBTE9HX01BTklGRVNUX01BWF9USVRMRV9DSEFSUyk7CiAgY29uc3QgZGVzY3JpcHRpb24gPSBib3VuZGVkRmllbGQodG9vbC5kZXNjcmlwdGlvbiwgImRlc2NyaXB0aW9uIiwgQ0FUQUxPR19NQU5JRkVTVF9NQVhfREVTQ1JJUFRJT05fQ0hBUlMpOwogIGNvbnN0IGlucHV0UHJvcGVydGllcyA9IHNjaGVtYVByb3BlcnRpZXModG9vbC5pbnB1dCwgImlucHV0Iik7CiAgY29uc3Qgb3V0cHV0UHJvcGVydGllcyA9IHNjaGVtYVByb3BlcnRpZXModG9vbC5vdXRwdXQsICJvdXRwdXQiKTsKICBjb25zdCBiYXNlQ3JlZGl0cyA9IGJvdW5kZWRDcmVkaXRzKHRvb2wuYmFzZUNyZWRpdHMsICJiYXNlQ3JlZGl0cyIpOwogIGNvbnN0IHZhcmlhYmxlQ3JlZGl0cyA9IGJvdW5kZWRDcmVkaXRzKHRvb2wudmFyaWFibGVDcmVkaXRzLCAidmFyaWFibGVDcmVkaXRzIik7CiAgY29uc3Qgc2x1ZyA9IHRvb2wuaWQucmVwbGFjZUFsbCgiXyIsICItIik7CiAgcmV0dXJuIHsKICAgIHR5cGU6ICJodHRwczovL2VyY3MuZXRoZXJldW0ub3JnL0VSQ1MvZXJjLTgyNTcjdG9vbC1tYW5pZmVzdC12MSIsCiAgICBuYW1lOiBgT3duZXJ6ICR7dGl0bGV9YCwKICAgIGRlc2NyaXB0aW9uLAogICAgZW5kcG9pbnQ6IHRvb2wuZXhlY3V0aW9uID09PSAibG9jYWwiID8gImxvY2FsOi8vb3duZXJ6LXByaXZhdGUtYnJhaW4iIDogYCR7Ym91bmRlZE9yaWdpbn0vYXBpL3Rvb2xzLyR7dG9vbC5pZH1gLAogICAgaW5wdXRzOiB7CiAgICAgIHR5cGU6ICJvYmplY3QiLAogICAgICBwcm9wZXJ0aWVzOiBpbnB1dFByb3BlcnRpZXMsCiAgICAgIHJlcXVpcmVkOiB0b29sLmV4ZWN1dGlvbiA9PT0gImxvY2FsIiA/IE9iamVjdC5rZXlzKHRvb2wuaW5wdXQpLnNsaWNlKDAsIDEpIDogdG9vbC5pZCA9PT0gInBkZl90b190ZXh0IiA/IFsicGRmX2Jhc2U2NCJdIDogdG9vbC5pZCA9PT0gImdldF9iYWxhbmNlIiA/IFtdIDogWyJ0ZXh0Il0sCiAgICB9LAogICAgb3V0cHV0czogewogICAgICB0eXBlOiAib2JqZWN0IiwKICAgICAgcHJvcGVydGllczogb3V0cHV0UHJvcGVydGllcywKICAgIH0sCiAgICB2ZXJzaW9uOiAiMC42LjIiLAogICAgaW1hZ2U6ICJodHRwczovL293bmVyei5wYWdlcy5kZXYvaW1hZ2VzL293bmVyel9sb2dvdHlwZS5wbmciLAogICAgdGFnczogWyJhaSIsICJzZWN1cml0eSIsICJwcml2YWN5IiwgImRvY3VtZW50cyIsIHNsdWddLAogICAgcHJpY2luZzogW3sKICAgICAgYW1vdW50OiBTdHJpbmcoYmFzZUNyZWRpdHMpLAogICAgICBhc3NldDogIm93bmVyejpjcmVkaXQiLAogICAgICBwcm90b2NvbDogIm93bmVyei1wcmVwYWlkLWNyZWRpdHMiLAogICAgICB2YXJpYWJsZTogewogICAgICAgIGNyZWRpdHM6IHZhcmlhYmxlQ3JlZGl0cywKICAgICAgICB1bml0OiBib3VuZGVkRmllbGQodG9vbC52YXJpYWJsZVVuaXQsICJ2YXJpYWJsZVVuaXQiLCBDQVRBTE9HX01BTklGRVNUX01BWF9GSUVMRF9DSEFSUyksCiAgICAgICAgdXNkUmVmZXJlbmNlOiB0b29sLnZhcmlhYmxlVXNkUmVmZXJlbmNlID09PSB1bmRlZmluZWQKICAgICAgICAgID8gdW5kZWZpbmVkCiAgICAgICAgICA6IGJvdW5kZWRDcmVkaXRzKHRvb2wudmFyaWFibGVVc2RSZWZlcmVuY2UsICJ2YXJpYWJsZVVzZFJlZmVyZW5jZSIpLAogICAgICB9LAogICAgICBiYXNlVXNkUmVmZXJlbmNlOiB0b29sLmJhc2VVc2RSZWZlcmVuY2UgPT09IHVuZGVmaW5lZAogICAgICAgID8gdW5kZWZpbmVkCiAgICAgICAgOiBib3VuZGVkQ3JlZGl0cyh0b29sLmJhc2VVc2RSZWZlcmVuY2UsICJiYXNlVXNkUmVmZXJlbmNlIiksCiAgICAgIGNyZWRpdHNQZXJVc2RjOiAxMDAsIHVzZFBlckNyZWRpdDogMC4wMSwKICAgICAgcHJpY2VMYWJlbDogdG9vbC5wcmljZUxhYmVsID09PSB1bmRlZmluZWQKICAgICAgICA/IHVuZGVmaW5lZAogICAgICAgIDogYm91bmRlZEZpZWxkKHRvb2wucHJpY2VMYWJlbCwgInByaWNlTGFiZWwiLCBDQVRBTE9HX01BTklGRVNUX01BWF9GSUVMRF9DSEFSUyksCiAgICB9XSwKICAgIGFjY2VzczogdG9vbC5leGVjdXRpb24gPT09ICJsb2NhbCIgPyB7IHR5cGU6ICJsb2NhbCIsIGFnZW50OiAiY29udGV4dC1hZ2VudC9iaW4vb3duZXJ6LWNvbnRleHQubWpzIiwgcHJvdG9uRHJpdmU6ICJicmluZyB5b3VyIG93biBhY2NvdW50IHZpYSBvZmZpY2lhbCBEcml2ZSBDTEkgb3IgbWFudWFsIGRvd25sb2FkIiB9IDogeyB0eXBlOiAiYmVhcmVyIiwgdHJpYWw6ICJQT1NUIC9hcGkvdHJpYWwta2V5IGFmdGVyIHdhbGxldCB2ZXJpZmljYXRpb24iLCBpbml0aWFsX2dyYW50czogIjEwMCB3ZWxjb21lICsgMjUgdHJpYWwgPSAxMjUgaW5pdGlhbCBjcmVkaXRzIiwgdHJpYWxfcmVxdWlyZXM6ICJ3YWxsZXQtdmVyaWZpZWQgYWNjb3VudCIsIGZ1bGw6ICJTdGFya25ldCB3YWxsZXQgU05JUC0xMiBjaGFsbGVuZ2UgZmlyc3QiIH0sCiAgICB2ZXJpZmlhYmlsaXR5OiB7CiAgICAgIHByaXZhY3lMZXZlbDogYm91bmRlZEZpZWxkKHRvb2wucHJpdmFjeUxldmVsLCAicHJpdmFjeUxldmVsIiwgNjQpLAogICAgICBjb250ZW50QWNjZXNzOiBib3VuZGVkRmllbGQodG9vbC5jb250ZW50QWNjZXNzLCAiY29udGVudEFjY2VzcyIsIDY0KSwKICAgICAgcmV0ZW50aW9uOiBib3VuZGVkRmllbGQodG9vbC5yZXRlbnRpb24sICJyZXRlbnRpb24iLCA2NCksCiAgICAgIHRyYW5zcG9ydDogYm91bmRlZEZpZWxkKHRvb2wudHJhbnNwb3J0LCAidHJhbnNwb3J0IiwgNjQpLAogICAgICByZWNlaXB0OiB0b29sLmV4ZWN1dGlvbiA9PT0gImxvY2FsIiA/ICJsb2NhbCBleGVjdXRpb247IG5vIGhvc3RlZCByZWNlaXB0IiA6ICJFZDI1NTE5ICsgTUwtRFNBLTQ0IGNvLXNpZ25lZCB3aGVyZSBzdXBwb3J0ZWQsIGNvbnRlbnQtZnJlZSIsCiAgICAgIGV4ZWN1dGlvbjogdG9vbC5leGVjdXRpb24gPz8gImhvc3RlZCIsCiAgICB9LAogICAgImlvLm93bmVyei5yZWdpc3RyYXRpb25TdGF0dXMiOiAicHJlLXJlZ2lzdHJhdGlvbjsgY3JlYXRvckFkZHJlc3MgYW5kIG9uY2hhaW4gRVJDLTgyNTcgcmVnaXN0cmF0aW9uIHBlbmRpbmciLAogICAgImlvLm93bmVyei5tY3BFbmRwb2ludCI6IGAke2JvdW5kZWRPcmlnaW59L21jcGAsCiAgICAiaW8ub3duZXJ6Lm1hbmlmZXN0U2x1ZyI6IHNsdWcsCiAgfTsKfQo=
+import type { ToolManifest } from "./tools/registry";
+
+export type { ToolManifest, ToolModule } from "./tools/registry";
+export { TOOLS, TOOL_MODULES, findTool, searchTools, quoteCredits } from "./tools/registry";
+
+
+// Bounded manifest construction: catalog entries are internal today, but a
+// contributed or misconfigured manifest must not be able to amplify into an
+// unbounded served document. Oversized fields fail closed instead of being
+// truncated, because a truncated price, endpoint, or schema would lie.
+export const CATALOG_MANIFEST_MAX_ORIGIN_CHARS = 2_048;
+export const CATALOG_MANIFEST_MAX_SCHEMA_ENTRIES = 64;
+export const CATALOG_MANIFEST_MAX_TITLE_CHARS = 256;
+export const CATALOG_MANIFEST_MAX_DESCRIPTION_CHARS = 2_048;
+export const CATALOG_MANIFEST_MAX_FIELD_CHARS = 256;
+export const CATALOG_MANIFEST_MAX_CREDITS = 1_000_000;
+
+function boundedField(value: unknown, field: string, maxChars: number): string {
+  if (typeof value !== "string" || value.length > maxChars) {
+    throw new Error(`catalog manifest ${field} must be a string of at most ${maxChars} characters`);
+  }
+  return value;
+}
+
+function boundedCredits(value: unknown, field: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > CATALOG_MANIFEST_MAX_CREDITS) {
+    throw new Error(`catalog manifest ${field} must be a finite number from 0 to ${CATALOG_MANIFEST_MAX_CREDITS}`);
+  }
+  return value;
+}
+
+function schemaProperties(schema: Record<string, string>, field: string) {
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) {
+    throw new Error(`catalog manifest ${field} schema must be an object`);
+  }
+  const entries = Object.entries(schema);
+  if (entries.length > CATALOG_MANIFEST_MAX_SCHEMA_ENTRIES) {
+    throw new Error(
+      `catalog manifest ${field} schema exceeds ${CATALOG_MANIFEST_MAX_SCHEMA_ENTRIES} entries`,
+    );
+  }
+  return Object.fromEntries(
+    entries.map(([key, description]) => {
+      if (!/^[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(key)) {
+        throw new Error(`catalog manifest ${field} schema has an invalid field name`);
+      }
+      return [
+        key,
+        {
+          type: "string",
+          description: boundedField(description, `${field}.${key}`, CATALOG_MANIFEST_MAX_DESCRIPTION_CHARS),
+        },
+      ];
+    }),
+  );
+}
+
+export function erc8257Manifest(tool: ToolManifest, origin: string) {
+  if (!tool || typeof tool !== "object") {
+    throw new Error("catalog manifest tool must be an object");
+  }
+  if (typeof tool.id !== "string" || !/^[a-z][a-z0-9_]{0,63}$/.test(tool.id)) {
+    throw new Error("catalog manifest tool id is invalid");
+  }
+  if (tool.execution !== undefined && tool.execution !== "hosted" && tool.execution !== "local") {
+    throw new Error("catalog manifest tool execution is invalid");
+  }
+  const boundedOrigin = boundedField(origin, "origin", CATALOG_MANIFEST_MAX_ORIGIN_CHARS).replace(/\/+$/, "");
+  let parsedOrigin: URL;
+  try {
+    parsedOrigin = new URL(boundedOrigin);
+  } catch {
+    throw new Error("catalog manifest origin must be a valid http or https origin");
+  }
+  if (
+    (parsedOrigin.protocol !== "https:" && parsedOrigin.protocol !== "http:") ||
+    parsedOrigin.username ||
+    parsedOrigin.password ||
+    parsedOrigin.search ||
+    parsedOrigin.hash
+  ) {
+    throw new Error("catalog manifest origin must be a valid http or https origin");
+  }
+  const title = boundedField(tool.title, "title", CATALOG_MANIFEST_MAX_TITLE_CHARS);
+  const description = boundedField(tool.description, "description", CATALOG_MANIFEST_MAX_DESCRIPTION_CHARS);
+  const inputProperties = schemaProperties(tool.input, "input");
+  const outputProperties = schemaProperties(tool.output, "output");
+  const baseCredits = boundedCredits(tool.baseCredits, "baseCredits");
+  const variableCredits = boundedCredits(tool.variableCredits, "variableCredits");
+  const slug = tool.id.replaceAll("_", "-");
+  return {
+    type: "https://ercs.ethereum.org/ERCS/erc-8257#tool-manifest-v1",
+    name: `Ownerz ${title}`,
+    description,
+    endpoint: tool.execution === "local" ? "local://ownerz-private-brain" : `${boundedOrigin}/api/tools/${tool.id}`,
+    inputs: {
+      type: "object",
+      properties: inputProperties,
+      required: tool.execution === "local" ? Object.keys(tool.input).slice(0, 1) : tool.id === "pdf_to_text" ? ["pdf_base64"] : tool.id === "get_balance" ? [] : ["text"],
+    },
+    outputs: {
+      type: "object",
+      properties: outputProperties,
+    },
+    version: "0.6.2",
+    image: "https://ownerz.pages.dev/images/ownerz_logotype.png",
+    tags: ["ai", "security", "privacy", "documents", slug],
+    pricing: [{
+      amount: String(baseCredits),
+      asset: "ownerz:credit",
+      protocol: "ownerz-prepaid-credits",
+      variable: {
+        credits: variableCredits,
+        unit: boundedField(tool.variableUnit, "variableUnit", CATALOG_MANIFEST_MAX_FIELD_CHARS),
+        usdReference: tool.variableUsdReference === undefined
+          ? undefined
+          : boundedCredits(tool.variableUsdReference, "variableUsdReference"),
+      },
+      baseUsdReference: tool.baseUsdReference === undefined
+        ? undefined
+        : boundedCredits(tool.baseUsdReference, "baseUsdReference"),
+      creditsPerUsdc: 100, usdPerCredit: 0.01,
+      priceLabel: tool.priceLabel === undefined
+        ? undefined
+        : boundedField(tool.priceLabel, "priceLabel", CATALOG_MANIFEST_MAX_FIELD_CHARS),
+    }],
+    access: tool.execution === "local" ? { type: "local", agent: "context-agent/bin/ownerz-context.mjs", protonDrive: "bring your own account via official Drive CLI or manual download" } : { type: "bearer", trial: "POST /api/trial-key after wallet verification", initial_grants: "100 welcome + 25 trial = 125 initial credits", trial_requires: "wallet-verified account", full: "Starknet wallet SNIP-12 challenge first" },
+    verifiability: {
+      privacyLevel: boundedField(tool.privacyLevel, "privacyLevel", 64),
+      contentAccess: boundedField(tool.contentAccess, "contentAccess", 64),
+      retention: boundedField(tool.retention, "retention", 64),
+      transport: boundedField(tool.transport, "transport", 64),
+      receipt: tool.execution === "local" ? "local execution; no hosted receipt" : "Ed25519 + ML-DSA-44 co-signed where supported, content-free",
+      execution: tool.execution ?? "hosted",
+    },
+    "io.ownerz.registrationStatus": "pre-registration; creatorAddress and onchain ERC-8257 registration pending",
+    "io.ownerz.mcpEndpoint": `${boundedOrigin}/mcp`,
+    "io.ownerz.manifestSlug": slug,
+  };
+}
