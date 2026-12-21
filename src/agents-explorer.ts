@@ -75,6 +75,10 @@ export interface AgentsPage {
   fetchedAt: string;
 }
 
+// Workers fetch must stay bound to the global scope; a bare
+// `= fetch` default passed around as a value can throw there.
+const defaultFetch: typeof fetch = (input, init) => fetch(input, init);
+
 const cache = new Map<string, { at: number; value: AgentsPage }>();
 
 function felt(n: number): string {
@@ -122,7 +126,7 @@ async function readBoundedBytes(res: Response, maxBytes: number): Promise<Uint8A
  * another), duplicates fail closed, and every result entry must be
  * a canonical felt.
  */
-async function rpcBatch(network: AgentNetwork, calls: { selector: string; calldata: string[] }[], fetchImpl: typeof fetch = fetch): Promise<(string[] | null)[]> {
+async function rpcBatch(network: AgentNetwork, calls: { selector: string; calldata: string[] }[], fetchImpl: typeof fetch = defaultFetch): Promise<(string[] | null)[]> {
   const none = () => calls.map(() => null);
   if (!calls.length || calls.length > 8) return none();
   const { rpc, identity } = AGENT_REGISTRIES[normalizeNetwork(network)];
@@ -134,8 +138,6 @@ async function rpcBatch(network: AgentNetwork, calls: { selector: string; callda
         jsonrpc: "2.0", id: i + 1, method: "starknet_call",
         params: { request: { contract_address: identity, entry_point_selector: c.selector, calldata: c.calldata }, block_id: "latest" },
       }))),
-      redirect: "error",
-      credentials: "omit",
       signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
     });
     if (!res.ok) { await res.body?.cancel().catch(() => {}); return none(); }
@@ -163,7 +165,7 @@ async function rpcBatch(network: AgentNetwork, calls: { selector: string; callda
 }
 
 export async function rpcCall(
-  network: AgentNetwork, selector: string, calldata: string[], fetchImpl: typeof fetch = fetch,
+  network: AgentNetwork, selector: string, calldata: string[], fetchImpl: typeof fetch = defaultFetch,
 ): Promise<string[] | null> {
   return (await rpcBatch(network, [{ selector, calldata }], fetchImpl))[0] ?? null;
 }
@@ -251,6 +253,8 @@ export function isFetchable(url: URL): boolean {
   // ports below 1024 are never a registration file.
   const port = url.port === "" ? (url.protocol === "https:" ? 443 : 80) : Number(url.port);
   if (!Number.isInteger(port) || (port < 1024 && port !== 80 && port !== 443)) return false;
+  // Known infrastructure service ports are never a registration file.
+  if ([2375, 2376, 4243, 3306, 5432, 5984, 6379, 9200, 9300, 11211, 27017].includes(port)) return false;
   return isPublicHost(url.hostname);
 }
 
@@ -271,7 +275,7 @@ function parseJsonBytes(bytes: Uint8Array): RegistrationResult {
   }
 }
 
-async function fetchBounded(url: URL, fetchImpl: typeof fetch = fetch): Promise<RegistrationResult> {
+async function fetchBounded(url: URL, fetchImpl: typeof fetch = defaultFetch): Promise<RegistrationResult> {
   let current = url;
   for (let hop = 0; hop <= 3; hop++) {
     if (!isFetchable(current)) return { file: null, status: "unsupported_scheme" };
@@ -279,7 +283,6 @@ async function fetchBounded(url: URL, fetchImpl: typeof fetch = fetch): Promise<
     try {
       res = await fetchImpl(current, {
         headers: { accept: "application/json" },
-        credentials: "omit",
         referrerPolicy: "no-referrer",
         signal: AbortSignal.timeout(FILE_TIMEOUT_MS),
         redirect: "manual",
@@ -314,7 +317,7 @@ async function fetchBounded(url: URL, fetchImpl: typeof fetch = fetch): Promise<
  * instead of one generic "not readable".
  */
 export async function registrationFile(
-  uri: string, fetchImpl: typeof fetch = fetch,
+  uri: string, fetchImpl: typeof fetch = defaultFetch,
 ): Promise<RegistrationResult> {
   const trimmed = typeof uri === "string" ? uri.trim() : "";
   if (!trimmed) return { file: null, status: "empty_uri" };
@@ -389,7 +392,7 @@ function validAddress(felts: string[] | null): string | null {
   return v && FELT_RE.test(v) && BigInt(v) !== 0n ? v : null;
 }
 
-async function agentCard(network: AgentNetwork, id: number, fetchImpl: typeof fetch = fetch): Promise<AgentCard> {
+async function agentCard(network: AgentNetwork, id: number, fetchImpl: typeof fetch = defaultFetch): Promise<AgentCard> {
   const cd = [felt(id), "0x0"];
   const [uriFelts, ownerFelts, walletFelts, nameFelts, descFelts] = await rpcBatch(network, [
     { selector: SEL.tokenUri, calldata: cd },
@@ -426,7 +429,7 @@ function parseTotal(totalFelts: string[] | null): number | null {
 }
 
 export async function listAgents(
-  networkInput: AgentNetwork, page: number, fetchImpl: typeof fetch = fetch,
+  networkInput: AgentNetwork, page: number, fetchImpl: typeof fetch = defaultFetch,
 ): Promise<AgentsPage> {
   const network = normalizeNetwork(networkInput);
   const safePage = Number.isFinite(page) ? Math.min(Math.max(1, Math.floor(page)), 10_000) : 1;
@@ -454,7 +457,7 @@ export async function listAgents(
 }
 
 export async function agentDetail(
-  networkInput: AgentNetwork, id: number, fetchImpl: typeof fetch = fetch,
+  networkInput: AgentNetwork, id: number, fetchImpl: typeof fetch = defaultFetch,
 ): Promise<AgentCard | null> {
   if (!Number.isInteger(id) || id < 1 || id > AGENT_LIMITS.maxId) return null;
   const network = normalizeNetwork(networkInput);
