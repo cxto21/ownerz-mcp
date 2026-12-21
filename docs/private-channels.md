@@ -143,9 +143,13 @@ deleted with the channel at expiry.
 
 ## Token gate (live on Sepolia)
 
-Optional shielded-STRK gate at creation: `token_gate_mode`
-(`read_write` or `public_read_write`), `token_gate_threshold_strk`,
-periodic `token_gate_recheck_seconds` (1h/24h/7d), immutable and
-bound into the config hash. Enforcement and clearance are live on
-Sepolia through the Ownerz gate anonymizer. See
+Optional shielded token gate at creation: `token_gate_mode`
+(`read_write` or `public_read_write`), `token_gate_token` (`STRK` or
+`USDC` — a creator-chosen parameter, never hardcoded),
+`token_gate_threshold` (exact decimal amount in that token; legacy
+`token_gate_threshold_strk` still accepted for STRK), periodic
+`token_gate_recheck_seconds` (1h/24h/7d), immutable and bound into
+the config hash (v5 binds token + atomic threshold). Enforcement and
+clearance are live on Sepolia through the per-token Ownerz gate
+anonymizer instance; the pool fee is always 2 shielded STRK on top. See
 `docs/token-gated-channels.md` for the research and honest limits.
