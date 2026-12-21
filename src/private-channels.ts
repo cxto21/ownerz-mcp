@@ -8,6 +8,7 @@ import {
 } from "./payments";
 import { FAVICON_VERSION, siteHeadHtml } from "./site-meta";
 import { DOWNLOAD_CLIENT_JS } from "./download-client";
+import { BRAMBLE_CLIENT_JS } from "./bramble-client";
 import { NAVBAR_CSS, footerHtml } from "./navbar";
 import { activeUsernameRow, normalizeUsername, verifyUsernameProof } from "./usernames";
 
@@ -1337,6 +1338,7 @@ ${NAVBAR_CSS}</style></head><body><main>
 <p class="small warn">Voice/video meet is gated for now: it needs a Cloudflare Realtime SFU application and bills media egress, so it stays off while Ownerz runs free/testnet.</p>
 </div></main>
 <script>
+${BRAMBLE_CLIENT_JS}
 ${DOWNLOAD_CLIENT_JS}
 const CHANNEL_ID = ${JSON.stringify(safeId)};
 const FAVICON_VERSION = ${JSON.stringify(FAVICON_VERSION)};
@@ -1767,7 +1769,7 @@ function humanGateError(e){
   const need = gateInfo ? gateInfo.threshold + " " + gateInfo.token + " plus 2 STRK pool fee" : "the threshold plus 2 STRK pool fee";
   if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded balance: clearance needs " + need + ", shielded. Shield the gate token and STRK Sepolia in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.";
   if (/NOT_REGISTERED|not registered/i.test(text)) return "This wallet is not registered in the STRK20 pool yet. Enable private tokens inside Ready, shield " + need + ", wait about 10 blocks, then clear again. No funds moved.";
-  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved. Check Starknet Sepolia with Ready/Xverse updated and " + need + " shielded, then clear again.";
+  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved. Check Starknet Sepolia with Ready/Xverse or Bramble updated and " + need + " shielded, then clear again.";
   if (/USER_REFUSED|user refused|rejected/i.test(text)) return "You rejected the request in the wallet. Nothing was submitted and no funds moved.";
   return text;
 }
@@ -1781,8 +1783,9 @@ async function connectGateWallet(){
     if (store._refreshInjectedWallets) store._refreshInjectedWallets();
     wallets = store.getWallets();
   }
+  wallets = ownerzMergeBramble(mod, wallets);
   const wallet = wallets[0];
-  if (!wallet) throw new Error("No Starknet wallet detected. Unlock Ready/Xverse, allow this site, then retry.");
+  if (!wallet) throw new Error("No Starknet wallet detected. Unlock Ready, Bramble (desktop), or Xverse, allow this site, then retry.");
   const provider = new mod.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
   gateSay("Approve the connection in " + (wallet.name || "your wallet") + ". This only connects the site; your wallet is not shown to members.");
   gateAccount = await mod.WalletAccountV6.connect(provider, wallet);
@@ -1857,7 +1860,7 @@ async function clearGate(){
       throw new Error("Clearance is not live yet (status: " + (challenge.status || "unknown") + "). No funds moved.");
     }
     if (typeof acct.strk20InvokeTransaction !== "function") {
-      throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse and reconnect. No funds were sent.");
+      throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse or Bramble and reconnect. No funds were sent.");
     }
     gateSay("Approve the token-gate clearance in your wallet: exactly " + gateInfo.threshold + " shielded " + gateInfo.token + " mobilises through the anonymizer and returns to a shielded note in the same transaction, plus the 2 STRK pool fee. Proving can take a while.");
     let submitted;
