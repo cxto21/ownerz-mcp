@@ -218,8 +218,7 @@ ${AGENT_PROMPT_CSS}
 </style>
 </head>
 <body>
-<div class="shell" style="padding-top:14px">${navbarHtml(activePath, options.logoUrl)}</div>
-<main class="shell">${body}</main>
+<main class="shell" style="padding-top:14px">${navbarHtml(activePath, options.logoUrl)}<div style="padding-top:58px">${body}</div></main>
 <footer><div class="shell footer-grid">
   <div>Ownerz lab preview · Version ${escapeHtml(options.version)} · Updated ${escapeHtml(options.updatedAt)}<br>PQC-ready by layer. Sandbox tools are not end-to-end encrypted.</div>
   <div class="footer-links">
