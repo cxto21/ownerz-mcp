@@ -289,3 +289,25 @@ starknet.js WalletAccountV6 types found what Ownerz had wrong:
 
 Real wallet proof remains pending Ethan's retest: register if needed,
 shield 1 USDC + 2 STRK Sepolia in Ready, wait ~10 blocks, Pay private.
+
+## Offline configuration preflight
+
+`npm run check:privacy-preflight` (`scripts/privacy-preflight.mjs`, wired
+into CI) is the deterministic, no-send half of the privacy preflight: it
+validates the Sepolia chain gate and mainnet-approval flags, checks every
+configured privacy address is a valid non-zero felt, that money-moving
+roles (checkout, pool, helper, beneficiary) never collapse onto one
+address, that each token-gate token has its own anonymizer, that the RPC
+URL embeds no credential, and that configured USDC/pool values still
+match the constants compiled into the Worker and the deployment truth
+sheet. It sends no transaction and calls no RPC; checks that need a live
+RPC or a real wallet (on-chain class existence, shielded balance and
+nonce, simulate-before-proving, emergency-exit E2E) are reported as
+explicit skips, not passes. Negative tests in
+`tests/privacy-preflight-script.test.ts` cover a flipped mainnet flag,
+collapsed roles, an embedded RPC credential, and config drift.
+
+Emergency exit: shielded funds are the user's, in their wallet. A user
+can unshield/withdraw to their own public address from the wallet alone,
+without Ownerz cooperation; that edge reveals amount and timing, as
+declared in the privacy honesty notes above.
