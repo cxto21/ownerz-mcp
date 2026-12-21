@@ -45,6 +45,86 @@ const SEL = {
 } as const;
 
 export const AGENTS_PAGE_SIZE = 12;
+
+// Ownerz's own ERC-8004 agent (Starknet Sepolia). The registration
+// file is served from the canonical domain so any indexer can fetch
+// it; agentId is filled after the on-chain registration confirms.
+export const OWNERZ_AGENT = {
+  name: "Ownerz Private Tools",
+  description: "Private tools for agents: OCR, PII redaction, metadata cleaning, private channels and payment links over MCP, paid with prepaid credits bought publicly or privately via the STRK20 pool (both modes). PQC-ready by layer. Starknet Sepolia testnet.",
+  network: "sepolia" as AgentNetwork,
+  agentId: null as number | null,
+  skills: [
+    { id: "discover_agents", name: "Discover Starknet agents", description: "List ERC-8004 agents registered on Starknet (Sepolia/mainnet) with their declared payment mode: strict STRK20, both, or public.", tags: ["erc-8004", "discovery", "starknet"] },
+    { id: "private_tools", name: "Private tools (MCP)", description: "Run sensitive-file tools (OCR, redact PII, clean metadata, summarize, PDF) with quote-before-charge and signed receipts.", tags: ["mcp", "privacy", "tools"] },
+    { id: "private_channels", name: "Private channels", description: "End-to-end encrypted channels by URL, ciphertext-only storage, optional token gate.", tags: ["e2e", "channels"] },
+    { id: "payment_links", name: "Payment links", description: "Collect payment via public, private STRK20, or both-mode links; funds go to the creator via escrow.", tags: ["strk20", "payments"] },
+    { id: "private_agent", name: "Private agent (Lumo)", description: "Session chat with Proton Lumo and Ownerz tools preconnected; session key never stored.", tags: ["lumo", "agent"] },
+  ],
+} as const;
+
+export function ownerzRegistrationFile(origin: string): Record<string, unknown> {
+  const o = origin.replace(/\/$/, "");
+  return {
+    type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+    name: OWNERZ_AGENT.name,
+    description: OWNERZ_AGENT.description,
+    image: `${o}/public/ownerz-erc-icon.png`,
+    services: [
+      { name: "MCP", endpoint: `${o}/mcp`, version: "2025-06-18" },
+      { name: "A2A", endpoint: `${o}/.well-known/agent-card.json`, version: "0.3.0" },
+      { name: "web", endpoint: `${o}/agents` },
+      { name: "llms.txt", endpoint: `${o}/llms.txt` },
+    ],
+    x402Support: false,
+    active: true,
+    registrations: OWNERZ_AGENT.agentId ? [{
+      agentRegistry: `starknet:SN_SEPOLIA:${AGENT_REGISTRIES.sepolia.identity}`,
+      agentId: OWNERZ_AGENT.agentId,
+    }] : [],
+    supportedTrust: [],
+    skills: OWNERZ_AGENT.skills.map((s) => ({ id: s.id, name: s.name, description: s.description, tags: [...s.tags] })),
+    "io.ownerz.payment": {
+      mode: "both", rail: "strk20-privacy-pool", network: "starknet-sepolia",
+      assets: ["USDC", "STRK"], poolFee: "2 STRK shielded",
+      note: "Prepaid credits can be bought publicly or privately via STRK20; strict private-only is configurable per payment link. Private STRK20 is not x402.",
+    },
+    "io.ownerz.discovery": {
+      explorer: `${o}/agents`, api: `${o}/api/agents?network=sepolia`,
+      registry: AGENT_REGISTRIES.sepolia.identity, network: "starknet-sepolia",
+    },
+  };
+}
+
+/** A2A agent card (served at /.well-known/agent-card.json). */
+export function ownerzAgentCard(origin: string): Record<string, unknown> {
+  const o = origin.replace(/\/$/, "");
+  return {
+    protocolVersion: "0.3.0",
+    name: OWNERZ_AGENT.name,
+    description: OWNERZ_AGENT.description,
+    url: `${o}/a2a`,
+    preferredTransport: "JSONRPC",
+    additionalInterfaces: [{ url: `${o}/mcp`, transport: "MCP" }],
+    provider: { organization: "Ownerz", url: o },
+    version: "0.32.31",
+    documentationUrl: `${o}/developers`,
+    capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false },
+    defaultInputModes: ["text/plain", "application/json"],
+    defaultOutputModes: ["text/plain", "application/json"],
+    skills: OWNERZ_AGENT.skills.map((s) => ({
+      id: s.id, name: s.name, description: s.description, tags: [...s.tags],
+      examples: s.id === "discover_agents"
+        ? ["List the newest Starknet Sepolia agents and their payment modes"]
+        : undefined,
+    })),
+    securitySchemes: {
+      bearer: { type: "http", scheme: "bearer", description: "Ownerz API key or MCP OAuth token; only needed for paid tools, discovery is public." },
+    },
+    security: [{ bearer: [] }],
+    supportsAuthenticatedExtendedCard: false,
+  };
+}
 const RPC_TIMEOUT_MS = 4_000;
 const FILE_TIMEOUT_MS = 4_000;
 const FILE_MAX_BYTES = 65_536;
@@ -533,6 +613,48 @@ export async function agentDetail(
   const total = parseTotal(await rpcCall(network, SEL.totalAgents, [], fetchImpl));
   if (total === null || id > total) return null;
   return agentCard(network, id, fetchImpl);
+}
+
+/**
+ * Minimal A2A JSON-RPC endpoint (message/send only, bounded).
+ * Discovery skill is public and read-only: it answers with the live
+ * registry listing from the explorer API. Paid tools stay on MCP
+ * with quote-before-charge; this endpoint never charges or signs.
+ */
+export async function a2aMessageSend(body: unknown, origin: string, fetchImpl: typeof fetch = defaultFetch): Promise<Record<string, unknown>> {
+  const req = (body && typeof body === "object" && !Array.isArray(body)) ? body as Record<string, unknown> : {};
+  const id = typeof req.id === "string" || typeof req.id === "number" ? req.id : null;
+  const fail = (code: number, message: string) => ({ jsonrpc: "2.0", id, error: { code, message } });
+  if (req.jsonrpc !== "2.0" || typeof req.method !== "string") return fail(-32600, "Invalid JSON-RPC request");
+  if (req.method !== "message/send") return fail(-32601, `Method not supported: ${String(req.method).slice(0, 40)}. Supported: message/send. Paid tools run over MCP at ${origin}/mcp`);
+  const params = (req.params && typeof req.params === "object") ? req.params as Record<string, unknown> : {};
+  const message = (params.message && typeof params.message === "object") ? params.message as Record<string, unknown> : {};
+  const parts = Array.isArray(message.parts) ? message.parts.slice(0, 8) : [];
+  const text = parts.map((p) => {
+    const part = p as { kind?: unknown; text?: unknown };
+    return part?.kind === "text" && typeof part.text === "string" ? part.text.slice(0, 2_000) : "";
+  }).join(" ").trim();
+  if (!text) return fail(-32602, "message.parts must include a text part (max 2000 chars)");
+  const network: AgentNetwork = /mainnet/i.test(text) ? "mainnet" : "sepolia";
+  const page = await listAgents(network, 1, fetchImpl);
+  const lines = page.agents.slice(0, AGENTS_PAGE_SIZE).map((a) =>
+    `#${a.id} ${a.name ?? `Agent #${a.id}`} — payment: ${a.paymentMode}${a.services.length ? ` — services: ${a.services.join(", ")}` : ""}`);
+  const reply = [
+    `${page.total} ERC-8004 agents registered on Starknet ${network === "mainnet" ? "Mainnet" : "Sepolia"} (registry ${page.registry}). Newest ${lines.length}:`,
+    ...lines,
+    `Full explorer: ${origin}/agents?network=${network} · JSON: ${origin}/api/agents?network=${network}`,
+    `Ownerz tools run over MCP at ${origin}/mcp with quote-before-charge; credits can be bought publicly or privately via STRK20 (both).`,
+  ].join("\n");
+  const taskId = typeof message.messageId === "string" && message.messageId.length <= 128 ? message.messageId : "ownerz-a2a-discovery";
+  return {
+    jsonrpc: "2.0", id,
+    result: {
+      kind: "task", id: taskId, contextId: taskId,
+      status: { state: "completed", timestamp: new Date().toISOString() },
+      artifacts: [{ artifactId: "agents", name: `Starknet ${network} agents`, parts: [{ kind: "text", text: reply }] }],
+      history: [{ role: "agent", kind: "message", messageId: `${taskId}-reply`, parts: [{ kind: "text", text: reply }] }],
+    },
+  };
 }
 
 function esc(v: string): string {
