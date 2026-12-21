@@ -790,7 +790,7 @@ export function unlockPage(view: Awaited<ReturnType<typeof publicView>>): string
     <p class="small"><code>${esc(view.url)}</code> <button type="button" class="copy-btn" data-copy="${esc(view.url)}" style="width:auto;margin:0">Copy link</button></p>
     ${buttons}
     <div id="downloadMount"></div>
-    <p id="payStatus" class="status" role="status">Connect Ready/Xverse on Starknet Sepolia to pay. After verified payment, the file decrypts and downloads in this tab, and your claim token is shown here to save for re-downloads.</p>
+    <p id="payStatus" class="status" role="status">Connect Ready, Bramble (desktop), or Xverse on Starknet Sepolia to pay. After verified payment, the file decrypts and downloads in this tab, and your claim token is shown here to save for re-downloads.</p>
     <div id="claimBox" hidden>
       <p class="small"><strong>Save your claim token.</strong> It is your receipt for re-downloading this file within the download window (until expiry or 7 days after payment). Ownerz stores only its hash and cannot re-issue it, especially after a private STRK20 payment. Copy it somewhere safe now.</p>
       <p><code id="claimTokenText" style="overflow-wrap:anywhere"></code></p>
@@ -855,8 +855,9 @@ async function connect(){
   const mod=await import("/assets/wallet.js?v=0.15.2");
   const store=mod.createStore();let wallets=store.getWallets();
   for(let i=0;i<20&&!wallets.length;i++){await new Promise(r=>setTimeout(r,500));store._refreshInjectedWallets?.();wallets=store.getWallets()}
+  wallets=ownerzMergeBramble(mod,wallets);
   const wallet=wallets[0];
-  if(!wallet)throw new Error("No Starknet wallet detected. Unlock Ready/Xverse, allow this site, then retry.");
+  if(!wallet)throw new Error("No Starknet wallet detected. Unlock Ready, Bramble (desktop), or Xverse, allow this site, then retry.");
   const provider=new mod.RpcProvider({nodeUrl:"https://starknet-sepolia-rpc.publicnode.com"});
   say("Approve the connection in "+(wallet.name||"your wallet")+". This only connects the site.");
   account=await mod.WalletAccountV6.connect(provider,wallet);
