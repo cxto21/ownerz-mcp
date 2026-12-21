@@ -1,5 +1,5 @@
 import { findTool, quoteCredits } from "./catalog";
-import { decryptResult, encryptResult, fromBase64, sha256Hex } from "./crypto";
+import { decryptResult, encryptResult, fromBase64, sha256Hex, timingSafeEqual } from "./crypto";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 /**
@@ -17,6 +17,20 @@ export const MAIL_CLAIM_TTL_SECONDS = 10 * 60;
 
 const MAX_TEXT_CHARS = 100_000;
 const MAX_PDF_BYTES = 5_000_000;
+// Decode-after-cap: base64 for a max-size PDF is at most this many chars;
+// anything longer is rejected before fromBase64 allocates the decoded bytes.
+const MAX_PDF_BASE64_CHARS = Math.ceil(MAX_PDF_BYTES / 3) * 4;
+// Pending imports hold encrypted input (up to ~5 MB) for 24h; cap how many
+// can await approval per account so import alone cannot grow storage.
+export const MAX_PENDING_MAIL_ORDERS = 20;
+// Approval retries re-decrypt and re-call the runner; bound them per order.
+export const MAX_MAIL_APPROVE_ATTEMPTS = 10;
+const MAX_SENDER_CHARS = 320;
+const MAX_SUBJECT_CHARS = 998;
+const MAX_MESSAGE_ID_CHARS = 512;
+const MAX_FILENAME_RAW_CHARS = 1_024;
+const MAX_CONTENT_TYPE_CHARS = 256;
+const MAX_MAIL_ORDER_ID_CHARS = 128;
 const EXECUTABLE_TOOLS = new Set(["pdf_to_text", "text_to_pdf", "redact_pii", "summarize"]);
 const SOURCES = new Set(["proton_free_manual", "proton_bridge", "eml_import", "api"]);
 
@@ -66,6 +80,9 @@ function requireMailScope(auth: AuthContext) {
 }
 
 export function normalizeEmailAddress(value: string): string {
+  if (typeof value !== "string" || value.length > MAX_SENDER_CHARS) {
+    throw new OwnerzError("invalid_sender", "A valid sender email address is required");
+  }
   const bracketed = value.match(/<([^<>\s]+@[^<>\s]+)>/);
   const email = (bracketed?.[1] ?? value).trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -124,7 +141,10 @@ export function parseOwnerzMail(body: string): ParsedOwnerzMail {
   };
 }
 
-function safeFilename(value: string): string {
+function safeFilename(value: unknown): string {
+  if (typeof value !== "string" || value.length > MAX_FILENAME_RAW_CHARS) {
+    throw new OwnerzError("invalid_attachment", "Attachment filename is invalid");
+  }
   const basename = value.replaceAll("\\", "/").split("/").pop()?.trim() ?? "";
   if (!basename || basename.length > 160 || basename.includes("\0")) {
     throw new OwnerzError("invalid_attachment", "Attachment filename is invalid");
@@ -132,11 +152,25 @@ function safeFilename(value: string): string {
   return basename;
 }
 
+/** Optional declared attachment hash: format-checked (bounded) and compared
+ * in constant time against the computed digest. Fails closed. */
+function checkAttachmentHash(declared: unknown, digest: string) {
+  if (declared === undefined || declared === null || declared === "") return;
+  if (typeof declared !== "string" || !/^[0-9a-f]{64}$/i.test(declared)
+    || !timingSafeEqual(declared.toLowerCase(), digest)) {
+    throw new OwnerzError("attachment_hash_mismatch", "Attachment SHA-256 does not match its content", 409);
+  }
+}
+
 async function validateAttachments(
   toolId: string,
   attachments: MailAttachmentInput[] | undefined,
 ): Promise<{ metadata: Array<Record<string, unknown>>; text?: string; pdfBase64?: string; title?: string }> {
-  if (!attachments?.length) return { metadata: [] };
+  if (attachments === undefined || attachments === null) return { metadata: [] };
+  if (!Array.isArray(attachments)) {
+    throw new OwnerzError("invalid_attachment", "attachments must be an array");
+  }
+  if (!attachments.length) return { metadata: [] };
   if (attachments.length > 3) throw new OwnerzError("invalid_attachment", "At most three attachments are accepted", 413);
 
   const metadata: Array<Record<string, unknown>> = [];
@@ -145,8 +179,14 @@ async function validateAttachments(
   let title: string | undefined;
 
   for (const attachment of attachments) {
-    const filename = safeFilename(String(attachment.filename ?? ""));
-    const contentType = String(attachment.content_type ?? "").toLowerCase().split(";")[0].trim();
+    if (!attachment || typeof attachment !== "object") {
+      throw new OwnerzError("invalid_attachment", "Attachment entries must be objects");
+    }
+    const filename = safeFilename(attachment.filename);
+    if (typeof attachment.content_type !== "string" || attachment.content_type.length > MAX_CONTENT_TYPE_CHARS) {
+      throw new OwnerzError("invalid_attachment", "Attachment content_type is invalid");
+    }
+    const contentType = attachment.content_type.toLowerCase().split(";")[0].trim();
     const size = Number(attachment.size_bytes);
     if (!Number.isInteger(size) || size < 0) {
       throw new OwnerzError("invalid_attachment", "Attachment size_bytes must be a non-negative integer");
@@ -158,14 +198,18 @@ async function validateAttachments(
     if (isText) {
       if (toolId === "pdf_to_text") throw new OwnerzError("invalid_attachment", "Text attachments cannot be used with pdf_to_text");
       if (typeof attachment.text !== "string") throw new OwnerzError("invalid_attachment", "Text attachment content is required");
+      // Bound before encoding/hashing: char cap, declared-size cap (UTF-8
+      // is at most 4 bytes per char), and the cumulative combined cap.
+      if (attachment.text.length > MAX_TEXT_CHARS || size > MAX_TEXT_CHARS * 4
+        || combinedText.length + attachment.text.length > MAX_TEXT_CHARS) {
+        throw new OwnerzError("invalid_attachment", "Text attachment size does not match or exceeds 100,000 characters", 413);
+      }
       const bytes = new TextEncoder().encode(attachment.text);
-      if (bytes.length !== size || attachment.text.length > MAX_TEXT_CHARS) {
+      if (bytes.length !== size) {
         throw new OwnerzError("invalid_attachment", "Text attachment size does not match or exceeds 100,000 characters", 413);
       }
       const digest = await sha256Hex(bytes);
-      if (attachment.sha256 && attachment.sha256.toLowerCase() !== digest) {
-        throw new OwnerzError("attachment_hash_mismatch", "Attachment SHA-256 does not match its content", 409);
-      }
+      checkAttachmentHash(attachment.sha256, digest);
       combinedText = combinedText ? `${combinedText}\n\n${attachment.text}` : attachment.text;
       title ??= filename.replace(/\.(txt|md)$/i, "");
       metadata.push({ filename, content_type: contentType, size_bytes: size, sha256: digest, handling: "text_input" });
@@ -177,6 +221,11 @@ async function validateAttachments(
       if (pdfBase64) throw new OwnerzError("invalid_attachment", "Only one PDF attachment is accepted");
       if (typeof attachment.pdf_base64 !== "string" || !attachment.pdf_base64) {
         throw new OwnerzError("invalid_attachment", "PDF attachment pdf_base64 content is required");
+      }
+      // Decode-after-cap: declared size and encoded length are bounded
+      // before fromBase64 allocates anything.
+      if (size > MAX_PDF_BYTES || attachment.pdf_base64.length > MAX_PDF_BASE64_CHARS) {
+        throw new OwnerzError("invalid_attachment", "PDF attachment size does not match or exceeds 5 MB", 413);
       }
       let bytes: Uint8Array;
       try {
@@ -191,9 +240,7 @@ async function validateAttachments(
         throw new OwnerzError("invalid_attachment", "PDF attachment does not start with a PDF header");
       }
       const digest = await sha256Hex(bytes);
-      if (attachment.sha256 && attachment.sha256.toLowerCase() !== digest) {
-        throw new OwnerzError("attachment_hash_mismatch", "Attachment SHA-256 does not match its content", 409);
-      }
+      checkAttachmentHash(attachment.sha256, digest);
       pdfBase64 = attachment.pdf_base64;
       metadata.push({ filename, content_type: contentType, size_bytes: size, sha256: digest, handling: "pdf_input" });
       continue;
@@ -273,6 +320,9 @@ function orderResponse(row: Record<string, unknown>, duplicate = false) {
 }
 
 async function fetchOrder(env: Env, auth: AuthContext, mailOrderId: string) {
+  if (typeof mailOrderId !== "string" || !mailOrderId || mailOrderId.length > MAX_MAIL_ORDER_ID_CHARS) {
+    throw new OwnerzError("mail_order_not_found", "Mail order not found", 404);
+  }
   const row = await env.DB.prepare("SELECT * FROM mail_orders WHERE id = ? AND account_id = ?")
     .bind(mailOrderId, auth.accountId).first<Record<string, unknown>>();
   if (!row) throw new OwnerzError("mail_order_not_found", "Mail order not found", 404);
@@ -283,7 +333,7 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
   requireMailScope(auth);
   await purgeExpired(env, auth.accountId);
 
-  const sender = normalizeEmailAddress(String(payload.from ?? ""));
+  const sender = normalizeEmailAddress(payload.from);
   const senderHash = await sha256Hex(sender);
   const link = await env.DB.prepare(
     "SELECT email_hash, status FROM proton_links WHERE account_id = ?",
@@ -295,7 +345,7 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
       409,
     );
   }
-  if (String(link.email_hash) !== senderHash) {
+  if (!timingSafeEqual(String(link.email_hash), senderHash)) {
     throw new OwnerzError(
       "sender_account_mismatch",
       "Mail sender does not match the Proton address linked to this Ownerz account",
@@ -303,19 +353,29 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
     );
   }
 
-  const parsed = parseOwnerzMail(String(payload.body ?? ""));
-  const subject = String(payload.subject ?? "").trim();
+  const parsed = parseOwnerzMail(payload.body ?? "");
+  if (payload.subject !== undefined && payload.subject !== null
+    && (typeof payload.subject !== "string" || payload.subject.length > MAX_SUBJECT_CHARS)) {
+    throw new OwnerzError("invalid_mail_order", "Mail subject is too long", 413);
+  }
+  const subject = (payload.subject ?? "").trim();
   const subjectTool = subject.match(/^Ownerz order:\s*([a-z0-9_]+)$/i)?.[1]?.toLowerCase();
   if (subjectTool && subjectTool !== parsed.toolId) {
     throw new OwnerzError("mail_subject_mismatch", "Mail subject tool does not match the OWNERZ/1 tool", 409);
   }
-  const source = String(payload.source ?? "eml_import");
-  if (!SOURCES.has(source)) throw new OwnerzError("invalid_mail_source", "Unsupported mail import source");
+  const source = payload.source ?? "eml_import";
+  if (typeof source !== "string" || !SOURCES.has(source)) {
+    throw new OwnerzError("invalid_mail_source", "Unsupported mail import source");
+  }
 
   const { input, metadata } = await buildToolInput(parsed, payload.attachments);
   const inputHash = await sha256Hex(JSON.stringify(input));
-  const messageId = String(payload.message_id ?? "").trim().replace(/^<|>$/g, "");
-  if (messageId.length > 512) throw new OwnerzError("invalid_message_id", "message_id is too long");
+  if (payload.message_id !== undefined && payload.message_id !== null
+    && (typeof payload.message_id !== "string" || payload.message_id.length > MAX_MESSAGE_ID_CHARS + 2)) {
+    throw new OwnerzError("invalid_message_id", "message_id is too long");
+  }
+  const messageId = (payload.message_id ?? "").trim().replace(/^<|>$/g, "");
+  if (messageId.length > MAX_MESSAGE_ID_CHARS) throw new OwnerzError("invalid_message_id", "message_id is too long");
   const messageIdHash = messageId ? await sha256Hex(messageId) : null;
 
   const existing = await env.DB.prepare(
@@ -327,9 +387,10 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
   if (existing) {
     if (
       existing.tool_id !== parsed.toolId
-      || existing.input_hash !== inputHash
-      || existing.sender_hash !== senderHash
-      || (messageIdHash && existing.message_id_hash && existing.message_id_hash !== messageIdHash)
+      || !timingSafeEqual(String(existing.input_hash), inputHash)
+      || !timingSafeEqual(String(existing.sender_hash), senderHash)
+      || (messageIdHash && existing.message_id_hash
+        && !timingSafeEqual(String(existing.message_id_hash), messageIdHash))
     ) {
       throw new OwnerzError("mail_duplicate_conflict", "Mail idempotency key or Message-ID was already used with different content", 409);
     }
@@ -341,12 +402,19 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
   const timestamp = now();
   const orderId = id("mail");
   try {
-    await env.DB.prepare(
+    // Pending-import cap enforced atomically in the INSERT itself: the row
+    // is created only while the account has fewer than the cap of orders
+    // awaiting approval or executing. Dedupe above runs first, so a replay
+    // of an existing order still returns it at the cap. Zero changes here
+    // means the cap rejected the insert (unique-index races throw instead).
+    const inserted = await env.DB.prepare(
       `INSERT INTO mail_orders
          (id, account_id, tool_id, quote_credits, status, input_hash, source, created_at,
           sender_hash, message_id_hash, idempotency_key, input_ciphertext, input_iv,
           attachment_metadata_json, expires_at, updated_at)
-       VALUES (?, ?, ?, ?, 'awaiting_approval', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, 'awaiting_approval', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        WHERE (SELECT COUNT(*) FROM mail_orders
+                WHERE account_id = ? AND status IN ('awaiting_approval', 'executing')) < ?`,
     ).bind(
       orderId,
       auth.accountId,
@@ -363,8 +431,18 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
       JSON.stringify(metadata),
       timestamp + MAIL_ORDER_TTL_SECONDS,
       timestamp,
+      auth.accountId,
+      MAX_PENDING_MAIL_ORDERS,
     ).run();
+    if (!inserted.meta.changes) {
+      throw new OwnerzError(
+        "mail_pending_limit",
+        `At most ${MAX_PENDING_MAIL_ORDERS} mail orders can await approval; approve or reject one first. Nothing was charged.`,
+        429,
+      );
+    }
   } catch (error) {
+    if (error instanceof OwnerzError && error.code === "mail_pending_limit") throw error;
     // A concurrent import can win a unique index after the read above. Return
     // that row only when it is the same order; never create a second charge path.
     const raced = await env.DB.prepare(
@@ -373,7 +451,9 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
           AND (idempotency_key = ? OR (? IS NOT NULL AND message_id_hash = ?))
         ORDER BY created_at ASC LIMIT 1`,
     ).bind(auth.accountId, parsed.idempotencyKey, messageIdHash, messageIdHash).first<Record<string, unknown>>();
-    if (raced && raced.tool_id === parsed.toolId && raced.input_hash === inputHash && raced.sender_hash === senderHash) {
+    if (raced && raced.tool_id === parsed.toolId
+      && timingSafeEqual(String(raced.input_hash), inputHash)
+      && timingSafeEqual(String(raced.sender_hash), senderHash)) {
       return orderResponse(raced, true);
     }
     throw error;
@@ -401,6 +481,9 @@ export async function getMailOrder(env: Env, auth: AuthContext, mailOrderId: str
 
 export async function rejectMailOrder(env: Env, auth: AuthContext, mailOrderId: string) {
   requireMailScope(auth);
+  if (typeof mailOrderId !== "string" || !mailOrderId || mailOrderId.length > MAX_MAIL_ORDER_ID_CHARS) {
+    throw new OwnerzError("mail_order_not_found", "Mail order not found", 404);
+  }
   await purgeExpired(env, auth.accountId);
   const timestamp = now();
   const rejected = await env.DB.prepare(
@@ -533,6 +616,7 @@ export async function approveMailOrder(
       WHERE id = ? AND account_id = ?
         AND input_ciphertext IS NOT NULL AND input_iv IS NOT NULL
         AND expires_at > ?
+        AND attempt_count < ?
         AND (status = 'awaiting_approval'
              OR (status = 'executing' AND claim_expires_at IS NOT NULL AND claim_expires_at <= ?))`,
   ).bind(
@@ -542,11 +626,20 @@ export async function approveMailOrder(
     mailOrderId,
     auth.accountId,
     timestamp,
+    MAX_MAIL_APPROVE_ATTEMPTS,
     timestamp,
   ).run();
 
   if (!claim.meta.changes) {
     const current = await fetchOrder(env, auth, mailOrderId);
+    if (current.status === "awaiting_approval"
+      && Number(current.attempt_count ?? 0) >= MAX_MAIL_APPROVE_ATTEMPTS) {
+      throw new OwnerzError(
+        "mail_attempt_limit",
+        "Mail order approval attempt limit reached; reject it and import a new order",
+        429,
+      );
+    }
     if (current.status === "delivered") {
       return { ...orderResponse(current, true), draft: await mailResultDraft(env, auth, mailOrderId) };
     }

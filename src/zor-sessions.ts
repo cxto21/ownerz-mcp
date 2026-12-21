@@ -1,7 +1,7 @@
 import { randomToken, tokenHashCandidates, tokenHashHex } from "./crypto";
 import { consumeRateLimit } from "./security";
 import { fetchZorProxy, fetchZorRaw } from "./tools/zor-proxy";
-import { transformBrowseHtml } from "./zor-browse";
+import { sanitizeCss, transformBrowseHtml } from "./zor-browse";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 // ZOR time-based pricing. Ethan's original ZOR billed per minute of
@@ -40,9 +40,41 @@ export const ZOR_PER_REQUEST_CREDITS = 2;
 export const ZOR_EXTEND = { minutes: 10, credits: 12, requestsCap: 40, bytesCap: 15_000_000, maxExtensions: 6, graceSeconds: 300 };
 
 export function zorPack(minutes: unknown): ZorPack {
+  if ((typeof minutes !== "number" && typeof minutes !== "string")
+    || (typeof minutes === "string" && minutes.length > 4)) {
+    throw new OwnerzError("invalid_pack", "minutes must be 10, 30, or 60");
+  }
   const pack = ZOR_PACKS.find((p) => p.minutes === Number(minutes));
   if (!pack) throw new OwnerzError("invalid_pack", "minutes must be 10, 30, or 60");
   return pack;
+}
+
+// Bounded inputs, validated before hashing, DB work, or slot consumption
+// (Starknet L1 PQC best practices). Issued tokens are "zor_sess_" plus
+// 43 base64url chars; the cap leaves headroom without hashing megabytes.
+export const MAX_ZOR_TOKEN_CHARS = 128;
+export const MAX_ZOR_URL_CHARS = 8_192;
+const MAX_ZOR_IDEMPOTENCY_CHARS = 128;
+// Per-request fetch budgets. fetchZorRaw hard-caps bodies at 1 MB, so
+// reserving more than that for an asset would strand session bandwidth.
+const ZOR_FETCH_RESERVE_BYTES = 1_000_000;
+const ZOR_ASSET_RESERVE_BYTES = 1_000_000;
+
+function boundedSessionToken(input: unknown): string {
+  if (typeof input !== "string" || !input) {
+    throw new OwnerzError("zor_session_required", "session_token is required (buy_zor_session first)", 401);
+  }
+  if (input.length > MAX_ZOR_TOKEN_CHARS) {
+    throw new OwnerzError("zor_session_not_found", "ZOR session not found for this account", 404);
+  }
+  return input;
+}
+
+function boundedZorUrl(input: unknown): string {
+  if (typeof input !== "string" || !input || input.length > MAX_ZOR_URL_CHARS) {
+    throw new OwnerzError("invalid_input", `url is required and at most ${MAX_ZOR_URL_CHARS} characters`);
+  }
+  return input;
 }
 
 /** Worst-case provider cost of a pack in USD, at the caps above. */
@@ -92,7 +124,14 @@ export async function buyZorSession(
 ) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
   const pack = zorPack(input.minutes ?? 10);
-  const idempotencyKey = String(input.idempotency_key ?? "").slice(0, 128) || null;
+  // Reject instead of silently truncating: two keys differing only after
+  // char 128 must not collide into one purchase.
+  if (input.idempotency_key !== undefined && input.idempotency_key !== null
+    && (typeof input.idempotency_key !== "string"
+      || input.idempotency_key.length > MAX_ZOR_IDEMPOTENCY_CHARS)) {
+    throw new OwnerzError("invalid_input", `idempotency_key must be a string of at most ${MAX_ZOR_IDEMPOTENCY_CHARS} characters`);
+  }
+  const idempotencyKey = (input.idempotency_key as string | undefined) || null;
   if (idempotencyKey) {
     const existing = await env.DB.prepare(
       "SELECT * FROM zor_sessions WHERE account_id = ? AND idempotency_key = ?",
@@ -188,7 +227,8 @@ export async function buyZorSession(
 }
 
 export async function zorSessionStatus(env: Env, auth: AuthContext, token?: string) {
-  if (token) {
+  if (token !== undefined && token !== null && token !== "") {
+    boundedSessionToken(token);
     const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash IN (?, ?) AND account_id = ?")
       .bind(...await tokenHashCandidates(token), auth.accountId).first<Record<string, unknown>>();
     if (!row) throw new OwnerzError("zor_session_not_found", "ZOR session not found for this account", 404);
@@ -200,51 +240,116 @@ export async function zorSessionStatus(env: Env, auth: AuthContext, token?: stri
   return { sessions: rows.results.map((row) => sessionView(row)), packs: ZOR_PACKS };
 }
 
-async function consumeSession(env: Env, auth: AuthContext, token: string, countRequest: boolean) {
-  if (!token) throw new OwnerzError("zor_session_required", "session_token is required (buy_zor_session first)", 401);
+/**
+ * Atomically reserve session capacity before any fetch: one request
+ * slot and one rate slot (when countRequest) plus a byte reserve of
+ * min(reserveCap, bytes remaining), all in one conditional UPDATE.
+ * Reserving bytes up front is what makes bytes_cap a hard bound under
+ * concurrency; settling after the fetch only refunds the unused part
+ * of the reserve. A failed conditional update changes nothing, so the
+ * bounded retry below can shrink the reserve to the fresh remainder
+ * without double-counting request or rate slots.
+ */
+async function consumeSession(
+  env: Env,
+  auth: AuthContext,
+  tokenInput: unknown,
+  countRequest: boolean,
+  reserveCap: number,
+) {
+  const token = boundedSessionToken(tokenInput);
   const timestamp = now();
-  const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash IN (?, ?) AND account_id = ?")
+  const initial = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash IN (?, ?) AND account_id = ?")
     .bind(...await tokenHashCandidates(token), auth.accountId).first<Record<string, unknown>>();
-  if (!row) throw new OwnerzError("zor_session_not_found", "ZOR session not found for this account", 404);
-  if (Number(row.expires_at) <= timestamp || String(row.status) !== "active") {
-    throw new OwnerzError("zor_session_expired", "ZOR session expired; extend within 5 minutes or buy a new pack, or use per-request zor_proxy (2 credits)", 410,
-      { session: sessionView(row, timestamp) });
-  }
-  const bytesRemaining = Number(row.bytes_cap) - Number(row.bytes_used);
-  if (bytesRemaining <= 0) {
-    throw new OwnerzError("zor_bandwidth_exhausted", "ZOR session bandwidth cap reached", 429, { session: sessionView(row, timestamp) });
-  }
-  if (!countRequest) return { row, bytesRemaining, timestamp };
-  // Atomically consume one request slot and one rate slot before the
-  // fetch. The rate window is a fixed 60-second bucket on the session.
+  if (!initial) throw new OwnerzError("zor_session_not_found", "ZOR session not found for this account", 404);
+  let row: Record<string, unknown> = initial;
   const windowStart = Math.floor(timestamp / 60) * 60;
-  const consume = await env.DB.prepare(
-    `UPDATE zor_sessions
-        SET requests_used = requests_used + 1,
-            rate_window_count = CASE WHEN rate_window_start = ? THEN rate_window_count + 1 ELSE 1 END,
-            rate_window_start = ?,
-            last_used_at = ?
-      WHERE id = ? AND status = 'active' AND expires_at > ?
-        AND requests_used < requests_cap AND bytes_used < bytes_cap
-        AND (rate_window_start <> ? OR rate_window_count < ?)`,
-  ).bind(windowStart, windowStart, timestamp, String(row.id), timestamp, windowStart, ZOR_RATE_PER_MINUTE).run();
-  if (!consume.meta.changes) {
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (Number(row.expires_at) <= timestamp || String(row.status) !== "active") {
+      throw new OwnerzError("zor_session_expired", "ZOR session expired; extend within 5 minutes or buy a new pack, or use per-request zor_proxy (2 credits)", 410,
+        { session: sessionView(row, timestamp) });
+    }
+    const bytesRemaining = Number(row.bytes_cap) - Number(row.bytes_used);
+    if (bytesRemaining <= 0) {
+      throw new OwnerzError("zor_bandwidth_exhausted", "ZOR session bandwidth cap reached", 429, { session: sessionView(row, timestamp) });
+    }
+    const reservedBytes = Math.min(reserveCap, bytesRemaining);
+    const consume = countRequest
+      ? await env.DB.prepare(
+        `UPDATE zor_sessions
+            SET requests_used = requests_used + 1,
+                bytes_used = bytes_used + ?,
+                rate_window_count = CASE WHEN rate_window_start = ? THEN rate_window_count + 1 ELSE 1 END,
+                rate_window_start = ?,
+                last_used_at = ?
+          WHERE id = ? AND status = 'active' AND expires_at > ?
+            AND requests_used < requests_cap AND bytes_used <= bytes_cap - ?
+            AND (rate_window_start <> ? OR rate_window_count < ?)`,
+      ).bind(reservedBytes, windowStart, windowStart, timestamp, String(row.id), timestamp,
+        reservedBytes, windowStart, ZOR_RATE_PER_MINUTE).run()
+      : await env.DB.prepare(
+        `UPDATE zor_sessions
+            SET bytes_used = bytes_used + ?, last_used_at = ?
+          WHERE id = ? AND status = 'active' AND expires_at > ?
+            AND bytes_used <= bytes_cap - ?`,
+      ).bind(reservedBytes, timestamp, String(row.id), timestamp, reservedBytes).run();
+    if (consume.meta.changes) {
+      return { row, bytesRemaining: reservedBytes, reservedBytes, timestamp };
+    }
     const fresh = await env.DB.prepare("SELECT * FROM zor_sessions WHERE id = ?")
       .bind(String(row.id)).first<Record<string, unknown>>();
-    const view = fresh ? sessionView(fresh, timestamp) : sessionView(row, timestamp);
-    const code = view.requests_remaining <= 0 ? "zor_requests_exhausted"
-      : view.bytes_remaining <= 0 ? "zor_bandwidth_exhausted" : "zor_rate_limited";
-    throw new OwnerzError(code, `ZOR session limit reached (${code}); no fetch was made`, 429, { session: view });
+    if (!fresh) throw new OwnerzError("zor_session_not_found", "ZOR session not found for this account", 404);
+    const view = sessionView(fresh, timestamp);
+    if (Number(fresh.expires_at) <= timestamp || String(fresh.status) !== "active") {
+      throw new OwnerzError("zor_session_expired", "ZOR session expired; extend within 5 minutes or buy a new pack, or use per-request zor_proxy (2 credits)", 410,
+        { session: view });
+    }
+    if (view.bytes_remaining <= 0) {
+      throw new OwnerzError("zor_bandwidth_exhausted", "ZOR session bandwidth cap reached", 429, { session: view });
+    }
+    if (countRequest && view.requests_remaining <= 0) {
+      throw new OwnerzError("zor_requests_exhausted", "ZOR session limit reached (zor_requests_exhausted); no fetch was made", 429, { session: view });
+    }
+    if (countRequest && Number(fresh.rate_window_start) === windowStart
+      && Number(fresh.rate_window_count) >= ZOR_RATE_PER_MINUTE) {
+      throw new OwnerzError("zor_rate_limited", "ZOR session limit reached (zor_rate_limited); no fetch was made", 429, { session: view });
+    }
+    // Otherwise a concurrent fetch reserved bytes first; retry with the
+    // fresh (smaller) remainder.
+    row = fresh;
   }
-  return { row, bytesRemaining, timestamp };
+  throw new OwnerzError("zor_rate_limited", "ZOR session is busy with concurrent fetches; retry shortly. No fetch was made", 429,
+    { session: sessionView(row, timestamp) });
 }
 
-async function settleSessionBytes(env: Env, sessionId: string, bytes: number) {
-  await env.DB.prepare("UPDATE zor_sessions SET bytes_used = bytes_used + ?, last_used_at = ? WHERE id = ?")
-    .bind(bytes, now(), sessionId).run();
+/** Settle a byte reserve: refund the unused part, never charge beyond
+ * the reserve, so bytes_used can never exceed bytes_cap. */
+async function settleSessionBytes(env: Env, sessionId: string, actualBytes: number, reservedBytes: number) {
+  const settled = Math.min(Math.max(0, Math.floor(actualBytes) || 0), reservedBytes);
+  await env.DB.prepare(
+    "UPDATE zor_sessions SET bytes_used = MAX(0, bytes_used + ?), last_used_at = ? WHERE id = ?",
+  ).bind(settled - reservedBytes, now(), sessionId).run();
   const fresh = await env.DB.prepare("SELECT * FROM zor_sessions WHERE id = ?")
     .bind(sessionId).first<Record<string, unknown>>();
   return fresh ? sessionView(fresh) : null;
+}
+
+/** Failed fetch: refund the whole byte reserve. The request slot is
+ * also returned when one was consumed; the rate slot stays spent so
+ * error loops cannot hammer the egress. */
+async function refundSessionReserve(
+  env: Env,
+  sessionId: string,
+  reservedBytes: number,
+  countRequest: boolean,
+) {
+  await env.DB.prepare(
+    `UPDATE zor_sessions
+        SET bytes_used = MAX(0, bytes_used - ?),
+            requests_used = MAX(0, requests_used - ?)
+      WHERE id = ?`,
+  ).bind(reservedBytes, countRequest ? 1 : 0, sessionId).run();
 }
 
 export async function zorFetch(
@@ -252,20 +357,24 @@ export async function zorFetch(
   auth: AuthContext,
   input: { session_token?: unknown; url?: unknown; max_chars?: unknown },
 ) {
-  const { row, bytesRemaining } = await consumeSession(env, auth, String(input.session_token ?? ""), true);
+  // Validate bounded inputs before consuming any session slot.
+  const url = boundedZorUrl(input.url);
+  if (input.max_chars !== undefined && input.max_chars !== null
+    && (typeof input.max_chars === "boolean" || typeof input.max_chars === "object"
+      || !Number.isFinite(Number(input.max_chars)))) {
+    throw new OwnerzError("invalid_input", "max_chars must be a finite number");
+  }
+  const { row, reservedBytes } = await consumeSession(env, auth, input.session_token, true, ZOR_FETCH_RESERVE_BYTES);
   try {
     const result = await fetchZorProxy(
-      String(input.url ?? ""),
+      url,
       Number(input.max_chars ?? 20_000),
-      Math.min(1_000_000, bytesRemaining),
+      reservedBytes,
     );
-    const session = await settleSessionBytes(env, String(row.id), Number(result.bytes_read ?? 0));
+    const session = await settleSessionBytes(env, String(row.id), Number(result.bytes_read ?? 0), reservedBytes);
     return { ...result, credits_charged: 0, billing: "zor_session", session };
   } catch (error) {
-    // A failed fetch returns its request slot; the rate slot stays spent
-    // so error loops cannot hammer the egress.
-    await env.DB.prepare("UPDATE zor_sessions SET requests_used = MAX(0, requests_used - 1) WHERE id = ?")
-      .bind(String(row.id)).run();
+    await refundSessionReserve(env, String(row.id), reservedBytes, true);
     throw error;
   }
 }
@@ -277,8 +386,7 @@ export async function zorFetch(
  * pack cap still applies, so extends cannot bypass tokenomics. */
 export async function extendZorSession(env: Env, auth: AuthContext, input: { session_token?: unknown }) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
-  const token = String(input.session_token ?? "");
-  if (!token) throw new OwnerzError("zor_session_required", "session_token is required", 401);
+  const token = boundedSessionToken(input.session_token);
   const timestamp = now();
   const row = await env.DB.prepare("SELECT * FROM zor_sessions WHERE token_hash IN (?, ?) AND account_id = ?")
     .bind(...await tokenHashCandidates(token), auth.accountId).first<Record<string, unknown>>();
@@ -309,14 +417,16 @@ export async function extendZorSession(env: Env, auth: AuthContext, input: { ses
       .bind(credits, credits, auth.accountId).run();
     throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
   }
-  const newExpiry = Math.max(timestamp, Number(row.expires_at)) + ZOR_EXTEND.minutes * 60;
+  // Expiry computed in SQL from the current row, so concurrent extends
+  // each add their full window instead of overwriting the same expiry.
   const update = await env.DB.prepare(
     `UPDATE zor_sessions
-        SET expires_at = ?, status = 'active', extensions_used = extensions_used + 1,
+        SET expires_at = MAX(?, expires_at) + ?, status = 'active',
+            extensions_used = extensions_used + 1,
             requests_cap = requests_cap + ?, bytes_cap = bytes_cap + ?
       WHERE id = ? AND extensions_used < ? AND expires_at + ? > ?`,
-  ).bind(newExpiry, ZOR_EXTEND.requestsCap, ZOR_EXTEND.bytesCap, String(row.id),
-    ZOR_EXTEND.maxExtensions, ZOR_EXTEND.graceSeconds, timestamp).run();
+  ).bind(timestamp, ZOR_EXTEND.minutes * 60, ZOR_EXTEND.requestsCap, ZOR_EXTEND.bytesCap,
+    String(row.id), ZOR_EXTEND.maxExtensions, ZOR_EXTEND.graceSeconds, timestamp).run();
   if (!update.meta.changes) {
     await env.DB.batch([
       env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
@@ -325,10 +435,15 @@ export async function extendZorSession(env: Env, auth: AuthContext, input: { ses
     ]);
     throw new OwnerzError("zor_extend_failed", "ZOR session could not be extended; credits refunded", 409);
   }
+  // Unique reference per extend: ledger_entries has UNIQUE(kind,
+  // reference_id), and concurrent extends read the same extensions_used,
+  // so a deterministic extN reference made the second insert throw after
+  // the charge and update had already landed.
   await env.DB.prepare(
     `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
      VALUES (?, ?, 'zor_session_extend', ?, ?, ?)`,
-  ).bind(id("led"), auth.accountId, -credits, `${String(row.id)}:ext${Number(row.extensions_used ?? 0) + 1}`, timestamp).run();
+  ).bind(id("led"), auth.accountId, -credits,
+    `${String(row.id)}:ext${Number(row.extensions_used ?? 0) + 1}:${randomToken(6)}`, timestamp).run();
   const fresh = await env.DB.prepare("SELECT * FROM zor_sessions WHERE id = ?")
     .bind(String(row.id)).first<Record<string, unknown>>();
   const balance = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
@@ -352,32 +467,36 @@ export async function zorBrowse(
   auth: AuthContext,
   input: { session_token?: unknown; url?: unknown },
 ) {
-  const { row, bytesRemaining } = await consumeSession(env, auth, String(input.session_token ?? ""), true);
+  const url = boundedZorUrl(input.url);
+  const { row, reservedBytes } = await consumeSession(env, auth, input.session_token, true, ZOR_FETCH_RESERVE_BYTES);
   try {
-    const page = await fetchZorRaw(String(input.url ?? ""), {
-      maxBodyBytes: Math.min(1_000_000, bytesRemaining),
+    const page = await fetchZorRaw(url, {
+      maxBodyBytes: reservedBytes,
       accept: "text/html,application/xhtml+xml,text/plain;q=0.9",
       allow: /(text\/html|text\/plain|application\/xhtml)/i,
     });
     let bytes = page.bytes_read;
     const isHtml = /html/i.test(page.content_type);
+    const escapedUrl = page.final_url.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
     const rawHtml = isHtml ? page.text
-      : `<html><head><title>${page.final_url}</title></head><body><pre>${page.text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</pre></body></html>`;
+      : `<html><head><title>${escapedUrl}</title></head><body><pre>${page.text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</pre></body></html>`;
     const transformed = transformBrowseHtml(rawHtml, page.final_url);
     let html = transformed.html;
     for (const [index, cssUrl] of transformed.stylesheets.entries()) {
       let css = "";
-      const budget = Math.min(200_000, bytesRemaining - bytes);
+      const budget = Math.min(200_000, reservedBytes - bytes);
       if (budget > 0) {
         try {
           const sheet = await fetchZorRaw(cssUrl, { maxBodyBytes: budget, accept: "text/css,*/*;q=0.5", allow: /(text\/css|text\/plain)/i });
-          css = sheet.text.replace(/<\/style/gi, "<\\/style");
+          // Inlined CSS must not load network references from the frame.
+          css = sanitizeCss(sheet.text).replace(/<\/style/gi, "<\\/style");
           bytes += sheet.bytes_read;
         } catch { css = ""; }
       }
-      html = html.replace(`<!--zor-css-${index}-->`, css ? `<style>${css}</style>` : "");
+      const replacement = css ? `<style>${css}</style>` : "";
+      html = html.replace(`<!--zor-css-${index}-->`, () => replacement);
     }
-    const session = await settleSessionBytes(env, String(row.id), bytes);
+    const session = await settleSessionBytes(env, String(row.id), bytes, reservedBytes);
     return {
       url: page.url, final_url: page.final_url, status: page.status,
       title: transformed.title, html, images: transformed.images,
@@ -385,8 +504,7 @@ export async function zorBrowse(
       limits_note: "Proxied reading browser: page JavaScript stripped, forms disabled, images and CSS proxied through Ownerz. JS-rendered sites show static HTML.",
     };
   } catch (error) {
-    await env.DB.prepare("UPDATE zor_sessions SET requests_used = MAX(0, requests_used - 1) WHERE id = ?")
-      .bind(String(row.id)).run();
+    await refundSessionReserve(env, String(row.id), reservedBytes, true);
     throw error;
   }
 }
@@ -398,14 +516,21 @@ export async function zorAsset(
   auth: AuthContext,
   input: { session_token?: unknown; url?: unknown },
 ) {
-  const { row, bytesRemaining } = await consumeSession(env, auth, String(input.session_token ?? ""), false);
+  const url = boundedZorUrl(input.url);
+  boundedSessionToken(input.session_token);
   const rate = await consumeRateLimit(env, { scope: "zor_asset_per_account", subject: auth.accountId, limit: 120, windowSeconds: 60 });
   if (!rate.allowed) throw new OwnerzError("zor_rate_limited", "ZOR asset rate limit reached", 429);
-  const asset = await fetchZorRaw(String(input.url ?? ""), {
-    maxBodyBytes: Math.min(2_000_000, bytesRemaining),
-    accept: "image/*",
-    allow: /^image\//i,
-  });
-  const session = await settleSessionBytes(env, String(row.id), asset.bytes_read);
-  return { data: asset.data, content_type: asset.content_type, bytes_read: asset.bytes_read, session };
+  const { row, reservedBytes } = await consumeSession(env, auth, input.session_token, false, ZOR_ASSET_RESERVE_BYTES);
+  try {
+    const asset = await fetchZorRaw(url, {
+      maxBodyBytes: reservedBytes,
+      accept: "image/*",
+      allow: /^image\//i,
+    });
+    const session = await settleSessionBytes(env, String(row.id), asset.bytes_read, reservedBytes);
+    return { data: asset.data, content_type: asset.content_type, bytes_read: asset.bytes_read, session };
+  } catch (error) {
+    await refundSessionReserve(env, String(row.id), reservedBytes, false);
+    throw error;
+  }
 }

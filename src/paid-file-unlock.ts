@@ -1,9 +1,15 @@
-import { decryptResult, encryptResult, fromBase64, randomToken, sha256Hex, sha512Hex, tokenHashCandidates, tokenHashHex } from "./crypto";
+import {
+  decryptResult, encryptResult, fromBase64, randomToken, sha256Hex, sha512Hex,
+  timingSafeEqual, toBase64, tokenHashCandidates, tokenHashHex,
+} from "./crypto";
 import {
   createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, modeAllowed,
-  normalizePaymentLinkMode, pageShell, PRIVATE_PAY_JS, qrSvg, releasePaymentLinkIntent, verifyPaymentLink,
+  normalizePaymentLinkMode, pageShell, parseDecimalToAtomic, parseUsdAmountToCents,
+  PAYMENT_LINK_MAX_ACTIVE, PAYMENT_LINK_MAX_REFERENCE_CENTS, PRIVATE_PAY_JS, qrSvg,
+  releasePaymentLinkIntent, verifyPaymentLink,
 } from "./payment-links";
-import { normalizeStarknetAddressOrNull } from "./payments";
+import { normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./payments";
+import { DOWNLOAD_CLIENT_JS } from "./download-client";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 /**
@@ -61,45 +67,88 @@ export function paidFileUnlockCredits(sizeBytes: number, ttlSeconds: number): nu
   return 2 + Math.ceil(sizeBytes / (1024 * 1024)) * days;
 }
 
-function isBase64(value: string, max: number): boolean {
-  return value.length > 0 && value.length <= max && /^[A-Za-z0-9+/=_-]+$/.test(value);
+/**
+ * Strict canonical base64 (standard or URL-safe, never mixed).
+ * The lenient decoder alone accepts whitespace, embedded padding, and
+ * non-zero trailing bits, and a raw stored salt was later interpolated
+ * into the unlock page script. Every seller/buyer supplied encoding is
+ * therefore length-bounded before decoding, decoded, and re-encoded;
+ * only the canonical standard form is stored or compared. Anything
+ * else fails closed before any charge.
+ */
+function strictBase64(
+  value: unknown, minBytes: number, maxBytes: number,
+): { bytes: Uint8Array; canonical: string } | null {
+  if (typeof value !== "string" || value.length === 0) return null;
+  if (value.length > Math.ceil(maxBytes / 3) * 4) return null;
+  if (/[+/]/.test(value) && /[-_]/.test(value)) return null;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value) && !/^[A-Za-z0-9_-]+={0,2}$/.test(value)) return null;
+  if (value.length % 4 === 1) return null;
+  if (value.includes("=") && value.length % 4 !== 0) return null;
+  let bytes: Uint8Array;
+  try { bytes = fromBase64(value); } catch { return null; }
+  if (bytes.length < minBytes || bytes.length > maxBytes) return null;
+  const canonical = toBase64(bytes);
+  const normalize = (text: string) => text.replaceAll("-", "+").replaceAll("_", "/").replace(/=+$/, "");
+  if (normalize(value) !== normalize(canonical)) return null;
+  return { bytes, canonical };
+}
+
+/** Numeric input without boolean/object coercion surprises. */
+function numericInput(value: unknown): number {
+  return typeof value === "number" || typeof value === "string" ? Number(value) : Number.NaN;
+}
+
+/** Bounded string field: wrong type or oversized raw input fails closed. */
+function boundedText(value: unknown, maxRawChars: number, field: string): string {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string" || value.length > maxRawChars) {
+    throw new OwnerzError("invalid_input", `${field} must be a string of at most ${maxRawChars} characters`);
+  }
+  return value;
 }
 
 
 interface PasswordGate { salt: string; verifier: string; iterations: number }
 
 function parsePasswordGate(input: Record<string, unknown>): PasswordGate | null {
-  const salt = input.password_salt ? String(input.password_salt) : "";
-  const verifier = input.password_verifier ? String(input.password_verifier).toLowerCase() : "";
-  if (!salt && !verifier && input.password_iterations === undefined) return null;
-  let saltBytes: Uint8Array;
-  try { saltBytes = fromBase64(salt); } catch { saltBytes = new Uint8Array(0); }
-  const iterations = Number(input.password_iterations ?? PAID_FILE_UNLOCK.passwordIterationsDefault);
-  if (saltBytes.length < 16 || saltBytes.length > 32 || !/^[a-f0-9]{128}$/.test(verifier)
+  if (input.password_salt === undefined && input.password_verifier === undefined
+      && input.password_iterations === undefined) return null;
+  const salt = strictBase64(input.password_salt, 16, 32);
+  const verifier = typeof input.password_verifier === "string"
+    ? input.password_verifier.toLowerCase() : "";
+  const iterations = numericInput(
+    input.password_iterations ?? PAID_FILE_UNLOCK.passwordIterationsDefault);
+  if (!salt || !/^[a-f0-9]{128}$/.test(verifier)
       || !Number.isInteger(iterations)
       || iterations < PAID_FILE_UNLOCK.passwordIterationsMin
       || iterations > PAID_FILE_UNLOCK.passwordIterationsMax) {
     throw new OwnerzError("invalid_input",
-      "Password protection needs password_salt (base64, 16-32 bytes), password_verifier (SHA-512 hex of the PBKDF2-HMAC-SHA-512 derived key), and password_iterations "
+      "Password protection needs password_salt (canonical base64, 16-32 bytes), password_verifier (SHA-512 hex of the PBKDF2-HMAC-SHA-512 derived key), and password_iterations "
       + `${PAID_FILE_UNLOCK.passwordIterationsMin}-${PAID_FILE_UNLOCK.passwordIterationsMax}. Derive locally; never send the password.`);
   }
-  return { salt, verifier, iterations };
+  // Only the canonical salt is stored, so the unlock page script and
+  // buyer derivation never see seller-supplied raw text.
+  return { salt: salt.canonical, verifier, iterations };
 }
 
 function passwordGateOf(row: Record<string, unknown>): PasswordGate | null {
   if (!row.password_verifier) return null;
-  return {
-    salt: String(row.password_salt ?? ""),
-    verifier: String(row.password_verifier),
-    iterations: Number(row.password_iterations ?? PAID_FILE_UNLOCK.passwordIterationsDefault),
-  };
-}
-
-function timingSafeEqualHex(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+  const salt = strictBase64(row.password_salt, 16, 32);
+  const verifier = typeof row.password_verifier === "string"
+    ? row.password_verifier.toLowerCase() : "";
+  const iterations = numericInput(
+    row.password_iterations ?? PAID_FILE_UNLOCK.passwordIterationsDefault);
+  if (!salt || !/^[a-f0-9]{128}$/.test(verifier)
+      || !Number.isInteger(iterations)
+      || iterations < PAID_FILE_UNLOCK.passwordIterationsMin
+      || iterations > PAID_FILE_UNLOCK.passwordIterationsMax) {
+    // A stored gate that no longer parses must fail closed, never
+    // silently downgrade to "no password".
+    throw new OwnerzError("invalid_state",
+      "This file unlock's password gate is misconfigured; the seller must recreate the listing.", 409);
+  }
+  return { salt: salt.canonical, verifier, iterations };
 }
 
 /**
@@ -112,21 +161,25 @@ function timingSafeEqualHex(a: string, b: string): boolean {
 async function requirePasswordProof(row: Record<string, unknown>, input: Record<string, unknown>) {
   const gate = passwordGateOf(row);
   if (!gate) return;
-  const proof = String(input.password_proof ?? "");
-  if (!proof) {
+  if (input.password_proof === undefined || input.password_proof === null
+      || input.password_proof === "") {
     throw new OwnerzError("password_required",
       "This file unlock is password-protected. Enter the password the seller shared with you (through a different channel than this link) to pay and download.", 403);
   }
-  let proofBytes: Uint8Array;
-  try { proofBytes = fromBase64(proof); } catch { proofBytes = new Uint8Array(0); }
-  if (proofBytes.length !== 32
-      || !timingSafeEqualHex(await sha512Hex(proofBytes), gate.verifier)) {
+  const proof = strictBase64(input.password_proof, 32, 32);
+  // Hash and compare even for malformed proofs so the failure path
+  // does not short-circuit before the constant-time comparison.
+  const proofHash = await sha512Hex(proof?.bytes ?? new Uint8Array(32));
+  if (!proof || !timingSafeEqual(proofHash, gate.verifier)) {
     throw new OwnerzError("password_incorrect",
       "Incorrect password for this file unlock. Check the password the seller shared with you and try again; no payment was started.", 403);
   }
 }
 
 async function charge(env: Env, auth: AuthContext, credits: number, reference: string, ts: number) {
+  if (!Number.isInteger(credits) || credits <= 0) {
+    throw new OwnerzError("invalid_input", "Listing fee must be a positive integer number of credits");
+  }
   const debit = await env.DB.prepare(
     "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
   ).bind(credits, credits, auth.accountId, credits).run();
@@ -144,8 +197,8 @@ async function charge(env: Env, auth: AuthContext, credits: number, reference: s
   ).bind(credits, auth.apiKeyId, ts, credits).run();
   if (!spendKey.meta.changes) {
     await env.DB.prepare(
-      "UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?",
-    ).bind(credits, credits, auth.accountId).run();
+      "UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ? AND spent_credits >= ?",
+    ).bind(credits, credits, auth.accountId, credits).run();
     throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
   }
   await env.DB.prepare(
@@ -154,10 +207,13 @@ async function charge(env: Env, auth: AuthContext, credits: number, reference: s
 }
 
 async function refund(env: Env, auth: AuthContext, credits: number, reference: string, ts: number) {
+  // Guards keep a replayed or raced refund from driving spent counters
+  // negative; the ledger row still records the attempted reversal.
   await env.DB.batch([
-    env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
-      .bind(credits, credits, auth.accountId),
-    env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
+    env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ? AND spent_credits >= ?")
+      .bind(credits, credits, auth.accountId, credits),
+    env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ? AND spent_credits >= ?")
+      .bind(credits, auth.apiKeyId, credits),
     env.DB.prepare("INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, 'paid_file_unlock_refund', ?, ?, ?)")
       .bind(id("led"), auth.accountId, credits, reference, ts),
   ]);
@@ -173,7 +229,8 @@ async function getUnlockRow(env: Env, unlockId: string) {
   if (!/^unlock_[a-f0-9]{32}$/.test(unlockId)) return null;
   return env.DB.prepare(
     `SELECT u.*, l.status AS link_status, l.paid_at AS link_paid_at, l.allowed_modes,
-            l.currency, l.credits AS link_credits, l.amount_atomic, l.beneficiary_address
+            l.currency, l.credits AS link_credits, l.amount_atomic, l.beneficiary_address,
+            l.paid_intent_id, l.active_intent_id, l.active_intent_expires_at
        FROM paid_file_unlocks u JOIN payment_links l ON l.id = u.payment_link_id
       WHERE u.id = ?`,
   ).bind(unlockId).first<Record<string, unknown>>();
@@ -204,9 +261,12 @@ async function publicView(env: Env, row: Record<string, unknown>, origin: string
     paid_at: row.link_paid_at ? Number(row.link_paid_at) : null,
     downloads: Number(row.downloads ?? 0),
     password_protected: Boolean(row.password_verifier),
-    password_salt: row.password_verifier ? String(row.password_salt ?? "") : null,
+    // Canonical salt only; a malformed stored salt is never reflected
+    // into the page or API response.
+    password_salt: row.password_verifier
+      ? strictBase64(row.password_salt, 16, 32)?.canonical ?? null : null,
     password_iterations: row.password_verifier
-      ? Number(row.password_iterations ?? PAID_FILE_UNLOCK.passwordIterationsDefault) : null,
+      ? numericInput(row.password_iterations ?? PAID_FILE_UNLOCK.passwordIterationsDefault) : null,
     network: "Starknet Sepolia testnet",
     mainnet_enabled: false,
     crypto: CRYPTO_NOTE,
@@ -215,8 +275,10 @@ async function publicView(env: Env, row: Record<string, unknown>, origin: string
 }
 
 export async function quotePaidFileUnlock(input: Record<string, unknown>) {
-  const size = Math.floor(Number(input.plaintext_size));
-  const ttl = Number(input.expires_in_seconds ?? 604_800);
+  // No silent flooring: a fractional or non-numeric size is invalid
+  // input, not a smaller file than the seller declared.
+  const size = numericInput(input.plaintext_size);
+  const ttl = numericInput(input.expires_in_seconds ?? 604_800);
   const credits = paidFileUnlockCredits(size, ttl);
   return {
     plaintext_size: size, expires_in_seconds: ttl,
@@ -228,74 +290,170 @@ export async function quotePaidFileUnlock(input: Record<string, unknown>) {
   };
 }
 
+/**
+ * Validate the sale amount exactly as createPaymentLink will, before
+ * the listing fee is charged. Previously an invalid amount, currency,
+ * or scope was only discovered after charging, relying on the refund
+ * path. The STRK reference-value cap still needs a live rate inside
+ * createPaymentLink; everything deterministic is settled here, plus a
+ * hard atomic bound no valid rate can bring under the USD cap.
+ * Returns the normalized amount identity for the idempotency hash.
+ */
+function validateSaleAmount(input: Record<string, unknown>): { currency: string; amountKey: string } {
+  let currency: string;
+  try { currency = normalizeTopupCurrency(input.currency ?? "USDC"); }
+  catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
+  for (const field of ["amount_usd", "amount_token"] as const) {
+    const value = input[field];
+    if (value !== undefined && typeof value !== "number"
+        && !(typeof value === "string" && value.length <= 40)) {
+      throw new OwnerzError("invalid_amount", `${field} must be a positive decimal amount`);
+    }
+  }
+  if (input.amount_token !== undefined && input.amount_usd !== undefined) {
+    throw new OwnerzError("invalid_amount", "Send amount_usd or amount_token, not both");
+  }
+  if (input.amount_token !== undefined) {
+    const decimals = currency === "STRK" ? 18 : 6;
+    const atomic = parseDecimalToAtomic(input.amount_token, decimals, "amount_token");
+    if (currency === "USDC") {
+      const referenceCents = Number((atomic + 9_999n) / 10_000n);
+      if (referenceCents > PAYMENT_LINK_MAX_REFERENCE_CENTS) {
+        throw new OwnerzError("invalid_amount",
+          `Amount must be at most USD ${PAYMENT_LINK_MAX_REFERENCE_CENTS / 100} reference value`);
+      }
+    } else if (atomic > 100_000n * 10n ** 18n) {
+      // At the minimum quotable STRK rate this already exceeds the
+      // USD reference cap; no rate lookup can make it valid.
+      throw new OwnerzError("invalid_amount",
+        `Amount must be at most USD ${PAYMENT_LINK_MAX_REFERENCE_CENTS / 100} reference value`);
+    }
+    return { currency, amountKey: `token:${atomic.toString()}` };
+  }
+  return { currency, amountKey: `usd_cents:${parseUsdAmountToCents(input.amount_usd)}` };
+}
+
 export async function createPaidFileUnlock(
   env: Env, auth: AuthContext, input: Record<string, unknown>, origin: string,
 ) {
-  if (!auth.scopes.includes("tools:run") && !auth.scopes.includes("topup:create")) {
-    throw new OwnerzError("forbidden", "API key cannot create paid file unlocks", 403);
+  // createPaymentLink requires topup:create; mirror it here so a
+  // tools:run-only key is refused before the listing fee, not after.
+  if (!auth.scopes.includes("topup:create")) {
+    throw new OwnerzError("forbidden", "API key cannot create paid file unlocks (topup:create scope required)", 403);
   }
   if (!normalizeStarknetAddressOrNull(auth.walletAddress)) {
     throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to sell a file unlock; the payout goes to that address", 403);
   }
-  const title = String(input.title ?? "").trim().slice(0, 80);
+  const title = boundedText(input.title, 1_000, "title").trim().slice(0, 80);
   if (!title) throw new OwnerzError("invalid_input", "title is required (public listing title, not the filename)");
-  const description = String(input.description ?? "").trim().slice(0, 500) || null;
-  const size = Math.floor(Number(input.plaintext_size));
-  const ttl = Number(input.expires_in_seconds ?? 604_800);
+  const description = boundedText(input.description, 5_000, "description").trim().slice(0, 500) || null;
+  const size = numericInput(input.plaintext_size);
+  const ttl = numericInput(input.expires_in_seconds ?? 604_800);
   const credits = paidFileUnlockCredits(size, ttl); // validates size + ttl before any charge
   const mode = normalizePaymentLinkMode(input.mode);
+  const { currency, amountKey } = validateSaleAmount(input);
   const passwordGate = parsePasswordGate(input);
-  const metadataCiphertext = String(input.metadata_ciphertext ?? "");
-  const metadataIv = String(input.metadata_iv ?? "");
-  if (!isBase64(metadataCiphertext, 4_000) || !isBase64(metadataIv, 64)) {
-    throw new OwnerzError("invalid_input", "metadata_ciphertext/metadata_iv must be base64; filename and type are never accepted in plaintext");
+  // AES-GCM: ciphertext is plaintext + 16-byte tag; IVs are exactly the
+  // 12 bytes the seller client generates. Exact decoded lengths, not
+  // character-count approximations.
+  const metadata = strictBase64(input.metadata_ciphertext, 17, 3_000);
+  const metadataIvParsed = strictBase64(input.metadata_iv, 12, 12);
+  if (!metadata || !metadataIvParsed) {
+    throw new OwnerzError("invalid_input", "metadata_ciphertext/metadata_iv must be canonical base64 (12-byte IV); filename and type are never accepted in plaintext");
   }
-  const fileKey = String(input.file_key_base64 ?? "");
-  let fileKeyBytes: Uint8Array;
-  try { fileKeyBytes = fromBase64(fileKey); } catch { fileKeyBytes = new Uint8Array(0); }
-  if (fileKeyBytes.length !== 32) {
-    throw new OwnerzError("invalid_input", "file_key_base64 must be the base64 32-byte AES-256 file key generated by the seller client; Ownerz stores it only wrapped by the server master key");
+  const metadataCiphertext = metadata.canonical;
+  const metadataIv = metadataIvParsed.canonical;
+  const fileKeyParsed = strictBase64(input.file_key_base64, 32, 32);
+  if (!fileKeyParsed) {
+    throw new OwnerzError("invalid_input", "file_key_base64 must be the canonical base64 32-byte AES-256 file key generated by the seller client; Ownerz stores it only wrapped by the server master key");
   }
-  const chunks = Array.isArray(input.chunks) ? input.chunks as Record<string, unknown>[] : [];
+  const fileKey = fileKeyParsed.canonical;
+  const chunks = Array.isArray(input.chunks) ? input.chunks as unknown[] : [];
   const expectedChunks = Math.ceil(size / PAID_FILE_UNLOCK.chunkBytes);
   if (chunks.length !== expectedChunks || chunks.length > PAID_FILE_UNLOCK.maxChunks) {
     throw new OwnerzError("invalid_input", `chunks must contain exactly ${expectedChunks} encrypted chunks of up to ${PAID_FILE_UNLOCK.chunkBytes} plaintext bytes`);
   }
-  let ciphertextBytes = 0;
+  let plaintextBytes = 0;
   const cleanChunks = chunks.map((chunk) => {
-    const ciphertext = String(chunk.ciphertext ?? "");
-    const iv = String(chunk.iv ?? "");
-    if (!isBase64(ciphertext, PAID_FILE_UNLOCK.maxCiphertextChunkChars) || !isBase64(iv, 64)) {
-      throw new OwnerzError("invalid_input", "Each file chunk must be base64 AES-GCM ciphertext with a base64 IV");
+    const entry = chunk && typeof chunk === "object" ? chunk as Record<string, unknown> : {};
+    const ciphertext = strictBase64(entry.ciphertext, 17, PAID_FILE_UNLOCK.chunkBytes + 16);
+    const iv = strictBase64(entry.iv, 12, 12);
+    if (!ciphertext || !iv) {
+      throw new OwnerzError("invalid_input", "Each file chunk must be canonical base64 AES-GCM ciphertext with a 12-byte base64 IV");
     }
-    ciphertextBytes += Math.floor(ciphertext.length * 3 / 4);
-    return { ciphertext, iv };
+    plaintextBytes += ciphertext.bytes.length - 16;
+    return { ciphertext: ciphertext.canonical, iv: iv.canonical };
   });
-  if (ciphertextBytes < size || ciphertextBytes > size + chunks.length * 64 + 1024) {
+  if (plaintextBytes !== size) {
     throw new OwnerzError("invalid_input", "Encrypted chunk sizes do not match plaintext_size");
   }
-  const idempotencyKey = String(input.idempotency_key ?? "").slice(0, 128) || null;
-  const inputHash = await sha256Hex(JSON.stringify({
+  const ciphertextBytes = size + cleanChunks.length * 16;
+  if (input.idempotency_key !== undefined && input.idempotency_key !== null
+      && input.idempotency_key !== ""
+      && (typeof input.idempotency_key !== "string" || input.idempotency_key.length > 128)) {
+    // Never truncate: two keys differing past 128 chars must not collide.
+    throw new OwnerzError("invalid_input", "idempotency_key must be a string of at most 128 characters");
+  }
+  const idempotencyKey = typeof input.idempotency_key === "string" && input.idempotency_key
+    ? input.idempotency_key : null;
+  // Idempotency hash v2 (SHA-512): every field that changes the stored
+  // listing is covered, including IVs and the full password gate, with
+  // the amount normalized so "5" and "5.00" replay instead of conflict.
+  const inputHash = await sha512Hex(JSON.stringify({
+    v: 2, title, description, size, ttl, mode, currency, amount: amountKey,
+    metadataCiphertext, metadataIv,
+    passwordGate: passwordGate
+      ? { salt: passwordGate.salt, verifier: passwordGate.verifier, iterations: passwordGate.iterations }
+      : null,
+    fileKeyHash: await sha512Hex(fileKeyParsed.bytes),
+    chunks: await Promise.all(cleanChunks.map(async (c) => ({
+      ciphertext: await sha512Hex(c.ciphertext), iv: c.iv,
+    }))),
+  }));
+  // Legacy v1 hash, accepted only when matching a pre-v2 stored row so
+  // an in-flight replay still resolves instead of conflicting. New
+  // rows always store v2.
+  const legacyInputHash = await sha256Hex(JSON.stringify({
     title, description, size, ttl, mode,
     amount_usd: input.amount_usd ?? null, amount_token: input.amount_token ?? null,
-    currency: input.currency ?? "USDC", metadataCiphertext,
+    currency: input.currency ?? "USDC",
+    metadataCiphertext: typeof input.metadata_ciphertext === "string" ? input.metadata_ciphertext : "",
     passwordVerifier: passwordGate?.verifier ?? null,
-    fileKeyHash: await sha256Hex(fileKeyBytes),
-    chunks: await Promise.all(cleanChunks.map((c) => sha256Hex(c.ciphertext))),
+    fileKeyHash: await sha256Hex(fileKeyParsed.bytes),
+    chunks: await Promise.all(chunks.map((chunk) => sha256Hex(
+      String((chunk as Record<string, unknown>)?.ciphertext ?? "")))),
   }));
-  if (idempotencyKey) {
+  const hashMatches = (stored: unknown) => {
+    const value = String(stored ?? "");
+    const current = timingSafeEqual(value, inputHash);
+    const legacy = timingSafeEqual(value, legacyInputHash);
+    return current || legacy;
+  };
+  const existingReplay = async () => {
+    if (!idempotencyKey) return null;
     const existing = await env.DB.prepare(
       "SELECT id, input_hash FROM paid_file_unlocks WHERE seller_account_id = ? AND idempotency_key = ?",
     ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
-    if (existing) {
-      if (String(existing.input_hash) !== inputHash) {
-        throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
-      }
-      const row = await getUnlockRow(env, String(existing.id));
-      return { ...(await publicView(env, row!, origin)), already_created: true, credits_charged: 0,
-        balance_credits: await balanceOf(env, auth.accountId) };
+    if (!existing) return null;
+    if (!hashMatches(existing.input_hash)) {
+      throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
     }
+    return existing;
+  };
+  const replay = await existingReplay();
+  if (replay) {
+    const row = await getUnlockRow(env, String(replay.id));
+    return { ...(await publicView(env, row!, origin)), already_created: true, credits_charged: 0,
+      balance_credits: await balanceOf(env, auth.accountId) };
   }
+  // Active-link cap and key wrapping also settle before charging.
+  const active = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM payment_links WHERE creator_account_id = ? AND status = 'active' AND expires_at > ?",
+  ).bind(auth.accountId, now()).first<Record<string, number>>();
+  if (Number(active?.n ?? 0) >= PAYMENT_LINK_MAX_ACTIVE) {
+    throw new OwnerzError("too_many_active_links", `At most ${PAYMENT_LINK_MAX_ACTIVE} active payment links per account`, 429);
+  }
+  const wrapped = await encryptResult(env, { file_key_base64: fileKey });
   const ts = now();
   const unlockId = id("unlock");
   await charge(env, auth, credits, unlockId, ts);
@@ -303,10 +461,9 @@ export async function createPaidFileUnlock(
   try {
     const link = await createPaymentLink(env, auth, {
       amount_usd: input.amount_usd, amount_token: input.amount_token,
-      currency: input.currency, mode, note: title, expires_in_seconds: ttl,
+      currency, mode, note: title, expires_in_seconds: ttl,
     }, origin) as Record<string, unknown>;
     paymentLinkId = String(link.payment_link_id);
-    const wrapped = await encryptResult(env, { file_key_base64: fileKey });
     await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO paid_file_unlocks
@@ -328,6 +485,17 @@ export async function createPaidFileUnlock(
       await env.DB.prepare("DELETE FROM payment_links WHERE id = ?").bind(paymentLinkId).run().catch(() => undefined);
     }
     await refund(env, auth, credits, unlockId, ts);
+    // Concurrent duplicate with the same idempotency key: the unique
+    // index rejected our insert after the winner committed. Resolve
+    // as a replay of the winner instead of an error, fee refunded.
+    const winner = await existingReplay().catch(() => null);
+    if (winner && String(winner.id) !== unlockId) {
+      const row = await getUnlockRow(env, String(winner.id));
+      if (row) {
+        return { ...(await publicView(env, row, origin)), already_created: true, credits_charged: 0,
+          balance_credits: await balanceOf(env, auth.accountId) };
+      }
+    }
     throw error;
   }
   const row = await getUnlockRow(env, unlockId);
@@ -377,21 +545,50 @@ export async function createPaidFileUnlockIntent(
 ) {
   const row = await getUnlockRow(env, unlockId);
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
-  await requirePasswordProof(row, input as Record<string, unknown>);
+  // Status and mode are public; settle them before spending a
+  // password-proof attempt on a listing that cannot be paid anyway.
   const status = unlockStatus(row);
   if (status !== "active") throw new OwnerzError("unlock_not_active", `This file unlock is ${status}`, status === "expired" ? 410 : 409);
-  const requested = String(input.mode ?? "").trim().toLowerCase();
+  const requested = typeof input.mode === "string" ? input.mode.trim().toLowerCase() : "";
   if (requested !== "public" && requested !== "private") {
     throw new OwnerzError("invalid_mode", "mode must be public or private");
   }
   if (!modeAllowed(normalizePaymentLinkMode(row.allowed_modes), requested)) {
     throw new OwnerzError("mode_not_allowed", `This file unlock only allows ${String(row.allowed_modes)} payment`, 403);
   }
+  if (typeof input.payer_address !== "string" || input.payer_address.length > 128) {
+    throw new OwnerzError("invalid_payer", "A valid Starknet payer address is required");
+  }
+  await requirePasswordProof(row, input as Record<string, unknown>);
+  // A claim whose intent already submitted a transaction must never be
+  // overwritten by a later buyer: that buyer would hold the claim
+  // token for a file the first payer paid for. Download additionally
+  // binds the claim to the paid intent (see downloadPaidFileUnlock).
+  const previousClaimIntentId = row.claim_intent_id ? String(row.claim_intent_id) : null;
+  if (previousClaimIntentId) {
+    const previous = await env.DB.prepare(
+      "SELECT status, tx_hash FROM payment_intents WHERE id = ? AND payment_link_id = ?",
+    ).bind(previousClaimIntentId, String(row.payment_link_id)).first<Record<string, unknown>>()
+      .catch(() => null);
+    if (previous && (previous.tx_hash || previous.status === "credited")) {
+      throw new OwnerzError("payment_in_progress",
+        "A payment for this file unlock is already submitted. Verify it with the transaction hash; do not pay again.", 409);
+    }
+  }
   const intent = await createPaymentLinkIntent(env, String(row.payment_link_id), input) as Record<string, unknown>;
   const claimToken = randomToken(32);
-  await env.DB.prepare(
-    "UPDATE paid_file_unlocks SET claim_token_hash = ?, claim_intent_id = ? WHERE id = ?",
-  ).bind(await tokenHashHex(claimToken), String(intent.intent_id), unlockId).run();
+  // Slot CAS: only replace the exact claim slot we read. If a racing
+  // intent claimed it first, release our unpaid intent and fail
+  // instead of silently stealing the other buyer's claim.
+  const claimed = await env.DB.prepare(
+    "UPDATE paid_file_unlocks SET claim_token_hash = ?, claim_intent_id = ? WHERE id = ? AND claim_intent_id IS ?",
+  ).bind(await tokenHashHex(claimToken), String(intent.intent_id), unlockId, previousClaimIntentId).run();
+  if (!claimed.meta.changes) {
+    await releasePaymentLinkIntent(env, String(row.payment_link_id),
+      { intent_id: intent.intent_id, payer_address: input.payer_address }).catch(() => undefined);
+    throw new OwnerzError("payment_in_progress",
+      "Another payer already started paying this file unlock. Retry shortly; do not pay twice.", 409);
+  }
   return {
     unlock_id: unlockId, ...intent,
     claim_token: claimToken,
@@ -407,8 +604,18 @@ export async function releasePaidFileUnlockIntent(
 ) {
   const row = await getUnlockRow(env, unlockId);
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
+  if (typeof input.intent_id !== "string" || input.intent_id.length > 128
+      || typeof input.payer_address !== "string" || input.payer_address.length > 128) {
+    throw new OwnerzError("intent_not_found", "Payment intent not found for this unlock and payer", 404);
+  }
   const released = await releasePaymentLinkIntent(env, String(row.payment_link_id), input);
-  return { unlock_id: unlockId, ...released };
+  // Slot-clear guard: a released attempt must not leave a live claim
+  // token behind, and a stale release must not clear a newer buyer's
+  // claim. The CAS on claim_intent_id gives both.
+  const cleared = await env.DB.prepare(
+    "UPDATE paid_file_unlocks SET claim_token_hash = NULL, claim_intent_id = NULL WHERE id = ? AND claim_intent_id = ?",
+  ).bind(unlockId, input.intent_id).run();
+  return { unlock_id: unlockId, ...released, claim_cleared: Boolean(cleared.meta.changes) };
 }
 
 async function downloadPayload(env: Env, row: Record<string, unknown>) {
@@ -416,14 +623,36 @@ async function downloadPayload(env: Env, row: Record<string, unknown>) {
     throw new OwnerzError("unlock_expired", "This file unlock expired and its ciphertext and wrapped key were deleted", 410);
   }
   const chunks = await env.DB.prepare(
-    "SELECT chunk_index, ciphertext, iv FROM paid_file_unlock_chunks WHERE unlock_id = ? ORDER BY chunk_index ASC",
-  ).bind(String(row.id)).all<Record<string, unknown>>();
+    "SELECT chunk_index, ciphertext, iv FROM paid_file_unlock_chunks WHERE unlock_id = ? ORDER BY chunk_index ASC LIMIT ?",
+  ).bind(String(row.id), PAID_FILE_UNLOCK.maxChunks + 1).all<Record<string, unknown>>();
   if (!chunks.results.length) {
     throw new OwnerzError("unlock_expired", "This file unlock expired and its ciphertext was deleted", 410);
   }
+  // Fail closed on a partial or tampered chunk set instead of
+  // releasing the key against ciphertext that cannot decrypt whole.
+  const expectedChunks = Number(row.chunk_count);
+  const chunkSetValid = Number.isInteger(expectedChunks)
+    && expectedChunks >= 1 && expectedChunks <= PAID_FILE_UNLOCK.maxChunks
+    && chunks.results.length === expectedChunks
+    // Canonical encodings and exact count/index; per-chunk sizes stay
+    // permissive here so pre-tightening listings still download.
+    && chunks.results.every((chunk, index) => Number(chunk.chunk_index) === index
+      && strictBase64(chunk.ciphertext, 17, 270_000)
+      && strictBase64(chunk.iv, 1, 64))
+    && strictBase64(row.metadata_ciphertext, 17, 3_000)
+    && strictBase64(row.metadata_iv, 1, 64);
+  if (!chunkSetValid) {
+    throw new OwnerzError("invalid_state",
+      "This file unlock's stored ciphertext is incomplete; the seller must recreate the listing.", 409);
+  }
   const unwrapped = await decryptResult(env, String(row.wrapped_key_ciphertext), String(row.wrapped_key_iv)) as { file_key_base64: string };
-  await env.DB.prepare("UPDATE paid_file_unlocks SET downloads = downloads + 1 WHERE id = ?")
-    .bind(String(row.id)).run();
+  if (!strictBase64(unwrapped?.file_key_base64, 32, 32)) {
+    throw new OwnerzError("invalid_state",
+      "This file unlock's escrowed key is malformed; the seller must recreate the listing.", 409);
+  }
+  await env.DB.prepare(
+    "UPDATE paid_file_unlocks SET downloads = downloads + 1 WHERE id = ? AND downloads < 1000000",
+  ).bind(String(row.id)).run();
   return {
     unlock_id: String(row.id),
     file_key_base64: unwrapped.file_key_base64,
@@ -457,8 +686,24 @@ export async function downloadPaidFileUnlock(
     throw new OwnerzError("unlock_expired", "The download window for this file unlock has closed", 410);
   }
   await requirePasswordProof(row, input as Record<string, unknown>);
-  const claimToken = String(input.claim_token ?? "");
-  if (!claimToken || !row.claim_token_hash || !(await tokenHashCandidates(claimToken)).includes(String(row.claim_token_hash))) {
+  const claimToken = typeof input.claim_token === "string" ? input.claim_token : "";
+  const storedHash = typeof row.claim_token_hash === "string" ? row.claim_token_hash : "";
+  // Claim bound to the paid intent: a later buyer's claim token (slot
+  // reused after the payer's intent slot expired) must not release a
+  // file someone else paid for. Enforced when both ids are recorded;
+  // legacy rows missing either fall back to the token alone.
+  const claimBoundToPaidIntent = !row.paid_intent_id || !row.claim_intent_id
+    || String(row.claim_intent_id) === String(row.paid_intent_id);
+  let claimMatches = false;
+  if (claimToken.length >= 16 && claimToken.length <= 128
+      && (/^[a-f0-9]{128}$/.test(storedHash) || /^[a-f0-9]{64}$/.test(storedHash))) {
+    const [current, legacy] = await tokenHashCandidates(claimToken);
+    // Both candidates compared constant-time, no short-circuit.
+    claimMatches = Boolean(
+      (timingSafeEqual(current, storedHash) ? 1 : 0)
+      | (timingSafeEqual(legacy, storedHash) ? 1 : 0));
+  }
+  if (!claimMatches || !claimBoundToPaidIntent) {
     throw new OwnerzError("claim_token_required",
       "The buyer claim token from payment time is required to release the download. For private STRK20 payments there is no payer address to check instead.", 403);
   }
@@ -472,6 +717,11 @@ export async function verifyPaidFileUnlock(
 ) {
   const row = await getUnlockRow(env, unlockId);
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
+  for (const value of [input.intent_id, input.tx_hash, input.claim_token]) {
+    if (value !== undefined && (typeof value !== "string" || value.length > 128)) {
+      throw new OwnerzError("invalid_input", "intent_id, tx_hash, and claim_token must be strings of at most 128 characters");
+    }
+  }
   const verified = await verifyPaymentLink(env, String(row.payment_link_id), input, deps);
   const fresh = await getUnlockRow(env, unlockId);
   let download: Record<string, unknown> | null = null;
@@ -509,7 +759,7 @@ export async function cleanupPaidFileUnlocks(env: Env): Promise<number> {
   for (const row of stale.results) {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM paid_file_unlock_chunks WHERE unlock_id = ?").bind(String(row.id)),
-      env.DB.prepare("UPDATE paid_file_unlocks SET wrapped_key_ciphertext = NULL, wrapped_key_iv = NULL, claim_token_hash = NULL WHERE id = ?").bind(String(row.id)),
+      env.DB.prepare("UPDATE paid_file_unlocks SET wrapped_key_ciphertext = NULL, wrapped_key_iv = NULL, claim_token_hash = NULL, claim_intent_id = NULL WHERE id = ?").bind(String(row.id)),
     ]);
   }
   return stale.results.length;
@@ -539,6 +789,7 @@ export function unlockPage(view: Awaited<ReturnType<typeof publicView>>): string
     ${active ? `<div class="qr">${qrSvg(view.url)}</div>
     <p class="small"><code>${esc(view.url)}</code> <button type="button" class="copy-btn" data-copy="${esc(view.url)}" style="width:auto;margin:0">Copy link</button></p>
     ${buttons}
+    <div id="downloadMount"></div>
     <p id="payStatus" class="status" role="status">Connect Ready/Xverse on Starknet Sepolia to pay. After verified payment, the file decrypts and downloads in this tab, and your claim token is shown here to save for re-downloads.</p>
     <div id="claimBox" hidden>
       <p class="small"><strong>Save your claim token.</strong> It is your receipt for re-downloading this file within the download window (until expiry or 7 days after payment). Ownerz stores only its hash and cannot re-issue it, especially after a private STRK20 payment. Copy it somewhere safe now.</p>
@@ -549,19 +800,29 @@ export function unlockPage(view: Awaited<ReturnType<typeof publicView>>): string
       <input id="manualTx" placeholder="0x..." autocomplete="off"></label>
     <button id="manualVerify" class="secondary" type="button">Check payment and download</button>` :
       view.status === "paid" ? `<p class="status">This file was already paid and unlocked by its buyer. Buyer: re-download within the window with your claim token${view.password_protected ? " and password" : ""}.</p>
+    <div id="downloadMount"></div>
     <p id="payStatus" class="status" role="status"></p>
     <label style="text-align:left">Claim token<input id="claimTokenInput" placeholder="ownerz_claim_..." autocomplete="off"></label>
     <button id="redownload" class="secondary" type="button">Download again</button>` :
       `<p class="status">This file unlock expired unpaid.</p>`}
   </main>
   ${view.status !== "expired" ? `<script>${UNLOCK_PAGE_JS
-    .replaceAll("__UNLOCK_ID__", view.unlock_id)
-    .replaceAll("__PASSWORD_SALT__", view.password_salt ?? "")
-    .replaceAll("__PASSWORD_ITERATIONS__", String(view.password_iterations ?? 0))}</script>` : ""}`;
+    // Script-context interpolation is JSON-encoded and re-validated
+    // here, never raw stored text: a malformed salt or id cannot
+    // break out of the string literal.
+    .replaceAll('"__UNLOCK_ID__"', JSON.stringify(
+      /^unlock_[a-f0-9]{32}$/.test(view.unlock_id) ? view.unlock_id : ""))
+    .replaceAll('"__PASSWORD_SALT__"', JSON.stringify(
+      strictBase64(view.password_salt, 16, 32)?.canonical ?? ""))
+    .replaceAll('"__PASSWORD_ITERATIONS__"', String(
+      Number.isInteger(view.password_iterations)
+        && Number(view.password_iterations) >= PAID_FILE_UNLOCK.passwordIterationsMin
+        && Number(view.password_iterations) <= PAID_FILE_UNLOCK.passwordIterationsMax
+        ? Number(view.password_iterations) : 0))}</script>` : ""}`;
   return pageShell("Paid file unlock", "/unlock", body);
 }
 
-const UNLOCK_PAGE_JS = PRIVATE_PAY_JS + `
+const UNLOCK_PAGE_JS = PRIVATE_PAY_JS + DOWNLOAD_CLIENT_JS + `
 const UNLOCK_ID="__UNLOCK_ID__";
 const PASSWORD_SALT="__PASSWORD_SALT__";
 const PASSWORD_ITERATIONS=Number("__PASSWORD_ITERATIONS__")||0;
@@ -625,11 +886,11 @@ async function decryptAndDownload(download){
     parts.push(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(chunk.iv)},key,unb64(chunk.ciphertext)));
   }
   const blob=new Blob(parts,{type:meta.type||"application/octet-stream"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download=String(meta.name||"ownerz-file").replace(/[\\/:*?"<>|]/g,"_");
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  showClaimToken();say("Unlocked and downloaded: "+a.download+". Payout is owed to the seller address from escrow. Save your claim token below to re-download within the window.");
+  // Decryption finishes long after the pay tap, so the user gesture is
+  // gone and in-app browsers may drop a programmatic blob download.
+  // Leave a visible Save file link to tap instead of claiming success.
+  const prepared=ownerzSaveBlob(blob,String(meta.name||"ownerz-file"),document.querySelector("#downloadMount"));
+  showClaimToken();say("Unlocked: "+prepared.name+". Tap Save file above to save it (in-app browsers may not download automatically). Payout is owed to the seller address from escrow. Save your claim token below to re-download within the window.");
 }
 async function verifyPolling(intentId,txHash){
   pending={...(pending||{}),intent_id:intentId,tx_hash:txHash};save();

@@ -74,20 +74,53 @@ export class Strk20Error extends Error {
 const ADDRESS_RE = /^0x[0-9a-f]{1,64}$/;
 const HASH_RE = /^0x[0-9a-f]{64}$/;
 
-/** Normalize a Starknet address to lowercase, zero-padded 32-byte form. */
+/** Starknet field prime: every felt252 must satisfy 0 <= value < prime. */
+export const STRK20_FIELD_PRIME =
+  (1n << 251n) + 17n * (1n << 192n) + 1n;
+/** Reject oversized strings before trimming/lowercasing copies them. */
+const MAX_FELT_INPUT_LENGTH = 128;
+/** Generous hard caps so caller/wallet-supplied collections stay bounded. */
+const MAX_INTENTS_PER_CALL = 5_000;
+const MAX_LEDGER_ENTRIES = 10_000;
+const MAX_HISTORY_ENTRIES = 128;
+const MAX_BALANCE_ENTRIES = 16;
+/** 2100-01-01T00:00:00Z; timestamps beyond this are malformed, not future. */
+const MAX_TIMESTAMP_SECONDS = 4_102_444_800;
+
+function boundedFeltText(value: unknown): string {
+  if (typeof value !== "string" || value.length > MAX_FELT_INPUT_LENGTH) {
+    return "";
+  }
+  return value.trim().toLowerCase();
+}
+
+/**
+ * Normalize a Starknet address to lowercase, zero-padded 32-byte form.
+ * Addresses are felt252 values, so anything at or above the field prime
+ * (for example a 64-digit value starting 0xff..) is rejected, not padded.
+ */
 export function normalizeStrk20Address(address: string, field: string): string {
-  const normalized = typeof address === "string" ? address.trim().toLowerCase() : "";
-  if (!ADDRESS_RE.test(normalized) || /^0x0+$/.test(normalized)) {
+  const normalized = boundedFeltText(address);
+  if (
+    !ADDRESS_RE.test(normalized) ||
+    /^0x0+$/.test(normalized) ||
+    BigInt(normalized) >= STRK20_FIELD_PRIME
+  ) {
     throw new Strk20Error(
       "invalid_starknet_address",
-      `${field} must be a non-zero Starknet address`,
+      `${field} must be a non-zero Starknet address below the field prime`,
     );
   }
   return `0x${normalized.slice(2).padStart(64, "0")}`;
 }
 
+/**
+ * Validate a canonical padded 32-byte offchain hash/commitment (order
+ * commitment, note reference). These are digest values, not felts, so the
+ * field-prime bound does not apply; length, shape, and non-zero do.
+ */
 export function normalizeStrk20Hash(hash: string, field: string): string {
-  const normalized = typeof hash === "string" ? hash.trim().toLowerCase() : "";
+  const normalized = boundedFeltText(hash);
   if (!HASH_RE.test(normalized) || /^0x0+$/.test(normalized)) {
     throw new Strk20Error(
       "invalid_hash",
@@ -95,6 +128,69 @@ export function normalizeStrk20Hash(hash: string, field: string): string {
     );
   }
   return normalized;
+}
+
+/**
+ * Validate a Starknet transaction hash: a felt252, so canonical padded form
+ * plus the field-prime bound. A wallet/RPC value at or above the prime is
+ * malformed and rejected instead of recorded.
+ */
+export function normalizeStrk20TransactionHash(
+  hash: string,
+  field: string,
+): string {
+  const normalized = normalizeStrk20Hash(hash, field);
+  if (BigInt(normalized) >= STRK20_FIELD_PRIME) {
+    throw new Strk20Error(
+      "invalid_hash",
+      `${field} must be a non-zero 32-byte hex hash below the field prime`,
+    );
+  }
+  return normalized;
+}
+
+function assertBoundedArray(
+  value: unknown,
+  max: number,
+  field: string,
+): asserts value is unknown[] {
+  if (!Array.isArray(value) || value.length > max) {
+    throw new Strk20Error(
+      "input_too_large",
+      `${field} must be an array of at most ${max} entries`,
+    );
+  }
+}
+
+function assertTimestampSeconds(value: number, field: string): void {
+  if (
+    !Number.isSafeInteger(value) ||
+    value < 0 ||
+    value > MAX_TIMESTAMP_SECONDS
+  ) {
+    throw new Strk20Error(
+      "invalid_time",
+      `${field} must be an integer unix timestamp in seconds`,
+    );
+  }
+}
+
+function assertBoundedText(
+  value: unknown,
+  field: string,
+  maxLength: number,
+): asserts value is string {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > maxLength ||
+    /[\u0000-\u001f\u007f]/.test(value)
+  ) {
+    throw new Strk20Error(
+      "invalid_text",
+      `${field} must be a non-empty string of at most ${maxLength} characters`,
+    );
+  }
 }
 
 /**
@@ -125,9 +221,20 @@ function requirePositiveAmount(amountAtomic: string): string {
   return amount;
 }
 
-/** Wallet API amounts are felts; encode an atomic decimal amount as hex felt. */
+/**
+ * Wallet API amounts are single felts, so the amount must also fit felt252:
+ * a uint256 amount at or above the field prime cannot be encoded as one
+ * felt and is rejected instead of being handed to the wallet to wrap.
+ */
 export function atomicAmountToFelt(amountAtomic: string): string {
-  return `0x${BigInt(requirePositiveAmount(amountAtomic)).toString(16)}`;
+  const amount = BigInt(requirePositiveAmount(amountAtomic));
+  if (amount >= STRK20_FIELD_PRIME) {
+    throw new Strk20Error(
+      "invalid_amount",
+      "amountAtomic must be below the Starknet field prime to encode as a felt",
+    );
+  }
+  return `0x${amount.toString(16)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -163,14 +270,27 @@ export interface Strk20SepoliaConfig {
 
 function isSepoliaChainId(chainId: string | undefined): boolean {
   if (chainId === undefined) return true; // default target is Sepolia
+  // Fail closed on non-string/oversized runtime values instead of throwing
+  // a TypeError or coercing; only the name, the felt wallets report, or its
+  // zero-padded canonical form are Sepolia. SN_MAIN in any form is not.
+  if (typeof chainId !== "string" || chainId.length > MAX_FELT_INPUT_LENGTH) {
+    return false;
+  }
   const value = chainId.trim().toLowerCase();
-  return value === "sn_sepolia" || value === STRK20_SEPOLIA_CHAIN_ID_FELT;
+  if (value === "sn_sepolia" || value === STRK20_SEPOLIA_CHAIN_ID_FELT) {
+    return true;
+  }
+  return (
+    HASH_RE.test(value) &&
+    `0x${STRK20_SEPOLIA_CHAIN_ID_FELT.slice(2).padStart(64, "0")}` === value
+  );
 }
 
 export function resolveStrk20SepoliaConfig(
   input: Strk20SepoliaConfigInput = {},
 ): Strk20SepoliaConfig {
   const blockers: string[] = [];
+  if (!input || typeof input !== "object") input = {};
   const enabled = input.enabled === true;
   if (!enabled) blockers.push("strk20_disabled_by_default");
   if (!isSepoliaChainId(input.chainId)) {
@@ -194,6 +314,13 @@ export function resolveStrk20SepoliaConfig(
   }
   if (input.maxAmountAtomic !== undefined) {
     maxAmountAtomic = requirePositiveAmount(input.maxAmountAtomic);
+  }
+  if (
+    tokenAddress &&
+    checkoutContractAddress &&
+    tokenAddress === checkoutContractAddress
+  ) {
+    blockers.push("token_and_checkout_contract_must_differ");
   }
   return {
     enabled,
@@ -333,6 +460,60 @@ export interface Strk20SepoliaClient {
 }
 
 /**
+ * Wallet responses are untrusted input: bound the entry count, require the
+ * exact requested token exactly once, and require a canonical non-negative
+ * balance below 2^256. A missing entry is an error, never read as zero.
+ */
+function validateWalletBalances(
+  entries: unknown,
+  expectedToken: string,
+): Strk20BalanceEntry[] {
+  if (!Array.isArray(entries) || entries.length > MAX_BALANCE_ENTRIES) {
+    throw new Strk20Error(
+      "wallet_balance_invalid",
+      "Wallet returned an invalid STRK20 balance response",
+    );
+  }
+  const validated: Strk20BalanceEntry[] = [];
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object") {
+      throw new Strk20Error(
+        "wallet_balance_invalid",
+        "Wallet returned an invalid STRK20 balance entry",
+      );
+    }
+    const { token, balance } = entry as Strk20BalanceEntry;
+    const normalizedToken = normalizeStrk20Address(token, "balance.token");
+    if (normalizedToken !== expectedToken) {
+      throw new Strk20Error(
+        "wallet_balance_invalid",
+        "Wallet returned a balance for an unrequested token",
+      );
+    }
+    if (
+      typeof balance !== "string" ||
+      balance.length > 80 ||
+      !(/^(0|[1-9][0-9]*)$/.test(balance) ||
+        /^0x[0-9a-f]{1,64}$/.test(balance)) ||
+      BigInt(balance) >= 1n << 256n
+    ) {
+      throw new Strk20Error(
+        "wallet_balance_invalid",
+        "Wallet returned a non-canonical STRK20 balance",
+      );
+    }
+    validated.push({ token: normalizedToken, balance });
+  }
+  if (validated.length !== 1) {
+    throw new Strk20Error(
+      "wallet_balance_invalid",
+      "Wallet did not return exactly one balance for the requested token",
+    );
+  }
+  return validated;
+}
+
+/**
  * Create the gated client. Construction is harmless; every method re-checks
  * the gate before touching the wallet, so a disabled config can never reach
  * `strk20InvokeTransaction` even if a wallet object is present.
@@ -357,7 +538,7 @@ export function createStrk20SepoliaClient(input: {
     const result = await wallet.strk20InvokeTransaction(actions);
     return {
       network: STRK20_SEPOLIA_CHAIN_ID,
-      transactionHash: normalizeStrk20Hash(
+      transactionHash: normalizeStrk20TransactionHash(
         result?.transaction_hash ?? "",
         "transaction_hash",
       ),
@@ -399,14 +580,25 @@ export function createStrk20SepoliaClient(input: {
     },
     privateTopup: async (intent) => {
       assertStrk20Ready(config);
-      assertAmountWithinCap(config, intent.amountAtomic);
-      if (intent.tokenAddress !== config.tokenAddress) {
+      // Canonicalize before comparing so a semantically equal unpadded
+      // address matches and a malformed amount fails with a typed error,
+      // never a raw BigInt SyntaxError from the cap check.
+      assertAmountWithinCap(config, requirePositiveAmount(intent.amountAtomic));
+      if (
+        normalizeStrk20Address(intent.tokenAddress, "intent.tokenAddress") !==
+        config.tokenAddress
+      ) {
         throw new Strk20Error(
           "intent_token_mismatch",
           "Top-up intent token does not match the configured Sepolia token",
         );
       }
-      if (intent.checkoutContractAddress !== config.checkoutContractAddress) {
+      if (
+        normalizeStrk20Address(
+          intent.checkoutContractAddress,
+          "intent.checkoutContractAddress",
+        ) !== config.checkoutContractAddress
+      ) {
         throw new Strk20Error(
           "intent_checkout_mismatch",
           "Top-up intent checkout contract does not match the configured checkout contract",
@@ -422,13 +614,26 @@ export function createStrk20SepoliaClient(input: {
     },
     balances: async (validUntil) => {
       assertStrk20Ready(config);
+      if (validUntil !== undefined) {
+        assertTimestampSeconds(validUntil, "validUntil");
+        if (validUntil === 0) {
+          throw new Strk20Error(
+            "invalid_time",
+            "validUntil must be a positive unix timestamp in seconds",
+          );
+        }
+      }
       if (!wallet || typeof wallet.strk20Balances !== "function") {
         throw new Strk20Error(
           "wallet_strk20_unsupported",
           "Connected wallet does not expose strk20Balances",
         );
       }
-      return wallet.strk20Balances([config.tokenAddress!], validUntil);
+      const entries = await wallet.strk20Balances(
+        [config.tokenAddress!],
+        validUntil,
+      );
+      return validateWalletBalances(entries, config.tokenAddress!);
     },
   };
 }
@@ -499,8 +704,14 @@ export function createPrivateTopupIntent(input: {
   nowSeconds: number;
   ttlSeconds?: number;
 }): PrivateTopupIntent {
-  if (!input.id || !input.accountId) {
-    throw new Strk20Error("invalid_intent", "id and accountId are required");
+  assertBoundedText(input.id, "id", 128);
+  assertBoundedText(input.accountId, "accountId", 128);
+  if (input.id.includes(":")) {
+    // The credit reference embeds the id between colons; keep it unambiguous.
+    throw new Strk20Error("invalid_intent", "id must not contain ':'");
+  }
+  if (input.idempotencyKey !== undefined) {
+    assertBoundedText(input.idempotencyKey, "idempotencyKey", 256);
   }
   if (
     !Number.isInteger(input.credits) ||
@@ -519,8 +730,20 @@ export function createPrivateTopupIntent(input: {
       "ttlSeconds must be an integer from 300 to 86400",
     );
   }
-  if (!Number.isInteger(input.nowSeconds) || input.nowSeconds <= 0) {
+  assertTimestampSeconds(input.nowSeconds, "nowSeconds");
+  if (input.nowSeconds === 0) {
     throw new Strk20Error("invalid_time", "nowSeconds must be a positive integer");
+  }
+  const tokenAddress = normalizeStrk20Address(input.tokenAddress, "tokenAddress");
+  const checkoutContractAddress = normalizeStrk20Address(
+    input.checkoutContractAddress,
+    "checkoutContractAddress",
+  );
+  if (tokenAddress === checkoutContractAddress) {
+    throw new Strk20Error(
+      "invalid_intent",
+      "tokenAddress and checkoutContractAddress must differ",
+    );
   }
   return {
     id: input.id,
@@ -528,11 +751,8 @@ export function createPrivateTopupIntent(input: {
     idempotencyKey: input.idempotencyKey,
     credits: input.credits,
     amountAtomic: requirePositiveAmount(input.amountAtomic),
-    tokenAddress: normalizeStrk20Address(input.tokenAddress, "tokenAddress"),
-    checkoutContractAddress: normalizeStrk20Address(
-      input.checkoutContractAddress,
-      "checkoutContractAddress",
-    ),
+    tokenAddress,
+    checkoutContractAddress,
     orderCommitment: normalizeStrk20Hash(
       input.orderCommitment,
       "orderCommitment",
@@ -572,7 +792,8 @@ const TRANSITIONS: Record<PrivateTopupStatus, PrivateTopupStatus[]> = {
 export function allowedPrivateTopupTransitions(
   status: PrivateTopupStatus,
 ): readonly PrivateTopupStatus[] {
-  return TRANSITIONS[status];
+  // Unknown runtime status fails closed with no allowed transitions.
+  return TRANSITIONS[status] ?? [];
 }
 
 export interface PrivateTopupPatch {
@@ -593,15 +814,37 @@ export function transitionPrivateTopup(
   nextStatus: PrivateTopupStatus,
   options: { at: number; reason?: string; patch?: PrivateTopupPatch } ,
 ): PrivateTopupIntent {
+  assertTimestampSeconds(options.at, "at");
+  if (options.reason !== undefined) {
+    assertBoundedText(options.reason, "reason", 256);
+  }
   if (intent.status === nextStatus) return intent;
-  if (!TRANSITIONS[intent.status].includes(nextStatus)) {
+  if (!TRANSITIONS[intent.status]?.includes(nextStatus)) {
     throw new Strk20Error(
       "invalid_transition",
       `Private top-up cannot move from ${intent.status} to ${nextStatus}`,
     );
   }
+  if (
+    !Array.isArray(intent.history) ||
+    intent.history.length >= MAX_HISTORY_ENTRIES
+  ) {
+    throw new Strk20Error(
+      "history_bound_exceeded",
+      "Private top-up history is missing or has reached its bound",
+    );
+  }
   const patch: PrivateTopupPatch = { ...options.patch };
-  if (patch.txHash) patch.txHash = normalizeStrk20Hash(patch.txHash, "txHash");
+  if (patch.creditReference !== undefined) {
+    assertBoundedText(patch.creditReference, "creditReference", 256);
+  }
+  if (patch.manualReviewReason !== undefined) {
+    assertBoundedText(patch.manualReviewReason, "manualReviewReason", 256);
+  }
+  if (patch.creditedAt !== undefined) {
+    assertTimestampSeconds(patch.creditedAt, "creditedAt");
+  }
+  if (patch.txHash) patch.txHash = normalizeStrk20TransactionHash(patch.txHash, "txHash");
   if (patch.noteReferenceHash) {
     patch.noteReferenceHash = normalizeStrk20Hash(
       patch.noteReferenceHash,
@@ -658,6 +901,8 @@ export function expirePrivateTopups(
   intents: PrivateTopupIntent[],
   nowSeconds: number,
 ): PrivateTopupIntent[] {
+  assertBoundedArray(intents, MAX_INTENTS_PER_CALL, "intents");
+  assertTimestampSeconds(nowSeconds, "nowSeconds");
   return intents.map((intent) => {
     if (nowSeconds <= intent.expiresAt) return intent;
     if (intent.status === "created" || intent.status === "awaiting_wallet") {
@@ -732,6 +977,10 @@ export type CreditDecision =
     };
 
 export function creditReferenceFor(intentId: string, noteReferenceHash: string): string {
+  assertBoundedText(intentId, "intentId", 128);
+  if (intentId.includes(":")) {
+    throw new Strk20Error("invalid_intent", "intentId must not contain ':'");
+  }
   return `strk20-sepolia:${intentId}:${normalizeStrk20Hash(noteReferenceHash, "noteReferenceHash")}`;
 }
 
@@ -768,7 +1017,31 @@ export function decidePrivateTopupCredit(input: {
   observation: CheckoutNoteObservation;
   ledger?: CreditLedgerView;
 }): CreditDecision {
+  assertBoundedArray(input.intents, MAX_INTENTS_PER_CALL, "intents");
+  assertBoundedArray(
+    input.ledger?.creditedNoteReferenceHashes ?? [],
+    MAX_LEDGER_ENTRIES,
+    "ledger.creditedNoteReferenceHashes",
+  );
+  assertBoundedArray(
+    input.ledger?.creditedCreditReferences ?? [],
+    MAX_LEDGER_ENTRIES,
+    "ledger.creditedCreditReferences",
+  );
+  if (
+    Object.keys(input.ledger?.creditedNoteByIntentId ?? {}).length >
+    MAX_LEDGER_ENTRIES
+  ) {
+    throw new Strk20Error(
+      "input_too_large",
+      `ledger.creditedNoteByIntentId must have at most ${MAX_LEDGER_ENTRIES} entries`,
+    );
+  }
   const { observation } = input;
+  assertTimestampSeconds(observation.detectedAt, "observation.detectedAt");
+  if (observation.txHash !== undefined) {
+    normalizeStrk20TransactionHash(observation.txHash, "observation.txHash");
+  }
   const token = normalizeStrk20Address(observation.tokenAddress, "observation.tokenAddress");
   const checkout = normalizeStrk20Address(
     observation.checkoutContractAddress,
@@ -900,6 +1173,8 @@ export function applyCreditDecision(
   decision: CreditDecision,
   options: { at: number; txHash?: string },
 ): PrivateTopupIntent[] {
+  assertBoundedArray(intents, MAX_INTENTS_PER_CALL, "intents");
+  assertTimestampSeconds(options.at, "at");
   if (decision.action === "reject" || decision.action === "already_credited") {
     return intents;
   }
@@ -961,13 +1236,16 @@ export function applyCreditDecision(
 // ---------------------------------------------------------------------------
 
 export const STRK20_TEST_FIXTURES = {
-  /** Fixture-only addresses. Not a Sepolia token, checkout contract, or wallet. */
-  tokenAddress: `0x${"11".repeat(32)}`,
-  checkoutContractAddress: `0x${"22".repeat(32)}`,
-  userAddress: `0x${"33".repeat(32)}`,
-  txHash: `0x${"ab".repeat(32)}`,
-  noteReferenceHash: `0x${"cd".repeat(32)}`,
-  orderCommitment: `0x${"ef".repeat(32)}`,
+  /**
+   * Fixture-only addresses/hashes, kept below the Starknet field prime so
+   * they are valid felt252 values. Not a Sepolia token, checkout, or wallet.
+   */
+  tokenAddress: `0x${"01".repeat(32)}`,
+  checkoutContractAddress: `0x${"02".repeat(32)}`,
+  userAddress: `0x${"03".repeat(32)}`,
+  txHash: `0x${"04".repeat(32)}`,
+  noteReferenceHash: `0x${"05".repeat(32)}`,
+  orderCommitment: `0x${"06".repeat(32)}`,
   amountAtomic: "10000001",
   nowSeconds: 1_700_000_000,
 } as const;
