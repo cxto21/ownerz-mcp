@@ -22,7 +22,7 @@
    inputs plus 100/day per account and 2,000/day global caps, inside the
    Workers free request quota. Local tools cost Ownerz nothing and are
    bounded only to protect the user's own device.
-6. **Welcome/trial credits are a capped acquisition cost:** 125 credits
+6. **Welcome/trial credits are a capped acquisition cost:** 100 welcome + 25 trial = 125 initial credits
    (USD 1.25 reference) once per verified wallet; worst-case provider cost
    of spending them is a few US cents at the margins below.
 
@@ -50,7 +50,7 @@ for that job size.
 | remove_background | 5 + 1/MP over 4 MP (max 17) | 5 MB, 4096px/side, 16 MP, output 10 MB | USD 0.0005 | 99% | 20 / 80 |
 | image_resize (hosted) | 2 + 1/MP over 2 MP (max 16) | 5 MB, 4096px/side, 16 MP, output width 2048, output 10 MB | USD 0.0005 | 97.5% | 30 / 80 |
 | ocr_image | 10 + 2/MP over 4 MP (max 34) | 5 MB, 4096px/side, 16 MP, max_tokens 1,024 | ~USD 0.0017 incl. input allowance | ~98% | 20 / 100 |
-| transcribe_video | 5 + 2/extra started minute (max 23) | 10 MB, 10 min, file or direct media URL | ~USD 0.0005/min | >98% | 10 / 30 |
+| transcribe_video | 5 + 2/extra started minute (max 23) | 10 MB, 10 min hard cap, file or direct media URL | USD 0.00051/min (46.63 Neurons/min) | >97% per billed minute | 10 / 30 |
 | website_screenshot | 5 | Public URL 2,048 chars, viewport max 1440x900, 15s timeout, output 5 MB | USD 0.000375 | 99% | 10 / 40 |
 | get_balance | Free | Account read | ~0 | n/a | rate-limited |
 | verify_receipt | Free | 32,768 chars | <USD 0.0001 | quota-bounded | 100 / 2,000 |
@@ -114,3 +114,19 @@ covers paid Neurons many times over if it is exceeded.
 Re-check this table whenever a provider changes list prices, a model is
 swapped, or a limit is raised. Raising a limit without raising the
 variable price or lowering a cap breaks the invariant.
+
+Transcription duration is auto-detected from the media container structure
+(MP3 frame counts, WAV data size, FLAC total samples, Ogg granule position,
+MP4/MOV mvhd/mdhd/stts, WebM Duration/cluster timestamps; the maximum signal
+wins) before credits are reserved or the provider is called. Declared
+duration and a size floor only raise billed minutes, never lower them. Media
+over the 10-minute hard cap, or whose duration cannot be proven from its
+structure, is rejected with no charge and no provider spend, however small
+the compressed file is. A URL quote is the 10-minute maximum (the quote
+endpoint never fetches); the run path fetches, pre-analyzes, and reserves
+only the exact detected minutes. Whisper large-v3-turbo list price checked
+2026-12-21: 46.63 Neurons per audio minute at USD 0.011 per 1,000 Neurons
+= USD 0.00051/min, against 2 credits (USD 0.02) per extra billed minute and
+5 credits for the first, so margin stays above 97% even beyond the 10,000
+free Neurons/day. Daily caps (10/account, 30 global, max 300 audio-minutes)
+bound worst-case provider cost to about USD 0.15/day.
