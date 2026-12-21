@@ -19,6 +19,7 @@ import { websiteScreenshotTool } from "./website-screenshot";
 import { privateBrainTools } from "./private-brain";
 import { privateAgentTool } from "./private-agent";
 import { protonTranslateTool } from "./proton-translate";
+import { connectedAppsTool } from "./connected-apps";
 import { redactPiiTool } from "./redact-pii";
 import { removeBackgroundTool } from "./remove-background";
 import { secretScanTool } from "./secret-scan";
@@ -38,7 +39,7 @@ export const TOOL_MODULES: ToolModule[] = [
   pdfToTextTool, pdfToMarkdownTool, textToPdfTool, markdownToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
   verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, extractPaletteTool, removeBackgroundTool,
   imageResizeTool, qrGenerateTool, ocrImageTool, transcribeVideoTool, websiteScreenshotTool, certSearchTool, wikipediaSearchTool, agentDiscoveryTool, toolDiscoveryTool, zorProxyTool,
-  ...privateBrainTools, privateAgentTool, protonTranslateTool,
+  ...privateBrainTools, privateAgentTool, protonTranslateTool, connectedAppsTool,
 ];
 
 // Normalize availability for every catalog entry: tools that do not declare
