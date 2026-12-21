@@ -49,6 +49,8 @@ export const DAILY_CAPS: Record<string, DailyCap> = {
   cert_search: { account: 30, global: 500 },
   // Registry reads are cached 5 min in-Worker; caps bound RPC abuse.
   agent_discovery: { account: 60, global: 1_000 },
+  // Manifest search is in-Worker only; caps bound abuse.
+  tool_discovery: { account: 60, global: 1_000 },
   // ZOR proxy egress: paid per fetch, caps bound abuse of Ownerz egress IP.
   zor_proxy: { account: 50, global: 1_000 },
   // Free but up to 10 MB in/out per run: bound bandwidth abuse.
@@ -221,7 +223,7 @@ const FALLBACK_INPUT_KEYS: Record<string, string[]> = {
   qr_generate: ["text", "size"],
   transcribe_video: ["media_base64", "url", "duration_seconds", "language"],
   website_screenshot: ["url", "width"],
-  cert_search: ["domain", "limit"], agent_discovery: ["network", "page", "agent_id"], zor_proxy: ["url", "max_chars"],
+  cert_search: ["domain", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page"], zor_proxy: ["url", "max_chars"],
 };
 
 function serializedInputCap(toolId: string): number {
@@ -240,6 +242,7 @@ function serializedInputCap(toolId: string): number {
     case "website_screenshot": case "zor_proxy": return LIMITS.urlChars + 1_024;
     case "cert_search": return 253 + 1_024;
     case "agent_discovery": return 1_024;
+    case "tool_discovery": return 2_048;
     default: return LIMITS.paidTextChars + LIMITS.titleChars + 8_192;
   }
 }
@@ -372,6 +375,16 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       }
       boundedNumber(input.page, "page", 1, 10_000);
       boundedNumber(input.agent_id, "agent_id", 1, 1_000_000);
+      return;
+    }
+    case "tool_discovery": {
+      text(input.query, 512, "query", false);
+      text(input.family, 64, "family", false);
+      if (input.price !== undefined && input.price !== null && input.price !== ""
+        && !["free", "paid"].includes(String(input.price))) {
+        throw new OwnerzError("invalid_input", "price must be free or paid");
+      }
+      boundedNumber(input.page, "page", 1, 10_000);
       return;
     }
     case "zor_proxy": {
