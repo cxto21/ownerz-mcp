@@ -2,6 +2,7 @@ import { NAVBAR_CSS, navbarHtml } from "./navbar";
 import { SITE_TITLE, siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
+import { FAMILY_RIVERS_CSS, FAMILY_RIVERS_JS, familyRiversHtml } from "./alt-landings";
 export const LLMS_TXT = `# ${SITE_TITLE}
 
 > Private tools for agents. PQC-ready by layer, agent-native.
@@ -229,7 +230,7 @@ ${siteHeadHtml({ origin, path: "/", description: "Private tools for agents and p
 <style>
 :root{color-scheme:dark;--ink:#eef2ff;--muted:#cbd6f5;--line:#43508a;--panel:rgba(8,12,34,.78);--accent:#8fd8ff}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94) 0%,rgba(5,10,42,.78) 46%,rgba(5,7,22,.28) 100%),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.88) 78%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716;min-height:100vh}
-main{max-width:1040px;margin:auto;padding:28px 20px 64px}.brand{display:flex;justify-content:space-between;align-items:center;gap:20px}
+main{max-width:1180px;margin:auto;padding:28px 20px 64px}.brand{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .brand img{width:min(300px,62vw);height:auto}.tag{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--accent)}
 .hero{padding:64px 0 36px;max-width:860px}h1,h2{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase}h1{font-size:clamp(38px,6.5vw,72px);font-weight:800;line-height:1.02;margin:0 0 22px;letter-spacing:.01em}
 .hero p{font-size:clamp(18px,3vw,24px);line-height:1.45;color:#dbe4ff}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:28px 0}@media(max-width:640px){.grid{grid-template-columns:1fr}.brand{align-items:flex-start;flex-direction:column}.hero{padding-top:44px}}
@@ -270,6 +271,7 @@ button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button
 ${NAVBAR_CSS}
 ${AGENT_PROMPT_CSS}
 ${INTRO_CSS}
+${FAMILY_RIVERS_CSS}
 </style>
 </head>
 <body>
@@ -328,14 +330,7 @@ ${INTRO_CSS}
       </details>
     </div>
   </section>
-  <section class="grid">
-    <article class="card"><h2>PDF to text</h2><p>From $0.10 (10 credits). Extract text from small PDFs. Ephemeral plaintext, encrypted result for one hour.</p></article>
-    <article class="card"><h2>Text to PDF</h2><p>From $0.08 (8 credits). Create a clean PDF from plain text without an external converter.</p></article>
-    <article class="card"><h2>Redact PII</h2><p>From $0.05 (5 credits). Deterministic redaction for emails, cards, phone numbers, and URL tokens.</p></article>
-    <article class="card"><h2>Extractive summary</h2><p>From $0.12 (12 credits). Summarize without sending content to an external AI provider.</p></article>
-    <article class="card"><h2>Free safety tools</h2><p>Free ($0). Verify receipts, clean metadata, scan secrets, detect PII, and repair JSON. Zero credits within size and rate limits.</p></article>
-    <article class="card"><h2>Ownerz Private Brain</h2><p>Local search and memory over your own vault or Proton Drive folder. Your files stay yours.</p></article>
-  </section>
+  ${familyRiversHtml()}
   <section class="card">
     <h2>Honest privacy boundary</h2>
     <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private top-up intent and verification support is live on Sepolia; the first Ready/Xverse wallet payment proof is still pending. Payer inside the pool is hidden, while amount, timing, helper, checkout, and commitment are public.</p>
@@ -344,6 +339,7 @@ ${INTRO_CSS}
 </main>
 ${introHtml()}
 <script>${INTRO_JS}</script>
+<script>${FAMILY_RIVERS_JS}</script>
 <script>${agentPromptJs("home")}</script>
 ${turnstileSiteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ""}
 <script>
