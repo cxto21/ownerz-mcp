@@ -9,6 +9,7 @@
 import { webCatalog } from "./app-catalog";
 import { NAVBAR_CSS, navbarHtml } from "./navbar";
 import { APP_WALLET_CLIENT_JS } from "./app-wallet-client";
+import { PRIVACY_BRIDGE_CLIENT_JS } from "./privacy-bridge-client";
 import { siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
@@ -387,7 +388,7 @@ function renderWorkspace() {
   $("#panelList").hidden = tool.runMode !== "panel";
   $("#zorExtend").hidden = !(tool.id === "zor_proxy" && zorSession.token);
   $("#zorBrowser").hidden = tool.id !== "zor_proxy";
-  $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : tool.id === "private_channels" ? "List my channels" : tool.id === "paid_file_unlock" ? "List my file unlocks" : tool.id === "usernames" ? "List my usernames" : tool.id === "privacy_bridge" ? "Bridge status" : "List my badges";
+  $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : tool.id === "private_channels" ? "List my channels" : tool.id === "paid_file_unlock" ? "List my file unlocks" : tool.id === "usernames" ? "List my usernames" : tool.id === "privacy_bridge" ? "My bridge intents" : "List my badges";
   $("#memoryExtend").hidden = tool.id !== "hosted_memory";
   $("#quoteButton").textContent = tool.runMode === "hosted" ? "See quote" : "Quote: free";
   $("#runButton").textContent = tool.runLabel || "Run tool";
@@ -584,6 +585,7 @@ async function refreshBalance() {
   } catch (error) { $("#accountStatus").textContent = "API key not accepted: " + error.message + " Connect your wallet above instead."; return null; }
 }
 ${APP_WALLET_CLIENT_JS}
+${PRIVACY_BRIDGE_CLIENT_JS}
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -1018,7 +1020,7 @@ $("#zorReload").addEventListener("click", () => {
 
 async function runPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. This tool is tied to your account.");
-  setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : tool.id === "private_channels" ? "Creating private channel..." : tool.id === "paid_file_unlock" ? "Encrypting file and creating unlock..." : tool.id === "usernames" ? "Generating your key in this tab and registering..." : tool.id === "privacy_bridge" ? "Creating testnet bridge recovery intent..." : "Creating badge claim link...", scope);
+  setStatus(tool.id === "payment_links" ? "Creating payment link..." : tool.id === "hosted_memory" ? "Storing encrypted memory..." : tool.id === "private_channels" ? "Creating private channel..." : tool.id === "paid_file_unlock" ? "Encrypting file and creating unlock..." : tool.id === "usernames" ? "Generating your key in this tab and registering..." : tool.id === "privacy_bridge" ? "Starting testnet bridge in your wallets..." : "Creating badge claim link...", scope);
   let data, url, headline;
   if (tool.id === "payment_links") {
     data = await fetchJson("/api/payment-links", { method: "POST", headers: { "content-type": "application/json" },
@@ -1151,13 +1153,15 @@ async function runPanel(tool, scope) {
       JSON.stringify(privateJwk) + (pqcPrivatePkcs8 ? "\\nML-DSA-44 private key (PKCS8 base64, also back up; both signatures required):\\n" + pqcPrivatePkcs8 : "\\n(This browser has no native ML-DSA-44, so this name is classical ECDSA-only.)") + "\\n\\n" + data.note;
     refreshBalance();
   } else if (tool.id === "privacy_bridge") {
-    data = await fetchJson("/api/privacy-bridge/intents", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ direction: paramValue("direction", tool.id), evm_chain: paramValue("evm_chain", tool.id),
-        amount_usd: paramValue("amount_usd", tool.id).trim(), idempotency_key: "web-pb-" + crypto.randomUUID() }) });
-    headline = "Privacy Bridge testnet intent " + data.intent.intent_id + ": " + data.plan.amount_usd + " USDC · " +
-      data.plan.direction + " · " + data.plan.evm_chain + " <-> Starknet " + data.plan.starknet_network +
-      "\\n\\n" + data.plan.steps.map((step, i) => (i + 1) + ". " + step).join("\\n") +
-      "\\n\\n" + data.plan.next_action + "\\n" + (data.honest_limits || []).join("\\n");
+    // Wallet execution in this popup: recovery intent first, then the
+    // user's own EVM/Starknet wallets sign burn, claim, shield/unshield.
+    headline = await pbRunBridge({
+      direction: paramValue("direction", tool.id), evm_chain: paramValue("evm_chain", tool.id),
+      amount_usd: paramValue("amount_usd", tool.id).trim(),
+      evm_address: paramValue("evm_address", tool.id).trim(),
+      resume_intent_id: paramValue("resume_intent_id", tool.id).trim(),
+    }, scope);
+    data = {};
   } else {
     if (!paramValue("name", tool.id).trim()) throw new Error("Give the badge a name first.");
     data = await fetchJson("/api/soulbound-badges", { method: "POST", headers: { "content-type": "application/json" },
@@ -1177,13 +1181,13 @@ async function runPanel(tool, scope) {
 async function listPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
   setStatus("Loading...", scope);
-  const data = await fetchJson(tool.id === "privacy_bridge" ? "/api/privacy-bridge/status" : tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : tool.id === "private_channels" ? "/api/private-channels" : tool.id === "paid_file_unlock" ? "/api/paid-file-unlocks" : tool.id === "usernames" ? "/api/usernames" : "/api/soulbound-badges", {});
-  const items = tool.id === "privacy_bridge" ? [{ status: data.status }] : tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : tool.id === "private_channels" ? (data.private_channels || []) : tool.id === "paid_file_unlock" ? (data.paid_file_unlocks || []) : tool.id === "usernames" ? (data.usernames || []) : (data.soulbound_badges || []);
+  const data = await fetchJson(tool.id === "privacy_bridge" ? "/api/privacy-bridge/intents" : tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : tool.id === "private_channels" ? "/api/private-channels" : tool.id === "paid_file_unlock" ? "/api/paid-file-unlocks" : tool.id === "usernames" ? "/api/usernames" : "/api/soulbound-badges", {});
+  const items = tool.id === "privacy_bridge" ? (data.privacy_bridge_intents || []) : tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : tool.id === "private_channels" ? (data.private_channels || []) : tool.id === "paid_file_unlock" ? (data.paid_file_unlocks || []) : tool.id === "usernames" ? (data.usernames || []) : (data.soulbound_badges || []);
   const lines = items.slice(0, 20).map((item) => tool.id === "privacy_bridge"
-    ? "Status: " + data.status + " · execution " + (data.execution_enabled ? "on" : "off") +
-      " · mainnet " + (data.mainnet_enabled ? "on" : "off") + "\\nUpstream: " + data.upstream.repo +
-      " (" + data.upstream.license + ", " + (data.upstream.maturity || ("pinned " + (data.upstream.pinned?.version || "testnet"))) + ")\\n\\n" +
-      (data.honest_limits || []).join("\\n") + "\\n\\nGates:\\n" + (data.gates_before_mainnet || data.gates_before_execution || []).join("\\n")
+    ? item.intent_id + " \u00b7 " + item.amount_usd + " USDC \u00b7 " + item.direction + " \u00b7 " + item.evm_chain + " \u00b7 " + item.status +
+      (item.burn_tx_hash ? "\\nBurn: " + item.burn_tx_hash : "") +
+      (item.claim_tx_hash ? "\\nClaim: " + item.claim_tx_hash : "") +
+      "\\n" + item.recovery + (item.status === "completed" ? "" : "\\nResume: paste " + item.intent_id + " in the Resume intent ID field and run again. Never re-pay.")
     : tool.id === "hosted_memory"
     ? item.memory_id + " · " + item.status + " · " + item.byte_size + " bytes · expires " +
       new Date(item.expires_at * 1000).toISOString() + " (" + item.days_remaining + " days left)" +
