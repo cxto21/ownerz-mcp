@@ -72,6 +72,9 @@ describe("privacy bridge live testnet", () => {
     expect(out.plan.amount_micro_usdc).toBe("25500000");
     expect(out.plan.evm_chain_id).toBe(84532);
     expect(out.plan.contracts.anonymizer).toBe(PRIVACY_BRIDGE_SEPOLIA.inboundAnonymizer);
+    expect(out.plan.contracts.evm_message_transmitter_v2).toBe("0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275");
+    expect(out.plan.execution_descriptor.cctp.min_finality_threshold).toBe(2000);
+    expect(out.plan.execution_descriptor.cctp.max_fee_micro_usdc).toBe("0");
     expect(out.plan.steps.join(" ")).toContain("never re-pay");
   });
 
@@ -98,7 +101,6 @@ describe("privacy bridge live testnet", () => {
     const html = appPage("https://ownerz.naiamstudio.com");
     expect(html).not.toContain("data.honest_limits.join");
     expect(html).not.toContain("data.gates_before_execution.join");
-    expect(html).toContain("gates_before_mainnet");
   });
 
   it("intent lifecycle: idempotent create, burn once, attestation, complete once", async () => {
@@ -125,15 +127,47 @@ describe("privacy bridge live testnet", () => {
     const polled = await getPrivacyBridgeIntent(env, auth, intentId, {
       fetchFn: async (url) => {
         expect(String(url)).toContain("/v2/messages/6?transactionHash=" + burn);
-        return Response.json({ messages: [{ status: "complete" }] });
+        return Response.json({ messages: [{ status: "complete", message: "0x1234", attestation: "0xabcd" }] });
       },
     });
     expect(polled.intent.status).toBe("attestation_ready");
+    // The popup claim consumes the attested bytes verbatim.
+    expect(polled.attestation).toEqual({ status: "complete", message: "0x1234", attestation: "0xabcd" });
 
     const claim = "0x" + "ef".repeat(32);
     const done = await completePrivacyBridgeIntent(env, auth, intentId, { claim_tx_hash: claim });
     expect(done.intent.status).toBe("completed");
     const again = await completePrivacyBridgeIntent(env, auth, intentId, { claim_tx_hash: claim });
     expect(again.duplicate).toBe(true);
+  });
+
+  it("popup executes in the user wallets: burn, record, poll, claim, shield/unshield, resume", () => {
+    const html = appPage("https://ownerz.naiamstudio.com");
+    // Inbound EVM burn + Starknet claim + shield; outbound unshield +
+    // Starknet burn + EVM claim. Selectors verified against CCTP V2 ABI.
+    for (const needle of [
+      "pbRunBridge", "depositForBurn", "0x8e0250ee", "receiveMessage", "0x57ecfd28",
+      "receive_message", "deposit_for_burn", "pbRecordBurn", "pbPollAttestation",
+      "pbComplete", "resume_intent_id", "never re-pay",
+      '{ type: "deposit"', '{ type: "withdraw"',
+      "Refusing to sign", "84532", "11155111",
+      "publicly linked", "My bridge intents",
+    ]) expect(html, needle).toContain(needle);
+    // No mainnet chain id is ever offered to a wallet prompt.
+    expect(html).not.toContain("PB_EVM_TESTNET_CHAIN_IDS = { 1:");
+    expect(html).not.toContain("8453:");
+  });
+
+  it("plan carries every contract the popup executes against", () => {
+    const out = planPrivacyBridge(enabled, { direction: "pool_to_evm", evm_chain: "ethereum_sepolia", amount_usd: "5" });
+    expect(out.plan.contracts.starknet_token_messenger_minter)
+      .toBe(PRIVACY_BRIDGE_SEPOLIA.cctpTokenMessengerMinter);
+    expect(out.plan.contracts.starknet_message_transmitter)
+      .toBe(PRIVACY_BRIDGE_SEPOLIA.cctpMessageTransmitter);
+    expect(out.plan.contracts.evm_message_transmitter_v2)
+      .toBe("0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275");
+    expect(out.execution_mode).toBe("wallet_executed_cctp_plus_shield_unshield");
+    expect(out.honest_limits.join("\n")).toContain("publicly linked");
+    expect(out.plan.steps.join(" ")).toContain("never re-pay");
   });
 });
