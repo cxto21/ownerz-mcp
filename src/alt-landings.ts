@@ -27,6 +27,7 @@ const FAMILY_LABELS: Record<string, string> = {
   credentials: "Credentials",
   communications: "Channels",
   "private-brain": "Private Brain",
+  agents: "Agents",
   browsing: "Browsing",
   account: "Account",
   safety: "Safety",
