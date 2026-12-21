@@ -47,6 +47,9 @@ export const DAILY_CAPS: Record<string, DailyCap> = {
   website_screenshot: { account: 10, global: 40 },
   // crt.sh is free upstream; caps are courtesy + abuse bounds, KV cache 1h.
   cert_search: { account: 30, global: 500 },
+  // Wikimedia is free upstream; caps + 1h KV cache keep Ownerz far inside
+  // Wikimedia's unauthenticated rate budget and bound abuse.
+  wikipedia_search: { account: 60, global: 1_000 },
   // Registry reads are cached 5 min in-Worker; caps bound RPC abuse.
   agent_discovery: { account: 60, global: 1_000 },
   // Manifest search is in-Worker only; caps bound abuse.
@@ -223,7 +226,7 @@ const FALLBACK_INPUT_KEYS: Record<string, string[]> = {
   qr_generate: ["text", "size"],
   transcribe_video: ["media_base64", "url", "duration_seconds", "language"],
   website_screenshot: ["url", "width"],
-  cert_search: ["domain", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page", "source", "chain"], zor_proxy: ["url", "max_chars"],
+  cert_search: ["domain", "limit"], wikipedia_search: ["query", "language", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page", "source", "chain"], zor_proxy: ["url", "max_chars"],
 };
 
 function serializedInputCap(toolId: string): number {
@@ -241,6 +244,7 @@ function serializedInputCap(toolId: string): number {
     case "qr_generate": return LIMITS.qrTextChars + 1_024;
     case "website_screenshot": case "zor_proxy": return LIMITS.urlChars + 1_024;
     case "cert_search": return 253 + 1_024;
+    case "wikipedia_search": return 200 + 1_024;
     case "agent_discovery": return 1_024;
     case "tool_discovery": return 2_048;
     default: return LIMITS.paidTextChars + LIMITS.titleChars + 8_192;
@@ -366,6 +370,15 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       text(input.domain, 253, "domain");
       const limit = Number(input.limit ?? 50);
       if (!Number.isFinite(limit) || limit < 1 || limit > 200) throw new OwnerzError("invalid_input", "limit must be 1-200");
+      return;
+    }
+    case "wikipedia_search": {
+      text(input.query, 200, "query");
+      if (input.language !== undefined && input.language !== null && input.language !== ""
+        && !["en","es","pt","fr","de","it","nl","ja","zh","ru","ar","simple"].includes(String(input.language).toLowerCase())) {
+        throw new OwnerzError("invalid_input", "language must be one of: en, es, pt, fr, de, it, nl, ja, zh, ru, ar, simple");
+      }
+      boundedNumber(input.limit, "limit", 1, 10);
       return;
     }
     case "agent_discovery": {

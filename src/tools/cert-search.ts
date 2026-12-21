@@ -72,11 +72,12 @@ function boundedString(value: unknown, maxLength: number): string | null {
 export async function readBoundedResponseText(
   response: Response,
   maxBytes: number = CERT_SEARCH_MAX_RESPONSE_BYTES,
+  messages: { tooLarge?: string; unreadable?: string } = {},
 ): Promise<string> {
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > maxBytes) {
     await response.body?.cancel().catch(() => undefined);
-    throw new OwnerzError("provider_output_too_large", TOO_LARGE_MESSAGE, 502);
+    throw new OwnerzError("provider_output_too_large", messages.tooLarge ?? TOO_LARGE_MESSAGE, 502);
   }
   if (!response.body) return "";
   const reader = response.body.getReader();
@@ -91,7 +92,7 @@ export async function readBoundedResponseText(
       // plus at most the one chunk the runtime already handed us.
       if (total + value.byteLength > maxBytes) {
         await reader.cancel().catch(() => undefined);
-        throw new OwnerzError("provider_output_too_large", TOO_LARGE_MESSAGE, 502);
+        throw new OwnerzError("provider_output_too_large", messages.tooLarge ?? TOO_LARGE_MESSAGE, 502);
       }
       chunks.push(value);
       total += value.byteLength;
@@ -100,7 +101,7 @@ export async function readBoundedResponseText(
     if (error instanceof OwnerzError) throw error;
     throw new OwnerzError(
       "provider_failed",
-      "crt.sh response could not be read; try again shortly. No credits were charged.",
+      messages.unreadable ?? "crt.sh response could not be read; try again shortly. No credits were charged.",
       502,
     );
   } finally {
