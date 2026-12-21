@@ -31,10 +31,10 @@ import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridg
 import { privateAgentChat, privateAgentStatus } from "./private-agent-runtime";
 import { protonTranslate, protonTranslateStatus } from "./proton-translate";
 import { redactSecrets } from "./secret-redaction";
-import { agentDetail, agentsPage, listAgents, type AgentNetwork } from "./agents-explorer";
+import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, ownerzRegistrationFile, type AgentNetwork } from "./agents-explorer";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.30";
+const VERSION = "0.32.31";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -301,6 +301,15 @@ app.get("/8004", (c) => c.redirect("/agents", 302));
 app.get("/api/agents", async (c) => {
   const url = new URL(c.req.url);
   return c.json(await listAgents(agentNetwork(url.searchParams.get("network") ?? undefined), Number(url.searchParams.get("page") ?? "1")));
+});
+// Ownerz's own agent identity: ERC-8004 registration file (token URI
+// target), A2A agent card, and a bounded A2A JSON-RPC discovery
+// endpoint. Discovery is public/read-only; paid tools stay on MCP.
+app.get("/.well-known/agent-registration.json", (c) => c.json(ownerzRegistrationFile(new URL(c.req.url).origin)));
+app.get("/.well-known/agent-card.json", (c) => c.json(ownerzAgentCard(new URL(c.req.url).origin)));
+app.post("/a2a", async (c) => {
+  const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES).catch(() => null);
+  return c.json(await a2aMessageSend(body, new URL(c.req.url).origin));
 });
 for (let alt = 1; alt <= 6; alt++) {
   app.get(`/alt${alt}`, (c) => c.html(altLandingPage(alt, new URL(c.req.url).origin)));
