@@ -54,7 +54,7 @@ for that job size.
 | website_screenshot | 5 | Public URL 2,048 chars, viewport max 1440x900, 15s timeout, output 5 MB | USD 0.000375 | 99% | 10 / 40 |
 | get_balance | Free | Account read | ~0 | n/a | rate-limited |
 | verify_receipt | Free | 32,768 chars | <USD 0.0001 | quota-bounded | 100 / 2,000 |
-| clean_metadata | Free | 2 MB image 4096px/16 MP or 50,000 chars | <USD 0.0001 | quota-bounded | 100 / 2,000 |
+| clean_metadata | Free | 10 MB MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, or GIF, or 50,000 chars | <USD 0.0001 | quota-bounded | 50 / 500 |
 | secret_scan | Free | 50,000 chars, 200 findings | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | detect_pii | Free | 50,000 chars, 200 findings | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | json_validate_repair | Free | 50,000 chars | <USD 0.0001 | quota-bounded | 100 / 2,000 |

@@ -87,7 +87,7 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `summarize` | Extractive summary, no external AI provider | 12 + 1 per 5,000 chars | sandbox |
 | `get_balance` | Read available, reserved, and spent credits | 0 | account |
 | `verify_receipt` | Verify an Ownerz receipt signature/hash without echoing content | 0 | sandbox |
-| `clean_metadata` | Strip JPEG/PNG/text metadata, small files only | 0 | sandbox |
+| `clean_metadata` | Strip metadata from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text, no re-encoding, 10 MB max | 0 | sandbox |
 | `secret_scan` | Find secret-looking values without returning them | 0 | sandbox |
 | `detect_pii` | Report PII types/locations without echoing values | 0 | sandbox |
 | `json_validate_repair` | Validate and deterministically repair common JSON issues | 0 | sandbox |
@@ -301,4 +301,4 @@ every tool, and no absolute anonymity or post-quantum claims.
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 
-Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Welcome + trial = 125 credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review. See docs/payments-checkout.md. Per-tool limits, worst-case provider cost, margins, and daily caps: [docs/pricing.md](docs/pricing.md).
+Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. 100 welcome + 25 trial = 125 initial credits ($1.25). Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review. See docs/payments-checkout.md. Per-tool limits, worst-case provider cost, margins, and daily caps: [docs/pricing.md](docs/pricing.md).
