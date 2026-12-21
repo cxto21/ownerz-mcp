@@ -1,4 +1,5 @@
 import { requireText } from "./shared";
+import { OwnerzError } from "../types";
 import type { ToolModule } from "./types";
 
 export const summarizeTool: ToolModule = {
@@ -15,7 +16,13 @@ export const summarizeTool: ToolModule = {
   },
   async run(input) {
     const text = requireText(input);
-    const requested = Math.min(12, Math.max(1, Number(input.sentences ?? 5) || 5));
+    if (input.sentences !== null && input.sentences !== undefined
+      && typeof input.sentences !== "number" && typeof input.sentences !== "string") {
+      throw new OwnerzError("invalid_input", "sentences must be a number");
+    }
+    const sentencesNumber = Number(input.sentences ?? 5);
+    if (!Number.isFinite(sentencesNumber)) throw new OwnerzError("invalid_input", "sentences must be a finite number");
+    const requested = Math.min(12, Math.max(1, Math.floor(sentencesNumber) || 5));
     const sentences = text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
     if (sentences.length <= requested) return { summary: sentences.join(" ") };
     const frequencies = new Map<string, number>();

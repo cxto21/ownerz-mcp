@@ -1,1 +1,61 @@
-aW1wb3J0IHsgdG9CYXNlNjQgfSBmcm9tICIuLi9jcnlwdG8iOwppbXBvcnQgeyByZWFkUmVzcG9uc2VCeXRlc0NhcHBlZCwgd2l0aFByb3ZpZGVyVGltZW91dCB9IGZyb20gIi4vc2hhcmVkIjsKaW1wb3J0IHsgT3duZXJ6RXJyb3IgfSBmcm9tICIuLi90eXBlcyI7CmltcG9ydCB0eXBlIHsgVG9vbE1vZHVsZSB9IGZyb20gIi4vdHlwZXMiOwppbXBvcnQgeyBMSU1JVFMsIGFzc2VydFByb3ZpZGVyT3V0cHV0LCB2YWxpZGF0ZWRJbWFnZSB9IGZyb20gIi4uL3Rva2Vub21pY3MiOwoKLy8gSG9zdGVkIHJlc2l6ZS9jb21wcmVzcyB2aWEgQ2xvdWRmbGFyZSBJbWFnZXMgdHJhbnNmb3JtcyAoc2FtZSBiaW5kaW5nIGFzCi8vIHJlbW92ZV9iYWNrZ3JvdW5kKS4gSW4gL2FwcCBpdCBydW5zIGxvY2FsbHkgd2l0aCBjYW52YXMgZm9yIGZyZWU7IGFnZW50cwovLyBwYXkgMiBjcmVkaXRzIGJlY2F1c2UgdGhlIHRyYW5zZm9ybSBxdW90YSBpcyBhY2NvdW50LXdpZGUuCmV4cG9ydCBjb25zdCBpbWFnZVJlc2l6ZVRvb2w6IFRvb2xNb2R1bGUgPSB7CiAgbWFuaWZlc3Q6IHsKICAgIGlkOiAiaW1hZ2VfcmVzaXplIiwgZmFtaWx5OiAibWVkaWEiLCB0aXRsZTogIlJlc2l6ZSAvIGNvbXByZXNzIGltYWdlIiwKICAgIGRlc2NyaXB0aW9uOiAiUmVzaXplIGFuZCBjb21wcmVzcyBhbiBpbWFnZSB0byBhIHRhcmdldCB3aWR0aCBhbmQgZm9ybWF0LiBGcmVlIGFuZCBsb2NhbCBpbiB0aGUgd2ViIGFwcDsgaG9zdGVkIGZvciBhZ2VudHMgdmlhIENsb3VkZmxhcmUgSW1hZ2VzLCBwbGFpbnRleHQgcHJvY2Vzc2VkIGJ5IENsb3VkZmxhcmUuIiwKICAgIHRhc2tLZXl3b3JkczogWyJpbWFnZSIsICJyZXNpemUiLCAiY29tcHJlc3MiLCAidGh1bWJuYWlsIiwgIndlYnAiLCAianBlZyIsICJwbmciLCAib3B0aW1pemUiXSwKICAgIGJhc2VDcmVkaXRzOiAyLCB2YXJpYWJsZVVuaXQ6ICJtZWdhcGl4ZWwgb3ZlciAyIE1QIiwgdmFyaWFibGVDcmVkaXRzOiAxLAogICAgZXhlY3V0aW9uOiAiaG9zdGVkIiwgYXZhaWxhYmlsaXR5OiAibGl2ZSIsCiAgICBwcml2YWN5TGV2ZWw6ICJwcm9jZXNzb3IiLCBjb250ZW50QWNjZXNzOiAiZXBoZW1lcmFsX3BsYWludGV4dCIsCiAgICByZXRlbnRpb246ICJlbmNyeXB0ZWRfdW50aWxfZXhwaXJ5IiwgdHJhbnNwb3J0OiAiaHlicmlkX3Rsc193aGVyZV9uZWdvdGlhdGVkIiwKICAgIHByb3ZpZGVyOiAiY2xvdWRmbGFyZS1pbWFnZXMiLAogICAgaW5wdXQ6IHsKICAgICAgaW1hZ2VfYmFzZTY0OiAiQmFzZTY0IEpQRUcvUE5HL1dlYlAsIG1heGltdW0gNSBNQiBkZWNvZGVkLCA0MDk2cHggcGVyIHNpZGUgLyAxNiBNUCIsCiAgICAgIHdpZHRoOiAiVGFyZ2V0IHdpZHRoIGluIHBpeGVscywgMTYtMjA0OCAoZGVmYXVsdCAxMDI0KSIsCiAgICAgIGZvcm1hdDogImpwZWcgfCBwbmcgfCB3ZWJwIChkZWZhdWx0IHdlYnApIiwKICAgICAgcXVhbGl0eTogIjEtMTAwIGZvciBqcGVnL3dlYnAgKGRlZmF1bHQgODIpIiwKICAgIH0sCiAgICBvdXRwdXQ6IHsgaW1hZ2VfYmFzZTY0OiAiUmVzaXplZCBpbWFnZSIsIGZvcm1hdDogIk91dHB1dCBmb3JtYXQiIH0sCiAgfSwKICBhc3luYyBydW4oaW5wdXQsIGVudikgewogICAgaWYgKCFlbnY/LklNQUdFUykgewogICAgICB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoInByb3ZpZGVyX25vdF9lbmFibGVkIiwgImltYWdlX3Jlc2l6ZSBob3N0ZWQgbmVlZHMgdGhlIENsb3VkZmxhcmUgSW1hZ2VzIGJpbmRpbmcuIE5vIGNyZWRpdHMgd2VyZSBjaGFyZ2VkLiIsIDUwMyk7CiAgICB9CiAgICBjb25zdCB7IGJ5dGVzIH0gPSB2YWxpZGF0ZWRJbWFnZShpbnB1dCk7CiAgICBjb25zdCB3aWR0aCA9IE1hdGgubWluKExJTUlUUy5yZXNpemVPdXRwdXRXaWR0aCwgTWF0aC5tYXgoMTYsIE1hdGgucm91bmQoTnVtYmVyKGlucHV0LndpZHRoID8/IDEwMjQpIHx8IDEwMjQpKSk7CiAgICBjb25zdCBmb3JtYXQgPSBbImpwZWciLCAicG5nIiwgIndlYnAiXS5pbmNsdWRlcyhTdHJpbmcoaW5wdXQuZm9ybWF0KSkgPyBTdHJpbmcoaW5wdXQuZm9ybWF0KSA6ICJ3ZWJwIjsKICAgIGNvbnN0IHF1YWxpdHkgPSBNYXRoLm1pbigxMDAsIE1hdGgubWF4KDEsIE1hdGgucm91bmQoTnVtYmVyKGlucHV0LnF1YWxpdHkgPz8gODIpIHx8IDgyKSkpOwogICAgY29uc3QgcmVzdWx0ID0gYXdhaXQgd2l0aFByb3ZpZGVyVGltZW91dCgKICAgICAgZW52LklNQUdFUwogICAgICAgIC5pbnB1dChuZXcgQmxvYihbYnl0ZXMuYnVmZmVyIGFzIEFycmF5QnVmZmVyXSkuc3RyZWFtKCkpCiAgICAgICAgLnRyYW5zZm9ybSh7IHdpZHRoLCBmaXQ6ICJzY2FsZS1kb3duIiB9KQogICAgICAgIC5vdXRwdXQoeyBmb3JtYXQ6IGBpbWFnZS8ke2Zvcm1hdH1gIGFzICJpbWFnZS9wbmciLCBxdWFsaXR5IH0pLAogICAgICAzMF8wMDAsCiAgICAgICJDbG91ZGZsYXJlIEltYWdlcyByZXNpemUiLAogICAgKTsKICAgIGNvbnN0IG91dCA9IGF3YWl0IHJlYWRSZXNwb25zZUJ5dGVzQ2FwcGVkKHJlc3VsdC5yZXNwb25zZSgpLCBMSU1JVFMucHJvdmlkZXJPdXRwdXRCeXRlcywgKCkgPT4KICAgICAgbmV3IE93bmVyekVycm9yKCJwcm92aWRlcl9vdXRwdXRfdG9vX2xhcmdlIiwgIlByb3ZpZGVyIG91dHB1dCBleGNlZWRlZCB0aGUgT3duZXJ6IHNpemUgY2FwOyBjcmVkaXRzIHJlZnVuZGVkIiwgNTAyKSk7CiAgICBhc3NlcnRQcm92aWRlck91dHB1dChvdXQubGVuZ3RoKTsKICAgIHJldHVybiB7IGltYWdlX2Jhc2U2NDogdG9CYXNlNjQob3V0KSwgZm9ybWF0LCB3aWR0aCwgaW5wdXRfYnl0ZXM6IGJ5dGVzLmxlbmd0aCwgb3V0cHV0X2J5dGVzOiBvdXQubGVuZ3RoIH07CiAgfSwKfTsK
+import { toBase64 } from "../crypto";
+import { readResponseBytesCapped, withProviderTimeout } from "./shared";
+import { OwnerzError } from "../types";
+import type { ToolModule } from "./types";
+import { LIMITS, assertProviderOutput, validatedImage } from "../tokenomics";
+
+// Hosted resize/compress via Cloudflare Images transforms (same binding as
+// remove_background). In /app it runs locally with canvas for free; agents
+// pay 2 credits because the transform quota is account-wide.
+export const imageResizeTool: ToolModule = {
+  manifest: {
+    id: "image_resize", family: "media", title: "Resize / compress image",
+    description: "Resize and compress an image to a target width and format. Free and local in the web app; hosted for agents via Cloudflare Images, plaintext processed by Cloudflare.",
+    taskKeywords: ["image", "resize", "compress", "thumbnail", "webp", "jpeg", "png", "optimize"],
+    baseCredits: 2, variableUnit: "megapixel over 2 MP", variableCredits: 1,
+    execution: "hosted", availability: "live",
+    privacyLevel: "processor", contentAccess: "ephemeral_plaintext",
+    retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated",
+    provider: "cloudflare-images",
+    input: {
+      image_base64: "Base64 JPEG/PNG/WebP, maximum 5 MB decoded, 4096px per side / 16 MP",
+      width: "Target width in pixels, 16-2048 (default 1024)",
+      format: "jpeg | png | webp (default webp)",
+      quality: "1-100 for jpeg/webp (default 82)",
+    },
+    output: { image_base64: "Resized image", format: "Output format" },
+  },
+  async run(input, env) {
+    if (!env?.IMAGES) {
+      throw new OwnerzError("provider_not_enabled", "image_resize hosted needs the Cloudflare Images binding. No credits were charged.", 503);
+    }
+    const { bytes } = validatedImage(input);
+    // Malformed numeric fields fail closed before the provider call
+    // instead of being coerced through arbitrary objects; finite values
+    // keep the historical clamp. The pre-charge validation rejects
+    // out-of-range values, so the clamp is defense in depth only.
+    const boundedField = (value: unknown, fallback: number, field: string): number => {
+      if (value !== null && value !== undefined && typeof value !== "number" && typeof value !== "string") {
+        throw new OwnerzError("invalid_input", `${field} must be a number`);
+      }
+      const parsed = Number(value ?? fallback);
+      if (!Number.isFinite(parsed)) throw new OwnerzError("invalid_input", `${field} must be a finite number`);
+      return parsed;
+    };
+    const width = Math.min(LIMITS.resizeOutputWidth, Math.max(16, Math.round(boundedField(input.width, 1024, "width")) || 1024));
+    const format = typeof input.format === "string" && ["jpeg", "png", "webp"].includes(input.format) ? input.format : "webp";
+    const quality = Math.min(100, Math.max(1, Math.round(boundedField(input.quality, 82, "quality")) || 82));
+    const result = await withProviderTimeout(
+      env.IMAGES
+        .input(new Blob([bytes.buffer as ArrayBuffer]).stream())
+        .transform({ width, fit: "scale-down" })
+        .output({ format: `image/${format}` as "image/png", quality }),
+      30_000,
+      "Cloudflare Images resize",
+    );
+    const out = await readResponseBytesCapped(result.response(), LIMITS.providerOutputBytes, () =>
+      new OwnerzError("provider_output_too_large", "Provider output exceeded the Ownerz size cap; credits refunded", 502));
+    assertProviderOutput(out.length);
+    return { image_base64: toBase64(out), format, width, input_bytes: bytes.length, output_bytes: out.length };
+  },
+};

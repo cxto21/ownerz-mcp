@@ -1,1 +1,120 @@
-aW1wb3J0IHsgUERGRG9jdW1lbnQsIFN0YW5kYXJkRm9udHMsIHJnYiB9IGZyb20gInBkZi1saWIiOwppbXBvcnQgeyB0b0Jhc2U2NCB9IGZyb20gIi4uL2NyeXB0byI7CmltcG9ydCB7IGJvdW5kZWRPcHRpb25hbFRleHQsIHJlcXVpcmVUZXh0IH0gZnJvbSAiLi9zaGFyZWQiOwppbXBvcnQgdHlwZSB7IFRvb2xNb2R1bGUgfSBmcm9tICIuL3R5cGVzIjsKCi8vIE1pbmltYWwgTWFya2Rvd24gcmVuZGVyZXI6IGhlYWRpbmdzLCBib2xkL2l0YWxpYyBtYXJrZXJzIHN0cmlwcGVkIHRvCi8vIHN0eWxlZCBydW5zIGJ5IGxpbmUsIGxpc3RzLCBibG9ja3F1b3RlcywgY29kZSBibG9ja3MsIHJ1bGVzLCBsaW5rcyBhcwovLyAidGV4dCAodXJsKSIuIFN0YW5kYXJkIFBERiBmb250cyBhcmUgTGF0aW4tMTsgdW5zdXBwb3J0ZWQgZ2x5cGhzIGFyZQovLyByZXBsYWNlZCByYXRoZXIgdGhhbiBjcmFzaGluZyB0aGUgam9iLgpmdW5jdGlvbiBjbGVhbih0ZXh0OiBzdHJpbmcpOiBzdHJpbmcgewogIHJldHVybiB0ZXh0CiAgICAucmVwbGFjZSgvIVxbKFteXF1dKilcXVwoW14pXSpcKS9nLCAiJDEiKQogICAgLnJlcGxhY2UoL1xbKFteXF1dKylcXVwoKFteKV0rKVwpL2csICIkMSAoJDIpIikKICAgIC5yZXBsYWNlKC8oXCpcKnxfXykoLio/KVwxL2csICIkMiIpCiAgICAucmVwbGFjZSgvKFwqfF8pKC4qPylcMS9nLCAiJDIiKQogICAgLnJlcGxhY2UoL2AoW15gXSspYC9nLCAiJDEiKQogICAgLnJlcGxhY2UoL1teXHgyMC1ceDdFXHhBMC1ceEZGXS9nLCAiPyIpOwp9CgpleHBvcnQgY29uc3QgbWFya2Rvd25Ub1BkZlRvb2w6IFRvb2xNb2R1bGUgPSB7CiAgbWFuaWZlc3Q6IHsKICAgIGlkOiAibWFya2Rvd25fdG9fcGRmIiwgZmFtaWx5OiAiZG9jdW1lbnRzIiwgdGl0bGU6ICJNYXJrZG93biB0byBQREYiLAogICAgZGVzY3JpcHRpb246ICJSZW5kZXIgTWFya2Rvd24gKGhlYWRpbmdzLCBsaXN0cywgcXVvdGVzLCBjb2RlKSBhcyBhIGNsZWFuIFBERi4iLAogICAgdGFza0tleXdvcmRzOiBbIm1hcmtkb3duIiwgInBkZiIsICJjb252ZXJ0IiwgIm1kIiwgImRvY3VtZW50IiwgInJlbmRlciJdLAogICAgYmFzZUNyZWRpdHM6IDgsIHZhcmlhYmxlVW5pdDogIjUsMDAwIGNoYXJhY3RlcnMiLCB2YXJpYWJsZUNyZWRpdHM6IDEsCiAgICBwcml2YWN5TGV2ZWw6ICJzYW5kYm94IiwgY29udGVudEFjY2VzczogImVwaGVtZXJhbF9wbGFpbnRleHQiLAogICAgcmV0ZW50aW9uOiAiZW5jcnlwdGVkX3VudGlsX2V4cGlyeSIsIHRyYW5zcG9ydDogImh5YnJpZF90bHNfd2hlcmVfbmVnb3RpYXRlZCIsCiAgICBwcm92aWRlcjogIm93bmVyeiIsCiAgICBpbnB1dDogeyB0ZXh0OiAiTWFya2Rvd24sIG1heGltdW0gMTAwLDAwMCBjaGFyYWN0ZXJzIiwgdGl0bGU6ICJPcHRpb25hbCB0aXRsZSIgfSwKICAgIG91dHB1dDogeyBwZGZfYmFzZTY0OiAiQmFzZTY0IFBERiIgfSwKICB9LAogIGFzeW5jIHJ1bihpbnB1dCkgewogICAgY29uc3QgdGV4dCA9IHJlcXVpcmVUZXh0KGlucHV0KTsKICAgIC8vIFNsaWNlIGJlZm9yZSB0aGUgY2xlYW51cCByZWdleGVzIHJ1bjsgdmFsaWQgdGl0bGVzIGFyZSBhdCBtb3N0CiAgICAvLyAxMjAgY2hhcmFjdGVycywgc28gdGhlIHdpZGVyIHByZS1jYXAgY2hhbmdlcyBub3RoaW5nIGZvciB0aGVtLgogICAgY29uc3QgdGl0bGUgPSBjbGVhbihib3VuZGVkT3B0aW9uYWxUZXh0KGlucHV0LnRpdGxlLCA1MTIpKS5zbGljZSgwLCAxMjApOwogICAgY29uc3QgcGRmID0gYXdhaXQgUERGRG9jdW1lbnQuY3JlYXRlKCk7CiAgICBjb25zdCBmb250ID0gYXdhaXQgcGRmLmVtYmVkRm9udChTdGFuZGFyZEZvbnRzLkhlbHZldGljYSk7CiAgICBjb25zdCBib2xkID0gYXdhaXQgcGRmLmVtYmVkRm9udChTdGFuZGFyZEZvbnRzLkhlbHZldGljYUJvbGQpOwogICAgY29uc3QgbW9ubyA9IGF3YWl0IHBkZi5lbWJlZEZvbnQoU3RhbmRhcmRGb250cy5Db3VyaWVyKTsKICAgIGxldCBwYWdlID0gcGRmLmFkZFBhZ2UoWzU5NSwgODQyXSk7CiAgICBsZXQgeSA9IDc5MDsKICAgIGNvbnN0IGVuc3VyZSA9IChuZWVkOiBudW1iZXIpID0+IHsgaWYgKHkgPCA1NSArIG5lZWQpIHsgcGFnZSA9IHBkZi5hZGRQYWdlKFs1OTUsIDg0Ml0pOyB5ID0gNzkwOyB9IH07CiAgICBjb25zdCBkcmF3V3JhcHBlZCA9IChsaW5lOiBzdHJpbmcsIHNpemU6IG51bWJlciwgZjogdHlwZW9mIGZvbnQsIGluZGVudCA9IDAsIGNvbG9yID0gcmdiKDAuMDgsIDAuMSwgMC4xNCkpID0+IHsKICAgICAgY29uc3Qgd29yZHMgPSBsaW5lLnNwbGl0KC9ccysvKS5maWx0ZXIoQm9vbGVhbik7CiAgICAgIGlmICghd29yZHMubGVuZ3RoKSB7IHkgLT0gc2l6ZSArIDU7IHJldHVybjsgfQogICAgICBsZXQgY3VycmVudCA9ICIiOwogICAgICBjb25zdCBmbHVzaCA9ICgpID0+IHsgZW5zdXJlKHNpemUgKyA0KTsgcGFnZS5kcmF3VGV4dChjdXJyZW50LCB7IHg6IDUwICsgaW5kZW50LCB5LCBzaXplLCBmb250OiBmLCBjb2xvciB9KTsgeSAtPSBzaXplICsgNTsgfTsKICAgICAgZm9yIChjb25zdCB3b3JkIG9mIHdvcmRzKSB7CiAgICAgICAgY29uc3QgY2FuZGlkYXRlID0gY3VycmVudCA/IGAke2N1cnJlbnR9ICR7d29yZH1gIDogd29yZDsKICAgICAgICBpZiAoZi53aWR0aE9mVGV4dEF0U2l6ZShjYW5kaWRhdGUsIHNpemUpID4gNDk1IC0gaW5kZW50ICYmIGN1cnJlbnQpIHsgZmx1c2goKTsgY3VycmVudCA9IHdvcmQ7IH0KICAgICAgICBlbHNlIGN1cnJlbnQgPSBjYW5kaWRhdGU7CiAgICAgIH0KICAgICAgaWYgKGN1cnJlbnQpIGZsdXNoKCk7CiAgICB9OwogICAgaWYgKHRpdGxlKSB7IGRyYXdXcmFwcGVkKHRpdGxlLCAxOCwgYm9sZCk7IHkgLT0gMTA7IH0KICAgIGxldCBpbkNvZGUgPSBmYWxzZTsKICAgIGZvciAoY29uc3QgcmF3IG9mIHRleHQuc3BsaXQoL1xuLykpIHsKICAgICAgY29uc3QgbGluZSA9IHJhdy5yZXBsYWNlKC9cciQvLCAiIik7CiAgICAgIGlmICgvXmBgYC8udGVzdChsaW5lLnRyaW0oKSkpIHsgaW5Db2RlID0gIWluQ29kZTsgeSAtPSA0OyBjb250aW51ZTsgfQogICAgICBpZiAoaW5Db2RlKSB7IGRyYXdXcmFwcGVkKGNsZWFuKGxpbmUpIHx8ICIgIiwgOS41LCBtb25vLCAxMik7IGNvbnRpbnVlOyB9CiAgICAgIGNvbnN0IGhlYWRpbmcgPSBsaW5lLm1hdGNoKC9eKCN7MSw2fSlccysoLiopJC8pOwogICAgICBpZiAoaGVhZGluZykgewogICAgICAgIGNvbnN0IGxldmVsID0gaGVhZGluZ1sxXS5sZW5ndGg7CiAgICAgICAgeSAtPSA2OwogICAgICAgIGRyYXdXcmFwcGVkKGNsZWFuKGhlYWRpbmdbMl0pLCBsZXZlbCA9PT0gMSA/IDE3IDogbGV2ZWwgPT09IDIgPyAxNC41IDogMTIuNSwgYm9sZCwgMCwgcmdiKDAuMDUsIDAuMDgsIDAuMTYpKTsKICAgICAgICB5IC09IDI7CiAgICAgICAgY29udGludWU7CiAgICAgIH0KICAgICAgaWYgKC9eXHMqKC17Myx9fFwqezMsfXxfezMsfSlccyokLy50ZXN0KGxpbmUpKSB7CiAgICAgICAgZW5zdXJlKDEwKTsKICAgICAgICBwYWdlLmRyYXdMaW5lKHsgc3RhcnQ6IHsgeDogNTAsIHk6IHkgKyA0IH0sIGVuZDogeyB4OiA1NDUsIHk6IHkgKyA0IH0sIHRoaWNrbmVzczogMC43LCBjb2xvcjogcmdiKDAuNiwgMC42NSwgMC43NSkgfSk7CiAgICAgICAgeSAtPSAxMjsKICAgICAgICBjb250aW51ZTsKICAgICAgfQogICAgICBjb25zdCBidWxsZXQgPSBsaW5lLm1hdGNoKC9eKFxzKilbLSorXVxzKyguKikkLyk7CiAgICAgIGlmIChidWxsZXQpIHsgZHJhd1dyYXBwZWQoYC0gJHtjbGVhbihidWxsZXRbMl0pfWAsIDExLCBmb250LCAxNCArIGJ1bGxldFsxXS5sZW5ndGggKiA2KTsgY29udGludWU7IH0KICAgICAgY29uc3QgbnVtYmVyZWQgPSBsaW5lLm1hdGNoKC9eKFxzKikoXGQrKVsuKV1ccysoLiopJC8pOwogICAgICBpZiAobnVtYmVyZWQpIHsgZHJhd1dyYXBwZWQoYCR7bnVtYmVyZWRbMl19LiAke2NsZWFuKG51bWJlcmVkWzNdKX1gLCAxMSwgZm9udCwgMTQgKyBudW1iZXJlZFsxXS5sZW5ndGggKiA2KTsgY29udGludWU7IH0KICAgICAgY29uc3QgcXVvdGUgPSBsaW5lLm1hdGNoKC9ePlxzPyguKikkLyk7CiAgICAgIGlmIChxdW90ZSkgeyBkcmF3V3JhcHBlZChjbGVhbihxdW90ZVsxXSksIDExLCBmb250LCAxOCwgcmdiKDAuMywgMC4zNSwgMC40NSkpOyBjb250aW51ZTsgfQogICAgICBpZiAoIWxpbmUudHJpbSgpKSB7IHkgLT0gNzsgY29udGludWU7IH0KICAgICAgZHJhd1dyYXBwZWQoY2xlYW4obGluZSksIDExLCBmb250KTsKICAgIH0KICAgIHJldHVybiB7IHBkZl9iYXNlNjQ6IHRvQmFzZTY0KGF3YWl0IHBkZi5zYXZlKCkpIH07CiAgfSwKfTsK
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { toBase64 } from "../crypto";
+import { boundedOptionalText, requireText } from "./shared";
+import { OwnerzError } from "../types";
+import type { ToolModule } from "./types";
+import { LIMITS } from "../tokenomics";
+
+// Rendered-page bound: 100,000 characters of normal prose is ~25 pages;
+// without a cap, short-line input amplifies into thousands of pages of
+// rendering work and megabytes of output for a fixed price.
+export const MAX_RENDERED_PAGES = 500;
+
+// Minimal Markdown renderer: headings, bold/italic markers stripped to
+// styled runs by line, lists, blockquotes, code blocks, rules, links as
+// "text (url)". Standard PDF fonts are Latin-1; unsupported glyphs are
+// replaced rather than crashing the job. Every quantifier is bounded:
+// unbounded link/emphasis patterns backtrack quadratically on a single
+// 100,000-character line of brackets or markers, while real link text,
+// URLs, and emphasis spans are far below these caps.
+function clean(text: string): string {
+  // A line with hundreds of link markers is marker flood, not prose:
+  // skip link cleanup there so bounded quantifiers cannot multiply
+  // into quadratic backtracking across attempts.
+  let linkMarkers = 0;
+  for (let at = text.indexOf("]("); at !== -1 && linkMarkers <= 200; at = text.indexOf("](", at + 2)) {
+    linkMarkers += 1;
+  }
+  const linked = linkMarkers >= 1 && linkMarkers <= 200
+    ? text
+      .replace(/!\[([^\]]{0,512})\]\([^)]{0,2048}\)/g, "$1")
+      .replace(/\[([^\]]{1,512})\]\(([^)]{1,2048})\)/g, "$1 ($2)")
+    : text;
+  return linked
+    .replace(/(\*\*|__)(.{0,4096}?)\1/g, "$2")
+    .replace(/(\*|_)(.{0,4096}?)\1/g, "$2")
+    .replace(/`([^`]{1,4096})`/g, "$1")
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
+}
+
+export const markdownToPdfTool: ToolModule = {
+  manifest: {
+    id: "markdown_to_pdf", family: "documents", title: "Markdown to PDF",
+    description: "Render Markdown (headings, lists, quotes, code) as a clean PDF.",
+    taskKeywords: ["markdown", "pdf", "convert", "md", "document", "render"],
+    baseCredits: 8, variableUnit: "5,000 characters", variableCredits: 1,
+    privacyLevel: "sandbox", contentAccess: "ephemeral_plaintext",
+    retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated",
+    provider: "ownerz",
+    input: { text: "Markdown, maximum 100,000 characters", title: "Optional title" },
+    output: { pdf_base64: "Base64 PDF" },
+  },
+  async run(input) {
+    const text = requireText(input);
+    // Slice before the cleanup regexes run; valid titles are at most
+    // 120 characters, so the wider pre-cap changes nothing for them.
+    const title = clean(boundedOptionalText(input.title, 512)).slice(0, 120);
+    const pdf = await PDFDocument.create();
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+    const mono = await pdf.embedFont(StandardFonts.Courier);
+    let page = pdf.addPage([595, 842]);
+    let y = 790;
+    const ensure = (need: number) => {
+      if (y < 55 + need) {
+        if (pdf.getPageCount() >= MAX_RENDERED_PAGES) {
+          throw new OwnerzError("output_too_large", `Rendered PDF exceeds ${MAX_RENDERED_PAGES} pages; credits refunded`, 413);
+        }
+        page = pdf.addPage([595, 842]); y = 790;
+      }
+    };
+    const drawWrapped = (line: string, size: number, f: typeof font, indent = 0, color = rgb(0.08, 0.1, 0.14)) => {
+      const words = line.split(/\s+/).filter(Boolean);
+      if (!words.length) { y -= size + 5; return; }
+      let current = "";
+      const flush = () => { ensure(size + 4); page.drawText(current, { x: 50 + indent, y, size, font: f, color }); y -= size + 5; };
+      for (const word of words) {
+        const candidate = current ? `${current} ${word}` : word;
+        if (f.widthOfTextAtSize(candidate, size) > 495 - indent && current) { flush(); current = word; }
+        else current = candidate;
+      }
+      if (current) flush();
+    };
+    if (title) { drawWrapped(title, 18, bold); y -= 10; }
+    let inCode = false;
+    for (const raw of text.split(/\n/)) {
+      const line = raw.replace(/\r$/, "");
+      if (/^```/.test(line.trim())) { inCode = !inCode; y -= 4; continue; }
+      if (inCode) { drawWrapped(clean(line) || " ", 9.5, mono, 12); continue; }
+      const heading = line.match(/^(#{1,6})\s+(.*)$/);
+      if (heading) {
+        const level = heading[1].length;
+        y -= 6;
+        drawWrapped(clean(heading[2]), level === 1 ? 17 : level === 2 ? 14.5 : 12.5, bold, 0, rgb(0.05, 0.08, 0.16));
+        y -= 2;
+        continue;
+      }
+      if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+        ensure(10);
+        page.drawLine({ start: { x: 50, y: y + 4 }, end: { x: 545, y: y + 4 }, thickness: 0.7, color: rgb(0.6, 0.65, 0.75) });
+        y -= 12;
+        continue;
+      }
+      const bullet = line.match(/^(\s*)[-*+]\s+(.*)$/);
+      // Indent is capped: unbounded leading whitespace would push the
+      // draw position arbitrarily far off the page.
+      if (bullet) { drawWrapped(`- ${clean(bullet[2])}`, 11, font, 14 + Math.min(bullet[1].length, 12) * 6); continue; }
+      const numbered = line.match(/^(\s*)(\d{1,9})[.)]\s+(.*)$/);
+      if (numbered) { drawWrapped(`${numbered[2]}. ${clean(numbered[3])}`, 11, font, 14 + Math.min(numbered[1].length, 12) * 6); continue; }
+      const quote = line.match(/^>\s?(.*)$/);
+      if (quote) { drawWrapped(clean(quote[1]), 11, font, 18, rgb(0.3, 0.35, 0.45)); continue; }
+      if (!line.trim()) { y -= 7; continue; }
+      drawWrapped(clean(line), 11, font);
+    }
+    const bytes = await pdf.save();
+    if (bytes.length > LIMITS.providerOutputBytes) {
+      throw new OwnerzError("output_too_large", "Rendered PDF exceeds the Ownerz size cap; credits refunded", 413);
+    }
+    return { pdf_base64: toBase64(bytes) };
+  },
+};
