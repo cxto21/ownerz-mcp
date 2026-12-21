@@ -231,11 +231,11 @@ ${siteHeadHtml({ origin, path: "/", description: "Private tools for agents and p
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="/assets/ownerz_cosmic_background.png?v=0.14.1" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/ownerz_cosmic_background.png?v=0.32.25" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/ownerz_logotype.webp?v=0.14.1" fetchpriority="high">
 <style>
 :root{color-scheme:dark;--ink:#eef2ff;--muted:#cbd6f5;--line:#43508a;--panel:rgba(8,12,34,.78);--accent:#8fd8ff}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94) 0%,rgba(5,10,42,.78) 46%,rgba(5,7,22,.28) 100%),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.88) 78%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716;min-height:100vh}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.94) 0%,rgba(5,10,42,.78) 46%,rgba(5,7,22,.28) 100%),linear-gradient(180deg,rgba(5,7,22,.18),rgba(5,7,22,.88) 78%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #050716;min-height:100vh}
 main{max-width:1180px;margin:auto;padding:28px 20px 64px}.brand{display:flex;justify-content:space-between;align-items:center;gap:20px}
 .brand img{width:min(300px,62vw);height:auto}.tag{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--accent)}
 .hero{padding:64px 0 36px;max-width:860px}h1,h2{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase}h1{font-size:clamp(38px,6.5vw,72px);font-weight:800;line-height:1.02;margin:0 0 22px;letter-spacing:.01em}
@@ -263,7 +263,7 @@ code,pre,p,span,li{overflow-wrap:anywhere;word-break:break-word}
 @media(min-width:641px){.actions select{min-width:180px}}
 
 /* Glass navbar + components (Ownerz original site language) */
-body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.14.1") center top/cover fixed no-repeat #050716}
+body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#050716),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #050716}
 header.brand{position:sticky;top:10px;z-index:60;padding:10px 16px;border:1px solid rgba(143,216,255,.38);border-radius:18px;background:linear-gradient(145deg,rgba(16,24,68,.52),rgba(6,10,34,.42));backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(238,242,255,.16)}
 header.brand img{width:min(190px,44vw)}
 .nav a{border-radius:999px;padding:9px 12px;transition:background .2s,color .2s,border-color .2s;border:1px solid transparent}
