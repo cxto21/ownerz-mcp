@@ -12,7 +12,7 @@ use snforge_std::{
 };
 use starknet::{ContractAddress, SyscallResultTrait};
 
-/// Threshold in atomic units (mock STRK): the exact amount the pool leg
+/// Threshold in atomic units (mock gate token): the exact amount the pool leg
 /// withdraws to the gate and expects back into the open note.
 const THRESHOLD: u256 = 200_000_000_000_000_000_000;
 const CHALLENGE: felt252 = 'challenge_1';
@@ -39,7 +39,7 @@ fn deploy(name: ByteArray, calldata: Array<felt252>) -> ContractAddress {
     contract_address
 }
 
-/// Deploys mock STRK + gate pinned to it. Returns (token, gate).
+/// Deploys mock gate token + gate pinned to it. Returns (token, gate).
 fn setup() -> (ContractAddress, ContractAddress) {
     let token = deploy("MockERC20", array![user().into(), 1_000_000_000, 0]);
     let gate = deploy("OwnerzGateAnonymizer", array![owner().into(), pool().into(), token.into()]);
@@ -143,8 +143,8 @@ fn test_privacy_invoke_is_exactly_once_per_challenge() {
 }
 
 #[test]
-#[should_panic(expected: 'token not STRK')]
-fn test_privacy_invoke_rejects_non_strk_token() {
+#[should_panic(expected: 'token not gate token')]
+fn test_privacy_invoke_rejects_non_gate_token() {
     let (token, gate) = setup();
     let other_token = deploy("MockERC20", array![user().into(), 1_000_000_000, 0]);
     pool_invoke(token, gate, CHALLENGE, other_token, THRESHOLD, threshold_u128());
