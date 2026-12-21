@@ -148,12 +148,12 @@ describe("validation runs before hashing, DB, fetch, and execution", () => {
       .rejects.toMatchObject({ code: "input_too_large" });
   });
 
-  it("runTool validates transcribe input before the gated/fetch path", async () => {
-    // No AI binding: previously this surfaced provider_not_enabled (and a
-    // URL input would be fetched) before full validation ran.
+  it("runTool rejects metered transcribe on Sepolia before DB/fetch/provider", async () => {
+    // Slice 0.6 gate fires before validation, DB lookup, URL fetch, or
+    // provider work; the no-DB env proves nothing downstream is reached.
     await expect(runTool(noDbEnv, auth, "transcribe_video",
       { url: "https://example.com/a.mp3", bogus: 1 }, "idem-3"))
-      .rejects.toMatchObject({ code: "invalid_input" });
+      .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
   });
 
   it("runDeterministicTool cannot bypass validation", async () => {

@@ -129,17 +129,25 @@ describe("SHA-512 token hashes with legacy SHA-256 dual lookup", () => {
     expect(await authenticateSession(env, cookie(legacyToken))).toBeNull();
   });
 
-  it("new ZOR sessions store SHA-512; legacy SHA-256 ZOR tokens still resolve", async () => {
+  it("ZOR sessions store SHA-512; legacy SHA-256 ZOR tokens still resolve", async () => {
     const { env, db, ts } = makeEnv();
     insertApiKey(db, ts, "key_1", "hash");
     const auth: AuthContext = {
       accountId: "acct_1", apiKeyId: "key_1", walletAddress: WALLET,
       scopes: ["tools:run", "balance:read"], spendingCapCredits: 10000, authMethod: "api_key",
     };
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
-    const row = db.prepare("SELECT token_hash FROM zor_sessions WHERE id = ?").get(bought.session_id) as Record<string, unknown>;
-    expect(String(row.token_hash)).toBe(await sha512Hex(String(bought.session_token)));
-    expect((await zorSessionStatus(env, auth, String(bought.session_token))).session?.session_id).toBe(bought.session_id);
+    // Slice 0.6: new packs are mainnet-only; seed a prepaid session
+    // the way buyZorSession stored it (SHA-512 token hash only).
+    await expect(buyZorSession(env, auth, { minutes: 10 }))
+      .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
+    const seededToken = "zor_sess_seeded_prepaid_session_token";
+    db.prepare(`INSERT INTO zor_sessions
+        (id, account_id, api_key_id, token_hash, pack_minutes, credits, requests_cap, bytes_cap, starts_at, expires_at, created_at)
+       VALUES (?, ?, ?, ?, 10, 15, 60, 25000000, ?, ?, ?)`)
+      .run("zor_seeded", "acct_1", "key_1", await sha512Hex(seededToken), ts, ts + 600, ts);
+    const row = db.prepare("SELECT token_hash FROM zor_sessions WHERE id = ?").get("zor_seeded") as Record<string, unknown>;
+    expect(String(row.token_hash)).toBe(await sha512Hex(seededToken));
+    expect((await zorSessionStatus(env, auth, seededToken)).session?.session_id).toBe("zor_seeded");
 
     const legacyToken = "zor_sess_legacytoken";
     db.prepare(`INSERT INTO zor_sessions

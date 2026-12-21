@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { encryptResult, sha256Hex } from "../src/crypto";
+import { encryptResult, sha256Hex, sha512Hex } from "../src/crypto";
 import {
   approveMailOrder, getMailOrder, importMailOrder, rejectMailOrder,
   MAX_MAIL_APPROVE_ATTEMPTS, MAX_PENDING_MAIL_ORDERS,
@@ -202,13 +202,26 @@ describe("mail pending-import and approval bounds", () => {
   });
 });
 
+
+// Slice 0.6: new ZOR packs/extensions are mainnet-only; Sepolia tests
+// seed a session pack paid for before the slice (honored until expiry).
+async function seedZorSession(db: any, ts: number) {
+  const token = "zor_sess_seeded_prepaid_session_token";
+  db.prepare(`INSERT INTO zor_sessions
+      (id, account_id, api_key_id, token_hash, pack_minutes, credits, requests_cap, bytes_cap, starts_at, expires_at, created_at)
+     VALUES (?, 'acct_1', 'key_1', ?, 10, 15, 60, 25000000, ?, ?, ?)`)
+    .run("zor_seeded", await sha512Hex(token), ts, ts + 600, ts);
+  return { session_token: token, session_id: "zor_seeded" };
+}
+
 describe("zor input bounds", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("rejects oversized idempotency keys and non-scalar packs without charging", async () => {
     const { env, db } = await makeEnv();
+    // Slice 0.6 gate fires before pack/idempotency validation.
     await expect(buyZorSession(env, auth, { minutes: 10, idempotency_key: "k".repeat(129) }))
-      .rejects.toMatchObject({ code: "invalid_input" });
+      .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
     for (const bad of [true, [10], "1".repeat(10_000), { minutes: 10 }]) {
       expect(() => zorPack(bad)).toThrowError(expect.objectContaining({ code: "invalid_pack" }));
     }
@@ -218,15 +231,15 @@ describe("zor input bounds", () => {
   });
 
   it("validates token/url/max_chars before consuming any session slot", async () => {
-    const { env, db } = await makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    const { env, db, ts } = await makeEnv();
+    const bought = await seedZorSession(db, ts);
     const token = bought.session_token!;
     await expect(zorFetch(env, auth, { session_token: "t".repeat(10_000), url: "https://example.com/" }))
       .rejects.toMatchObject({ code: "zor_session_not_found" });
     await expect(zorSessionStatus(env, auth, "t".repeat(10_000)))
       .rejects.toMatchObject({ code: "zor_session_not_found" });
     await expect(extendZorSession(env, auth, { session_token: "t".repeat(10_000) }))
-      .rejects.toMatchObject({ code: "zor_session_not_found" });
+      .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
     await expect(zorFetch(env, auth, { session_token: token, url: `https://example.com/${"u".repeat(10_000)}` }))
       .rejects.toMatchObject({ code: "invalid_input" });
     await expect(zorBrowse(env, auth, { session_token: token, url: 42 }))
@@ -248,8 +261,8 @@ describe("zor atomic byte reserve", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("concurrent fetches cannot exceed bytes_cap; settle refunds the unused reserve", async () => {
-    const { env, db } = await makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    const { env, db, ts } = await makeEnv();
+    const bought = await seedZorSession(db, ts);
     db.prepare("UPDATE zor_sessions SET bytes_cap = 1500, bytes_used = 0").run();
     const body = `<html><head><title>T</title></head><body>${"x".repeat(1_000)}</body></html>`;
     // Delayed upstream so both consumes overlap while the first reserve
@@ -274,8 +287,8 @@ describe("zor atomic byte reserve", () => {
   });
 
   it("asset reserve settles to actual bytes and refunds fully on failure", async () => {
-    const { env, db } = await makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    const { env, db, ts } = await makeEnv();
+    const bought = await seedZorSession(db, ts);
     const image = new Uint8Array(2_048).fill(9);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(image,
       { status: 200, headers: { "content-type": "image/png" } })));
@@ -292,27 +305,24 @@ describe("zor atomic byte reserve", () => {
     expect(Number(row.bytes_used)).toBe(2_048);
   });
 
-  it("concurrent extends both land: full windows, distinct ledger references", async () => {
+  it("concurrent extends both reject on Sepolia (mainnet-only), nothing charged", async () => {
     const { env, db, ts } = await makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
-    const [a, b] = await Promise.all([
+    const bought = await seedZorSession(db, ts);
+    const results = await Promise.allSettled([
       extendZorSession(env, auth, { session_token: bought.session_token }),
       extendZorSession(env, auth, { session_token: bought.session_token }),
     ]);
-    expect(a.extended && b.extended).toBe(true);
-    const row = db.prepare("SELECT extensions_used, expires_at FROM zor_sessions").get() as Record<string, unknown>;
-    expect(Number(row.extensions_used)).toBe(2);
-    expect(Number(row.expires_at)).toBeGreaterThanOrEqual(ts + 600 + 1_200 - 5);
-    const ledger = db.prepare("SELECT reference_id FROM ledger_entries WHERE kind = 'zor_session_extend'").all() as Record<string, unknown>[];
-    expect(ledger).toHaveLength(2);
-    expect(new Set(ledger.map((r) => String(r.reference_id))).size).toBe(2);
+    expect(results.every((r) => r.status === "rejected"
+      && (r as PromiseRejectedResult).reason?.code === "tool_unavailable_on_network")).toBe(true);
+    const row = db.prepare("SELECT extensions_used FROM zor_sessions").get() as Record<string, unknown>;
+    expect(Number(row.extensions_used)).toBe(0);
     const balance = db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_1'").get() as Record<string, unknown>;
-    expect(Number(balance.balance_credits)).toBe(500 - 15 - 12 - 12);
+    expect(Number(balance.balance_credits)).toBe(500);
   });
 
   it("browse inlines CSS without network references", async () => {
-    const { env } = await makeEnv();
-    const bought = await buyZorSession(env, auth, { minutes: 10 });
+    const { env, db, ts } = await makeEnv();
+    const bought = await seedZorSession(db, ts);
     vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).endsWith(".css")
       ? new Response("@import url(https://evil.example/x.css); body{background:url(https://evil.example/i.png);color:red}",
         { status: 200, headers: { "content-type": "text/css" } })

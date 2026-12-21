@@ -56,7 +56,7 @@ function makeEnv(balance = 200) {
     "0007_private_strk20_topups.sql", "0008_topup_currencies.sql",
     "0010_escrow_releases.sql", "0011_payment_links.sql",
     "0012_payment_link_fixed_amount.sql", "0020_paid_file_unlocks.sql",
-    "0024_tool_contributions.sql", "0026_unlock_password.sql", "0035_payment_intents_by_network.sql",
+    "0024_tool_contributions.sql", "0026_unlock_password.sql", "0035_payment_intents_by_network.sql", "0013_soulbound_badges.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0028_channel_token_gate.sql", "0029_privacy_bridge_intents.sql", "0036_objects_by_network.sql",
   ]) db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   const ts = Math.floor(Date.now() / 1000);
   for (const [accountId, wallet, credits] of [

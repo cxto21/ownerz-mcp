@@ -156,7 +156,11 @@ describe("transcribe_video", () => {
     expect(quoteCredits(tool, { media_base64: mp3(30), duration_seconds: 180 })).toBe(9);
     // URL quote is the 10-minute maximum until pre-analysis at run time.
     expect(quoteCredits(tool, { url: "https://example.com/talk.mp4", duration_seconds: 180 })).toBe(23);
-    const quoted = quote("transcribe_video", { url: "https://example.com/talk.mp4" });
+    // Slice 0.6: Sepolia quote rejects (mainnet-only); mainnet quote
+    // still prices the 10-minute maximum.
+    expect(() => quote("transcribe_video", { url: "https://example.com/talk.mp4" }))
+      .toThrowError(expect.objectContaining({ code: "tool_unavailable_on_network" }));
+    const quoted = quote("transcribe_video", { url: "https://example.com/talk.mp4" }, "starknet-mainnet");
     expect(quoted.credits).toBe(23);
     expect(quoted).toMatchObject({ credits_is_maximum: true });
   });
@@ -258,7 +262,7 @@ describe("transcribe_video", () => {
 // Run-path integration: URL pre-analysis happens before reservation, so the
 // exact detected minutes are charged and rejected media charges nothing.
 describe("transcribe_video run path pre-analysis", () => {
-  it("charges exact detected minutes for URL media and nothing when overlong", async () => {
+  it("mainnet-only: Sepolia run rejects before fetch, charge, or provider", async () => {
     const { DatabaseSync } = await import("node:sqlite" as string) as never as {
       DatabaseSync: new (path: string) => {
         exec(sql: string): void;
@@ -310,27 +314,18 @@ describe("transcribe_video run path pre-analysis", () => {
     } as AuthContext;
     const balance = () => Number((db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_tx'").get() as Record<string, unknown>).balance_credits);
 
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(Buffer.from(mp3Bytes(150)), {
+    const fetchMock = vi.fn(async () => new Response(Buffer.from(mp3Bytes(150)), {
       status: 200, headers: { "content-type": "audio/mpeg" },
-    })));
+    }));
+    vi.stubGlobal("fetch", fetchMock);
     try {
-      const job = await runTool(runEnv, auth, "transcribe_video", { url: "https://example.com/talk.mp3" }, "tx-url-1");
-      expect(job.status).toBe("delivered");
-      expect(job.credits).toBe(9); // 3 detected minutes, not the 23 maximum
-      expect(balance()).toBe(116);
-      expect(aiRun).toHaveBeenCalledTimes(1);
-    } finally { vi.unstubAllGlobals(); }
-
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(Buffer.from(mp3LowBitrateBytes(7200)), {
-      status: 200, headers: { "content-type": "audio/mpeg" },
-    })));
-    try {
-      await expect(runTool(runEnv, auth, "transcribe_video", { url: "https://example.com/years.mp3" }, "tx-url-2"))
-        .rejects.toMatchObject({ code: "input_too_large" });
-      expect(balance()).toBe(116); // nothing reserved or charged
-      expect(aiRun).toHaveBeenCalledTimes(1); // no provider spend on rejection
+      await expect(runTool(runEnv, auth, "transcribe_video", { url: "https://example.com/talk.mp3" }, "tx-url-1"))
+        .rejects.toMatchObject({ code: "tool_unavailable_on_network" });
+      expect(fetchMock).not.toHaveBeenCalled(); // no URL fetch on Sepolia
+      expect(aiRun).not.toHaveBeenCalled(); // no provider spend
+      expect(balance()).toBe(125); // nothing reserved or charged
       const jobs = db.prepare("SELECT COUNT(*) AS n FROM jobs").get() as Record<string, unknown>;
-      expect(Number(jobs.n)).toBe(1); // rejection happens before job creation
+      expect(Number(jobs.n)).toBe(0); // rejection happens before job creation
     } finally { vi.unstubAllGlobals(); }
   });
 });

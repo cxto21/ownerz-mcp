@@ -276,7 +276,7 @@ function bridgeEnv(rows: Row[], hooks: {
                   id: args[0], account_id: args[1], idempotency_key: args[2], direction: args[3],
                   evm_chain: args[4], amount_usd: args[5], amount_micro_usdc: args[6],
                   status: "created", burn_tx_hash: null, claim_tx_hash: null,
-                  attestation_status: null, created_at: args[7], updated_at: args[8],
+                  attestation_status: null, created_at: args[7], updated_at: args[8], network: args[9],
                 });
                 return { success: true, meta: { changes: 1 } };
               }
@@ -308,7 +308,7 @@ const baseRow = (over: Row = {}): Row => ({
   direction: "evm_to_pool", evm_chain: "base_sepolia",
   amount_usd: "5.00", amount_micro_usdc: "5000000", status: "created",
   burn_tx_hash: null, claim_tx_hash: null, attestation_status: null,
-  created_at: 1000, updated_at: 1000, ...over,
+  created_at: 1000, updated_at: 1000, network: "starknet-sepolia", ...over,
 });
 
 describe("privacy bridge bounded inputs", () => {

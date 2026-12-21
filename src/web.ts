@@ -73,7 +73,8 @@ borrowed or sequentially reused capital satisfies it; threshold and
 timing public, wallet and total balance not shown; no viewing key
 ever requested).
 ZOR: buy_zor_session, zor_fetch, zor_browse, zor_session_status,
-extend_zor_session.
+extend_zor_session. New packs/extensions are mainnet-only (metered);
+a pack paid before that is honored until expiry.
 Hosted memory (paid by size x retention, ML-KEM-768 hybrid envelope):
 quote_hosted_memory, remember_hosted, recall_hosted,
 list_hosted_memories, extend_hosted_memory, forget_hosted.
@@ -95,6 +96,26 @@ cert_search (crt.sh via Ownerz proxy), wikipedia_search (Wikipedia via Ownerz pr
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
+
+## Networks and marginal cost (Phase 0 complete)
+Every catalog manifest carries marginal_cost (none | metered_provider |
+storage | external_free_capped) and networks. Metered-provider tools
+(ocr_image, remove_background, website_screenshot, transcribe_video,
+zor_proxy incl. ZOR packs/extensions, hosted image_resize) are
+Mainnet only: on Sepolia, quote and run reject with
+tool_unavailable_on_network before any reserve or provider call, no
+charge. Mainnet is not open yet. private_agent and proton_translate
+in bring-your-own-key (session key) mode stay on Sepolia (you pay
+Proton); their Ownerz-key mode is mainnet-only. Deterministic paid
+tools and capped free external tools (cert_search, wikipedia_search,
+discovery) stay on Sepolia. Storage tools (hosted memory, private
+channels/files, paid file unlock) stay on Sepolia inside declared
+small testnet caps, priced by size x time. Payment links, paid file
+unlocks, soulbound badges/claims, private channels (payments and
+token-gate challenges) and Privacy Bridge intents each carry their
+own network; creation binds the credential network and cross-network
+pay/claim/clear/complete is rejected. Mainnet creation is rejected
+while mainnet is disabled.
 
 ## Pricing
 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01.
@@ -1159,6 +1180,6 @@ description: Run private sensitive-file tools through Ownerz with quote-before-c
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
 8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
-Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, image_resize, ocr_image, transcribe_video (Workers AI Whisper, file or direct media URL, per billed minute), and website_screenshot run on Cloudflare providers with daily caps; pdf_to_markdown, markdown_to_pdf, and qr_generate are live. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
+Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, hosted image_resize, ocr_image, transcribe_video, website_screenshot and zor_proxy are metered-provider and Mainnet only: Sepolia quote/run reject with tool_unavailable_on_network and no charge, mainnet is not open yet (image_resize in the web app is local and free); pdf_to_markdown, markdown_to_pdf, and qr_generate are live. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;
