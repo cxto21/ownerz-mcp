@@ -44,11 +44,17 @@ function ownerzShareFile(blob, name, url) {
   } catch (e) { return Promise.resolve(false); }
 }
 function ownerzPrepareDownload(blob, name, mount) {
-  var safe = String(name || "ownerz-file").replace(/[\\\\/:*?"<>|]/g, "_");
+  // Bounded, control-char-free filename: it lands in link text, the
+  // download attribute, and the share sheet title.
+  var safe = String(name || "ownerz-file")
+    .replace(/[\\u0000-\\u001f\\u007f]/g, "_")
+    .replace(/[\\\\/:*?"<>|]/g, "_")
+    .trim().slice(0, 180) || "ownerz-file";
   var url = URL.createObjectURL(blob);
   ownerzDownloadUrls.push(url);
   while (ownerzDownloadUrls.length > 4) {
-    var old = ownerzDownloadUrls.shift();
+    // let, not var: each delayed revoke must capture its own URL.
+    let old = ownerzDownloadUrls.shift();
     setTimeout(function () { URL.revokeObjectURL(old); }, 60000);
   }
   var link = document.createElement("a");
@@ -71,6 +77,12 @@ function ownerzPrepareDownload(blob, name, mount) {
     if (prev) prev.remove();
     mount.appendChild(link);
   } else {
+    // Bounded like the blob URLs above: no unbounded pile of save links
+    // (older ones point at revoked URLs anyway).
+    if (typeof document.body.querySelectorAll === "function") {
+      var existing = document.body.querySelectorAll(".ownerz-save-link");
+      for (var i = 0; i + 4 <= existing.length; i++) existing[i].remove();
+    }
     document.body.appendChild(link);
   }
   return { link: link, url: url, name: safe, mobile: ownerzIsMobileOrInAppBrowser() };
