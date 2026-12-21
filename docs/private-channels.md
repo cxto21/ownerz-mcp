@@ -56,7 +56,9 @@ encrypts the file in 256 KiB AES-256-GCM chunks with the channel key and
 encrypts filename/type metadata the same way, then uploads ciphertext
 only (`POST /api/channels/<id>/files`, quote first at `.../files/quote`).
 Recipients download ciphertext (`.../files/<file_id>/download`) and
-decrypt in the browser. Price covers storage for the channel's remaining
+decrypt in the browser, then save through a visible **Save file** link
+(share sheet on mobile/in-app browsers, where programmatic blob
+downloads can be dropped silently). Price covers storage for the channel's remaining
 lifetime: 2 credits base + 1 per started MiB per started day remaining,
 charged exactly once with idempotency. Caps: 50 files and 25 MiB per
 channel; files are deleted with the channel at expiry. The server sees

@@ -7,6 +7,7 @@ import {
   STRK20_POOL_FEE_STRK_ATOMIC,
 } from "./payments";
 import { FAVICON_VERSION, siteHeadHtml } from "./site-meta";
+import { DOWNLOAD_CLIENT_JS } from "./download-client";
 import { activeUsernameRow, normalizeUsername, verifyUsernameProof } from "./usernames";
 
 // Private channels: dynamically generated group-chat links where only
@@ -1211,6 +1212,7 @@ button{background:#8fd8ff;border:0;color:#04102a;font-weight:700;cursor:pointer}
 <p class="small warn">Voice/video meet is gated for now: it needs a Cloudflare Realtime SFU application and bills media egress, so it stays off while Ownerz runs free/testnet.</p>
 </div></main>
 <script>
+${DOWNLOAD_CLIENT_JS}
 const CHANNEL_ID = ${JSON.stringify(safeId)};
 const FAVICON_VERSION = ${JSON.stringify(FAVICON_VERSION)};
 const $ = (s) => document.querySelector(s);
@@ -1308,10 +1310,12 @@ async function downloadFile(plain, button){
       parts.push(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(chunk.iv) }, messageKey, unb64(chunk.ciphertext)));
     }
     const blob = new Blob(parts, { type: meta.type || "application/octet-stream" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = String(meta.name || plain.name || "ownerz-file").replace(/[\\/:*?"<>|]/g, "_");
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    // Async decrypt loses the tap gesture; in-app browsers may drop a
+    // programmatic blob download, so leave a visible Save file link
+    // beside the button for a real tap (share sheet on mobile).
+    const mount = document.createElement("span");
+    button.after(mount);
+    ownerzSaveBlob(blob, String(meta.name || plain.name || "ownerz-file"), mount);
     button.textContent = "Download decrypted file";
   } catch (error) { $("#status").textContent = error.message; button.textContent = "Retry download"; }
   finally { button.disabled = false; }

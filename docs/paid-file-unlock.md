@@ -73,6 +73,12 @@ holders can start payment or download.
   a password gate on top of key escrow, not E2E encryption against
   Ownerz, and a weak password can still be guessed offline if the
   verifier leaks: use a long passphrase.
+- After payment the file decrypts in the tab and the page shows a
+  visible **Save file** link: mobile and in-app browsers (for example
+  Ready X) can silently drop a programmatic blob download, especially
+  after asynchronous decryption, so the save tap uses the share sheet
+  where available and otherwise opens the file in a new tab. Plaintext
+  is never uploaded to the server to get a Content-Disposition header.
 - After payment the unlock page shows the claim token with a copy
   button. Save it: it is the receipt for re-downloading within the
   window (expiry or 7 days after payment, with the password if set).
