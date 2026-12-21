@@ -1160,6 +1160,7 @@ export async function authenticateOAuthToken(env: Env, token: string, expectedRe
     authMethod: "oauth",
     apiKeyKind: "oauth",
     oauthClientId: String(row.client_id),
+    network: "starknet-sepolia",
   };
 }
 

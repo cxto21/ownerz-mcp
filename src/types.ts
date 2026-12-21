@@ -1,3 +1,5 @@
+import type { Network } from "./network";
+
 export interface Env {
   DB: D1Database;
   KV: KVNamespace;
@@ -67,6 +69,18 @@ export interface Env {
   /** Central Lumo key for the private-agent chat. Absent = session-key
    *  mode only; setting it is a spend decision (Ownerz pays Proton). */
   LUMO_API_KEY?: string;
+  /**
+   * Mainnet configuration slots (Phase 0). Deliberately unset in
+   * production: mainnet is hard-disabled in src/network.ts and
+   * unconfigured by construction. Setting these alone enables nothing.
+   */
+  STARKNET_MAINNET_RPC_URL?: string;
+  MAINNET_CHECKOUT_CONTRACT_ADDRESS?: string;
+  MAINNET_BENEFICIARY_ADDRESS?: string;
+  MAINNET_USDC_ADDRESS?: string;
+  MAINNET_STRK_ADDRESS?: string;
+  MAINNET_STRK20_POOL_ADDRESS?: string;
+  MAINNET_STRK20_HELPER_ADDRESS?: string;
 }
 
 export interface AuthContext {
@@ -84,6 +98,13 @@ export interface AuthContext {
   sessionId?: string;
   sessionAuthenticatedAt?: number;
   sessionExpiresAt?: number;
+  /**
+   * Network this credential operates on. Defaults to starknet-sepolia
+   * (see authNetwork in src/network.ts); credentials are bound to a
+   * network server-side in a later Phase 0 slice, and a loose `network`
+   * request field is never trusted to spend another balance.
+   */
+  network?: Network;
 }
 
 export class OwnerzError extends Error {

@@ -29,6 +29,21 @@ import { fetchTranscribeMedia } from "./tools/transcribe-video";
 import { toBase64 } from "./crypto";
 import { consumeRateLimit, recordAuditEvent } from "./security";
 import { insertSplitStatement, planToolRevenueSplit } from "./tool-revenue";
+import { authNetwork, requireNetworkEnabled } from "./network";
+import {
+  ensureBalanceRow,
+  getNetworkBalance,
+  refundReservationStatement,
+  releaseReservation,
+  reserveCredits,
+  settleReservationStatement,
+  syncMirrorStatement,
+} from "./balances";
+
+/** Single debit/refund helper for every credit-spending path (Phase 0
+ *  slice 0.2). Implementation lives in src/balances.ts to avoid an
+ *  import cycle with tool-revenue; this is the core entry point. */
+export { availableCredits, debitCredits, refundCredits, getNetworkBalance } from "./balances";
 
 const now = () => Math.floor(Date.now() / 1000);
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -66,6 +81,7 @@ export async function authenticate(env: Env, request: Request): Promise<AuthCont
     spendingCapCredits: Number(row.spending_cap_credits),
     authMethod: "api_key",
     apiKeyKind: kind as AuthContext["apiKeyKind"],
+    network: "starknet-sepolia",
   };
 }
 
@@ -81,15 +97,16 @@ export function requireAuth(auth: AuthContext | null): AuthContext {
 }
 
 export async function getBalance(env: Env, auth: AuthContext) {
-  const row = await env.DB.prepare(
-    "SELECT balance_credits, reserved_credits, spent_credits FROM accounts WHERE id = ?",
-  ).bind(auth.accountId).first<Record<string, number>>();
-  if (!row) throw new OwnerzError("account_not_found", "Account not found", 404);
+  // Per-network balance (Phase 0 slice 0.2): reads account_balances for
+  // the credential's network. Mainnet reads as a lazy zero row; it is
+  // never debitable while mainnet is hard-disabled.
+  const balance = await getNetworkBalance(env, auth.accountId, authNetwork(auth));
   return {
-    available_credits: Number(row.balance_credits),
-    balance_credits: Number(row.balance_credits),
-    reserved_credits: Number(row.reserved_credits),
-    spent_credits: Number(row.spent_credits),
+    network: balance.network,
+    available_credits: balance.available_credits,
+    balance_credits: balance.balance_credits,
+    reserved_credits: balance.reserved_credits,
+    spent_credits: balance.spent_credits,
   };
 }
 
@@ -143,6 +160,7 @@ async function createReceipt(env: Env, accountId: string, kind: string, referenc
 
 export async function runTool(env: Env, auth: AuthContext, toolId: string, input: Record<string, unknown>, idempotencyKey: string) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
+  const network = requireNetworkEnabled(authNetwork(auth));
   if (!idempotencyKey || idempotencyKey.length > 128) {
     throw new OwnerzError("invalid_idempotency_key", "idempotency_key is required and must be at most 128 characters");
   }
@@ -213,12 +231,8 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
      VALUES (?, ?, ?, ?, ?, 'quoted', ?, ?, ?, ?)`,
   ).bind(jobId, auth.accountId, auth.apiKeyId, toolId, credits, idempotencyKey, inputHash, timestamp, timestamp).run();
 
-  const reserveAccount = await env.DB.prepare(
-    `UPDATE accounts
-        SET balance_credits = balance_credits - ?, reserved_credits = reserved_credits + ?
-      WHERE id = ? AND balance_credits >= ?`,
-  ).bind(credits, credits, auth.accountId, credits).run();
-  if (!reserveAccount.meta.changes) {
+  const reserved = await reserveCredits(env, auth.accountId, network, credits);
+  if (!reserved) {
     await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'insufficient_balance', updated_at = ? WHERE id = ?")
       .bind(now(), jobId).run();
     const balance = await getBalance(env, auth);
@@ -233,9 +247,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
       WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
   ).bind(credits, auth.apiKeyId, now(), credits).run();
   if (!reserveKey.meta.changes) {
-    await env.DB.prepare(
-      `UPDATE accounts SET balance_credits = balance_credits + ?, reserved_credits = reserved_credits - ? WHERE id = ?`,
-    ).bind(credits, credits, auth.accountId).run();
+    await releaseReservation(env, auth.accountId, network, credits);
     await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'spending_cap_exceeded', updated_at = ? WHERE id = ?")
       .bind(now(), jobId).run();
     throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
@@ -267,9 +279,8 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
       // charge (exactly-once, unique per job); gated off by default.
       const split = await planToolRevenueSplit(env, { toolId, payerAccountId: auth.accountId, grossCredits: credits });
       await env.DB.batch([
-        env.DB.prepare(
-          `UPDATE accounts SET reserved_credits = reserved_credits - ?, spent_credits = spent_credits + ? WHERE id = ?`,
-        ).bind(credits, credits, auth.accountId),
+        settleReservationStatement(env, auth.accountId, network, credits),
+        ...(network === "starknet-sepolia" ? [syncMirrorStatement(env, auth.accountId)] : []),
         env.DB.prepare(
           `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
            VALUES (?, ?, 'tool_spend', ?, ?, ?)`,
@@ -285,9 +296,8 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     ).bind(error instanceof OwnerzError ? error.code : "tool_failed", now(), jobId).run();
     if (refund.meta.changes) {
       await env.DB.batch([
-        env.DB.prepare(
-          `UPDATE accounts SET balance_credits = balance_credits + ?, reserved_credits = reserved_credits - ? WHERE id = ?`,
-        ).bind(credits, credits, auth.accountId),
+        refundReservationStatement(env, auth.accountId, network, credits),
+        ...(network === "starknet-sepolia" ? [syncMirrorStatement(env, auth.accountId)] : []),
         env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
         env.DB.prepare(
           `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
@@ -394,7 +404,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
   if (!Number.isInteger(credits) || credits < (opts.fixedAmountAtomic || opts.paymentLinkId ? 1 : 100) || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
-  const payments = resolvePaymentConfig(env);
+  const payments = resolvePaymentConfig(env, requireNetworkEnabled(authNetwork(auth)));
   if (!payments.paymentsEnabled || !payments.checkoutContractAddress || !payments.beneficiaryAddress) {
     throw new OwnerzError(
       "topup_not_configured",
@@ -499,7 +509,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   if (!Number.isInteger(credits) || credits < (opts.fixedAmountAtomic || opts.paymentLinkId ? 1 : 100) || credits > 100_000) {
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
-  const payments = resolvePaymentConfig(env);
+  const payments = resolvePaymentConfig(env, requireNetworkEnabled(authNetwork(auth)));
   const helperAddress = normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS);
   if (!payments.paymentsEnabled || !payments.checkoutContractAddress || !payments.beneficiaryAddress || !helperAddress) {
     throw new OwnerzError(
@@ -626,6 +636,12 @@ export async function issueSessionCredential(env: Env, walletAddress: string) {
       `INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at)
        VALUES (?, ?, 100, 0, 0, ?)`,
     ).bind(accountId, normalized, now()).run();
+    // Welcome grant lives on Sepolia only; mainnet is born at zero.
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO account_balances
+         (account_id, network, available_credits, reserved_credits, spent_credits)
+       VALUES (?, 'starknet-sepolia', 100, 0, 0)`,
+    ).bind(accountId).run();
     await env.DB.prepare(
       `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at)
        VALUES (?, ?, 'welcome_grant', 100, ?, ?)`,
@@ -662,6 +678,7 @@ export async function issueSessionCredential(env: Env, walletAddress: string) {
       env.DB.prepare("UPDATE api_keys SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ?").bind(timestamp, String(row.id)),
     ]).catch(() => undefined);
   }
+  await ensureBalanceRow(env, String(account.id), "starknet-sepolia");
   return {
     account_id: account.id,
     key_id: keyId,
@@ -689,6 +706,9 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
   // creator wallet. No ledger entry, no balance change.
   const isPaymentLink = Boolean(intent.payment_link_id);
   const creditsAdded = isPaymentLink ? 0 : Number(intent.credits);
+  // Top-up intents are Sepolia in this phase (mainnet top-up creation is
+  // rejected before an intent exists); credit the Sepolia balance row.
+  await ensureBalanceRow(env, accountId, "starknet-sepolia");
   // Exactly once, atomically: the intent flips pending -> credited, the
   // balance moves only while credited_at is still unset, and the ledger
   // entry is unique per intent. A duplicate/concurrent verify (or a retry
@@ -707,12 +727,13 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
         ) AND ? = 0`,
     ).bind(id("led"), accountId, "topup", creditsAdded, intentId, creditedAt, intentId, isPaymentLink ? 1 : 0),
     env.DB.prepare(
-      `UPDATE accounts SET balance_credits = balance_credits + ?
-        WHERE id = ? AND EXISTS (
+      `UPDATE account_balances SET available_credits = available_credits + ?
+        WHERE account_id = ? AND network = 'starknet-sepolia' AND EXISTS (
           SELECT 1 FROM payment_intents
            WHERE id = ? AND status = 'credited' AND credited_at IS NULL
         )`,
     ).bind(creditsAdded, accountId, intentId),
+    syncMirrorStatement(env, accountId),
     env.DB.prepare(
       "UPDATE payment_intents SET credited_at = ? WHERE id = ? AND status = 'credited' AND credited_at IS NULL",
     ).bind(creditedAt, intentId),
@@ -737,16 +758,15 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     checkout_contract_address: intent.checkout_contract_address ?? null,
     escrow: "checkout_contract",
   });
-  const account = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-    .bind(accountId).first<Record<string, number>>();
+  const account = await getNetworkBalance(env, accountId, "starknet-sepolia").catch(() => null);
   return {
     intent_id: intentId,
     status: isPaymentLink ? "paid" : "credited",
     credits: creditsAdded,
     credits_added: creditsAdded,
     payout_owed_to: isPaymentLink ? intent.beneficiary_address ?? null : null,
-    balance_credits: account ? Number(account.balance_credits) : null,
-    available_credits: account ? Number(account.balance_credits) : null,
+    balance_credits: account ? account.available_credits : null,
+    available_credits: account ? account.available_credits : null,
     tx_hash: normalizedTxHash,
     intent_hash: intent.intent_hash ?? null,
     payment_mode: intent.payment_mode ?? "public",
@@ -997,8 +1017,14 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null, requestI
   ).bind(id("led"), auth.accountId, auth.accountId, timestamp).run();
   const claimed = Boolean(ledger.meta.changes);
   if (claimed) {
+    // Trial grant is Sepolia-only; it never appears on mainnet.
+    await ensureBalanceRow(env, auth.accountId, "starknet-sepolia");
     await env.DB.batch([
-      env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + 25 WHERE id = ?").bind(auth.accountId),
+      env.DB.prepare(
+        `UPDATE account_balances SET available_credits = available_credits + 25
+          WHERE account_id = ? AND network = 'starknet-sepolia'`,
+      ).bind(auth.accountId),
+      syncMirrorStatement(env, auth.accountId),
       env.DB.prepare(
         `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind)
          VALUES (?, ?, ?, ?, ?, 25, 0, ?, NULL, ?, 'trial')`,

@@ -244,6 +244,7 @@ export async function createPaymentLinkIntent(
     walletAddress: String(creator?.wallet_address ?? row.beneficiary_address),
     scopes: ["topup:create"],
     spendingCapCredits: 0,
+    network: "starknet-sepolia",
   };
   const intentExpiresAt = Math.min(
     Number(row.expires_at),

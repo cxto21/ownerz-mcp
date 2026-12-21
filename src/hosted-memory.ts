@@ -1,6 +1,8 @@
 import { decryptEnvelope, encryptEnvelope, sha256Hex, sha512Hex, timingSafeEqual, type MemoryEnvelope } from "./crypto";
 import { consumeRateLimit } from "./security";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { availableCredits, debitCredits, refundCredits } from "./core";
+import { authNetwork } from "./network";
 
 // Hosted encrypted Private Brain memories. Local Private Brain stays free
 // (user-owned vault, zero Ownerz storage cost). Hosted storage has a real
@@ -192,47 +194,23 @@ function notifications(rows: Record<string, unknown>[], at = now()) {
 
 async function charge(env: Env, auth: AuthContext, credits: number, kind: string, reference: string, timestamp: number) {
   if (!Number.isInteger(credits) || credits <= 0) throw new OwnerzError("hosted_memory_corrupt", "Invalid credit amount", 500);
-  const debit = await env.DB.prepare(
-    "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
-  ).bind(credits, credits, auth.accountId, credits).run();
-  if (!debit.meta.changes) {
-    const row = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-      .bind(auth.accountId).first<Record<string, number>>();
-    throw new OwnerzError("insufficient_balance", "Insufficient Ownerz credits", 402, {
-      balance_credits: row ? Number(row.balance_credits) : 0,
-      estimated_cost_credits: credits, topup_tool: "create_topup",
-    });
-  }
-  const spendKey = await env.DB.prepare(
-    `UPDATE api_keys SET spent_credits = spent_credits + ?
-      WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
-  ).bind(credits, auth.apiKeyId, timestamp, credits).run();
-  if (!spendKey.meta.changes) {
-    await env.DB.prepare(
-      "UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?",
-    ).bind(credits, credits, auth.accountId).run();
-    throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
-  }
-  await env.DB.prepare(
-    "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-  ).bind(id("led"), auth.accountId, kind, -credits, reference, timestamp).run();
+  await debitCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    timestamp,
+    ledger: { kind, reference, timestamp },
+  });
 }
 
 async function refund(env: Env, auth: AuthContext, credits: number, kind: string, reference: string, timestamp: number) {
   if (!Number.isInteger(credits) || credits <= 0) return;
-  await env.DB.batch([
-    env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
-      .bind(credits, credits, auth.accountId),
-    env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
-    env.DB.prepare("INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(id("led"), auth.accountId, kind, credits, reference, timestamp),
-  ]);
+  await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    ledger: { kind, reference, timestamp },
+  });
 }
 
-async function balanceOf(env: Env, accountId: string): Promise<number | null> {
-  const row = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-    .bind(accountId).first<Record<string, number>>();
-  return row ? Number(row.balance_credits) : null;
+async function balanceOf(env: Env, auth: AuthContext): Promise<number | null> {
+  return availableCredits(env, auth);
 }
 
 /** Delete ciphertext past the grace period. Called by the daily cron and
@@ -268,7 +246,7 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
       throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
     }
     return { ...memoryView(existing), already_stored: true, credits_charged: 0,
-      balance_credits: await balanceOf(env, auth.accountId) };
+      balance_credits: await balanceOf(env, auth) };
   };
   if (idempotencyKey) {
     const existing = await env.DB.prepare(
@@ -332,7 +310,7 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
   return {
     ...(row ? memoryView(row, timestamp) : { memory_id: memoryId }),
     credits_charged: credits, usd_reference: credits / 100,
-    balance_credits: await balanceOf(env, auth.accountId),
+    balance_credits: await balanceOf(env, auth),
     crypto: "AES-256-GCM envelope at rest, PQC-ready versioned wrap layer (not full PQC). Worker saw plaintext in memory on write; not end-to-end encrypted.",
     note: `Stored encrypted until expiry, then a ${HOSTED_MEMORY.graceDays}-day grace period with warnings on your account, then deleted. Extend any time to keep it. Local Private Brain remains free.`,
   };
@@ -423,7 +401,7 @@ export async function extendHostedMemory(env: Env, auth: AuthContext, input: Rec
     .bind(memoryId).first<Record<string, unknown>>();
   return {
     extended: true, credits_charged: credits, usd_reference: credits / 100,
-    balance_credits: await balanceOf(env, auth.accountId),
+    balance_credits: await balanceOf(env, auth),
     memory: fresh ? memoryView(fresh, timestamp) : null,
   };
 }

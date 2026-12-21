@@ -146,6 +146,7 @@ export async function authenticateSession(env: Env, request: Request): Promise<A
     spendingCapCredits,
     authMethod: "session",
     apiKeyKind: (String(row.key_kind ?? "session") === "api_key" ? "user" : String(row.key_kind ?? "session")) as AuthContext["apiKeyKind"],
+    network: "starknet-sepolia",
     sessionId: String(row.session_id),
     sessionAuthenticatedAt: authenticatedAt,
     sessionExpiresAt,

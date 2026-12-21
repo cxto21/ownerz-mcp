@@ -1,6 +1,7 @@
 import { hash } from "starknet";
 import { sha256Hex } from "./crypto";
 import { medianStrkRateUsd, validateStrkRateUsd } from "./pricing";
+import { DEFAULT_NETWORK, isNetworkEnabled, NETWORKS, type Network } from "./network";
 
 /**
  * Ownerz Checkout payment model (Starknet Sepolia, escrow contract).
@@ -32,6 +33,9 @@ export interface PaymentEnv {
   STARKNET_CHAIN_ID?: string;
   USDC_ADDRESS?: string;
   STRK_ADDRESS?: string;
+  /** Mainnet slots: unset in production; setting them enables nothing. */
+  MAINNET_CHECKOUT_CONTRACT_ADDRESS?: string;
+  MAINNET_BENEFICIARY_ADDRESS?: string;
   KV?: KVNamespace;
 }
 
@@ -116,9 +120,33 @@ export const OPEN_NOTE_DUST_ATOMIC = 1n;
  */
 export const STRK20_POOL_FEE_STRK_ATOMIC = 2_000_000_000_000_000_000n;
 
-export function resolvePaymentConfig(env: PaymentEnv): ResolvedPaymentConfig {
-  const network = (env.STARKNET_CHAIN_ID ?? "SN_SEPOLIA").trim() || "SN_SEPOLIA";
-  const testnetOnly = network === "SN_SEPOLIA";
+export function resolvePaymentConfig(
+  env: PaymentEnv,
+  network: Network = DEFAULT_NETWORK,
+): ResolvedPaymentConfig {
+  // Mainnet is hard-disabled (src/network.ts) and unconfigured by
+  // construction: its slots are empty in production, and even a filled
+  // slot cannot enable payments while the network is disabled.
+  if (!isNetworkEnabled(network)) {
+    return {
+      network: NETWORKS[network].chainId,
+      testnetOnly: false,
+      mainnetEnabled: false,
+      checkoutContractAddress: normalizeStarknetAddressOrNull(
+        env.MAINNET_CHECKOUT_CONTRACT_ADDRESS,
+      ),
+      checkoutConfigured: false,
+      beneficiaryAddress: normalizeStarknetAddressOrNull(
+        env.MAINNET_BENEFICIARY_ADDRESS,
+      ),
+      beneficiaryConfigured: false,
+      configured: false,
+      paymentsEnabled: false,
+      status: "mainnet_disabled",
+    };
+  }
+  const chainId = (env.STARKNET_CHAIN_ID ?? "SN_SEPOLIA").trim() || "SN_SEPOLIA";
+  const testnetOnly = chainId === "SN_SEPOLIA";
   const checkoutContractAddress = normalizeStarknetAddressOrNull(
     env.CHECKOUT_CONTRACT_ADDRESS,
   );
@@ -139,7 +167,7 @@ export function resolvePaymentConfig(env: PaymentEnv): ResolvedPaymentConfig {
         ? "beneficiary_pending"
         : "configured";
   return {
-    network,
+    network: chainId,
     testnetOnly,
     mainnetEnabled: false,
     checkoutContractAddress,
@@ -157,8 +185,8 @@ export function resolvePaymentConfig(env: PaymentEnv): ResolvedPaymentConfig {
  * catalog. Contains the checkout contract only; the beneficiary/treasury
  * address is deliberately absent in every state.
  */
-export function publicPaymentDestination(env: PaymentEnv) {
-  const config = resolvePaymentConfig(env);
+export function publicPaymentDestination(env: PaymentEnv, network: Network = DEFAULT_NETWORK) {
+  const config = resolvePaymentConfig(env, network);
   const message = config.paymentsEnabled
     ? "Sepolia testnet top-ups are paid to the Ownerz Checkout contract, which holds them in escrow and releases to the configured beneficiary or refunds the payer under the contract rules. Never pay a personal wallet for Ownerz credits. Mainnet payments are disabled pending explicit approval and legal review."
     : config.status === "mainnet_disabled"

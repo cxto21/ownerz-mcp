@@ -1,0 +1,157 @@
+import { OwnerzError, type Env } from "./types";
+
+/**
+ * Network abstraction (Phase 0, slices 0.1/0.2).
+ *
+ * `network` is server-side context for identity, balance, credential,
+ * job, ledger, receipt, and payment rail. Starknet Sepolia is the only
+ * enabled network. Starknet mainnet exists as a type, a chain constant,
+ * an empty configuration slot, and a zero balance row shape — and is
+ * hard-disabled: no environment flag, request field, or configuration
+ * value can enable it in this phase. Enabling mainnet requires a
+ * separate explicit approval, legal review, and a code change that
+ * flips NETWORKS_ENABLED, per docs/evidence-and-truth-sheet.md.
+ *
+ * Testnet and mainnet credits are never converted or mixed.
+ */
+export type Network = "starknet-sepolia" | "starknet-mainnet";
+
+export const DEFAULT_NETWORK: Network = "starknet-sepolia";
+
+export interface NetworkInfo {
+  network: Network;
+  /** Starknet chain id string as reported by RPC / SNIP-12 domain. */
+  chainId: string;
+  label: string;
+  testnet: boolean;
+}
+
+export const NETWORKS: Record<Network, NetworkInfo> = {
+  "starknet-sepolia": {
+    network: "starknet-sepolia",
+    chainId: "SN_SEPOLIA",
+    label: "Starknet Sepolia testnet",
+    testnet: true,
+  },
+  "starknet-mainnet": {
+    network: "starknet-mainnet",
+    chainId: "SN_MAIN",
+    label: "Starknet mainnet",
+    testnet: false,
+  },
+};
+
+/**
+ * Hard enablement table. Mainnet is `false` in code, not behind an
+ * environment flag: configuration alone must never turn real money on.
+ */
+export const NETWORKS_ENABLED: Record<Network, boolean> = {
+  "starknet-sepolia": true,
+  "starknet-mainnet": false,
+};
+
+export function isNetwork(value: unknown): value is Network {
+  return value === "starknet-sepolia" || value === "starknet-mainnet";
+}
+
+/** Parse an untrusted network value; anything unknown fails closed. */
+export function parseNetwork(value: unknown): Network {
+  if (isNetwork(value)) return value;
+  throw new OwnerzError(
+    "invalid_network",
+    "network must be starknet-sepolia or starknet-mainnet",
+    400,
+  );
+}
+
+export function networkForChainId(chainId: string | undefined | null): Network | null {
+  const normalized = (chainId ?? "").trim();
+  for (const info of Object.values(NETWORKS)) {
+    if (info.chainId === normalized) return info.network;
+  }
+  return null;
+}
+
+export function chainIdForNetwork(network: Network): string {
+  return NETWORKS[network].chainId;
+}
+
+export function isNetworkEnabled(network: Network): boolean {
+  return NETWORKS_ENABLED[network] === true;
+}
+
+/**
+ * Gate every entry point that could spend, credit, or create value on a
+ * network. Mainnet is rejected with a human error before any balance,
+ * intent, or provider work happens; no credits are charged.
+ */
+export function requireNetworkEnabled(network: Network): Network {
+  if (!isNetworkEnabled(network)) {
+    throw new OwnerzError(
+      "network_not_enabled",
+      "Starknet mainnet is not enabled on Ownerz yet. Mainnet credits cannot be bought, spent, or moved until mainnet is explicitly approved and opened. No credits were charged.",
+      503,
+      { network, mainnet_enabled: false },
+    );
+  }
+  return network;
+}
+
+/** The network an authenticated context operates on (Sepolia default). */
+export function authNetwork(auth: { network?: Network } | null | undefined): Network {
+  return auth?.network && isNetwork(auth.network) ? auth.network : DEFAULT_NETWORK;
+}
+
+export interface NetworkConfig {
+  network: Network;
+  chainId: string;
+  enabled: boolean;
+  rpcUrl: string | null;
+  checkoutContractAddress: string | null;
+  beneficiaryAddress: string | null;
+  usdcAddress: string | null;
+  strkAddress: string | null;
+  strk20PoolAddress: string | null;
+  strk20HelperAddress: string | null;
+}
+
+function clean(value: string | undefined | null): string | null {
+  const trimmed = (value ?? "").trim();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Per-network configuration read from Env. Sepolia reads the existing
+ * variables unchanged. Mainnet reads MAINNET_* variables that are
+ * deliberately unset in production, so mainnet is unconfigured by
+ * construction as well as disabled by NETWORKS_ENABLED. Reading this
+ * config never enables anything.
+ */
+export function resolveNetworkConfig(env: Env, network: Network): NetworkConfig {
+  if (network === "starknet-mainnet") {
+    return {
+      network,
+      chainId: NETWORKS[network].chainId,
+      enabled: false,
+      rpcUrl: clean(env.STARKNET_MAINNET_RPC_URL),
+      checkoutContractAddress: clean(env.MAINNET_CHECKOUT_CONTRACT_ADDRESS),
+      beneficiaryAddress: clean(env.MAINNET_BENEFICIARY_ADDRESS),
+      usdcAddress: clean(env.MAINNET_USDC_ADDRESS),
+      strkAddress: clean(env.MAINNET_STRK_ADDRESS),
+      strk20PoolAddress: clean(env.MAINNET_STRK20_POOL_ADDRESS),
+      strk20HelperAddress: clean(env.MAINNET_STRK20_HELPER_ADDRESS),
+    };
+  }
+  return {
+    network,
+    chainId: NETWORKS[network].chainId,
+    enabled: true,
+    rpcUrl: clean(env.STARKNET_RPC_URL),
+    checkoutContractAddress: clean(env.CHECKOUT_CONTRACT_ADDRESS),
+    beneficiaryAddress: clean(env.BENEFICIARY_ADDRESS) ?? clean(env.TREASURY_ADDRESS),
+    usdcAddress: clean(env.USDC_ADDRESS),
+    strkAddress: clean(env.STRK_ADDRESS),
+    strk20PoolAddress: clean(env.STRK20_POOL_ADDRESS),
+    strk20HelperAddress: clean(env.STRK20_HELPER_ADDRESS),
+  };
+}
