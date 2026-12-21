@@ -1,8 +1,9 @@
 //! OwnerzGateAnonymizer: STRK20 anonymizer (helper) contract that proves a
-//! shielded-STRK threshold for token-gated private channels.
+//! shielded-token threshold (the gate token is a constructor parameter:
+//! one anonymizer instance per token, e.g. STRK and USDC) for token-gated private channels.
 //!
 //! Pattern (atomic, one transaction, orchestrated by the privacy pool):
-//!   pool withdraws exactly `amount` STRK to this contract
+//!   pool withdraws exactly `amount` of the gate token to this contract
 //!   -> pool calls `privacy_invoke(challenge_felt, token, amount, note_id)`
 //!   -> this contract emits `GateCleared` and approves the pool
 //!   -> this contract returns one `OpenNoteDeposit` of the full `amount`
@@ -22,12 +23,12 @@
 //!
 //! Security notes:
 //! - Only the pinned pool address from the constructor may call
-//!   `privacy_invoke`. The owner, pool, and STRK token addresses are
+//!   `privacy_invoke`. The owner, pool, and gate token addresses are
 //!   immutable (no setters, no ownership transfer): if any of them changes,
 //!   deploy a new anonymizer and reconfigure the verifier. Immutability
 //!   removes owner-key redirection of in-flight clearances; the owner key
 //!   can only pause new clearances and rescue stray funds.
-//! - Only the pinned STRK token is accepted. A clearance in any other token
+//! - Only the gate token pinned at construction is accepted. A clearance in any other token
 //!   can never emit `GateCleared`.
 //! - `claimed[challenge]` is set before any external call and is never
 //!   cleared: one challenge clears exactly once, even across pool retries or
@@ -63,7 +64,7 @@ pub mod OwnerzGateAnonymizer {
     struct Storage {
         owner: ContractAddress,
         pool: ContractAddress,
-        strk_token: ContractAddress,
+        gate_token: ContractAddress,
         paused: bool,
         claimed: Map<felt252, bool>,
     }
@@ -115,14 +116,14 @@ pub mod OwnerzGateAnonymizer {
         ref self: ContractState,
         owner: ContractAddress,
         pool: ContractAddress,
-        strk_token: ContractAddress,
+        gate_token: ContractAddress,
     ) {
         assert_nonzero(owner, 'owner is zero');
         assert_nonzero(pool, 'pool is zero');
-        assert_nonzero(strk_token, 'token is zero');
+        assert_nonzero(gate_token, 'token is zero');
         self.owner.write(owner);
         self.pool.write(pool);
-        self.strk_token.write(strk_token);
+        self.gate_token.write(gate_token);
         self.paused.write(false);
     }
 
@@ -142,9 +143,10 @@ pub mod OwnerzGateAnonymizer {
             assert(get_caller_address() == self.pool.read(), 'only pool');
             assert(!self.paused.read(), 'paused');
             assert(challenge_felt != 0, 'challenge is zero');
-            // Token pinned to STRK at construction: a threshold mobilised
-            // in any other token proves nothing about shielded STRK.
-            assert(token == self.strk_token.read(), 'token not STRK');
+            // Gate token pinned at construction (STRK instance, USDC instance,
+            // ...): a threshold mobilised in any other token proves nothing
+            // about this gate.
+            assert(token == self.gate_token.read(), 'token not gate token');
             assert(amount > 0, 'amount is zero');
             assert(!self.claimed.read(challenge_felt), 'challenge claimed');
             // Anti-double-claim: consume the challenge before touching the
@@ -190,7 +192,7 @@ pub mod OwnerzGateAnonymizer {
         }
 
         fn token(self: @ContractState) -> ContractAddress {
-            self.strk_token.read()
+            self.gate_token.read()
         }
 
         fn is_claimed(self: @ContractState, challenge_felt: felt252) -> bool {
