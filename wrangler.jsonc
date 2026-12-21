@@ -1,0 +1,61 @@
+{
+  "name": "ownerz-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-18",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "webcrypto_modern_algorithms"
+  ],
+  "vars": {
+    "STARKNET_RPC_URL": "https://starknet-sepolia-rpc.publicnode.com",
+    "STARKNET_CHAIN_ID": "SN_SEPOLIA",
+    "USDC_ADDRESS": "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343",
+    "CHECKOUT_CONTRACT_ADDRESS": "0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d",
+    "STRK20_POOL_ADDRESS": "0x0254a6b2997ef52e9f830ce1f543f6b29768295e8d17e2267d672c552cfe0d91",
+    "SOULBOUND_BADGE_CONTRACT_ADDRESS": "0x0016ce002fe67fdc83f20409eb3524150f7264af8577c34d1db63c6ed7fa59b7",
+    "STRK20_HELPER_ADDRESS": "0x0781764c5cde6bf04c0f680fa37aeffb041ed82a3a3ab03169072026cacf3607",
+    "TOKEN_GATE_ANONYMIZER_ADDRESS": "0x02e2a80b66834559bc958db2a572d53feaf7bcfcea1cce66fed3a9da5b90858a",
+    "TOKEN_GATE_ANONYMIZER_STRK_ADDRESS": "0x02e2a80b66834559bc958db2a572d53feaf7bcfcea1cce66fed3a9da5b90858a",
+    "TOKEN_GATE_ANONYMIZER_USDC_ADDRESS": "0x07740e208c324ec6cc098c97b1ce3f4e8bbdbbc20c70b541726ba45fbdbc711d",
+    "PRIVACY_BRIDGE_ENABLED": "true",
+    "PRIVACY_BRIDGE_MAINNET_APPROVED": "false",
+    "BENEFICIARY_ADDRESS": "0x074b985112a5a3a67b1f0719c92650695fd29858117a40b5dbda831fddbe3cb0",
+    "RECEIPT_PUBLIC_KEY_JWK": "{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"zZORRM4fdU4GUY0NjJu-iYph0i38DSdS5G6zVh0sCyQ\"}",
+    "OWNERZ_ENVIRONMENT": "production",
+    "OWNERZ_KILL_SWITCH": "false",
+    "OWNERZ_DISABLED_OPERATIONS": "",
+    "ERC8257_CREATOR_ADDRESS": "",
+    "ERC8257_IMAGES_APPROVED": "false",
+    "X402_ENABLED": "false",
+    "X402_NETWORK": "base-sepolia",
+    "X402_PAY_TO": "",
+    "X402_MAINNET_APPROVED": "false",
+    "REMOVE_BACKGROUND_ENABLED": "true",
+    "OCR_ENABLED": "true",
+    "SCREENSHOT_ENABLED": "true",
+    "TURNSTILE_ENABLED": "false",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG2ghdjI7NHGHBeb"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ownerz-mcp",
+      "database_id": "e6e48fe6-cad8-4098-8234-2a2a2f53154c",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV",
+      "id": "569250e6fbee4e8a94f75975f8d06c8b"
+    }
+  ],
+  "images": { "binding": "IMAGES" },
+  "ai": { "binding": "AI" },
+  "browser": { "binding": "BROWSER" },
+  "triggers": {
+    "crons": [
+      "17 4 * * *"
+    ]
+  }
+}

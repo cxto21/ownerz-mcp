@@ -49,7 +49,7 @@ const auth: AuthContext = {
 function makeEnv(balance = 200) {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0018_private_channel_feature_config.sql", "0007_private_strk20_topups.sql", "0019_private_channel_threads_ephemeral.sql", "0021_usernames.sql", "0022_username_pqc.sql", "0027_channel_username_identity.sql", "0028_channel_token_gate.sql"]) {
+  for (const migration of ["0001_init.sql", "0005_security_ops.sql", "0011_payment_links.sql", "0012_payment_link_fixed_amount.sql", "0016_private_channels.sql", "0017_private_channel_files_payments.sql", "0018_private_channel_feature_config.sql", "0007_private_strk20_topups.sql", "0019_private_channel_threads_ephemeral.sql", "0021_usernames.sql", "0022_username_pqc.sql", "0027_channel_username_identity.sql", "0028_channel_token_gate.sql", "0030_channel_gate_token.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   db.exec("ALTER TABLE payment_intents ADD COLUMN payer_address TEXT");
@@ -691,9 +691,22 @@ describe("private E2E channels", () => {
 
 describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () => {
   it("parses gate config and rejects per-message recheck", () => {
-    expect(parseChannelGate({})).toEqual({ mode: "off", thresholdStrk: 0, recheckSeconds: 0 });
+    expect(parseChannelGate({})).toEqual({ mode: "off", token: "STRK", threshold: "0",
+      thresholdAtomic: "0", thresholdStrk: 0, recheckSeconds: 0 });
     expect(parseChannelGate({ token_gate_mode: "read_write", token_gate_threshold_strk: 200000 }))
-      .toEqual({ mode: "read_write", thresholdStrk: 200000, recheckSeconds: 86400 });
+      .toEqual({ mode: "read_write", token: "STRK", threshold: "200000",
+        thresholdAtomic: (200000n * 10n ** 18n).toString(), thresholdStrk: 200000, recheckSeconds: 86400 });
+    // Gate token is a parameter: USDC with an exact decimal threshold.
+    expect(parseChannelGate({ token_gate_mode: "public_read_write", token_gate_token: "USDC",
+      token_gate_threshold: "1000.50" }))
+      .toEqual({ mode: "public_read_write", token: "USDC", threshold: "1000.5",
+        thresholdAtomic: "1000500000", thresholdStrk: 0, recheckSeconds: 86400 });
+    expect(() => parseChannelGate({ token_gate_mode: "read_write", token_gate_token: "DAI",
+      token_gate_threshold: "5" })).toThrowError(/token_gate_token/);
+    expect(() => parseChannelGate({ token_gate_mode: "read_write", token_gate_token: "USDC",
+      token_gate_threshold: "1.0000001" })).toThrowError(/decimal/);
+    expect(() => parseChannelGate({ token_gate_mode: "read_write", token_gate_token: "USDC",
+      token_gate_threshold_strk: 5 })).toThrowError(/threshold/);
     expect(() => parseChannelGate({ token_gate_mode: "read_write", token_gate_threshold_strk: 0 })).toThrowError(/threshold/);
     expect(() => parseChannelGate({ token_gate_mode: "read_write", token_gate_threshold_strk: 5, token_gate_recheck_seconds: 1 }))
       .toThrowError(/per-message/);
@@ -709,6 +722,8 @@ describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () 
         token_gate_mode: mode, token_gate_threshold_strk: 200000, token_gate_recheck_seconds: 3600,
       }, "https://ownerz.example") as any;
       expect(created.token_gate.mode).toBe(mode);
+      expect(created.token_gate.token).toBe("STRK");
+      expect(created.token_gate.threshold).toBe("200000");
       expect(created.token_gate.threshold_strk).toBe(200000);
       expect(created.token_gate.status).toContain("gated");
       const joined = await joinPrivateChannel(env, created.channel_id, { access_token: accessToken }, "https://ownerz.example") as any;
@@ -739,7 +754,7 @@ describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () 
       await expect(postChannelMessage(env, created.channel_id, { ...member, ...sealed }))
         .rejects.toMatchObject({ code: "token_gate_clearance_required" });
       // Tampering with the threshold breaks the config hash.
-      db.prepare("UPDATE private_channels SET gate_threshold_strk = 1 WHERE id = ?").run(created.channel_id);
+      db.prepare("UPDATE private_channels SET gate_threshold_atomic = '1' WHERE id = ?").run(created.channel_id);
       await expect(listChannelMessages(env, created.channel_id, member, "https://ownerz.example"))
         .rejects.toMatchObject({ code: "channel_config_tampered" });
     }
@@ -808,7 +823,9 @@ describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () 
     }
     const card = webCatalog().find((t) => t.id === "private_channels") as any;
     const gateParam = card.params.find((param: any) => param.name === "token_gate_mode");
-    expect(gateParam.label).toBe("Shielded STRK gate");
+    expect(gateParam.label).toBe("Shielded token gate");
+    const tokenParam = card.params.find((param: any) => param.name === "token_gate_token");
+    expect(tokenParam.options.map((o: any) => o.value)).toEqual(["STRK", "USDC"]);
     expect(card.description).toContain("returns it to a shielded note in the same transaction");
   });
 
@@ -873,4 +890,65 @@ describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () 
     }
   });
 
+
+  it("USDC gate: creator-chosen token clears through the USDC anonymizer only", async () => {
+    const { env, db } = makeEnv();
+    const strkAnonymizer = `0x${"0".repeat(61)}abc`;
+    const usdcAnonymizer = `0x${"0".repeat(61)}123`;
+    (env as any).TOKEN_GATE_ANONYMIZER_STRK_ADDRESS = strkAnonymizer;
+    (env as any).STARKNET_RPC_URL = "https://rpc.example.invalid";
+    const secret = "cd".repeat(32);
+    const { accessToken, verifier } = await clientAccess(secret, 2);
+    const created = await createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 86400, max_members: 5,
+      token_gate_mode: "public_read_write", token_gate_token: "USDC",
+      token_gate_threshold: "1000.50", token_gate_recheck_seconds: 86400,
+    }, "https://ownerz.example") as any;
+    expect(created.token_gate).toMatchObject({ token: "USDC", threshold: "1000.5",
+      threshold_atomic: "1000500000", threshold_strk: 0, status: "gated_anonymizer_not_configured" });
+    const joined = await joinPrivateChannel(env, created.channel_id, { access_token: accessToken }, "https://ownerz.example") as any;
+    const member = { access_token: accessToken, member_id: joined.member_id, member_token: joined.member_token };
+    // STRK anonymizer configured does not ungate a USDC channel.
+    const gated = await channelGateChallenge(env, created.channel_id,
+      { ...member, wallet_address: `0x${"0".repeat(61)}def` }) as any;
+    expect(gated.status).toBe("gated_anonymizer_not_configured");
+    expect(gated.token).toBe("USDC");
+    await expect(verifyChannelGate(env, created.channel_id,
+      { ...member, challenge_id: gated.challenge_id, tx_hash: "0x123" }))
+      .rejects.toMatchObject({ code: "token_gate_not_configured", status: 501 });
+    // Configure the USDC instance: actions pin USDC + USDC anonymizer,
+    // pool fee stays shielded STRK, separate from the threshold.
+    (env as any).TOKEN_GATE_ANONYMIZER_USDC_ADDRESS = usdcAnonymizer;
+    const challenge = await channelGateChallenge(env, created.channel_id,
+      { ...member, wallet_address: `0x${"0".repeat(61)}def` }) as any;
+    const usdcCanon = "0x512feac6339ff7889822cb5aa2a86c848e9d392bb0e3e237c008674feed8343";
+    const amountFelt = `0x${1000500000n.toString(16)}`;
+    expect(challenge.status).toBe("live_sepolia");
+    expect(challenge.anonymizer_address).toBe(usdcAnonymizer);
+    expect(challenge.threshold_atomic).toBe("1000500000");
+    expect(challenge.shielded_required_atomic).toBe("1000500000");
+    expect(challenge.shielded_required).toMatchObject({ token: "USDC", pool_fee_token: "STRK" });
+    expect(challenge.wallet_api_actions).toEqual([
+      { type: "withdraw", token: usdcCanon, amount: amountFelt, recipient: "0x123" },
+      { type: "transfer", token: usdcCanon, amount: "OPEN", recipient: "0xdef" },
+      { type: "invoke", contract: "0x123",
+        calldata: [challenge.challenge_felt, usdcCanon, amountFelt, "${openNoteIds[0]}"] },
+    ]);
+    const fetchMock = vi.fn(async () => ({ json: async () => ({ result: {
+      execution_status: "SUCCEEDED",
+      events: [{ from_address: usdcAnonymizer, keys: ["0x1", challenge.challenge_felt],
+        data: [`0x${1000500000n.toString(16)}`, "0x0", "0x999"] }],
+    } }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const verified = await verifyChannelGate(env, created.channel_id,
+        { ...member, challenge_id: challenge.challenge_id, tx_hash: "0x5678abcd" }) as any;
+      expect(verified.cleared).toBe(true);
+      expect(verified.token_gate.token).toBe("USDC");
+    } finally { vi.unstubAllGlobals(); }
+    // Tampering with the gate token breaks the v5 config hash.
+    db.prepare("UPDATE private_channels SET gate_token = 'STRK' WHERE id = ?").run(created.channel_id);
+    await expect(listChannelMessages(env, created.channel_id, member, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "channel_config_tampered" });
+  });
 });
