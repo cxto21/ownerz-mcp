@@ -62,3 +62,28 @@ describe("landing alternatives", () => {
     });
   });
 });
+
+describe("Family Rivers promoted to home", () => {
+  it("home shows every live tool in family rivers, wallet/trial/intro intact", () => {
+    const catalog = webCatalog();
+    const html = homePage(origin, "sitekey", {
+      paymentsEnabled: true,
+      checkoutContractAddress: "0x123",
+      strk20HelperAddress: "0x456",
+    });
+    expect(html).toContain("Family Rivers");
+    expect(html).toContain('class="river"');
+    expect(html).toContain("data-search-input");
+    for (const tool of catalog) expect(html).toContain(`/app?tool=${tool.id}`);
+    // Wallet, trial, top-up and intro functionality stays on the home.
+    for (const id of ["walletSelect", "connect", "trial", "topup", "privateTopup", "keyBox"]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(html).toContain('id="ownerzIntro"');
+    expect(html).toContain("ownerz_intro_seen_v1");
+    // The old six-card grid and the design-review switcher are gone.
+    expect(html).not.toContain("Free safety tools");
+    expect(html).not.toContain("alt-switch");
+    expect(html).not.toContain('content="noindex"');
+  });
+});
