@@ -16,6 +16,8 @@
 // against a stored value), so constant-time comparison does not
 // apply; redaction is exact-value plus generic patterns.
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { debitCredits, refundCredits } from "./core";
+import { authNetwork } from "./network";
 import { redactSecrets } from "./secret-redaction";
 
 export const TRANSLATE_URL = "https://translate-api.proton.me/v1/translate";
@@ -178,20 +180,23 @@ export async function protonTranslate(env: Env, auth: AuthContext, input: Proton
   if (credits > 0) {
     if (!env?.DB) throw new OwnerzError("provider_not_enabled",
       "Ownerz-hosted translation is not configured; use your own Lumo session key. No credits were charged.", 503);
-    const debit = await env.DB.prepare(
-      "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
-    ).bind(credits, credits, auth.accountId, credits).run();
-    if (debit.meta.changes !== 1) throw new OwnerzError("insufficient_balance",
-      `This translation costs ${credits} credits in Ownerz-key mode. Top up or use your own Lumo session key.`, 402);
     try {
-      await env.DB.prepare(
-        "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      ).bind(`led_${crypto.randomUUID()}`, auth.accountId, "proton_translate", -credits, reference, Math.floor(Date.now() / 1000)).run();
-    } catch {
-      // Debit without its ledger entry must not stand.
-      await env.DB.prepare(
-        "UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?",
-      ).bind(credits, credits, auth.accountId).run().catch(() => {});
+      await debitCredits(env, auth.accountId, authNetwork(auth), credits, {
+        ledger: {
+          kind: "proton_translate",
+          reference,
+          id: `led_${crypto.randomUUID()}`,
+          timestamp: Math.floor(Date.now() / 1000),
+        },
+        reverseOnLedgerFailure: true,
+        insufficientDetails: false,
+        insufficientMessage:
+          `This translation costs ${credits} credits in Ownerz-key mode. Top up or use your own Lumo session key.`,
+      });
+    } catch (error) {
+      if (error instanceof OwnerzError && error.code === "insufficient_balance") throw error;
+      if (error instanceof OwnerzError && error.code === "network_not_enabled") throw error;
+      // Debit without its ledger entry must not stand (helper reversed it).
       throw new OwnerzError("internal_error",
         `Translation could not be recorded and was not sent (reference ${reference}); the debit was reversed.`, 500);
     }
@@ -252,10 +257,14 @@ export async function protonTranslate(env: Env, auth: AuthContext, input: Proton
   } catch (error) {
     if (credits > 0) {
       try {
-        await env.DB.batch([
-          env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?").bind(credits, credits, auth.accountId),
-          env.DB.prepare("INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(`led_${crypto.randomUUID()}`, auth.accountId, "proton_translate_refund", credits, reference, Math.floor(Date.now() / 1000)),
-        ]);
+        await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
+          ledger: {
+            kind: "proton_translate_refund",
+            reference,
+            id: `led_${crypto.randomUUID()}`,
+            timestamp: Math.floor(Date.now() / 1000),
+          },
+        });
       } catch {
         // Ambiguous batch outcome: never retry blind (double refund);
         // surface the reference for reconciliation instead.

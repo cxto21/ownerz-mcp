@@ -3,6 +3,8 @@ import { consumeRateLimit } from "./security";
 import { fetchZorProxy, fetchZorRaw } from "./tools/zor-proxy";
 import { sanitizeCss, transformBrowseHtml } from "./zor-browse";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { availableCredits, debitCredits, refundCredits } from "./core";
+import { authNetwork } from "./network";
 
 // ZOR time-based pricing. Ethan's original ZOR billed per minute of
 // browsing; this is that model on Ownerz credits. A session pack buys a
@@ -154,29 +156,13 @@ export async function buyZorSession(
   const token = `zor_sess_${randomToken(32)}`;
   const timestamp = now();
   const expiresAt = timestamp + pack.minutes * 60;
-  // Charge exactly once: conditional balance debit, conditional API-key
-  // spend, ledger entry unique per session. Any failure compensates.
-  const debit = await env.DB.prepare(
-    "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
-  ).bind(pack.credits, pack.credits, auth.accountId, pack.credits).run();
-  if (!debit.meta.changes) {
-    const row = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-      .bind(auth.accountId).first<Record<string, number>>();
-    throw new OwnerzError("insufficient_balance", "Insufficient Ownerz credits", 402, {
-      balance_credits: row ? Number(row.balance_credits) : 0,
-      estimated_cost_credits: pack.credits, topup_tool: "create_topup",
-    });
-  }
-  const spendKey = await env.DB.prepare(
-    `UPDATE api_keys SET spent_credits = spent_credits + ?
-      WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
-  ).bind(pack.credits, auth.apiKeyId, timestamp, pack.credits).run();
-  if (!spendKey.meta.changes) {
-    await env.DB.prepare(
-      "UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?",
-    ).bind(pack.credits, pack.credits, auth.accountId).run();
-    throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
-  }
+  // Charge exactly once through the core debit helper: conditional
+  // per-network balance debit, conditional API-key spend, ledger entry
+  // unique per session (in the batch below). Any failure compensates.
+  await debitCredits(env, auth.accountId, authNetwork(auth), pack.credits, {
+    apiKeyId: auth.apiKeyId,
+    timestamp,
+  });
   try {
     await env.DB.batch([
       env.DB.prepare(
@@ -192,15 +178,12 @@ export async function buyZorSession(
       ).bind(id("led"), auth.accountId, -pack.credits, sessionId, timestamp),
     ]);
   } catch (error) {
-    await env.DB.batch([
-      env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
-        .bind(pack.credits, pack.credits, auth.accountId),
-      env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(pack.credits, auth.apiKeyId),
-    ]);
+    await refundCredits(env, auth.accountId, authNetwork(auth), pack.credits, {
+      apiKeyId: auth.apiKeyId,
+    });
     throw error;
   }
-  const balance = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-    .bind(auth.accountId).first<Record<string, number>>();
+  const balanceCredits = await availableCredits(env, auth);
   return {
     session_id: sessionId,
     session_token: token,
@@ -220,7 +203,7 @@ export async function buyZorSession(
     bytes_cap: pack.bytesCap,
     bytes_remaining: pack.bytesCap,
     rate_per_minute: ZOR_RATE_PER_MINUTE,
-    balance_credits: balance ? Number(balance.balance_credits) : null,
+    balance_credits: balanceCredits,
     packs: ZOR_PACKS.map((p) => ({ minutes: p.minutes, credits: p.credits, requests_cap: p.requestsCap, bytes_cap: p.bytesCap })),
     note: "Token shown once; only its SHA-512 hash is stored. Send it as the x-zor-session header or session_token field, never in a URL. Fetches inside the window cost no extra credits; per-request zor_proxy stays 2 credits.",
   };
@@ -403,20 +386,11 @@ export async function extendZorSession(env: Env, auth: AuthContext, input: { ses
     if (!result.allowed) throw new OwnerzError("daily_cap_reached", "ZOR session daily cap reached; no credits were charged.", 429);
   }
   const credits = ZOR_EXTEND.credits;
-  const debit = await env.DB.prepare(
-    "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
-  ).bind(credits, credits, auth.accountId, credits).run();
-  if (!debit.meta.changes) throw new OwnerzError("insufficient_balance", "Insufficient Ownerz credits", 402,
-    { estimated_cost_credits: credits, topup_tool: "create_topup" });
-  const spendKey = await env.DB.prepare(
-    `UPDATE api_keys SET spent_credits = spent_credits + ?
-      WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
-  ).bind(credits, auth.apiKeyId, timestamp, credits).run();
-  if (!spendKey.meta.changes) {
-    await env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
-      .bind(credits, credits, auth.accountId).run();
-    throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
-  }
+  await debitCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    timestamp,
+    insufficientDetails: false,
+  });
   // Expiry computed in SQL from the current row, so concurrent extends
   // each add their full window instead of overwriting the same expiry.
   const update = await env.DB.prepare(
@@ -428,11 +402,9 @@ export async function extendZorSession(env: Env, auth: AuthContext, input: { ses
   ).bind(timestamp, ZOR_EXTEND.minutes * 60, ZOR_EXTEND.requestsCap, ZOR_EXTEND.bytesCap,
     String(row.id), ZOR_EXTEND.maxExtensions, ZOR_EXTEND.graceSeconds, timestamp).run();
   if (!update.meta.changes) {
-    await env.DB.batch([
-      env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
-        .bind(credits, credits, auth.accountId),
-      env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
-    ]);
+    await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
+      apiKeyId: auth.apiKeyId,
+    });
     throw new OwnerzError("zor_extend_failed", "ZOR session could not be extended; credits refunded", 409);
   }
   // Unique reference per extend: ledger_entries has UNIQUE(kind,
@@ -446,11 +418,10 @@ export async function extendZorSession(env: Env, auth: AuthContext, input: { ses
     `${String(row.id)}:ext${Number(row.extensions_used ?? 0) + 1}:${randomToken(6)}`, timestamp).run();
   const fresh = await env.DB.prepare("SELECT * FROM zor_sessions WHERE id = ?")
     .bind(String(row.id)).first<Record<string, unknown>>();
-  const balance = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-    .bind(auth.accountId).first<Record<string, number>>();
+  const balanceCredits = await availableCredits(env, auth);
   return {
     extended: true, credits_charged: credits,
-    balance_credits: balance ? Number(balance.balance_credits) : null,
+    balance_credits: balanceCredits,
     session: fresh ? sessionView(fresh) : null,
     note: "Same session token; no new token issued.",
   };

@@ -11,6 +11,8 @@ import {
 import { normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./payments";
 import { DOWNLOAD_CLIENT_JS } from "./download-client";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { availableCredits, debitCredits, refundCredits } from "./core";
+import { authNetwork } from "./network";
 
 /**
  * Paid file unlock (Starknet Sepolia only, mainnet disabled).
@@ -180,49 +182,26 @@ async function charge(env: Env, auth: AuthContext, credits: number, reference: s
   if (!Number.isInteger(credits) || credits <= 0) {
     throw new OwnerzError("invalid_input", "Listing fee must be a positive integer number of credits");
   }
-  const debit = await env.DB.prepare(
-    "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
-  ).bind(credits, credits, auth.accountId, credits).run();
-  if (!debit.meta.changes) {
-    const row = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-      .bind(auth.accountId).first<Record<string, number>>();
-    throw new OwnerzError("insufficient_balance", "Insufficient Ownerz credits for the storage listing fee", 402, {
-      balance_credits: row ? Number(row.balance_credits) : 0,
-      estimated_cost_credits: credits, topup_tool: "create_topup",
-    });
-  }
-  const spendKey = await env.DB.prepare(
-    `UPDATE api_keys SET spent_credits = spent_credits + ?
-      WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
-  ).bind(credits, auth.apiKeyId, ts, credits).run();
-  if (!spendKey.meta.changes) {
-    await env.DB.prepare(
-      "UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ? AND spent_credits >= ?",
-    ).bind(credits, credits, auth.accountId, credits).run();
-    throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
-  }
-  await env.DB.prepare(
-    "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, 'paid_file_unlock', ?, ?, ?)",
-  ).bind(id("led"), auth.accountId, -credits, reference, ts).run();
+  await debitCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    timestamp: ts,
+    ledger: { kind: "paid_file_unlock", reference, timestamp: ts },
+    insufficientMessage: "Insufficient Ownerz credits for the storage listing fee",
+  });
 }
 
 async function refund(env: Env, auth: AuthContext, credits: number, reference: string, ts: number) {
   // Guards keep a replayed or raced refund from driving spent counters
   // negative; the ledger row still records the attempted reversal.
-  await env.DB.batch([
-    env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ? AND spent_credits >= ?")
-      .bind(credits, credits, auth.accountId, credits),
-    env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ? AND spent_credits >= ?")
-      .bind(credits, auth.apiKeyId, credits),
-    env.DB.prepare("INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, 'paid_file_unlock_refund', ?, ?, ?)")
-      .bind(id("led"), auth.accountId, credits, reference, ts),
-  ]);
+  await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    guardSpent: true,
+    ledger: { kind: "paid_file_unlock_refund", reference, timestamp: ts },
+  });
 }
 
-async function balanceOf(env: Env, accountId: string): Promise<number | null> {
-  const row = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-    .bind(accountId).first<Record<string, number>>();
-  return row ? Number(row.balance_credits) : null;
+async function balanceOf(env: Env, auth: AuthContext): Promise<number | null> {
+  return availableCredits(env, auth);
 }
 
 async function getUnlockRow(env: Env, unlockId: string) {
@@ -444,7 +423,7 @@ export async function createPaidFileUnlock(
   if (replay) {
     const row = await getUnlockRow(env, String(replay.id));
     return { ...(await publicView(env, row!, origin)), already_created: true, credits_charged: 0,
-      balance_credits: await balanceOf(env, auth.accountId) };
+      balance_credits: await balanceOf(env, auth) };
   }
   // Active-link cap and key wrapping also settle before charging.
   const active = await env.DB.prepare(
@@ -493,7 +472,7 @@ export async function createPaidFileUnlock(
       const row = await getUnlockRow(env, String(winner.id));
       if (row) {
         return { ...(await publicView(env, row, origin)), already_created: true, credits_charged: 0,
-          balance_credits: await balanceOf(env, auth.accountId) };
+          balance_credits: await balanceOf(env, auth) };
       }
     }
     throw error;
@@ -503,7 +482,7 @@ export async function createPaidFileUnlock(
     ...(await publicView(env, row!, origin)),
     qr_svg: qrSvg(`${origin}/unlock/${unlockId}`),
     credits_charged: credits, usd_reference: credits / 100,
-    balance_credits: await balanceOf(env, auth.accountId),
+    balance_credits: await balanceOf(env, auth),
     note: (passwordGate ? "Password-protected: share the unlock URL or QR through one channel and the password through another; only password holders can pay or download. " : "") + "Share the unlock URL or QR. The buyer pays public, private STRK20, or both as you allowed; after verified payment the key and ciphertext are released to that buyer only, and the payout is owed to your address from escrow (operator release, not automatic). No credits are issued for the sale.",
   };
 }

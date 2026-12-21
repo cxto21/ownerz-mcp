@@ -1,6 +1,8 @@
 import { sha256Hex, timingSafeEqual } from "./crypto";
 import { consumeRateLimit } from "./security";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { availableCredits, debitCredits, refundCredits } from "./core";
+import { authNetwork } from "./network";
 import { createPaymentLink, getPublicPaymentLink } from "./payment-links";
 import {
   canonicalFelt, normalizeStarknetAddressOrNull, SEPOLIA_STRK_ADDRESS, SEPOLIA_USDC_ADDRESS,
@@ -424,46 +426,22 @@ async function consumeChallengeRateLimit(env: Env, scope: string, channelId: str
 }
 
 async function charge(env: Env, auth: AuthContext, credits: number, reference: string, ts: number, kind = "private_channel") {
-  const debit = await env.DB.prepare(
-    "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
-  ).bind(credits, credits, auth.accountId, credits).run();
-  if (!debit.meta.changes) {
-    const row = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-      .bind(auth.accountId).first<Record<string, number>>();
-    throw new OwnerzError("insufficient_balance", "Insufficient Ownerz credits", 402, {
-      balance_credits: row ? Number(row.balance_credits) : 0,
-      estimated_cost_credits: credits, topup_tool: "create_topup",
-    });
-  }
-  const spendKey = await env.DB.prepare(
-    `UPDATE api_keys SET spent_credits = spent_credits + ?
-      WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
-  ).bind(credits, auth.apiKeyId, ts, credits).run();
-  if (!spendKey.meta.changes) {
-    await env.DB.prepare(
-      "UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?",
-    ).bind(credits, credits, auth.accountId).run();
-    throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
-  }
-  await env.DB.prepare(
-    "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-  ).bind(id("led"), auth.accountId, kind, -credits, reference, ts).run();
+  await debitCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    timestamp: ts,
+    ledger: { kind, reference, timestamp: ts },
+  });
 }
 
 async function refund(env: Env, auth: AuthContext, credits: number, reference: string, ts: number, kind = "private_channel_refund") {
-  await env.DB.batch([
-    env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
-      .bind(credits, credits, auth.accountId),
-    env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
-    env.DB.prepare("INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(id("led"), auth.accountId, kind, credits, reference, ts),
-  ]);
+  await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    ledger: { kind, reference, timestamp: ts },
+  });
 }
 
-async function balanceOf(env: Env, accountId: string): Promise<number | null> {
-  const row = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?")
-    .bind(accountId).first<Record<string, number>>();
-  return row ? Number(row.balance_credits) : null;
+async function balanceOf(env: Env, auth: AuthContext): Promise<number | null> {
+  return availableCredits(env, auth);
 }
 
 function channelView(row: Record<string, unknown>, origin: string, at = now(), env?: Env) {
@@ -558,7 +536,7 @@ export async function createPrivateChannel(
         throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
       }
       return { ...channelView(existing, origin, now(), env), already_created: true, credits_charged: 0,
-        balance_credits: await balanceOf(env, auth.accountId),
+        balance_credits: await balanceOf(env, auth),
         note: "Replay: no new charge. The fragment key is never stored server-side, so reuse the original link with its #k= secret." };
     }
   }
@@ -603,7 +581,7 @@ export async function createPrivateChannel(
           throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
         }
         return { ...channelView(existing, origin, now(), env), already_created: true, credits_charged: 0,
-          balance_credits: await balanceOf(env, auth.accountId),
+          balance_credits: await balanceOf(env, auth),
           note: "Replay: no new charge. The fragment key is never stored server-side, so reuse the original link with its #k= secret." };
       }
     }
@@ -614,7 +592,7 @@ export async function createPrivateChannel(
   return {
     ...(row ? channelView(row, origin, ts, env) : { channel_id: channelId, channel_url: `${origin}/channel/${channelId}` }),
     credits_charged: credits, usd_reference: credits / 100,
-    balance_credits: await balanceOf(env, auth.accountId),
+    balance_credits: await balanceOf(env, auth),
     link_instruction: "Append #k=<your locally generated secret> to channel_url before sharing. The fragment never reaches the server; anyone with the full link can read and post.",
     feature_config: { allow_files: allowFiles, allow_payments: allowPayments,
       message_ttl_seconds: messageTtlSeconds, token_gate: gate, immutable: true,
@@ -1120,7 +1098,7 @@ export async function uploadChannelFile(
       return { file_id: String(existing.id), channel_id: channelId, already_uploaded: true,
         credits_charged: 0, plaintext_size: Number(existing.plaintext_size),
         chunk_count: Number(existing.chunk_count), expires_at: Number(existing.expires_at),
-        balance_credits: await balanceOf(env, auth.accountId) };
+        balance_credits: await balanceOf(env, auth) };
     }
   }
   const ts = now();
@@ -1178,7 +1156,7 @@ export async function uploadChannelFile(
         return { file_id: String(existing.id), channel_id: channelId, already_uploaded: true,
           credits_charged: 0, plaintext_size: Number(existing.plaintext_size),
           chunk_count: Number(existing.chunk_count), expires_at: Number(existing.expires_at),
-          balance_credits: await balanceOf(env, auth.accountId) };
+          balance_credits: await balanceOf(env, auth) };
       }
     }
     throw error;
@@ -1187,7 +1165,7 @@ export async function uploadChannelFile(
     file_id: fileId, channel_id: channelId, plaintext_size: size,
     ciphertext_size: ciphertextBytes, chunk_count: cleanChunks.length,
     credits_charged: credits, usd_reference: credits / 100,
-    balance_credits: await balanceOf(env, auth.accountId),
+    balance_credits: await balanceOf(env, auth),
     expires_at: Number(row.expires_at),
     crypto: "Ciphertext chunks only on the server; recipients decrypt in the browser with the channel key from the link fragment.",
   };

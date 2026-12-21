@@ -3,6 +3,8 @@ import { normalizeStarknetAddressOrNull } from "./payments";
 import { pageShell, qrSvg } from "./payment-links";
 import { FAVICON_VERSION } from "./site-meta";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { availableCredits, debitCredits, refundCredits } from "./core";
+import { authNetwork } from "./network";
 
 /**
  * Private username credential (not strict soulbound, not delivered
@@ -190,33 +192,18 @@ export async function pqcFingerprint(spkiBase64: string): Promise<string> {
 }
 
 async function charge(env: Env, auth: AuthContext, credits: number, reference: string, ts: number) {
-  const debit = await env.DB.prepare(
-    "UPDATE accounts SET balance_credits = balance_credits - ?, spent_credits = spent_credits + ? WHERE id = ? AND balance_credits >= ?",
-  ).bind(credits, credits, auth.accountId, credits).run();
-  if (!debit.meta.changes) {
-    const row = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?").bind(auth.accountId).first<Record<string, number>>();
-    throw new OwnerzError("insufficient_balance", "Insufficient credits to register this username", 402, {
-      balance_credits: row ? Number(row.balance_credits) : 0, estimated_cost_credits: credits, topup_tool: "create_topup",
-    });
-  }
-  const spendKey = await env.DB.prepare(
-    "UPDATE api_keys SET spent_credits = spent_credits + ? WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits",
-  ).bind(credits, auth.apiKeyId, ts, credits).run();
-  if (!spendKey.meta.changes) {
-    await env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?")
-      .bind(credits, credits, auth.accountId).run();
-    throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
-  }
-  await env.DB.prepare(
-    "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, 'username_registration', ?, ?, ?)",
-  ).bind(id("led"), auth.accountId, -credits, reference, ts).run();
+  await debitCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    timestamp: ts,
+    ledger: { kind: "username_registration", reference, timestamp: ts },
+    insufficientMessage: "Insufficient credits to register this username",
+  });
 }
 async function refund(env: Env, auth: AuthContext, credits: number, reference: string, ts: number) {
-  await env.DB.batch([
-    env.DB.prepare("UPDATE accounts SET balance_credits = balance_credits + ?, spent_credits = spent_credits - ? WHERE id = ?").bind(credits, credits, auth.accountId),
-    env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
-    env.DB.prepare("INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at) VALUES (?, ?, 'username_registration_refund', ?, ?, ?)").bind(id("led"), auth.accountId, credits, reference, ts),
-  ]);
+  await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
+    apiKeyId: auth.apiKeyId,
+    ledger: { kind: "username_registration_refund", reference, timestamp: ts },
+  });
 }
 
 async function fingerprint(jwkJson: string): Promise<string> {
@@ -350,10 +337,10 @@ export async function registerUsername(env: Env, auth: AuthContext, input: Recor
   }
   const row = await env.DB.prepare("SELECT * FROM usernames WHERE username = ?").bind(username).first<Record<string, unknown>>();
   const view = await publicView(row!, origin);
-  const balance = await env.DB.prepare("SELECT balance_credits FROM accounts WHERE id = ?").bind(auth.accountId).first<Record<string, number>>();
+  const balanceCredits = await availableCredits(env, auth);
   return {
     ...view, credits_charged: credits,
-    balance_credits: balance ? Number(balance.balance_credits) : null,
+    balance_credits: balanceCredits,
     qr_svg: qrSvg(view.profile_url),
     private_key_warning: pqcPublicKey
       ? "Your ECDSA and ML-DSA-44 private keys were generated on your device and never sent to Ownerz. Back up BOTH now: proving ownership needs both signatures, losing either loses @"+username+", and anyone holding both controls the name."
