@@ -50,6 +50,7 @@ for that job size.
 | remove_background | 5 + 1/MP over 4 MP (max 17) | 5 MB, 4096px/side, 16 MP, output 10 MB | USD 0.0005 | 99% | 20 / 80 |
 | image_resize (hosted) | 2 + 1/MP over 2 MP (max 16) | 5 MB, 4096px/side, 16 MP, output width 2048, output 10 MB | USD 0.0005 | 97.5% | 30 / 80 |
 | ocr_image | 10 + 2/MP over 4 MP (max 34) | 5 MB, 4096px/side, 16 MP, max_tokens 1,024 | ~USD 0.0017 incl. input allowance | ~98% | 20 / 100 |
+| transcribe_video | 5 + 2/extra started minute (max 23) | 10 MB, 10 min, file or direct media URL | ~USD 0.0005/min | >98% | 10 / 30 |
 | website_screenshot | 5 | Public URL 2,048 chars, viewport max 1440x900, 15s timeout, output 5 MB | USD 0.000375 | 99% | 10 / 40 |
 | get_balance | Free | Account read | ~0 | n/a | rate-limited |
 | verify_receipt | Free | 32,768 chars | <USD 0.0001 | quota-bounded | 100 / 2,000 |
