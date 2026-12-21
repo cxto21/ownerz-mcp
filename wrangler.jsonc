@@ -32,6 +32,7 @@
     "X402_MAINNET_APPROVED": "false",
     "REMOVE_BACKGROUND_ENABLED": "true",
     "OCR_ENABLED": "true",
+    "TRANSCRIBE_ENABLED": "true",
     "SCREENSHOT_ENABLED": "true",
     "TURNSTILE_ENABLED": "false",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAG2ghdjI7NHGHBeb"
