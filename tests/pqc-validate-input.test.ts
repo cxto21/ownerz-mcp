@@ -1,1 +1,167 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyBydW5Ub29sIH0gZnJvbSAiLi4vc3JjL2NvcmUiOwppbXBvcnQgeyBJTlBVVF9CT1VORFMsIHZhbGlkYXRlVG9vbElucHV0IH0gZnJvbSAiLi4vc3JjL3Rva2Vub21pY3MiOwppbXBvcnQgeyBmaW5kVG9vbCwgcXVvdGVDcmVkaXRzLCBydW5EZXRlcm1pbmlzdGljVG9vbCB9IGZyb20gIi4uL3NyYy90b29scy9yZWdpc3RyeSI7CmltcG9ydCB0eXBlIHsgQXV0aENvbnRleHQsIEVudiB9IGZyb20gIi4uL3NyYy90eXBlcyI7CgovLyBOZWdhdGl2ZSB2ZWN0b3JzIGZvciB2YWxpZGF0ZVRvb2xJbnB1dCBoYXJkZW5pbmc6IHVua25vd24ga2V5cywgdG90YWwKLy8gc2VyaWFsaXplZCBzaXplLCBkZXB0aC9ub2RlL2FycmF5IGNhcHMsIGFuZCBub24tZmluaXRlIG51bWJlcnMgbXVzdAovLyBmYWlsIGNsb3NlZCBiZWZvcmUgYW55IGhhc2hpbmcsIGRhdGFiYXNlIGxvb2t1cCwgb3IgY2hhcmdlLCB3aGlsZSB0aGUKLy8gZG9jdW1lbnRlZCBpbnB1dCBzaGFwZXMgKGluY2x1ZGluZyBhbGlhc2VzKSBrZWVwIHdvcmtpbmcuCgpjb25zdCB0b29sID0gKGlkOiBzdHJpbmcpID0+IGZpbmRUb29sKGlkKSE7CmNvbnN0IGludmFsaWQgPSBleHBlY3Qub2JqZWN0Q29udGFpbmluZyh7IGNvZGU6ICJpbnZhbGlkX2lucHV0IiB9KTsKY29uc3QgdG9vTGFyZ2UgPSBleHBlY3Qub2JqZWN0Q29udGFpbmluZyh7IGNvZGU6ICJpbnB1dF90b29fbGFyZ2UiLCBzdGF0dXM6IDQxMyB9KTsKCmZ1bmN0aW9uIHBuZ0hlYWRlcih3aWR0aDogbnVtYmVyLCBoZWlnaHQ6IG51bWJlcik6IHN0cmluZyB7CiAgY29uc3QgYnl0ZXMgPSBuZXcgVWludDhBcnJheSgzMyk7CiAgYnl0ZXMuc2V0KFsweDg5LCAweDUwLCAweDRlLCAweDQ3LCAweDBkLCAweDBhLCAweDFhLCAweDBhXSwgMCk7CiAgY29uc3QgdmlldyA9IG5ldyBEYXRhVmlldyhieXRlcy5idWZmZXIpOwogIHZpZXcuc2V0VWludDMyKDgsIDEzKTsgYnl0ZXMuc2V0KFs3MywgNzIsIDY4LCA4Ml0sIDEyKTsKICB2aWV3LnNldFVpbnQzMigxNiwgd2lkdGgpOyB2aWV3LnNldFVpbnQzMigyMCwgaGVpZ2h0KTsKICByZXR1cm4gQnVmZmVyLmZyb20oYnl0ZXMpLnRvU3RyaW5nKCJiYXNlNjQiKTsKfQoKZGVzY3JpYmUoInZhbGlkYXRlVG9vbElucHV0IGFsbG93bGlzdCIsICgpID0+IHsKICBpdCgicmVqZWN0cyB1bmtub3duIGtleXMsIGluY2x1ZGluZyBtZXRhZGF0YSwgb24gZXZlcnkgc3VyZmFjZSIsICgpID0+IHsKICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dCh0b29sKCJzdW1tYXJpemUiKSwgeyB0ZXh0OiAiaGkiLCBtZXRhZGF0YTogeyBhOiAxIH0gfSkpCiAgICAgIC50b1Rocm93RXJyb3IoaW52YWxpZCk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgic3VtbWFyaXplIiksIHsgdGV4dDogImhpIiwgYm9ndXM6IDEgfSkpCiAgICAgIC50b1Rocm93RXJyb3IoL3Vua25vd24gaW5wdXQgZmllbGQ6IGJvZ3VzLyk7CiAgICBleHBlY3QoKCkgPT4gcXVvdGVDcmVkaXRzKHRvb2woInFyX2dlbmVyYXRlIiksIHsgdGV4dDogImhpIiwgYWRtaW46IHRydWUgfSkpCiAgICAgIC50b1Rocm93RXJyb3IoaW52YWxpZCk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgiZ2V0X2JhbGFuY2UiKSwgeyB2ZXJib3NlOiB0cnVlIH0pKQogICAgICAudG9UaHJvd0Vycm9yKGludmFsaWQpOwogICAgLy8gVGhlIHVuZG9jdW1lbnRlZCBganNvbmAgYWxpYXMgb25seSBleGlzdHMgZm9yIGpzb25fdmFsaWRhdGVfcmVwYWlyLgogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woInNlY3JldF9zY2FuIiksIHsganNvbjogInt9IiB9KSkudG9UaHJvd0Vycm9yKGludmFsaWQpOwogICAgLy8gVGhlIHVuZG9jdW1lbnRlZCB2ZXJpZnlfcmVjZWlwdCBgdGV4dGAgZmllbGQgaXMgbm8gbG9uZ2VyIGFjY2VwdGVkLgogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woInZlcmlmeV9yZWNlaXB0IiksIHsgdGV4dDogInt9IiB9KSkudG9UaHJvd0Vycm9yKGludmFsaWQpOwogIH0pOwoKICBpdCgia2VlcHMgZG9jdW1lbnRlZCBzaGFwZXMgYW5kIGFsaWFzZXMgd29ya2luZyIsICgpID0+IHsKICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dCh0b29sKCJzdW1tYXJpemUiKSwgeyB0ZXh0OiAiaGkiLCBzZW50ZW5jZXM6IDMgfSkpLm5vdC50b1Rocm93KCk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgianNvbl92YWxpZGF0ZV9yZXBhaXIiKSwgeyBqc29uOiAie30iIH0pKS5ub3QudG9UaHJvdygpOwogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woImpzb25fdmFsaWRhdGVfcmVwYWlyIiksIHsgdGV4dDogInt9IiB9KSkubm90LnRvVGhyb3coKTsKICAgIC8vIHZlcmlmeV9yZWNlaXB0OiB3cmFwcGVkLCB0b3AtbGV2ZWwgKGFzIE93bmVyeiBpdHNlbGYgcmV0dXJucyBpdCwKICAgIC8vIHJlY2VpcHRfaWQgaW5jbHVkZWQpLCBhbmQgc3RyaW5nIGZvcm1zLgogICAgY29uc3QgcmVjZWlwdCA9IHsKICAgICAgcmVjZWlwdF9pZDogInJjcHRfMSIsCiAgICAgIHBheWxvYWQ6IHsgc2NoZW1hX3ZlcnNpb246ICJvd25lcnoucmVjZWlwdC52MSIsIGlzc3VlZF9hdDogMSB9LAogICAgICBzaWduYXR1cmU6ICJBQUFBIiwgYWxnb3JpdGhtOiAiRWQyNTUxOSIsCiAgICAgIHB1YmxpY19rZXlfandrOiB7IGt0eTogIk9LUCIsIGNydjogIkVkMjU1MTkiLCB4OiAiQUFBQSIgfSwKICAgICAgcHFjOiB7IGFsZ29yaXRobTogIk1MLURTQS00NCIsIHNpZ25hdHVyZTogIkFBQUEiLCBwdWJsaWNfa2V5X3Nwa2k6ICJBQUFBIiB9LAogICAgfTsKICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dCh0b29sKCJ2ZXJpZnlfcmVjZWlwdCIpLCB7IHJlY2VpcHQgfSkpLm5vdC50b1Rocm93KCk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgidmVyaWZ5X3JlY2VpcHQiKSwgcmVjZWlwdCkpLm5vdC50b1Rocm93KCk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgidmVyaWZ5X3JlY2VpcHQiKSwKICAgICAgeyBwYXlsb2FkX2pzb246ICJ7fSIsIHNpZ25hdHVyZTogIkFBQUEiLCBhbGdvcml0aG06ICJFZDI1NTE5IiB9KSkubm90LnRvVGhyb3coKTsKICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dCh0b29sKCJ2ZXJpZnlfcmVjZWlwdCIpLAogICAgICB7IHJlY2VpcHQ6IEpTT04uc3RyaW5naWZ5KHJlY2VpcHQpIH0pKS5ub3QudG9UaHJvdygpOwogICAgLy8gRmxhdC1ib2R5IFBPU1QgL2FwaS90b29scy86aWQgY2FycmllcyBpZGVtcG90ZW5jeV9rZXkgaW5zaWRlIGlucHV0LgogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woInFyX2dlbmVyYXRlIiksCiAgICAgIHsgdGV4dDogImhpIiwgc2l6ZTogNTEyLCBpZGVtcG90ZW5jeV9rZXk6ICJ3ZWItMTIzIiB9KSkubm90LnRvVGhyb3coKTsKICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dCh0b29sKCJxcl9nZW5lcmF0ZSIpLAogICAgICB7IHRleHQ6ICJoaSIsIGlkZW1wb3RlbmN5X2tleTogIngiLnJlcGVhdCgxMjkpIH0pKS50b1Rocm93RXJyb3IoaW52YWxpZCk7CiAgICAvLyBOdWxsL3VuZGVmaW5lZCBvcHRpb25hbCBmaWVsZHMgc3RpbGwgbWVhbiAiYWJzZW50IiAoY29yZSdzCiAgICAvLyB0cmFuc2NyaWJlIHJ1bklucHV0IHNldHMgdXJsOiB1bmRlZmluZWQgYWZ0ZXIgZmV0Y2hpbmcgbWVkaWEpLgogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woInRleHRfdG9fcGRmIiksIHsgdGV4dDogImhpIiwgdGl0bGU6IG51bGwgfSkpLm5vdC50b1Rocm93KCk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgiZ2V0X2JhbGFuY2UiKSwge30pKS5ub3QudG9UaHJvdygpOwogIH0pOwp9KTsKCmRlc2NyaWJlKCJ2YWxpZGF0ZVRvb2xJbnB1dCBzdHJ1Y3R1cmFsIGJvdW5kcyIsICgpID0+IHsKICBpdCgicmVqZWN0cyBvdmVyc2l6ZSBzZXJpYWxpemVkIGlucHV0IGJlZm9yZSBwZXItZmllbGQgZGVjb2RpbmciLCAoKSA9PiB7CiAgICAvLyBHcm9zcyBvdmVyc2l6ZSBoaXRzIHRoZSBzZXJpYWxpemVkIGNhcCwgbm90IHRoZSB0ZXh0IGRlY29kZXIgcGF0aC4KICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dCh0b29sKCJzdW1tYXJpemUiKSwgeyB0ZXh0OiAieCIucmVwZWF0KDUwMF8wMDApIH0pKQogICAgICAudG9UaHJvd0Vycm9yKC9zZXJpYWxpemVkIGNoYXJhY3RlcnMvKTsKICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dCh0b29sKCJxcl9nZW5lcmF0ZSIpLCB7IHRleHQ6ICJ4Ii5yZXBlYXQoMTAwXzAwMCkgfSkpCiAgICAgIC50b1Rocm93RXJyb3IodG9vTGFyZ2UpOwogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woInZlcmlmeV9yZWNlaXB0IiksCiAgICAgIHsgcmVjZWlwdDogeyBwYXlsb2FkOiB7IGJsb2I6ICJ4Ii5yZXBlYXQoNjBfMDAwKSB9IH0gfSkpLnRvVGhyb3dFcnJvcih0b29MYXJnZSk7CiAgICAvLyBNYXJnaW5hbCBvdmVyc2l6ZSBzdGlsbCByZXBvcnRzIHRoZSBzcGVjaWZpYyBwZXItZmllbGQgbGltaXQuCiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgic3VtbWFyaXplIiksIHsgdGV4dDogIngiLnJlcGVhdCgxMDBfMDAxKSB9KSkKICAgICAgLnRvVGhyb3dFcnJvcigvdGV4dCBleGNlZWRzIDEwMCwwMDAgY2hhcmFjdGVycy8pOwogIH0pOwoKICBpdCgicmVqZWN0cyBkZWVwIG5lc3RpbmcsIGh1Z2UgYXJyYXlzLCBhbmQgY2lyY3VsYXIgaW5wdXQiLCAoKSA9PiB7CiAgICBsZXQgZGVlcDogUmVjb3JkPHN0cmluZywgdW5rbm93bj4gPSB7IGxlYWY6IDEgfTsKICAgIGZvciAobGV0IGkgPSAwOyBpIDwgSU5QVVRfQk9VTkRTLm1heERlcHRoICsgMTA7IGkrKykgZGVlcCA9IHsgcGF5bG9hZDogZGVlcCB9OwogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woInZlcmlmeV9yZWNlaXB0IiksIHsgcmVjZWlwdDogZGVlcCB9KSkKICAgICAgLnRvVGhyb3dFcnJvcigvbmVzdGluZyBleGNlZWRzLyk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgidmVyaWZ5X3JlY2VpcHQiKSwKICAgICAgeyByZWNlaXB0OiB7IHBheWxvYWQ6IHsgaXRlbXM6IEFycmF5LmZyb20oeyBsZW5ndGg6IDVfMDAwIH0sICgpID0+IDEpIH0gfSB9KSkKICAgICAgLnRvVGhyb3dFcnJvcigvZW50cmllcy8pOwogICAgLy8gTmVzdGVkIG9iamVjdHMvYXJyYXlzIGFyZSBuZXZlciBsZWdpdGltYXRlIGZvciBzY2FsYXItZmllbGQgdG9vbHMuCiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgic3VtbWFyaXplIiksIHsgdGV4dDogWyJhIiwgImIiXSB9KSkKICAgICAgLnRvVGhyb3dFcnJvcigvbXVzdCBiZSBhIHNjYWxhciB2YWx1ZS8pOwogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woInN1bW1hcml6ZSIpLCB7IHRleHQ6IHsgbmVzdGVkOiB0cnVlIH0gfSkpCiAgICAgIC50b1Rocm93RXJyb3IoL211c3QgYmUgYSBzY2FsYXIgdmFsdWUvKTsKICAgIGNvbnN0IGNpcmN1bGFyOiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPiA9IHsgcGF5bG9hZDoge30gfTsKICAgIChjaXJjdWxhci5wYXlsb2FkIGFzIFJlY29yZDxzdHJpbmcsIHVua25vd24+KS5zZWxmID0gY2lyY3VsYXI7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgidmVyaWZ5X3JlY2VpcHQiKSwgeyByZWNlaXB0OiBjaXJjdWxhciB9KSkKICAgICAgLnRvVGhyb3dFcnJvcigvY2lyY3VsYXIvKTsKICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dCh0b29sKCJzdW1tYXJpemUiKSwgW10gYXMgbmV2ZXIpKS50b1Rocm93RXJyb3IoaW52YWxpZCk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgic3VtbWFyaXplIiksIG51bGwgYXMgbmV2ZXIpKS50b1Rocm93RXJyb3IoaW52YWxpZCk7CiAgfSk7CgogIGl0KCJyZWplY3RzIE5hTiBhbmQgSW5maW5pdHkgYW55d2hlcmUgaW4gdGhlIGlucHV0IiwgKCkgPT4gewogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woInN1bW1hcml6ZSIpLCB7IHRleHQ6ICJoaSIsIHNlbnRlbmNlczogTnVtYmVyLk5hTiB9KSkKICAgICAgLnRvVGhyb3dFcnJvcigvZmluaXRlLyk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgic3VtbWFyaXplIiksIHsgdGV4dDogImhpIiwgc2VudGVuY2VzOiBJbmZpbml0eSB9KSkKICAgICAgLnRvVGhyb3dFcnJvcigvZmluaXRlLyk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgiaW1hZ2VfcmVzaXplIiksCiAgICAgIHsgaW1hZ2VfYmFzZTY0OiBwbmdIZWFkZXIoMTAsIDEwKSwgd2lkdGg6IEluZmluaXR5IH0pKS50b1Rocm93RXJyb3IoL2Zpbml0ZXx3aWR0aCBtdXN0IGJlLyk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgidmVyaWZ5X3JlY2VpcHQiKSwKICAgICAgeyByZWNlaXB0OiB7IHBheWxvYWQ6IHsgaXNzdWVkX2F0OiBOdW1iZXIuTmFOIH0gfSB9KSkudG9UaHJvd0Vycm9yKC9maW5pdGUvKTsKICAgIGV4cGVjdCgoKSA9PiB2YWxpZGF0ZVRvb2xJbnB1dCh0b29sKCJjZXJ0X3NlYXJjaCIpLAogICAgICB7IGRvbWFpbjogImV4YW1wbGUuY29tIiwgbGltaXQ6IC1JbmZpbml0eSB9KSkudG9UaHJvd0Vycm9yKC9maW5pdGV8bGltaXQgbXVzdCBiZS8pOwogIH0pOwoKICBpdCgiYm91bmRzIHRoZSBudW1lcmljIGZpZWxkcyB0aGUgbWFuaWZlc3QgZGVjbGFyZXMiLCAoKSA9PiB7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgic3VtbWFyaXplIiksIHsgdGV4dDogImhpIiwgc2VudGVuY2VzOiAxMyB9KSkKICAgICAgLnRvVGhyb3dFcnJvcigvc2VudGVuY2VzIG11c3QgYmUgMS0xMi8pOwogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woImV4dHJhY3RfcGFsZXR0ZSIpLAogICAgICB7IGltYWdlX2Jhc2U2NDogcG5nSGVhZGVyKDEwLCAxMCksIGNvbG9yczogOTkgfSkpLnRvVGhyb3dFcnJvcigvY29sb3JzIG11c3QgYmUgMS0xMi8pOwogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woImltYWdlX3Jlc2l6ZSIpLAogICAgICB7IGltYWdlX2Jhc2U2NDogcG5nSGVhZGVyKDEwLCAxMCksIHF1YWxpdHk6IDAgfSkpLnRvVGhyb3dFcnJvcigvcXVhbGl0eSBtdXN0IGJlIDEtMTAwLyk7CiAgICBleHBlY3QoKCkgPT4gdmFsaWRhdGVUb29sSW5wdXQodG9vbCgiaW1hZ2VfcmVzaXplIiksCiAgICAgIHsgaW1hZ2VfYmFzZTY0OiBwbmdIZWFkZXIoMTAsIDEwKSwgZm9ybWF0OiAiZ2lmIiB9KSkudG9UaHJvd0Vycm9yKC9mb3JtYXQgbXVzdCBiZS8pOwogICAgZXhwZWN0KCgpID0+IHZhbGlkYXRlVG9vbElucHV0KHRvb2woImltYWdlX3Jlc2l6ZSIpLAogICAgICB7IGltYWdlX2Jhc2U2NDogcG5nSGVhZGVyKDEwLCAxMCksIHdpZHRoOiAxMDI0LCBmb3JtYXQ6ICJ3ZWJwIiwgcXVhbGl0eTogODIgfSkpLm5vdC50b1Rocm93KCk7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoInZhbGlkYXRpb24gcnVucyBiZWZvcmUgaGFzaGluZywgREIsIGZldGNoLCBhbmQgZXhlY3V0aW9uIiwgKCkgPT4gewogIGNvbnN0IGF1dGg6IEF1dGhDb250ZXh0ID0gewogICAgYWNjb3VudElkOiAiYWNjdF8xIiwgYXBpS2V5SWQ6ICJrZXlfMSIsCiAgICB3YWxsZXRBZGRyZXNzOiBgMHgkeyJhYiIucmVwZWF0KDMyKX1gLAogICAgc2NvcGVzOiBbInRvb2xzOnJ1biJdLCBzcGVuZGluZ0NhcENyZWRpdHM6IDEwXzAwMCwKICB9OwogIGNvbnN0IG5vRGJFbnYgPSB7CiAgICBEQjogeyBwcmVwYXJlOiAoKSA9PiB7IHRocm93IG5ldyBFcnJvcigiREIgbXVzdCBub3QgYmUgcmVhY2hlZCBmb3IgaW52YWxpZCBpbnB1dCIpOyB9IH0sCiAgfSBhcyB1bmtub3duIGFzIEVudjsKCiAgaXQoInJ1blRvb2wgcmVqZWN0cyBpbnZhbGlkIGlucHV0IHdpdGhvdXQgdG91Y2hpbmcgdGhlIERCIiwgYXN5bmMgKCkgPT4gewogICAgYXdhaXQgZXhwZWN0KHJ1blRvb2wobm9EYkVudiwgYXV0aCwgInN1bW1hcml6ZSIsIHsgdGV4dDogImhpIiwgYm9ndXM6IDEgfSwgImlkZW0tMSIpKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogImludmFsaWRfaW5wdXQiIH0pOwogICAgYXdhaXQgZXhwZWN0KHJ1blRvb2wobm9EYkVudiwgYXV0aCwgInN1bW1hcml6ZSIsIHsgdGV4dDogIngiLnJlcGVhdCg1MDBfMDAwKSB9LCAiaWRlbS0yIikpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAiaW5wdXRfdG9vX2xhcmdlIiB9KTsKICB9KTsKCiAgaXQoInJ1blRvb2wgdmFsaWRhdGVzIHRyYW5zY3JpYmUgaW5wdXQgYmVmb3JlIHRoZSBnYXRlZC9mZXRjaCBwYXRoIiwgYXN5bmMgKCkgPT4gewogICAgLy8gTm8gQUkgYmluZGluZzogcHJldmlvdXNseSB0aGlzIHN1cmZhY2VkIHByb3ZpZGVyX25vdF9lbmFibGVkIChhbmQgYQogICAgLy8gVVJMIGlucHV0IHdvdWxkIGJlIGZldGNoZWQpIGJlZm9yZSBmdWxsIHZhbGlkYXRpb24gcmFuLgogICAgYXdhaXQgZXhwZWN0KHJ1blRvb2wobm9EYkVudiwgYXV0aCwgInRyYW5zY3JpYmVfdmlkZW8iLAogICAgICB7IHVybDogImh0dHBzOi8vZXhhbXBsZS5jb20vYS5tcDMiLCBib2d1czogMSB9LCAiaWRlbS0zIikpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAiaW52YWxpZF9pbnB1dCIgfSk7CiAgfSk7CgogIGl0KCJydW5EZXRlcm1pbmlzdGljVG9vbCBjYW5ub3QgYnlwYXNzIHZhbGlkYXRpb24iLCBhc3luYyAoKSA9PiB7CiAgICBhd2FpdCBleHBlY3QocnVuRGV0ZXJtaW5pc3RpY1Rvb2woInFyX2dlbmVyYXRlIiwgeyB0ZXh0OiAiaGkiLCBib2d1czogMSB9KSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJpbnZhbGlkX2lucHV0IiB9KTsKICAgIGF3YWl0IGV4cGVjdChydW5EZXRlcm1pbmlzdGljVG9vbCgic3VtbWFyaXplIiwgeyB0ZXh0OiAiaGkiLCBzZW50ZW5jZXM6IE51bWJlci5OYU4gfSkpCiAgICAgIC5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAiaW52YWxpZF9pbnB1dCIgfSk7CiAgICBjb25zdCBvayA9IGF3YWl0IHJ1bkRldGVybWluaXN0aWNUb29sKCJxcl9nZW5lcmF0ZSIsIHsgdGV4dDogImh0dHBzOi8vZXhhbXBsZS5jb20iIH0pIGFzIHsgZm9ybWF0OiBzdHJpbmcgfTsKICAgIGV4cGVjdChvay5mb3JtYXQpLnRvQmUoInBuZyIpOwogIH0pOwp9KTsK
+import { describe, expect, it } from "vitest";
+import { runTool } from "../src/core";
+import { INPUT_BOUNDS, validateToolInput } from "../src/tokenomics";
+import { findTool, quoteCredits, runDeterministicTool } from "../src/tools/registry";
+import type { AuthContext, Env } from "../src/types";
+
+// Negative vectors for validateToolInput hardening: unknown keys, total
+// serialized size, depth/node/array caps, and non-finite numbers must
+// fail closed before any hashing, database lookup, or charge, while the
+// documented input shapes (including aliases) keep working.
+
+const tool = (id: string) => findTool(id)!;
+const invalid = expect.objectContaining({ code: "invalid_input" });
+const tooLarge = expect.objectContaining({ code: "input_too_large", status: 413 });
+
+function pngHeader(width: number, height: number): string {
+  const bytes = new Uint8Array(33);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(8, 13); bytes.set([73, 72, 68, 82], 12);
+  view.setUint32(16, width); view.setUint32(20, height);
+  return Buffer.from(bytes).toString("base64");
+}
+
+describe("validateToolInput allowlist", () => {
+  it("rejects unknown keys, including metadata, on every surface", () => {
+    expect(() => validateToolInput(tool("summarize"), { text: "hi", metadata: { a: 1 } }))
+      .toThrowError(invalid);
+    expect(() => validateToolInput(tool("summarize"), { text: "hi", bogus: 1 }))
+      .toThrowError(/unknown input field: bogus/);
+    expect(() => quoteCredits(tool("qr_generate"), { text: "hi", admin: true }))
+      .toThrowError(invalid);
+    expect(() => validateToolInput(tool("get_balance"), { verbose: true }))
+      .toThrowError(invalid);
+    // The undocumented `json` alias only exists for json_validate_repair.
+    expect(() => validateToolInput(tool("secret_scan"), { json: "{}" })).toThrowError(invalid);
+    // The undocumented verify_receipt `text` field is no longer accepted.
+    expect(() => validateToolInput(tool("verify_receipt"), { text: "{}" })).toThrowError(invalid);
+  });
+
+  it("keeps documented shapes and aliases working", () => {
+    expect(() => validateToolInput(tool("summarize"), { text: "hi", sentences: 3 })).not.toThrow();
+    expect(() => validateToolInput(tool("json_validate_repair"), { json: "{}" })).not.toThrow();
+    expect(() => validateToolInput(tool("json_validate_repair"), { text: "{}" })).not.toThrow();
+    // verify_receipt: wrapped, top-level (as Ownerz itself returns it,
+    // receipt_id included), and string forms.
+    const receipt = {
+      receipt_id: "rcpt_1",
+      payload: { schema_version: "ownerz.receipt.v1", issued_at: 1 },
+      signature: "AAAA", algorithm: "Ed25519",
+      public_key_jwk: { kty: "OKP", crv: "Ed25519", x: "AAAA" },
+      pqc: { algorithm: "ML-DSA-44", signature: "AAAA", public_key_spki: "AAAA" },
+    };
+    expect(() => validateToolInput(tool("verify_receipt"), { receipt })).not.toThrow();
+    expect(() => validateToolInput(tool("verify_receipt"), receipt)).not.toThrow();
+    expect(() => validateToolInput(tool("verify_receipt"),
+      { payload_json: "{}", signature: "AAAA", algorithm: "Ed25519" })).not.toThrow();
+    expect(() => validateToolInput(tool("verify_receipt"),
+      { receipt: JSON.stringify(receipt) })).not.toThrow();
+    // Flat-body POST /api/tools/:id carries idempotency_key inside input.
+    expect(() => validateToolInput(tool("qr_generate"),
+      { text: "hi", size: 512, idempotency_key: "web-123" })).not.toThrow();
+    expect(() => validateToolInput(tool("qr_generate"),
+      { text: "hi", idempotency_key: "x".repeat(129) })).toThrowError(invalid);
+    // Null/undefined optional fields still mean "absent" (core's
+    // transcribe runInput sets url: undefined after fetching media).
+    expect(() => validateToolInput(tool("text_to_pdf"), { text: "hi", title: null })).not.toThrow();
+    expect(() => validateToolInput(tool("get_balance"), {})).not.toThrow();
+  });
+});
+
+describe("validateToolInput structural bounds", () => {
+  it("rejects oversize serialized input before per-field decoding", () => {
+    // Gross oversize hits the serialized cap, not the text decoder path.
+    expect(() => validateToolInput(tool("summarize"), { text: "x".repeat(500_000) }))
+      .toThrowError(/serialized characters/);
+    expect(() => validateToolInput(tool("qr_generate"), { text: "x".repeat(100_000) }))
+      .toThrowError(tooLarge);
+    expect(() => validateToolInput(tool("verify_receipt"),
+      { receipt: { payload: { blob: "x".repeat(60_000) } } })).toThrowError(tooLarge);
+    // Marginal oversize still reports the specific per-field limit.
+    expect(() => validateToolInput(tool("summarize"), { text: "x".repeat(100_001) }))
+      .toThrowError(/text exceeds 100,000 characters/);
+  });
+
+  it("rejects deep nesting, huge arrays, and circular input", () => {
+    let deep: Record<string, unknown> = { leaf: 1 };
+    for (let i = 0; i < INPUT_BOUNDS.maxDepth + 10; i++) deep = { payload: deep };
+    expect(() => validateToolInput(tool("verify_receipt"), { receipt: deep }))
+      .toThrowError(/nesting exceeds/);
+    expect(() => validateToolInput(tool("verify_receipt"),
+      { receipt: { payload: { items: Array.from({ length: 5_000 }, () => 1) } } }))
+      .toThrowError(/entries/);
+    // Nested objects/arrays are never legitimate for scalar-field tools.
+    expect(() => validateToolInput(tool("summarize"), { text: ["a", "b"] }))
+      .toThrowError(/must be a scalar value/);
+    expect(() => validateToolInput(tool("summarize"), { text: { nested: true } }))
+      .toThrowError(/must be a scalar value/);
+    const circular: Record<string, unknown> = { payload: {} };
+    (circular.payload as Record<string, unknown>).self = circular;
+    expect(() => validateToolInput(tool("verify_receipt"), { receipt: circular }))
+      .toThrowError(/circular/);
+    expect(() => validateToolInput(tool("summarize"), [] as never)).toThrowError(invalid);
+    expect(() => validateToolInput(tool("summarize"), null as never)).toThrowError(invalid);
+  });
+
+  it("rejects NaN and Infinity anywhere in the input", () => {
+    expect(() => validateToolInput(tool("summarize"), { text: "hi", sentences: Number.NaN }))
+      .toThrowError(/finite/);
+    expect(() => validateToolInput(tool("summarize"), { text: "hi", sentences: Infinity }))
+      .toThrowError(/finite/);
+    expect(() => validateToolInput(tool("image_resize"),
+      { image_base64: pngHeader(10, 10), width: Infinity })).toThrowError(/finite|width must be/);
+    expect(() => validateToolInput(tool("verify_receipt"),
+      { receipt: { payload: { issued_at: Number.NaN } } })).toThrowError(/finite/);
+    expect(() => validateToolInput(tool("cert_search"),
+      { domain: "example.com", limit: -Infinity })).toThrowError(/finite|limit must be/);
+  });
+
+  it("bounds the numeric fields the manifest declares", () => {
+    expect(() => validateToolInput(tool("summarize"), { text: "hi", sentences: 13 }))
+      .toThrowError(/sentences must be 1-12/);
+    expect(() => validateToolInput(tool("extract_palette"),
+      { image_base64: pngHeader(10, 10), colors: 99 })).toThrowError(/colors must be 1-12/);
+    expect(() => validateToolInput(tool("image_resize"),
+      { image_base64: pngHeader(10, 10), quality: 0 })).toThrowError(/quality must be 1-100/);
+    expect(() => validateToolInput(tool("image_resize"),
+      { image_base64: pngHeader(10, 10), format: "gif" })).toThrowError(/format must be/);
+    expect(() => validateToolInput(tool("image_resize"),
+      { image_base64: pngHeader(10, 10), width: 1024, format: "webp", quality: 82 })).not.toThrow();
+  });
+});
+
+describe("validation runs before hashing, DB, fetch, and execution", () => {
+  const auth: AuthContext = {
+    accountId: "acct_1", apiKeyId: "key_1",
+    walletAddress: `0x${"ab".repeat(32)}`,
+    scopes: ["tools:run"], spendingCapCredits: 10_000,
+  };
+  const noDbEnv = {
+    DB: { prepare: () => { throw new Error("DB must not be reached for invalid input"); } },
+  } as unknown as Env;
+
+  it("runTool rejects invalid input without touching the DB", async () => {
+    await expect(runTool(noDbEnv, auth, "summarize", { text: "hi", bogus: 1 }, "idem-1"))
+      .rejects.toMatchObject({ code: "invalid_input" });
+    await expect(runTool(noDbEnv, auth, "summarize", { text: "x".repeat(500_000) }, "idem-2"))
+      .rejects.toMatchObject({ code: "input_too_large" });
+  });
+
+  it("runTool validates transcribe input before the gated/fetch path", async () => {
+    // No AI binding: previously this surfaced provider_not_enabled (and a
+    // URL input would be fetched) before full validation ran.
+    await expect(runTool(noDbEnv, auth, "transcribe_video",
+      { url: "https://example.com/a.mp3", bogus: 1 }, "idem-3"))
+      .rejects.toMatchObject({ code: "invalid_input" });
+  });
+
+  it("runDeterministicTool cannot bypass validation", async () => {
+    await expect(runDeterministicTool("qr_generate", { text: "hi", bogus: 1 }))
+      .rejects.toMatchObject({ code: "invalid_input" });
+    await expect(runDeterministicTool("summarize", { text: "hi", sentences: Number.NaN }))
+      .rejects.toMatchObject({ code: "invalid_input" });
+    const ok = await runDeterministicTool("qr_generate", { text: "https://example.com" }) as { format: string };
+    expect(ok.format).toBe("png");
+  });
+});
