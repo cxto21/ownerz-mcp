@@ -101,6 +101,7 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `transcribe_video` | Speech-to-text from audio/video file or direct media URL via Workers AI Whisper | 5 + 2/min | processor |
 | `website_screenshot` | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
 | `cert_search` | Certificate Transparency records for a domain/subdomains, proxied from crt.sh | 0 | processor |
+| `wikipedia_search` | Wikipedia articles with short extracts and links, proxied from the official Wikimedia API (12 editions); extracts CC BY-SA 4.0 with attribution | 0 | processor |
 | `zor_proxy` | Fetch a public URL through Ownerz egress; clean text, title and links back. Or buy a ZOR time pack (10/30/60 min = 15/36/60 credits) and fetch inside the session, extend +10 min for 12 | 2 / pack | processor |
 | `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
 | `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance, user-owned vault | 0 local | local |
@@ -114,7 +115,7 @@ Privacy levels:
   (AES-GCM) and expire after one hour.
 - **account** — no content is processed at all; only account metadata.
 - **processor** — a named external provider processes plaintext (declared
-  per tool before charging); used by `remove_background`, `image_resize` (hosted), `ocr_image`, `transcribe_video`, `website_screenshot`, and `cert_search` (public CT data from crt.sh; the query leaves from Ownerz, not the caller IP), each with a daily cap protecting account quotas.
+  per tool before charging); used by `remove_background`, `image_resize` (hosted), `ocr_image`, `transcribe_video`, `website_screenshot`, `cert_search` (public CT data from crt.sh) and `wikipedia_search` (Wikimedia sees the query text); for both, the query leaves from Ownerz, not the caller IP, each with a daily cap protecting account quotas.
 - **local** — runs on your device and never uploads; the `/app` web runner
   also runs palette extraction and MP4-to-MP3 locally for free.
 
