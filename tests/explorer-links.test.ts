@@ -18,10 +18,11 @@ describe("explorer links", () => {
       .toBe("https://basescan.org/address/0x265BB2DBFC0A8165C9A1941Eb1372F349baD2cf1");
     expect(evmAddressExplorerLink("ethereum", "0x123")).toBeNull();
   });
-  it("Sepolia tool registry is real, mainnet is honestly deferred", () => {
+  it("Sepolia and mainnet tool registries are real", () => {
     expect(STARKNET_TOOL_REGISTRY.sepolia.registeredToolCount).toBe(33);
-    expect(STARKNET_TOOL_REGISTRY.mainnet.address).toBeNull();
-    expect(STARKNET_TOOL_REGISTRY.mainnet.declareEstimateStrk).toBeGreaterThan(1);
+    expect(STARKNET_TOOL_REGISTRY.mainnet.address).toBe("0x074fea5914e720b1c58d1fdfdd3fea13b50e55cf7f7ac35453002a0346ec582d");
+    expect(STARKNET_TOOL_REGISTRY.mainnet.registeredToolCount).toBe(33);
+    expect(starknetToolRegistryLinks().mainnet.explorerLinks[0].url).toContain("voyager.online/contract/0x074fea59");
     expect(starknetToolRegistryLinks().sepolia.explorerLinks[0].url)
       .toContain("sepolia.voyager.online/contract/0x075fb0f9");
   });
