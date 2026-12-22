@@ -3,6 +3,30 @@
 Ownerz is **PQC-ready by layer, not full PQC**. Every layer that can
 prefer post-quantum today does; layers that cannot are named honestly.
 
+## Criterion: PQC-first, never the bottleneck
+
+Ownerz must never be the reason a user, agent, or integration cannot
+move to post-quantum cryptography.
+
+- **PQC-first.** Whenever the client and the underlying technology
+  support PQC, Ownerz negotiates and uses PQC.
+- **Hybrid is transition.** Classical+PQC hybrids exist for
+  interoperability while peers migrate; they are not the destination.
+- **Classical is a labeled fallback.** Classical-only operation is
+  tolerated for real-world usability only when PQC is unavailable. It
+  is explicit, named per layer in the table below, and never a silent
+  downgrade from a negotiated PQC mode.
+- **Crypto-agility by construction.** Every stored or signed object
+  carries a versioned algorithm identifier, algorithm selection is
+  negotiated rather than hardcoded, and each format has a re-wrap /
+  re-sign / migration path. Adopting a new PQC standard is a version
+  bump and a migration, never a product reimplementation.
+- **Upstream honesty.** When a dependency (a chain, a wallet, a
+  provider, a browser) is still classical, Ownerz isolates it behind
+  an adapter, keeps every Ownerz-controlled layer PQC-first, and names
+  the dependency as the remaining classical layer — so the dependency,
+  not Ownerz, is the only thing left to upgrade.
+
 | Layer | Today | Status |
 |---|---|---|
 | Visitor TLS | TLS 1.3; Cloudflare edge negotiates hybrid **X25519MLKEM768** when the client offers it | Live, client-dependent |
