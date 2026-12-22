@@ -114,6 +114,12 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
       "Testnet only: Season 1 points are a Sepolia loyalty ledger, separate from credits. Telegram missions stay gated until the group/bot secrets are configured.",
   },
   soulbound_badges: none(),
+  trade_room: {
+    marginal_cost: "none",
+    networks: [...SEPOLIA_ONLY],
+    cost_note:
+      "Sepolia testnet pilot only: no Ownerz credits and no mainnet. Portions lock via public escrow or private STRK20 intent records; accept/confirm settle nothing until the on-chain lock is verified and released. Caps: 5 signers and 10 portions per side, 20 open rooms per creator, 500 chat messages per room.",
+  },
   usernames: none(),
   privacy_bridge: {
     marginal_cost: "none",
