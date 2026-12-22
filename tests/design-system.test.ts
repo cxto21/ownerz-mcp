@@ -25,7 +25,7 @@ describe("original Ownerz design system", () => {
     }
   });
   it("v3: blurred ambient butterfly, sharp hero art, sidebar, catalog cards", () => {
-    expect(DESIGN_SYSTEM_CSS).toContain("filter:blur(34px)");
+    expect(DESIGN_SYSTEM_CSS).toContain("filter:blur(22px)");
     expect(DESIGN_SYSTEM_CSS).toContain(".hero::after");
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar");
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-bottomnav");
@@ -34,6 +34,17 @@ describe("original Ownerz design system", () => {
     expect(DESIGN_SYSTEM_CSS).toContain(".hero{position:relative;overflow:hidden;width:100%");
     expect(DESIGN_SYSTEM_CSS).toContain("minmax(205px,1fr)");
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
+  });
+  it("v4: distinct responsive behaviour per breakpoint", () => {
+    // Desktop sidebar, laptop narrower, tablet icon rail without
+    // bottom nav, mobile compact banner; duplicated sidebar links
+    // hide where the top navbar already carries them.
+    expect(DESIGN_SYSTEM_CSS).toContain("@media(min-width:1280px)");
+    expect(DESIGN_SYSTEM_CSS).toContain("@media(min-width:1024px) and (max-width:1279px)");
+    expect(DESIGN_SYSTEM_CSS).toContain("@media(min-width:768px) and (max-width:1023px)");
+    expect(DESIGN_SYSTEM_CSS).toContain("@media(max-width:767px)");
+    expect(DESIGN_SYSTEM_CSS).toContain("nav a:nth-child(n+7){display:none}");
+    expect(DESIGN_SYSTEM_CSS).toContain("content-visibility:auto");
   });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
