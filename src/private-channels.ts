@@ -36,16 +36,12 @@ import { activeUsernameRow, normalizeUsername, verifyUsernameProof } from "./use
 //     verified with SHA-256; every newly issued member token and every
 //     newly created channel config hash uses SHA-512.
 //
-// Honest crypto: Falcon is a signature scheme, it cannot encrypt. The
-// live layer is symmetric: AES-256-GCM with HKDF-SHA-512 (v2). That
-// symmetric layer is post-quantum resistant at AES-256 strength (Grover
-// only halves brute-force work, to about 2^128); this is not a claim of
-// full post-quantum security. ML-KEM is deliberately NOT used here: the
-// channel secret is a symmetric bearer secret in the link fragment, so
-// an ML-KEM private key carried in the same link would add nothing --
-// whoever has the link has both. ML-KEM key establishment is only
-// meaningful with separate recipient keys that never travel with the
-// invitation, which a bearer-link channel does not have.
+// Honest crypto: Falcon is a signature scheme, it cannot encrypt.
+// Envelope v3 is PQC-first in the browser above TLS: fresh DEK,
+// AES-256-GCM content, ML-KEM-768 wrap (HKDF-SHA-512), recipient
+// derived locally from the fragment secret. Hybrid explicit interop
+// only; classical explicit labeled opt-in; never a silent downgrade.
+// Legacy v1/v2 readable until expiry. Bearer-link root of trust.
 // Anyone with the full link can read and post: the link is the key.
 //
 // Optional signed @username identity: anonymous is the default (free
@@ -71,7 +67,7 @@ export const PRIVATE_CHANNEL = {
   ],
   maxMembersCap: 50,
   maxMessages: 500,
-  maxCiphertextChars: 12_000, // ~8 KB plaintext after base64 + tag
+  maxCiphertextChars: 16_000, // v3 ML-KEM envelope overhead + ~8 KB plaintext
   memberIdleSeconds: 900,
   dailyCap: { account: 20, global: 500 },
   // Ephemeral messages: creator-chosen at creation, immutable.
@@ -386,7 +382,11 @@ const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", 
 // channels; v1 exists only so links created before the migration keep
 // working until they expire (max 7 days).
 export const PRIVATE_CHANNEL_CRYPTO = {
-  currentVersion: 2,
+  currentVersion: 3,
+  v3: {
+    envelope: "ML-KEM-768 wrap + AES-256-GCM content + HKDF-SHA-512, alg ownerz.channel.v3.ml-kem-768+aes-256-gcm+hkdf-sha512; hybrid/classical explicit only",
+    badge: "PQC · ML-KEM-768 (actual layer shown)",
+  },
   v2: {
     accessToken: "SHA-512 hex of 'ownerz-channel-access-v2:' + secret",
     accessVerifier: "SHA-512 hex of the access token (128 hex chars)",
@@ -676,7 +676,7 @@ export async function createPrivateChannel(
     ? input.name_ciphertext : null;
   const nameIv = typeof input.name_iv === "string" && input.name_iv ? input.name_iv : null;
   if ((input.name_ciphertext && !nameCiphertext) || (input.name_iv && !nameIv)
-    || (nameCiphertext && !isBase64(nameCiphertext, 2_000)) || (nameIv && !isBase64(nameIv, 64))) {
+    || (nameCiphertext && !isBase64(nameCiphertext, 8_000)) || (nameIv && !isBase64(nameIv, 64))) {
     throw new OwnerzError("invalid_input", "name_ciphertext/name_iv must be base64");
   }
   const allowFiles = parseFeatureFlag(input.allow_files, "allow_files");
@@ -757,7 +757,7 @@ export async function createPrivateChannel(
       message_ttl_seconds: messageTtlSeconds, token_gate: gate, immutable: true,
       note: "Chosen at creation and bound into config_hash; to change it, create a new channel." },
     crypto: cryptoVersion === 2
-      ? "End-to-end AES-256-GCM in the browser (HKDF-SHA-512 from the fragment secret, derivation v2); Ownerz stores ciphertext only. AES-256 with HKDF-SHA-512 is symmetric and post-quantum resistant at AES-256 strength; that is not full post-quantum security. No ML-KEM wrap is used: the link secret is a symmetric bearer secret, so an ML-KEM private key in the same link would add nothing. ML-KEM establishment is only meaningful with separate recipient keys. Falcon is a signature scheme and cannot encrypt."
+      ? "End-to-end PQC-first in the browser above TLS: envelope v3 ML-KEM-768 wrap + AES-256-GCM + HKDF-SHA-512, recipient derived locally from the fragment secret; Ownerz stores ciphertext only. Hybrid explicit interop only, classical explicit labeled opt-in, never a silent downgrade, legacy v1/v2 readable until expiry. Bearer-link root: anyone with the full link can read. Falcon signs, it does not encrypt."
       : "Legacy derivation v1 accepted for compatibility (HKDF-SHA-256 / SHA-256); new creator clients should send a v2 SHA-512 verifier. End-to-end AES-256-GCM in the browser; Ownerz stores ciphertext only. Falcon is a signature scheme and cannot encrypt.",
     meet: "Voice/video meet is gated: cloudflare/meet needs a Cloudflare Realtime SFU application (app id + secret) and bills SFU egress after the shared free allowance. Not enabled on the free/testnet account.",
   };
@@ -1216,7 +1216,7 @@ export async function uploadChannelFile(
   const idempotencyKey = parseIdempotencyKey(input.idempotency_key);
   const metadataCiphertext = typeof input.metadata_ciphertext === "string" ? input.metadata_ciphertext : "";
   const metadataIv = typeof input.metadata_iv === "string" ? input.metadata_iv : "";
-  if (!isBase64(metadataCiphertext, 4_000) || !isBase64(metadataIv, 64)) {
+  if (!isBase64(metadataCiphertext, 8_000) || !isBase64(metadataIv, 64)) {
     throw new OwnerzError("invalid_input", "metadata_ciphertext/metadata_iv must be base64; filename and type are never accepted in plaintext");
   }
   const chunks = Array.isArray(input.chunks) ? input.chunks as Record<string, unknown>[] : [];
@@ -1447,8 +1447,14 @@ button{background:#99b0ff;border:0;color:#02040a;font-weight:700;cursor:pointer}
 ${NAVBAR_CSS}</style></head><body><main>
 <h1 id="title">Private channel</h1>
 <p class="small">End-to-end encrypted group chat. The key lives only in this link's fragment and never reaches Ownerz; the server relays ciphertext until the channel expires. Anyone with the full link can read and post, so share it like a key.</p>
-<p class="small">Crypto, honestly: new channels use AES-256-GCM with HKDF-SHA-512 derived from the fragment secret. That symmetric layer is post-quantum resistant at AES-256 strength, not full post-quantum security. No ML-KEM wrap is used, because the link itself is a symmetric bearer secret: an ML-KEM private key carried in the same link would add nothing. ML-KEM only helps with separate recipient keys that never travel with the invitation.</p>
+<p class="small"><span class="pqc-badge" id="cryptoBadge">PQC · ML-KEM-768</span> E2E in this browser, above TLS. Anyone with the full link can read; share it like a key.</p><details><summary class="small">Crypto layer</summary><p class="small">Default PQC-only ML-KEM-768 + AES-256-GCM + HKDF-SHA-512. Hybrid/classical only if you explicitly choose interop below; never a silent downgrade. Legacy messages stay readable until expiry.</p><select id="cryptoPolicy" aria-label="Crypto layer"><option value="pqc">PQC · ML-KEM-768</option><option value="hybrid">Hybrid · X25519 + ML-KEM-768 (interop)</option><option value="classical">Classical · X25519 (explicit)</option></select></details>
 <div class="card">
+<div id="missingKey" hidden>
+<p class="small warn"><b>This link is missing its channel key.</b> A channel address alone cannot join, read, or clear a token gate. Paste the full link ending in <code>#k=…</code> that the creator or your agent sent you. The key stays in the browser fragment and never reaches Ownerz.</p>
+<div class="row"><input id="fullChannelLink" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://ownerz.naiamstudio.com/channel/…#k=…" aria-label="Full private channel link">
+<button id="openFullChannelLink" type="button">Open channel</button></div>
+<p class="small" id="missingKeyError" role="alert"></p>
+</div>
 <div id="messages" aria-live="polite"></div>
 <p class="small" id="ephemeralNote"></p>
 <p class="small" id="threadBar"></p>
@@ -1492,7 +1498,19 @@ async function sha256Hex(text){const d=await crypto.subtle.digest("SHA-256",enc.
 async function sha512Hex(text){const d=await crypto.subtle.digest("SHA-512",enc.encode(text));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 const secret = new URLSearchParams(location.hash.slice(1)).get("k") || "";
 let accessToken = "", memberId = "", memberToken = "", messageKey = null, lastSeen = 0, cryptoVersion = 2;
-let replyTo = null, threadFilter = null;
+let replyTo = null, threadFilter = null, channelPqc = null, channelPqcLoading = null;
+async function loadChannelPqc(){
+  if (channelPqc) return channelPqc;
+  if (!channelPqcLoading) channelPqcLoading = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "/assets/secret-vault.js"; script.async = true;
+    script.onload = () => window.OwnerzChannelPqc ? resolve(window.OwnerzChannelPqc) : reject(new Error("PQC module unavailable"));
+    script.onerror = () => reject(new Error("PQC module failed to load; message not sent, no downgrade"));
+    document.head.appendChild(script);
+  });
+  channelPqc = await channelPqcLoading;
+  return channelPqc;
+}
 const rendered = new Set();
 // v2 (new channels): HKDF-SHA-512 message key, SHA-512 access token and
 // fingerprint. v1 is the exact legacy derivation, kept only so links
@@ -1515,11 +1533,23 @@ async function derive(version){
   }
 }
 async function encryptJson(value){
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, messageKey, enc.encode(JSON.stringify(value)));
-  return { ciphertext: b64(data), iv: b64(iv) };
+  const pqc = await loadChannelPqc();
+  const policy = document.querySelector("#cryptoPolicy")?.value || "pqc";
+  const sealed = await pqc.encryptChannelJson(value, secret, CHANNEL_ID, policy);
+  document.querySelector("#cryptoBadge").textContent = pqc.channelCryptoBadge(sealed.layer);
+  return sealed;
 }
 async function decryptJson(ciphertext, iv){
+  try {
+    const pqc = await loadChannelPqc();
+    const plain = await pqc.decryptChannelJson(ciphertext, secret, CHANNEL_ID);
+    if (plain) return plain;
+  } catch (error) {
+    // Only legacy payloads may fall through; a v3 envelope that fails
+    // PQC decrypt must fail closed, never silently try weaker paths
+    // as if it were legacy. Detect v3 marker before falling back.
+    try { if (JSON.parse(dec.decode(unb64(ciphertext)))?.v === 3) throw error; } catch (e) { if (e === error) throw e; }
+  }
   const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(iv) }, messageKey, unb64(ciphertext));
   return JSON.parse(dec.decode(data));
 }
@@ -1574,9 +1604,12 @@ async function downloadFile(plain, button){
   try {
     const data = await api("/api/channels/" + CHANNEL_ID + "/files/" + plain.file_id + "/download", memberBody());
     const meta = await decryptJson(data.metadata_ciphertext, data.metadata_iv);
+    const fileKey = meta.file_key_b64
+      ? await crypto.subtle.importKey("raw", unb64(meta.file_key_b64), { name: "AES-GCM" }, false, ["decrypt"])
+      : messageKey;
     const parts = [];
     for (const chunk of data.chunks) {
-      parts.push(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(chunk.iv) }, messageKey, unb64(chunk.ciphertext)));
+      parts.push(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(chunk.iv) }, fileKey, unb64(chunk.ciphertext)));
     }
     const blob = new Blob(parts, { type: meta.type || "application/octet-stream" });
     // Async decrypt loses the tap gesture; in-app browsers may drop a
@@ -1757,13 +1790,16 @@ async function sendFile(){
     const quote = await api("/api/channels/" + CHANNEL_ID + "/files/quote", memberBody({ plaintext_size: file.size }));
     $("#status").textContent = "Encrypting " + file.name + " in this tab. Quote: " + quote.credits + " credits for " + quote.chunk_count + " chunks until channel expiry.";
     const bytes = new Uint8Array(await file.arrayBuffer());
+    const fileKeyRaw = crypto.getRandomValues(new Uint8Array(32));
+    const fileKey = await crypto.subtle.importKey("raw", fileKeyRaw, { name: "AES-GCM" }, false, ["encrypt"]);
     const chunks = [];
     for (let offset = 0; offset < bytes.length; offset += 256 * 1024) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, messageKey, bytes.slice(offset, offset + 256 * 1024));
+      const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, fileKey, bytes.slice(offset, offset + 256 * 1024));
       chunks.push({ ciphertext: b64(sealed), iv: b64(iv) });
     }
-    const meta = await encryptJson({ name: file.name, type: file.type, size: file.size, last_modified: file.lastModified });
+    const meta = await encryptJson({ name: file.name, type: file.type, size: file.size, last_modified: file.lastModified, file_key_b64: b64(fileKeyRaw) });
+    fileKeyRaw.fill(0);
     const uploaded = await api("/api/channels/" + CHANNEL_ID + "/files", memberBody({
       plaintext_size: file.size, metadata_ciphertext: meta.ciphertext, metadata_iv: meta.iv,
       chunks, idempotency_key: "file-" + Date.now() + "-" + Math.random().toString(36).slice(2),
@@ -2069,8 +2105,27 @@ $("#sendFile").addEventListener("click", sendFile);
 $("#requestPay").addEventListener("click", requestPayment);
 $("#send").addEventListener("click", send);
 $("#text").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
+$("#openFullChannelLink").addEventListener("click", () => {
+  const raw = $("#fullChannelLink").value.trim();
+  let url;
+  try { url = new URL(raw); } catch {
+    $("#missingKeyError").textContent = "Paste the full channel link, including #k= at the end.";
+    return;
+  }
+  if (url.origin !== location.origin || url.pathname !== "/channel/" + CHANNEL_ID || !url.hash.startsWith("#k=") || url.hash.length < 8) {
+    $("#missingKeyError").textContent = "That is not the full link for this channel. Ask the creator or your agent for this channel's link ending in #k=… Nothing was signed.";
+    return;
+  }
+  location.href = url.pathname + url.hash;
+  location.reload();
+});
 (async () => {
-  if (!secret) { $("#status").textContent = "This link is missing its #k= key fragment. Ask the creator for the full link."; return; }
+  if (!secret) {
+    $("#missingKey").hidden = false;
+    $("#status").textContent = "Waiting for the full channel link with its #k= key. No wallet prompt can appear until the channel opens.";
+    $("#fullChannelLink").focus();
+    return;
+  }
   try {
     // The version is not in the link (the fragment format is unchanged),
     // so try the current v2 derivation first and fall back to legacy v1
