@@ -327,3 +327,87 @@ describe("trade sign intents", () => {
       .toThrow(/target_id/);
   });
 });
+
+describe("trade room page + wiring (canonical client)", () => {
+  const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+
+  it("page client speaks sides/signers/portions, session wallet, terms_hash", async () => {
+    const { tradeRoomPage, TRADE_ROOM_CHAT_ALG } = await import("../src/trade-room-page");
+    const page = tradeRoomPage("https://ownerz.naiamstudio.com");
+    expect(TRADE_ROOM_CHAT_ALG).toBe(CHANNEL_PQC_ALG);
+    // Session wallet identifies the side A signer.
+    expect(page).toContain('api("/api/session")');
+    expect(page).toContain("wallet_address");
+    // Create requires counterparty signer + portions on both sides.
+    expect(page).toContain("sides: {");
+    expect(page).toContain("a: { signers: [own], portions:");
+    expect(page).toContain("b: { signers: [counterparty], portions:");
+    expect(page).toContain("counterparty signer wallet for side B");
+    // Accept = lock terms_hash; confirm after locked, same hash.
+    expect(page).toContain('"/accept"');
+    expect(page).toContain('"/confirm"');
+    expect(page).toContain("terms_hash: room.terms_hash");
+    expect(page).toContain("confirmBtn.disabled = busy || !locked");
+    // Signing links via sign-intents, both actions.
+    expect(page).toContain('api("/api/sign-intents"');
+    expect(page).toContain('requestSignUrl("trade_lock")');
+    expect(page).toContain('requestSignUrl("trade_confirm")');
+    // Portion CRUD on the canonical routes.
+    expect(page).toContain('"/portions"');
+    expect(page).toContain('{ method: "PUT"');
+    expect(page).toContain('{ method: "DELETE"');
+    // No legacy offer/join/lock contract remains.
+    expect(page).not.toContain("/join");
+    expect(page).not.toContain("/offer");
+    expect(page).not.toContain('"/lock"');
+    expect(page).not.toContain("you_offer");
+    expect(page).not.toContain("ownerz.trade-room.v1");
+  });
+
+  it("chat uses secret-vault.js OwnerzChannelPqc ML-KEM envelope + fragment", async () => {
+    const { tradeRoomPage } = await import("../src/trade-room-page");
+    const page = tradeRoomPage("https://ownerz.naiamstudio.com", "trade_abcdefghijklmnop");
+    expect(page).toContain('script.src = "/assets/secret-vault.js"');
+    expect(page).toContain("window.OwnerzChannelPqc");
+    expect(page).toContain("encryptChannelJson(");
+    expect(page).toContain("decryptChannelJson(m.ciphertext, secret, roomId)");
+    expect(page).toContain('secret, roomId, "pqc")');
+    expect(page).toContain("PQC · ML-KEM-768");
+    expect(page).toContain("#k=");
+    expect(page).toContain("after_id=");
+    expect(page).toContain("message_id");
+    // No hand-rolled symmetric chat key as the send path.
+    expect(page).not.toContain("ownerz-trade-room-aes256gcm");
+  });
+
+  it("index wires page + API routes; sidebar and catalog link Trade room", () => {
+    const index = read("src/index.ts");
+    for (const route of [
+      'app.get("/trade"', 'app.get("/trade/:id"',
+      'app.post("/api/trade-rooms"', 'app.get("/api/trade-rooms/:id"',
+      'app.post("/api/trade-rooms/:id/portions"',
+      'app.put("/api/trade-rooms/:id/portions/:portionId"',
+      'app.delete("/api/trade-rooms/:id/portions/:portionId"',
+      'app.post("/api/trade-rooms/:id/accept"',
+      'app.post("/api/trade-rooms/:id/confirm"',
+      'app.post("/api/trade-rooms/:id/cancel"',
+      'app.get("/api/trade-rooms/:id/messages"',
+      'app.post("/api/trade-rooms/:id/messages"',
+    ]) expect(index, route).toContain(route);
+    expect(read("src/navbar.ts")).toContain('["/trade", "Trade room"]');
+    expect(read("src/app-catalog.ts")).toContain('id: "trade_room"');
+    expect(read("src/app-page.ts")).toContain('id === "trade_room"');
+    expect(read("docs/trade-room.md")).toContain("accept = lock");
+  });
+
+  it("catalog entry is free and Sepolia-only classified", async () => {
+    const { webCatalog } = await import("../src/app-catalog");
+    const { TOOL_COST_CLASSIFICATION } = await import("../src/tool-cost");
+    const entry = webCatalog().find((tool: any) => tool.id === "trade_room") as any;
+    expect(entry).toBeTruthy();
+    expect(entry.baseCredits).toBe(0);
+    expect(entry.networks).toEqual(["starknet-sepolia"]);
+    expect(TOOL_COST_CLASSIFICATION.trade_room.networks)
+      .toEqual(["starknet-sepolia"]);
+  });
+});
