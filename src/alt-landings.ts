@@ -117,7 +117,7 @@ function catalogControls(tools: AltTool[], families: [string, AltTool[]][]): str
 const SHARED_CSS = `
 :root{color-scheme:dark;--ink:#eef3ff;--muted:#d2ddf7;--faint:#7180a2;--line:rgba(112,145,255,.34);--accent:#99b0ff;--mint:#20dcbe;--violet:#99b0ff}
 *{box-sizing:border-box}html,body{overflow-x:clip}[hidden]{display:none!important}
-body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.88),rgba(5,10,42,.62) 48%,rgba(5,7,22,.22)),linear-gradient(180deg,rgba(5,7,22,.12),rgba(5,7,22,.86) 82%,#02040a),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #02040a}
+body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.66),rgba(5,10,42,.34) 48%,rgba(5,7,22,.05)),linear-gradient(180deg,rgba(5,7,22,.04),rgba(5,7,22,.48) 82%,rgba(2,4,10,.72)),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #02040a}
 main{width:min(1180px,calc(100% - 40px));margin:auto;padding:22px 0 72px}
 h1,h2,h3,.tool strong{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase}
 h1{font-size:clamp(38px,6.4vw,76px);line-height:1.02;margin:0 0 20px;font-weight:800}

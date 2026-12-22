@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { DESIGN_SYSTEM_CSS } from "../src/design-system";
 import { NAVBAR_CSS } from "../src/navbar";
 
@@ -9,6 +10,18 @@ describe("original Ownerz design system", () => {
     }
     for (const drift of ["#8fd8ff", "#7dffd4", "#cdb8ff"]) {
       expect(NAVBAR_CSS.toLowerCase()).not.toContain(drift);
+    }
+  });
+  it("keeps the cosmic artwork visible: no opaque overlay crushing it", () => {
+    // The butterfly/planet art is the identity. Overlays stay
+    // directional and light on the art side; a uniform dark veil
+    // (the preview regression: image at opacity .5 under a .92
+    // gradient) must not come back on shared surfaces.
+    for (const file of ["src/pages.ts", "src/oauth.ts", "src/alt-landings.ts"]) {
+      const source = readFileSync(file, "utf8");
+      expect(source).toContain("rgba(5,7,22,.05)");
+      expect(source).not.toContain("rgba(5,7,22,.88) 68%");
+      expect(source).not.toContain("rgba(5,7,22,.92)");
     }
   });
   it("ships inside the shared navbar CSS for every route", () => {

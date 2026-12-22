@@ -627,7 +627,7 @@ function oauthPage(origin: string, title: string, body: string): string {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>:root{color-scheme:dark;--ink:#eef3ff;--muted:#d2ddf7;--line:rgba(112,145,255,.35);--accent:#99b0ff}
-*{box-sizing:border-box}html,body{overflow-x:clip}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,rgba(5,7,22,.55),rgba(5,7,22,.92)),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #02040a;min-height:100vh}
+*{box-sizing:border-box}html,body{overflow-x:clip}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.66) 0%,rgba(5,10,42,.34) 46%,rgba(5,7,22,.05) 100%),linear-gradient(180deg,rgba(5,7,22,.04),rgba(5,7,22,.55) 82%,rgba(2,4,10,.78)),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #02040a;min-height:100vh}
 main{max-width:1040px;margin:auto;padding:28px 20px 64px}
 .panel{max-width:620px;margin:36px auto;padding:26px;border:1px solid var(--line);border-radius:2px;background:linear-gradient(145deg,rgba(5,8,18,.62),rgba(2,4,10,.55));backdrop-filter:blur(16px)}
 h1{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:24px;margin:0 0 12px}
