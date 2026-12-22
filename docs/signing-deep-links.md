@@ -16,7 +16,7 @@ Only on-chain wallet actions:
 | `payment_link_pay` | `payment_links` | `/pay/<id>` |
 | `paid_file_unlock_pay` | `paid_file_unlock` | `/unlock/<id>` |
 | `soulbound_claim` | `soulbound_badges` | `/claim/<id>` |
-| `token_gate_clear` | `private_channels` | `/channel/<id>` |
+| `token_gate_clear` | `private_channels` | full channel link pasted on the sign page |
 | `privacy_bridge` | `privacy_bridge` | bridge popup, amount prefilled |
 
 Audit baseline: 13 tools need no signature, 23 need only a
@@ -35,7 +35,15 @@ create signing links; the server rejects them.
 3. User opens `sign_url`: action, network (mainnet is labeled real
    money), and amount are shown before continuing to the existing
    pay/claim/bridge page, which re-quotes and re-checks everything
-   before the wallet signs.
+   before the wallet signs. For `token_gate_clear`, the agent must
+   also send the full private channel link with its `#k=` fragment,
+   separately: the sign URL cannot carry the channel secret, and a
+   bare `/channel/<id>` address cannot join or show the gate. The
+   sign page asks the user to paste that full link, validates it is
+   the same channel, and only then opens it; inside, **Clear token
+   gate** is the button that prompts the wallet. Clearance needs the
+   shielded threshold plus the shielded pool fee; public balance
+   does not count.
 4. Agent polls MCP `get_sign_intent_status` or
    `GET /api/sign-intents/<id>`: `pending`, `completed`, or `expired`.
 5. Completion is recorded once via
