@@ -1,4 +1,4 @@
-import { hash } from "starknet";
+import * as hash from "./starknet-hash";
 import { id, now } from "./core";
 import { sha256Hex } from "./crypto";
 import { normalizeStarknetAddressOrNull } from "./payments";
