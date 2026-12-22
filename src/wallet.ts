@@ -1,4 +1,5 @@
-import { hash, typedData } from "starknet";
+import * as hash from "./starknet-hash";
+import { getMessageHash } from "./starknet-hash";
 import { creditTopup, id, issueSessionCredential, now } from "./core";
 import { recordAuditEvent } from "./security";
 import { createWebSession } from "./session";
@@ -222,7 +223,7 @@ export async function verifyChallenge(env: Env, challengeId: string, walletAddre
     throw new OwnerzError("challenge_expired", "Wallet challenge is missing, used, or expired", 401);
   }
   requireNetworkEnabled(network);
-  const messageHash = typedData.getMessageHash(
+  const messageHash = getMessageHash(
     challengeTypedData(env, String(challenge.nonce), Number(challenge.expires_at), network) as any,
     address,
   );
