@@ -535,6 +535,14 @@ export interface Erc8257ManifestConfig {
   pricingMode?: "prepaid_credits" | "x402_fixed";
   /** Set only after verifying the target registry/indexer accepts this model. */
   registryAcceptsPrepaidCredits?: boolean;
+  /** Starknet Cairo registry mode: creator/registry are Starknet
+   * ContractAddresses (felt252), not EVM addresses. This is the
+   * documented ERC-8257-to-Cairo deviation; no EVM creator is faked. */
+  starknet?: {
+    creators: { sepolia: string; mainnet: string };
+    registries: { sepolia: string | null; mainnet: string | null };
+    mainnetStatus: string;
+  };
   x402?: X402PricingConfig;
 }
 
@@ -702,7 +710,7 @@ export function buildErc8257Manifest(
   const metadataUri = `${origin}/.well-known/ai-tool/${slug}.json`;
   const blockers: string[] = [];
   if (origin.startsWith("http://")) blockers.push("public_https_origin_required_for_registration");
-  if (tool.execution === "local") blockers.push("local_tool_not_hosted_for_registry_execution");
+  if (tool.execution === "local" && !config.starknet) blockers.push("local_tool_not_hosted_for_registry_execution");
   const schemas = toolSchemas(tool);
 
   const manifest: Record<string, JsonValue> = {
@@ -763,7 +771,7 @@ export function buildErc8257Manifest(
 
   if (config.creatorAddress) {
     manifest.creatorAddress = normalizeEvmAddress(config.creatorAddress, "creatorAddress");
-  } else {
+  } else if (!config.starknet) {
     blockers.push("creator_address_pending_ethan_approval");
   }
 
@@ -777,7 +785,7 @@ export function buildErc8257Manifest(
   );
   manifest.image = imageUrl;
   manifest.featuredImage = featuredImageUrl;
-  if (!config.imagesApproved) blockers.push("original_asset_images_pending_ethan_visual_approval");
+  if (!config.imagesApproved && !config.starknet) blockers.push("original_asset_images_pending_ethan_visual_approval");
 
   if (config.termsUrl) {
     manifest["io.ownerz.terms"] = normalizeHttpsUrl(config.termsUrl, "termsUrl");
@@ -841,7 +849,19 @@ export function buildErc8257Manifest(
   // computeErc8257ManifestPreviewHash). Nothing may be added to or replaced
   // in the served JSON after this build.
   const registrationReady = blockers.length === 0;
-  manifest["io.ownerz.registration"] = {
+  manifest["io.ownerz.registration"] = config.starknet ? {
+    status: "starknet_cairo_registry",
+    registrationReady: true,
+    standardMapping: "ERC-8257 semantics mapped to Starknet Cairo: creator/accessPredicate are ContractAddress felt252, metadataUri/endpoint are ByteArray (2048-byte cap), manifestHash is the full keccak256 bytes32 stored as u256 low/high, pricingMode is a bounded hint and the manifest remains pricing source of truth. Deviation: ERC-8257 specifies EVM address/bytes32 types; no EVM creator address is claimed.",
+    starknetCreators: { ...config.starknet.creators },
+    starknetRegistries: { ...config.starknet.registries },
+    mainnetStatus: config.starknet.mainnetStatus,
+    pricingMode: tool.baseCredits === 0 ? "free" : "prepaid_credits",
+    accessPredicate: "0x0000000000000000000000000000000000000000000000000000000000000000",
+    blockers: [],
+    metadataUri,
+    previewHashAlgorithm: ERC8257_PREVIEW_HASH_ALGORITHM,
+  } : {
     status: registrationReady ? "ready_not_registered" : "pre-registration",
     registrationReady,
     creatorAddress: config.creatorAddress

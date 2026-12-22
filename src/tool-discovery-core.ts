@@ -1,16 +1,17 @@
 // Tool discovery core: ERC-8257-equivalent search over Ownerz tool
 // manifests. Honest scope: ERC-8257 is an EVM draft; no Starknet
-// ERC-8257 registry was found as of 2026-12-21, so nothing here is
-// registered onchain. This is the discovery/search layer over the
+// ERC-8257 registry was found as of 2026-12-22, so Ownerz deployed
+// its own Starknet Cairo registry (Sepolia registered; mainnet
+// deferred on budget). This is the discovery/search layer over the
 // same manifests served at /.well-known/ai-tool/<slug>.json, ready
 // to anchor to a Starknet registry if one appears.
 import type { ToolManifest } from "./tools/types";
 
 export const TOOL_DISCOVERY_STANDARD = {
   standard: "ERC-8257-style tool manifests (EVM draft, eips.ethereum.org/EIPS/eip-8257)",
-  starknetRegistry: "none_found_as_of_2026-12-21",
-  registrationStatus: "not_registered_onchain",
-  note: "Ownerz tools are not registered onchain yet: ERC-8257 is an EVM standard, no Starknet registry exists, and Ownerz has not registered in the EVM registry (Base/Ethereum, testnet on Base Sepolia) because the immutable EVM creator wallet, image approval, and pricing model are still owner decisions. External tools listed separately are third-party and not verified by Ownerz. No x402 settlement is live; Ownerz access is prepaid credits (bought publicly or privately via STRK20 on Sepolia or mainnet — mainnet private opens after the escrow owner authorizes the helper on-chain, set_helper; mainnet caps USD 10 per intent, USD 20 per account per day, USD 200 global per day) or free/local as labeled per tool.",
+  starknetRegistry: "ownerz_cairo_registry_sepolia_0x075fb0f97793abcf96c5648286746ed0ac8bbe6fa6ec30e83ea288387b208683_mainnet_deferred_budget",
+  registrationStatus: "registered_starknet_sepolia_mainnet_deferred_budget",
+  note: "Ownerz tools are registered in the Ownerz Starknet Cairo tool registry on Sepolia (ERC-8257 semantics mapped to Cairo: ContractAddress creator, ByteArray metadata URI/endpoint, full keccak256 manifest hash as u256, bounded pricing-mode hint, zero access predicate = open). No pre-existing Starknet Cairo ERC-8257 registry was found as of 2026-12-22. Mainnet registry deployment is deferred: declare estimated ~11.22 STRK, above the operator balance (~6.31 STRK) and the 1 STRK report-before-spend guard; explicit budget approval required. Ownerz has not registered in the EVM registry. External EVM tools listed separately are third-party and not verified by Ownerz. No x402 settlement is live; Ownerz access is prepaid credits or free/local as labeled per tool.",
 } as const;
 
 export interface ToolDiscoveryQuery {
@@ -59,7 +60,7 @@ export function toolEntry(tool: ToolManifest, origin: string): ToolDiscoveryEntr
     description: tool.description.slice(0, 512),
     family: tool.family, execution: tool.execution ?? "hosted",
     availability: tool.availability ?? "live",
-    priceLabel: tool.priceLabel ?? (tool.baseCredits === 0 ? "Free ($0)" : `${tool.baseCredits} credits`),
+    priceLabel: tool.priceLabel ?? (tool.baseCredits === 0 ? "Free (~$0)" : `${tool.baseCredits} credits`),
     baseCredits: tool.baseCredits, variableCredits: tool.variableCredits,
     variableUnit: tool.variableUnit, privacyLevel: tool.privacyLevel,
     provider: tool.provider,

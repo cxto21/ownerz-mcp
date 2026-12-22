@@ -51,12 +51,14 @@ describe("ERC-8257 served manifest previewHash", () => {
     const served = JSON.parse(await response.text()) as ManifestObject;
     const registration = registrationOf(served);
 
-    expect(registration.status).toBe("pre-registration");
-    expect(registration.registrationReady).toBe(false);
+    expect(registration.status).toBe("starknet_cairo_registry");
+    expect(registration.registrationReady).toBe(true);
     expect(registration.metadataUri).toBe(
       "https://ownerz.example.com/.well-known/ai-tool/redact-pii.json",
     );
-    expect(registration.blockers).toContain("creator_address_pending_ethan_approval");
+    expect(registration.blockers).toEqual([]);
+    expect((registration.starknetRegistries as ManifestObject).sepolia).toBe("0x075fb0f97793abcf96c5648286746ed0ac8bbe6fa6ec30e83ea288387b208683");
+    expect((registration.starknetRegistries as ManifestObject).mainnet).toBeNull();
     expect(registration.previewHash).toMatch(/^0x[0-9a-f]{64}$/);
     expect(response.headers.get("x-ownerz-manifest-preview-hash")).toBe(
       registration.previewHash,
@@ -84,8 +86,8 @@ describe("ERC-8257 served manifest previewHash", () => {
     // were appended after hashing (the original bug), tampering with it
     // would still verify.
     expect(verifyErc8257ManifestPreviewHash(tamperRegistration({ status: "registered" }))).toBe(false);
-    expect(verifyErc8257ManifestPreviewHash(tamperRegistration({ registrationReady: true }))).toBe(false);
-    expect(verifyErc8257ManifestPreviewHash(tamperRegistration({ blockers: [] }))).toBe(false);
+    expect(verifyErc8257ManifestPreviewHash(tamperRegistration({ registrationReady: false }))).toBe(false);
+    expect(verifyErc8257ManifestPreviewHash(tamperRegistration({ blockers: ["tampered"] }))).toBe(false);
     expect(
       verifyErc8257ManifestPreviewHash(
         tamperRegistration({ metadataUri: "https://ownerz.example.com/other.json" }),

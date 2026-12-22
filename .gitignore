@@ -36,3 +36,7 @@ __pycache__/
 # Local Ownerz Private Brain vault state
 .ownerz-context/
 ownerz-memory.md
+
+# Cairo build output
+contracts/**/target/
+contracts/**/.snfoundry_cache/

@@ -36,6 +36,7 @@ import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, o
 import { listTools, toolDetail, toolsPage } from "./tools-explorer";
 import { freeToolsPage, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "./seo-landings";
 import { externalToolDetail, listExternalTools } from "./external-tools";
+import { ownerzStarknetManifestConfig, starknetToolRegistryLinks } from "./starknet-tool-registry";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
 import { dispatchOpsAlert, operationalStatus, reconciliationReport, recordEscrowRelease, releaseOwedReport, type OpsEnv } from "./ops-guard";
 import { getNetworkBalance } from "./balances";
@@ -43,7 +44,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha256Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.62";
+const VERSION = "0.32.63";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -1039,13 +1040,13 @@ app.get("/.well-known/ownerz.json", (c) => {
     agent_install: `${origin}/agent-install.md`,
     auth: { type: "oauth2", preferred: "MCP OAuth 2.1 authorization-code + PKCE, URL-only client setup", protected_resource_metadata: `${origin}/.well-known/oauth-protected-resource`, authorization_server_metadata: `${origin}/.well-known/oauth-authorization-server`, fallback: "legacy Bearer API key via OWNERZ_API_KEY env var / secret store, never in repo config", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", initial_grants: "100 welcome + 25 trial = 125 initial credits", auth_md: `${origin}/auth.md` },
     agent_skills: `${origin}/.well-known/agent-skills/index.json`,
-    tool_discovery: { explorer: `${origin}/tools`, api: `${origin}/api/tools`, external_api: `${origin}/api/tools?source=external&chain=base`, standard: "ERC-8257-style Ownerz manifests plus external ERC-8257 EVM registry (Ethereum/Base) listed unverified; no Starknet ERC-8257 registry found as of 2026-12-21", registration_status: "ownerz_not_registered_onchain_external_not_verified_by_ownerz" },
+    tool_discovery: { explorer: `${origin}/tools`, api: `${origin}/api/tools`, external_api: `${origin}/api/tools?source=external&chain=base`, standard: "ERC-8257-style Ownerz manifests plus external ERC-8257 EVM registry (Ethereum/Base) listed unverified; no Starknet ERC-8257 registry found as of 2026-12-21", registration_status: "ownerz_registered_starknet_sepolia_cairo_registry_mainnet_deferred_budget_external_not_verified_by_ownerz", starknet_tool_registry: starknetToolRegistryLinks() },
     tool_manifests: TOOLS.map((tool) => `${origin}/.well-known/ai-tool/${tool.id.replaceAll("_", "-")}.json`),
     billing: { unit: "OWNERZ_CREDIT", quote_before_charge: true, idempotency: "required_for_run", pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) },
     privacy: { claim: "PQC-ready by layer", sandbox_plaintext: "ephemeral", result_retention_seconds: 3600 },
     pages: { status: `${origin}/status`, pricing: `${origin}/pricing`, developers: `${origin}/developers`, support: `${origin}/support`, terms: `${origin}/terms`, privacy: `${origin}/privacy` },
     proton_mail: { mode: "free_manual_or_paid_bridge", import: `${origin}/api/proton/mail/import`, approval_required: true },
-    distribution: { erc8257: "pre-registration", x402: "disabled_until_fixed_pricing_and_settlement_approval", strk20_topup: "sepolia_private_payment_proven_live" },
+    distribution: { erc8257: "starknet_cairo_registry_sepolia_registered_mainnet_deferred_budget", x402: "disabled_until_fixed_pricing_and_settlement_approval", strk20_topup: "sepolia_private_payment_proven_live" },
   });
 });
 app.get("/api/openapi.json", (c) => c.json(openApi(new URL(c.req.url).origin)));
@@ -1072,18 +1073,7 @@ app.get("/.well-known/ai-tool/:slug", (c) => {
   const tool = TOOLS.find((item) => item.id.replaceAll("_", "-") === slug);
   if (!tool) return jsonError(new OwnerzError("tool_not_found", `Unknown tool manifest: ${slug}`, 404));
   const origin = new URL(c.req.url).origin;
-  const built = buildErc8257Manifest(tool, {
-    origin,
-    version: VERSION,
-    creatorAddress: c.env.ERC8257_CREATOR_ADDRESS || undefined,
-    imageUrl: `${origin}/public/ownerz-erc-icon.png`,
-    featuredImageUrl: `${origin}/public/ownerz-erc-featured.png`,
-    imagesApproved: c.env.ERC8257_IMAGES_APPROVED === "true",
-    termsUrl: `${origin}/terms`,
-    supportUrl: `${origin}/support`,
-    accessDecision: "open",
-    pricingMode: "prepaid_credits",
-  });
+  const built = buildErc8257Manifest(tool, ownerzStarknetManifestConfig(origin));
   // Serve the built manifest verbatim: previewHash commits to this exact
   // final JSON (excluding only the previewHash field itself), so no field
   // may be added or replaced here after hashing.

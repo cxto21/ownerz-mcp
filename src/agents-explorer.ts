@@ -7,6 +7,7 @@
 // mode is shown as such, never guessed.
 import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
+import { canonicalStarknetFelt, starknetContractExplorerLinks, starknetTxExplorerLinks, type ExplorerLink } from "./explorer-links";
 
 export type AgentNetwork = "sepolia" | "mainnet";
 
@@ -20,7 +21,7 @@ export const AGENT_REGISTRIES: Record<AgentNetwork, { rpcs: string[]; identity: 
       "https://sepolia.starkscan.co/rpc/v0_10/SN_SEPOLIA",
       "https://starknet-sepolia.api.onfinality.io/public",
     ],
-    identity: "0x72eb37b0389e570bf8b158ce7f0e1e3489de85ba43ab3876a0594df7231631",
+    identity: "0x0072eb37b0389e570bf8b158ce7f0e1e3489de85ba43ab3876a0594df7231631",
     label: "Starknet Sepolia",
   },
   mainnet: {
@@ -30,7 +31,7 @@ export const AGENT_REGISTRIES: Record<AgentNetwork, { rpcs: string[]; identity: 
       "https://starkscan.co/rpc/v0_10/SN_MAIN",
       "https://starknet.api.onfinality.io/public",
     ],
-    identity: "0x33653298d42aca87f9c004c834c6830a08e8f1c0bd694faaa1412ec8fe77595",
+    identity: "0x033653298d42aca87f9c004c834c6830a08e8f1c0bd694faaa1412ec8fe77595",
     label: "Starknet Mainnet",
   },
 };
@@ -51,9 +52,23 @@ export const AGENTS_PAGE_SIZE = 12;
 // it; agentId is filled after the on-chain registration confirms.
 export const OWNERZ_AGENT = {
   name: "Ownerz Butterfly",
-  description: "Private tools for agents: OCR, PII redaction, metadata cleaning, private channels and payment links over MCP, paid with prepaid credits bought publicly or privately via the STRK20 pool (both modes). PQC-ready by layer. Starknet Sepolia testnet.",
+  description: "Private tools for agents: OCR, PII redaction, metadata cleaning, private channels and payment links over MCP, paid with prepaid credits bought publicly or privately via the STRK20 pool (both modes). PQC-ready by layer. Registered in the Starknet Cairo ERC-8004 IdentityRegistry on mainnet (#8) and Sepolia (#209).",
   network: "sepolia" as AgentNetwork,
   agentId: 209 as number | null,
+  registrations: [
+    {
+      network: "sepolia" as AgentNetwork, agentId: 209,
+      registry: "0x0072eb37b0389e570bf8b158ce7f0e1e3489de85ba43ab3876a0594df7231631",
+      registrationTx: "0x01fad074398c7dd138f637f116df4b1ad1c8cef998b9d636352a2568e93034ab",
+      metadataTx: "0x02c66d50cf1f8c5bd98d53c6e5c38e5f757268dc03c2d77d011ac3336fa563b3",
+    },
+    {
+      network: "mainnet" as AgentNetwork, agentId: 8,
+      registry: "0x033653298d42aca87f9c004c834c6830a08e8f1c0bd694faaa1412ec8fe77595",
+      registrationTx: "0x04d7dde72ba1ac8ba753fdf2ffb24790eb78ed630165bfcc0df5692baaf38f16",
+      metadataTx: null as string | null,
+    },
+  ],
   skills: [
     { id: "discover_agents", name: "Discover Starknet agents", description: "List ERC-8004 agents registered on Starknet (Sepolia/mainnet) with their declared payment mode: strict STRK20, both, or public.", tags: ["erc-8004", "discovery", "starknet"] },
     { id: "private_tools", name: "Private tools (MCP)", description: "Run sensitive-file tools (OCR, redact PII, clean metadata, summarize, PDF) with quote-before-charge and signed receipts.", tags: ["mcp", "privacy", "tools"] },
@@ -78,20 +93,26 @@ export function ownerzRegistrationFile(origin: string): Record<string, unknown> 
     ],
     x402Support: false,
     active: true,
-    registrations: OWNERZ_AGENT.agentId ? [{
-      agentRegistry: `starknet:SN_SEPOLIA:${AGENT_REGISTRIES.sepolia.identity}`,
-      agentId: OWNERZ_AGENT.agentId,
-    }] : [],
+    registrations: OWNERZ_AGENT.registrations.map((r) => ({
+      agentRegistry: `starknet:${r.network === "mainnet" ? "SN_MAIN" : "SN_SEPOLIA"}:${r.registry}`,
+      agentId: r.agentId,
+      registryExplorer: starknetContractExplorerLinks(r.network, r.registry),
+      registrationTx: r.registrationTx,
+      registrationTxExplorer: starknetTxExplorerLinks(r.network, r.registrationTx),
+    })),
     supportedTrust: [],
     skills: OWNERZ_AGENT.skills.map((s) => ({ id: s.id, name: s.name, description: s.description, tags: [...s.tags] })),
     "io.ownerz.payment": {
-      mode: "both", rail: "strk20-privacy-pool", network: "starknet-sepolia",
+      mode: "both", rail: "strk20-privacy-pool", networks: ["starknet-mainnet", "starknet-sepolia"],
       assets: ["USDC", "STRK"], poolFee: "2 STRK shielded",
       note: "Prepaid credits can be bought publicly or privately via STRK20; strict private-only is configurable per payment link. Private STRK20 is not x402.",
     },
     "io.ownerz.discovery": {
-      explorer: `${o}/agents`, api: `${o}/api/agents?network=sepolia`,
-      registry: AGENT_REGISTRIES.sepolia.identity, network: "starknet-sepolia",
+      explorer: `${o}/agents`,
+      registries: {
+        mainnet: { registry: AGENT_REGISTRIES.mainnet.identity, api: `${o}/api/agents?network=mainnet`, explorerLinks: starknetContractExplorerLinks("mainnet", AGENT_REGISTRIES.mainnet.identity) },
+        sepolia: { registry: AGENT_REGISTRIES.sepolia.identity, api: `${o}/api/agents?network=sepolia`, explorerLinks: starknetContractExplorerLinks("sepolia", AGENT_REGISTRIES.sepolia.identity) },
+      },
     },
   };
 }
@@ -152,6 +173,11 @@ export interface AgentCard {
   services: string[];
   paymentMode: PaymentMode;
   fileStatus: FileStatus;
+  explorerLinks: {
+    registry: ExplorerLink[];
+    owner: ExplorerLink[];
+    agentWallet: ExplorerLink[];
+  };
 }
 
 export type FileStatus =
@@ -165,6 +191,7 @@ export interface AgentsPage {
   pageSize: number;
   agents: AgentCard[];
   registry: string;
+  registryExplorerLinks: ExplorerLink[];
   fetchedAt: string;
   rpcDiagnostics?: string[];
 }
@@ -538,7 +565,7 @@ function agentCalls(id: number) {
   ];
 }
 
-async function buildAgentCard(id: number, reads: (string[] | null)[], fetchImpl: typeof fetch): Promise<AgentCard> {
+async function buildAgentCard(network: AgentNetwork, id: number, reads: (string[] | null)[], fetchImpl: typeof fetch): Promise<AgentCard> {
   const [uriFelts, ownerFelts, walletFelts, nameFelts, descFelts] = reads;
   const uri = decodeByteArray(uriFelts);
   const { file, status } = await registrationFile(uri, fetchImpl);
@@ -548,9 +575,10 @@ async function buildAgentCard(id: number, reads: (string[] | null)[], fetchImpl:
       .filter((s): s is string => !!s)
     : [];
   const wallet = validAddress(walletFelts);
+  const owner = validAddress(ownerFelts);
   return {
     id,
-    owner: validAddress(ownerFelts),
+    owner,
     agentWallet: wallet,
     uri,
     name: boundedString(file?.name, 80) ?? boundedString(decodeByteArray(nameFelts), 80),
@@ -558,11 +586,16 @@ async function buildAgentCard(id: number, reads: (string[] | null)[], fetchImpl:
     services,
     paymentMode: paymentModeFromFile(file),
     fileStatus: status,
+    explorerLinks: {
+      registry: starknetContractExplorerLinks(network, AGENT_REGISTRIES[network].identity),
+      owner: starknetContractExplorerLinks(network, owner),
+      agentWallet: starknetContractExplorerLinks(network, wallet),
+    },
   };
 }
 
 async function agentCard(network: AgentNetwork, id: number, fetchImpl: typeof fetch = defaultFetch): Promise<AgentCard> {
-  return buildAgentCard(id, await rpcBatch(network, agentCalls(id), fetchImpl), fetchImpl);
+  return buildAgentCard(network, id, await rpcBatch(network, agentCalls(id), fetchImpl), fetchImpl);
 }
 
 function parseTotal(totalFelts: string[] | null): number | null {
@@ -597,11 +630,13 @@ export async function listAgents(
   const agents: AgentCard[] = [];
   for (let i = 0; i < ids.length; i += 4) {
     agents.push(...await Promise.all(ids.slice(i, i + 4).map((id, j) =>
-      buildAgentCard(id, reads.slice((i + j) * 5, (i + j) * 5 + 5), fetchImpl))));
+      buildAgentCard(network, id, reads.slice((i + j) * 5, (i + j) * 5 + 5), fetchImpl))));
   }
   const value: AgentsPage = {
     network, total, page: safePage, pageSize: AGENTS_PAGE_SIZE, agents,
-    registry: AGENT_REGISTRIES[network].identity, fetchedAt: new Date().toISOString(),
+    registry: AGENT_REGISTRIES[network].identity,
+    registryExplorerLinks: starknetContractExplorerLinks(network, AGENT_REGISTRIES[network].identity),
+    fetchedAt: new Date().toISOString(),
     ...(parsedTotal === null ? { rpcDiagnostics: rpcDiagnostics.get(network) ?? [] } : {}),
   };
   // A failed/corrupt total read is not cached: the next request retries
@@ -650,6 +685,7 @@ export async function a2aMessageSend(body: unknown, origin: string, fetchImpl: t
   const reply = [
     `${page.total} ERC-8004 agents registered on Starknet ${network === "mainnet" ? "Mainnet" : "Sepolia"} (registry ${page.registry}). Newest ${lines.length}:`,
     ...lines,
+    `Registry on Voyager: ${starknetContractExplorerLinks(network, page.registry)[0]?.url ?? page.registry}`,
     `Full explorer: ${origin}/agents?network=${network} · JSON: ${origin}/api/agents?network=${network}`,
     `Ownerz tools run over MCP at ${origin}/mcp with quote-before-charge; credits can be bought publicly or privately via STRK20 (both).`,
   ].join("\n");
@@ -693,6 +729,32 @@ function shortAddr(a: string | null): string {
   return a ? `${a.slice(0, 10)}…${a.slice(-6)}` : "—";
 }
 
+function explorerLinksHtml(links: ExplorerLink[] | undefined, label = ""): string {
+  if (!links?.length) return "";
+  return links.map((l) => `<a class="agent-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${label ? `${label} on ` : ""}${esc(l.name)} ↗</a>`).join(" · ");
+}
+
+function registryPanelHtml(): string {
+  const row = (network: AgentNetwork) => {
+    const reg = AGENT_REGISTRIES[network];
+    return `<div class="stat"><b>${network === "mainnet" ? "Mainnet" : "Sepolia"}</b><span>Cairo ERC-8004 IdentityRegistry</span><br><code>${esc(reg.identity)}</code><br>${explorerLinksHtml(starknetContractExplorerLinks(network, reg.identity), "Registry")}</div>`;
+  };
+  return `<section class="detail"><div class="eyebrow">// Starknet Cairo · ERC-8004 · onchain</div>
+<h2>Agents are registered onchain in Cairo.</h2>
+<p>Yes: this explorer reads the Starknet Cairo ERC-8004 IdentityRegistry directly via RPC. Verify the registry contract itself on Voyager or Starkscan:</p>
+<div class="stats">${row("mainnet")}${row("sepolia")}</div></section>`;
+}
+
+function butterflyPanelHtml(): string {
+  const rows = OWNERZ_AGENT.registrations.map((r) => `<div class="stat"><b>${r.network === "mainnet" ? "Mainnet" : "Sepolia"} #${r.agentId}</b><span>Ownerz Butterfly</span><br>${explorerLinksHtml(starknetContractExplorerLinks(r.network, r.registry), "Registry")}<br>${explorerLinksHtml(starknetTxExplorerLinks(r.network, r.registrationTx), "Registration tx")}${r.metadataTx ? `<br>${explorerLinksHtml(starknetTxExplorerLinks(r.network, r.metadataTx), "Name metadata tx")}` : ""}<br><a class="agent-link" href="/agents?network=${r.network}&id=${r.agentId}">View agent #${r.agentId} →</a></div>`).join("");
+  return `<section class="detail"><div class="eyebrow">// Ownerz agent · registered onchain</div>
+<h2>Ownerz Butterfly <span class="badge mode-both">STRK20 + public</span> <span class="badge mode-private">Mainnet #8</span> <span class="badge mode-private">Sepolia #209</span></h2>
+<p>Our own agent, registered in the Starknet Cairo ERC-8004 IdentityRegistry on mainnet and Sepolia, with a live registration file, MCP and A2A endpoints.</p>
+<div class="stats">${rows}</div>
+<div class="services"><span>Private tools (MCP)</span><span>OCR</span><span>Redact PII</span><span>Clean metadata</span><span>Private channels</span><span>Payment links</span><span>Private agent (Lumo)</span><span>Translate (Proton)</span></div>
+<p class="note">Registration file: <a class="agent-link" href="/.well-known/agent-registration.json">/.well-known/agent-registration.json</a> · A2A card: <a class="agent-link" href="/.well-known/agent-card.json">/.well-known/agent-card.json</a></p></section>`;
+}
+
 function cardHtml(a: AgentCard, network: AgentNetwork): string {
   const [label, cls] = modeBadge(a.paymentMode);
   const id = safeId(a.id);
@@ -703,6 +765,7 @@ function cardHtml(a: AgentCard, network: AgentNetwork): string {
     <p>${esc((a.description ?? statusText(a.fileStatus)).slice(0, 240))}</p>
     ${services.length ? `<div class="services">${services.map((s) => `<span>${esc(String(s).slice(0, 40))}</span>`).join("")}</div>` : ""}
     <div class="agent-meta"><span>Owner <code>${esc(shortAddr(a.owner))}</code></span><span>Wallet <code>${esc(shortAddr(a.agentWallet))}</code></span></div>
+    <div>${explorerLinksHtml(a.explorerLinks?.owner, "Owner")}${a.explorerLinks?.agentWallet?.length ? ` · ${explorerLinksHtml(a.explorerLinks.agentWallet, "Wallet")}` : ""}</div>
     <a class="agent-link" href="/agents?network=${network}&id=${id}">View agent →</a>
   </article>`;
 }
@@ -722,8 +785,9 @@ export function agentsPage(data: AgentsPage, origin: string, detail?: AgentCard 
       <p>${esc((detail.description ?? statusText(detail.fileStatus)).slice(0, 240))}</p>
       <dl>
         <dt>Agent ID</dt><dd>#${safeId(detail.id)} · ${AGENT_REGISTRIES[network].label}</dd>
-        <dt>Owner</dt><dd><code>${esc((detail.owner ?? "—").slice(0, 80))}</code></dd>
-        <dt>Agent wallet</dt><dd><code>${esc((detail.agentWallet ?? "not set").slice(0, 80))}</code></dd>
+        <dt>Registry</dt><dd><code>${esc(AGENT_REGISTRIES[network].identity)}</code><br>${explorerLinksHtml(detail.explorerLinks?.registry, "Registry")}</dd>
+        <dt>Owner</dt><dd><code>${esc((detail.owner ?? "—").slice(0, 80))}</code><br>${explorerLinksHtml(detail.explorerLinks?.owner, "Owner")}</dd>
+        <dt>Agent wallet</dt><dd><code>${esc((detail.agentWallet ?? "not set").slice(0, 80))}</code><br>${explorerLinksHtml(detail.explorerLinks?.agentWallet, "Wallet")}</dd>
         <dt>Registration URI</dt><dd><code>${esc((detail.uri || "—").slice(0, AGENT_LIMITS.uriMaxChars))}</code></dd>
         <dt>Services</dt><dd>${Array.isArray(detail.services) && detail.services.length ? esc(detail.services.slice(0, 6).map((s) => String(s).slice(0, 40)).join(", ")) : "—"}</dd>
         <dt>Payment mode</dt><dd>${modeBadge(detail.paymentMode)[0]}${detail.paymentMode === "undeclared" ? " (no io.ownerz.payment extension in the registration file)" : ""}</dd>
@@ -764,23 +828,20 @@ h1{font-family:Orbitron,Inter,sans-serif;font-size:clamp(30px,6vw,54px);margin:1
 @media(max-width:640px){.detail dl{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 ${navbarHtml("/agents")}
-<section class="hero"><div class="eyebrow">// ERC-8004 · Starknet · read-only preview</div>
+<section class="hero"><div class="eyebrow">// Starknet Cairo · ERC-8004 IdentityRegistry · onchain</div>
 <h1>Private agents,<br>discoverable.</h1>
-<p>The Starknet agent registry, explored the Ownerz way. Every agent declares how it gets paid:
+<p>Yes, agents here are registered onchain: the Cairo ERC-8004 IdentityRegistry on Starknet mainnet and Sepolia, read directly via RPC and verifiable on Voyager/Starkscan below. Every agent declares how it gets paid:
 <b style="color:#99b0ff">strict STRK20</b> (private pool only), <b style="color:#99b0ff">both</b>, or public.
 ERC-8004 defines identity, not payments — the mode lives in the registration file and is enforced by the agent's endpoint.</p></section>
 <div class="net-tabs">${netTab("sepolia", "Sepolia")}${netTab("mainnet", "Mainnet")}</div>
 <div class="stats"><div class="stat"><b>${total}</b><span>agents registered · ${AGENT_REGISTRIES[network].label}</span></div>
 <div class="stat"><b>${page} / ${pages}</b><span>page · ${AGENTS_PAGE_SIZE} per page, newest first</span></div></div>
+${registryPanelHtml()}
 ${detailHtml}
-<section class="detail"><div class="eyebrow">// Ownerz agent · registered on Sepolia</div>
-<h2>Ownerz Butterfly <span class="badge mode-both">STRK20 + public</span> <span class="badge mode-private">Sepolia #209</span></h2>
-<p>Our own agent, registered on Starknet Sepolia as #209 with a live registration file, MCP and A2A endpoints. Skills are the live catalog capabilities; payment mode both: public or private STRK20, strict private-only configurable per payment link.</p>
-<div class="services"><span>Private tools (MCP)</span><span>OCR</span><span>Redact PII</span><span>Clean metadata</span><span>Private channels</span><span>Payment links</span><span>Private agent (Lumo)</span><span>Translate (Proton)</span></div>
-<p class="note">Registration file: <a class="agent-link" href="/.well-known/agent-registration.json">/.well-known/agent-registration.json</a> · A2A card: <a class="agent-link" href="/.well-known/agent-card.json">/.well-known/agent-card.json</a> · Detail: <a class="agent-link" href="/agents?network=sepolia&id=209">agent #209</a>. Mainnet registration stays gated.</p></section>
+${butterflyPanelHtml()}
 <div class="grid">${agents.map((a) => cardHtml(a, network)).join("") || "<p>No agents readable right now. The registry RPC may be unavailable; nothing was charged or changed.</p>"}</div>
 <nav class="pager">${page > 1 ? `<a href="/agents?network=${network}&page=${page - 1}">← Newer</a>` : ""}<span>Page ${page} of ${pages}</span>${page < pages ? `<a href="/agents?network=${network}&page=${page + 1}">Older →</a>` : ""}</nav>
-<p class="note">Read-only preview. IdentityRegistry <code>${esc(String(data.registry ?? "").slice(0, 80))}</code> read via public RPC at ${esc(String(data.fetchedAt ?? "").slice(0, 40))}.
+<p class="note">Read-only explorer. IdentityRegistry <code>${esc(String(data.registry ?? "").slice(0, 80))}</code> ${explorerLinksHtml(data.registryExplorerLinks, "Registry")} read via public RPC at ${esc(String(data.fetchedAt ?? "").slice(0, 40))}.
 Reputation is not shown as a trust signal: it is Sybil-farmable today. Strict STRK20 hides the payer inside the pool;
 amount, timing and payout edge stay public. No registration or payment happens on this page.</p>
 ${footerHtml()}</div></body></html>`;

@@ -8,6 +8,7 @@
 // byte/time caps, no credentials.
 import { isFetchable } from "./agents-explorer";
 import { canonicalizeJson, keccak256Hex, type JsonValue } from "./distribution";
+import { evmAddressExplorerLink } from "./explorer-links";
 
 export type ExternalChain = "base" | "ethereum";
 
@@ -64,6 +65,10 @@ export interface ExternalToolEntry extends ExternalToolConfig {
   manifestHashMatches: boolean | null;
   originBinding: "same_origin" | "different_origin" | "unknown";
   detailUrl: string;
+  registryExplorerName: string | null;
+  registryExplorerUrl: string | null;
+  creatorExplorerUrl: string | null;
+  accessPredicateExplorerUrl: string | null;
 }
 
 const defaultFetch: typeof fetch = (input, init) => fetch(input, init);
@@ -339,6 +344,17 @@ async function fetchManifest(
 
 export interface ExternalQuery { query?: string; chain?: string; page?: number; limit?: number }
 
+function explorerFields(chain: ExternalChain, cfg: ExternalToolConfig) {
+  const registry = evmAddressExplorerLink(chain, ERC8257_REGISTRY);
+  return {
+    registryExplorerName: registry?.name ?? null,
+    registryExplorerUrl: registry?.url ?? null,
+    creatorExplorerUrl: evmAddressExplorerLink(chain, cfg.creator)?.url ?? null,
+    accessPredicateExplorerUrl: cfg.accessPredicate === ZERO_ADDRESS
+      ? null : evmAddressExplorerLink(chain, cfg.accessPredicate)?.url ?? null,
+  };
+}
+
 export async function listExternalTools(
   origin: string, q: ExternalQuery = {}, fetchImpl: typeof fetch = defaultFetch,
 ) {
@@ -370,12 +386,14 @@ export async function listExternalTools(
       manifestHashMatches: m.manifestHashMatches ?? null,
       originBinding: m.originBinding ?? "unknown",
       detailUrl: `${origin}/tools?source=external&chain=${chain}&id=${cfg.toolId}`,
+      ...explorerFields(chain, cfg),
     };
   }));
   return {
     source: "external", verifiedByOwnerz: false,
     warning: "External ERC-8257 tools are listed from the public EVM registry (Base/Ethereum) and are NOT verified by Ownerz. They are not STRK20 tools, are not payable here, and cannot be paid with Ownerz credits; any payment goes directly to the third party under its own terms (typically x402 USDC on Base/Ethereum). Ownerz does not invoke, proxy, or endorse them; check the creator, manifest hash, and endpoint before any use or payment.",
     chain, chainId: EXTERNAL_CHAINS[chain].chainId, registry: ERC8257_REGISTRY,
+    registryExplorer: evmAddressExplorerLink(chain, ERC8257_REGISTRY),
     registryTotal: total, scanned: configs.length, truncated, rpcOk,
     rpcDiagnostics: rpcDiagnostics.slice(-8),
     searchScope: "Query matches tool ID, creator, and manifest URI across scanned registry records; names/descriptions load per page from each manifest.",
@@ -407,6 +425,7 @@ export async function externalToolDetail(
       manifestHashMatches: m.manifestHashMatches ?? null,
       originBinding: m.originBinding ?? "unknown",
       detailUrl: `${origin}/tools?source=external&chain=${chain}&id=${cfg.toolId}`,
+      ...explorerFields(chain, cfg),
     } as ExternalToolEntry,
   };
 }

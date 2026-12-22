@@ -107,7 +107,7 @@ redact_pii, summarize, remove_background, image_resize, ocr_image, transcribe_vi
 website_screenshot, zor_proxy.
 Free (size/rate limited): verify_receipt, clean_metadata, secret_scan,
 detect_pii, json_validate_repair, extract_palette, qr_generate,
-cert_search (crt.sh via Ownerz proxy), wikipedia_search (Wikipedia via Ownerz proxy, official Wikimedia API, CC BY-SA 4.0 attribution), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz ERC-8257-style tools plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits; no Starknet registry yet), get_balance.
+cert_search (crt.sh via Ownerz proxy), wikipedia_search (Wikipedia via Ownerz proxy, official Wikimedia API, CC BY-SA 4.0 attribution), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz tools registered in the Ownerz Starknet Cairo registry on Sepolia, ERC-8257 semantics mapped to Cairo, mainnet deferred on budget; plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits), get_balance.
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
@@ -141,12 +141,12 @@ cross-network pay/complete is rejected. Soulbound badges, token-gate
 clearance and Privacy Bridge are open on mainnet; Season 1 remains Sepolia testnet.
 
 ## Pricing
-100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01.
-pdf_to_text from $0.10, ocr_image $0.10, text_to_pdf $0.08,
-summarize $0.12, redact_pii $0.05, remove_background $0.05,
-website_screenshot $0.05, image_resize $0.02, zor_proxy $0.02/fetch,
-transcribe_video $0.05 first minute + $0.02/extra started minute (duration auto-detected before charging, max 10 min / 10 MB, overlong rejected with no charge, file or direct media URL; URL quote is the maximum, run charges exact detected minutes),
-free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom from 100
+100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.
+pdf_to_text from ~$0.10, ocr_image ~$0.10, text_to_pdf ~$0.08,
+summarize ~$0.12, redact_pii ~$0.05, remove_background ~$0.05,
+website_screenshot ~$0.05, image_resize ~$0.02, zor_proxy ~$0.02/fetch,
+transcribe_video ~$0.05 first minute + ~$0.02/extra started minute (duration auto-detected before charging, max 10 min / 10 MB, overlong rejected with no charge, file or direct media URL; URL quote is the maximum, run charges exact detected minutes),
+free tools ~$0. Packs 500/5 USDC, 1000/10, 5000/50, custom from 100
 (mainnet per-intent cap USD 10, so larger packs are Sepolia-only).
 Top-ups and payment-link payouts go through the Ownerz Checkout
 escrow contract on the intent's network (Sepolia checkout
@@ -163,10 +163,9 @@ Escrow release is operator-executed, not automatic yet.
 /.well-known/ownerz.json, /.well-known/agent-skills/index.json,
 /skills/ownerz/SKILL.md, /api/openapi.json, /api/catalog, /developers,
 /pricing, /status, /health, ERC-8257-style manifests at
-/.well-known/ai-tool/<slug>.json (pre-registration; x402 not live).
+/.well-known/ai-tool/<slug>.json (Starknet Sepolia Cairo registry; mainnet deferred on budget; x402 not live).
 Agent identity/discovery: ERC-8004 registration file at
-/.well-known/agent-registration.json (Starknet Sepolia, payment mode
-both: credits bought publicly or privately via STRK20; not x402),
+/.well-known/agent-registration.json (Starknet Cairo registry, mainnet #8 and Sepolia #209, payment mode both: credits bought publicly or privately via STRK20; not x402),
 A2A agent card at /.well-known/agent-card.json, A2A JSON-RPC
 message/send discovery at POST /a2a (public, read-only), Starknet
 agent explorer at /agents and JSON at /api/agents?network=sepolia.
@@ -176,9 +175,12 @@ verified by Ownerz, not STRK20, not payable here or with Ownerz
 credits) appear only behind the explicit External tab / source=external.
 JSON at /api/tools and
 /api/tools?source=external&chain=base, Ownerz manifests at
-/.well-known/ai-tool/<slug>.json. No Starknet
-ERC-8257 registry was found as of 2026-12-21; tools are not registered
-onchain and x402 settlement is not live.
+/.well-known/ai-tool/<slug>.json. No pre-existing Starknet Cairo
+ERC-8257 registry was found as of 2026-12-22; Ownerz deployed its own
+Cairo registry on Sepolia
+(0x075fb0f97793abcf96c5648286746ed0ac8bbe6fa6ec30e83ea288387b208683,
+33 tools registered) and mainnet deployment is deferred on budget
+(declare estimate ~11.22 STRK). x402 settlement is not live.
 
 ## Privacy, honestly
 PQC-ready by layer, not full PQC: TLS 1.3 hybrid X25519MLKEM768 when
@@ -279,7 +281,7 @@ Only if this harness cannot do MCP OAuth (scripts, CI, stdio bridges):
   secrets: never print them in chat, logs or transcripts, and never
   write a key value into a config file.
 - Read https://ownerz.naiamstudio.com/llms.txt and /auth.md for the
-  full tool list, pricing (100 credits = 1 USDC = USD 1) and limits.
+  full tool list, pricing (100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference) and limits.
 `;
 
 export function homePage(
@@ -423,7 +425,7 @@ ${SIGNING_SHEET_CSS}
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
       <p class="small">Desktop: Ready/Xverse extension (proven) or Bramble (desktop). Phone: open Ownerz inside the Ready app browser and choose Ready mobile (in-app browser). ${READY_MOBILE_STRK20_LABEL}</p>
-      <p class="small">100 welcome credits ($1.00) + 25 trial credits ($0.25) = 125 initial credits ($1.25 reference value), on Sepolia testnet only; a mainnet balance starts at zero. 100 credits = 1 USDC = USD 1. No trial before wallet.</p>
+      <p class="small">100 welcome credits (~$1.00) + 25 trial credits (~$0.25) = 125 initial credits (~$1.25 reference value), on Sepolia testnet only; a mainnet balance starts at zero. 100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference. No trial before wallet. Dollar figures marked with ~ are estimated reference values for Ownerz credits only. Credits are usable only inside Ownerz tools; they are not cash, fiat, a token, or an external market asset, and they are not redeemable, transferable, or convertible outside Ownerz. Actual top-up, payment-link, and paid-unlock amounts are shown separately as the exact token amount (for example USDC or STRK) before signing.</p>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p><div class="wallet-wait" id="walletWait" role="status" aria-live="assertive" hidden></div>
     <details id="walletDiagnosticsBox" hidden><summary>Wallet diagnostics (safe to copy)</summary><pre id="walletDiagnostics"></pre><button id="copyDiagnostics" class="secondary" type="button">Copy diagnostics</button></details>
@@ -432,7 +434,7 @@ ${SIGNING_SHEET_CSS}
         <h2 style="margin:0 0 6px;font-size:17px">Add credits</h2>
         <p class="small" style="margin:0">One click creates the intent on the selected network, opens your wallet for approval, verifies on-chain, and updates your balance. No copying, no manual payment. On mainnet this is real money, capped at USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper), checked live below.</p>
         <div class="actions">
-          <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · $1</option><option value="500">500 credits · $5</option><option value="1000">1,000 credits · $10</option><option value="5000">5,000 credits · $50</option></select>
+          <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · ~$1</option><option value="500">500 credits · ~$5</option><option value="1000">1,000 credits · ~$10</option><option value="5000">5,000 credits · ~$50</option></select>
           <select id="topupCurrency" aria-label="Payment currency"><option value="USDC" selected>Pay with USDC</option><option value="STRK">Pay with STRK</option></select>
           <span class="small" id="balanceLabel" aria-live="polite"></span>
           <span class="small" id="usdcBalanceLabel" aria-live="polite"></span>
@@ -892,7 +894,7 @@ async function refreshQuote() {
     currentQuote = data;
     if (label) label.textContent = currency === "STRK" && data.rate
       ? "Quote (" + ownerzNetLabel() + "): " + data.amount_display + " for " + credits + " credits · STRK/USD $" + Number(data.rate.rate_usd).toFixed(4) + " via " + String(data.rate.source || "").slice(0, 64) + (data.rate.stale ? " (cached rate, " + Math.max(1, Math.round((Date.now()/1000 - data.rate.fetched_at)/60)) + " min old, marked stale)" : "") + ", includes 1% buffer, quoted " + new Date(data.rate.fetched_at * 1000).toLocaleTimeString() + "."
-      : "Quote (" + ownerzNetLabel() + "): " + data.amount_display + " for " + credits + " credits (100 credits = 1 USDC = USD 1).";
+      : "Quote (" + ownerzNetLabel() + "): " + data.amount_display + " for " + credits + " credits (100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference).";
     diag("quote", data.amount_display);
   } catch (error) {
     currentQuote = null;
@@ -1335,7 +1337,7 @@ description: Run private sensitive-file tools through Ownerz with quote-before-c
 5. Always send a unique idempotency_key for paid execution.
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
-8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom (mainnet per-intent cap USD 10). Top-ups are paid only to the Ownerz Checkout escrow contract on the intent's network (Sepolia checkout 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d; the mainnet intent carries the mainnet checkout, token and calldata), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet is open, operated by Exponencial INC SAS, caps USD 10 per intent / USD 20 per account per day / USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper), checked live below. Welcome/trial credits are Sepolia-only.
+8. Pricing: 100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01. pdf_to_text from ~$0.10, text_to_pdf ~$0.08, redact_pii ~$0.05, summarize ~$0.12, free tools ~$0. Packs 500/5 USDC, 1000/10, 5000/50, custom (mainnet per-intent cap USD 10). Top-ups are paid only to the Ownerz Checkout escrow contract on the intent's network (Sepolia checkout 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d; the mainnet intent carries the mainnet checkout, token and calldata), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet is open, operated by Exponencial INC SAS, caps USD 10 per intent / USD 20 per account per day / USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper), checked live below. Welcome/trial credits are Sepolia-only.
 Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, hosted image_resize, ocr_image, transcribe_video, website_screenshot and zor_proxy are metered-provider and Mainnet only, runnable with mainnet credits: Sepolia quote/run reject with tool_unavailable_on_network and no charge (image_resize in the web app is local and free); pdf_to_markdown, markdown_to_pdf, and qr_generate are live on Sepolia and mainnet. Ownerz-key Lumo (private_agent, proton_translate) is mainnet-only and live when configured; bring-your-own-key mode runs on either network. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;

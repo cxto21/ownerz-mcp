@@ -10,11 +10,11 @@ describe("tool discovery explorer", () => {
   it("lists all tools bounded with honest registration labels", () => {
     const data = listTools(ORIGIN, { limit: 50 });
     expect(data.total).toBe(TOOLS.length);
-    expect(data.registrationStatus).toBe("not_registered_onchain");
-    expect(data.starknetRegistry).toContain("none_found");
+    expect(data.registrationStatus).toBe("registered_starknet_sepolia_mainnet_deferred_budget");
+    expect(data.starknetRegistry).toContain("ownerz_cairo_registry_sepolia");
     for (const t of data.tools) {
       expect(t.manifestUrl).toContain("/.well-known/ai-tool/");
-      expect(t.registrationStatus).toBe("not_registered_onchain");
+      expect(t.registrationStatus).toBe("registered_starknet_sepolia_mainnet_deferred_budget");
     }
   });
   it("searches by task and filters free/paid and family", () => {
@@ -30,11 +30,16 @@ describe("tool discovery explorer", () => {
   it("detail carries manifest preview hash and blockers", () => {
     const d = toolDetail(ORIGIN, "ocr_image", "0.32.35");
     expect(d?.tool.manifestPreviewHash).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(d?.tool.manifestHash).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(d?.tool.starknetRegistry.sepolia.address).toBe("0x075fb0f97793abcf96c5648286746ed0ac8bbe6fa6ec30e83ea288387b208683");
+    expect(d?.tool.starknetRegistry.mainnet.address).toBeNull();
     expect(toolDetail(ORIGIN, "nope", "0.32.35")).toBeNull();
   });
   it("page renders search, cards and honest note without XSS", async () => {
     const html = await toolsPage(ORIGIN, { query: "<script>alert(1)</script>", source: "ownerz" }, "0.32.35");
-    expect(html).toContain("not registered onchain");
+    expect(html).toContain("registered on Starknet Sepolia");
+    expect(html).toContain("https://sepolia.voyager.online/contract/0x075fb0f97793abcf96c5648286746ed0ac8bbe6fa6ec30e83ea288387b208683");
+    expect(html).toContain("Mainnet deployment is deferred on budget");
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("/api/tools");
   });

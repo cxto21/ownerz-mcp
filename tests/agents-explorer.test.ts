@@ -19,11 +19,15 @@ describe("agents explorer", () => {
 
   it("renders bounded page with strict/both badges and registered own agent", () => {
     const html = agentsPage({
-      network: "sepolia", total: 208, page: 1, pageSize: 12, registry: "0xabc", fetchedAt: "now",
-      agents: [{ id: 208, owner: "0x1234567890abcdef1234", agentWallet: null, uri: "https://example.com/a.json", name: "<b>X</b>", description: "d", services: ["MCP"], paymentMode: "private", fileStatus: "ok" }],
+      network: "sepolia", total: 208, page: 1, pageSize: 12, registry: "0x0072eb37b0389e570bf8b158ce7f0e1e3489de85ba43ab3876a0594df7231631", registryExplorerLinks: [], fetchedAt: "now",
+      agents: [{ id: 208, owner: "0x1234567890abcdef1234", agentWallet: null, uri: "https://example.com/a.json", name: "<b>X</b>", description: "d", services: ["MCP"], paymentMode: "private", fileStatus: "ok", explorerLinks: { registry: [], owner: [], agentWallet: [] } }],
     }, "https://ownerz.naiamstudio.com");
     expect(html).toContain("Strict STRK20");
     expect(html).toContain("Sepolia #209");
+    expect(html).toContain("Mainnet #8");
+    expect(html).toContain("https://voyager.online/contract/0x033653298d42aca87f9c004c834c6830a08e8f1c0bd694faaa1412ec8fe77595");
+    expect(html).toContain("https://sepolia.voyager.online/contract/0x0072eb37b0389e570bf8b158ce7f0e1e3489de85ba43ab3876a0594df7231631");
+    expect(html).toContain("https://voyager.online/tx/0x04d7dde72ba1ac8ba753fdf2ffb24790eb78ed630165bfcc0df5692baaf38f16");
     expect(html).toContain("&lt;b&gt;X&lt;/b&gt;");
     expect(html).toContain("208");
     expect(html).toContain("/agents?network=mainnet");
