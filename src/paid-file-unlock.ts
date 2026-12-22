@@ -282,7 +282,7 @@ export async function quotePaidFileUnlock(input: Record<string, unknown>) {
     chunk_count: Math.ceil(size / PAID_FILE_UNLOCK.chunkBytes),
     storage_credits: credits, usd_reference: credits / 100,
     marginal_cost: "storage", networks: ["starknet-sepolia", "starknet-mainnet"],
-    testnet_cap: "File up to 5 MB, listing up to 30 days, on Sepolia testnet or mainnet. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day; private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper).",
+    testnet_cap: "File up to 5 MB, listing up to 30 days, on Sepolia testnet or mainnet. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper).",
     pricing: "Seller storage listing fee: 2 credits base + 1 per started MiB per day listed. The sale price itself is paid by the buyer to the seller address via escrow; no credits are issued for the sale.",
     crypto: CRYPTO_NOTE,
   };
