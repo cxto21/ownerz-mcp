@@ -382,7 +382,7 @@ export async function verifyTopup(
         block_id: "latest",
       }, network) as string[];
       // PaymentView: payer, token, amount_low, amount_high, expiry, status, is_private
-      const status = Array.isArray(result) ? result[5] : undefined;
+      const status = Array.isArray(result) ? result[network === "starknet-mainnet" ? 6 : 5] : undefined;
       if (typeof status !== "string" || status.length > 80 || !/^0x[0-9a-f]+$/i.test(status)) {
         throw new OwnerzError("starknet_rpc_error", "Starknet RPC returned a malformed escrow status", 502);
       }
@@ -438,6 +438,8 @@ export async function verifyTopup(
       amountMicroUsdc: BigInt(amountAtomic),
       intentCreatedAt,
       intentExpiresAt,
+      beneficiaryAddress,
+      requireBeneficiary: network === "starknet-mainnet",
       txHash,
       nowSeconds,
     });
@@ -485,6 +487,8 @@ export async function verifyTopup(
     tokenAddress,
     amountMicroUsdc: BigInt(amountAtomic),
     expiresAt: intentExpiresAt,
+    beneficiaryAddress,
+    requireBeneficiary: network === "starknet-mainnet",
     txHash,
     // Wall-clock expiry already handled via escrow HELD check above.
     nowSeconds: intentExpired ? undefined : nowSeconds,

@@ -89,7 +89,7 @@ export interface FreeTruthTool {
 }
 
 /**
- * "Truly free usable": zero Ownerz credits, runnable on Sepolia today,
+ * "Truly free usable": zero Ownerz credits, runnable today,
  * and no third-party bill or own-funds requirement hiding behind the
  * word free. BYOK Proton tools (user pays Proton), the Privacy Bridge
  * (user moves own USDC and pays network/pool fees) and mainnet-only
@@ -112,14 +112,14 @@ export function freeTruthNote(tool: FreeTruthTool): string {
       : "Free · wallet sign-in only, no payment";
   }
   if (tool.id === "private_agent" || tool.id === "proton_translate") {
-    return "No Ownerz credits with your own Lumo key — you pay Proton per token. Ownerz-key mode is mainnet only; mainnet is not open yet.";
+    return "No Ownerz credits with your own Lumo key — you pay Proton per token. Ownerz-key mode runs on Starknet mainnet with mainnet credits when configured.";
   }
   if (tool.id === "privacy_bridge") {
     return "No Ownerz credits, but you move your own testnet USDC and pay network + pool fees. Testnet only.";
   }
   const networks = tool.networks ?? [];
   if (networks.length === 1 && networks[0] === "starknet-mainnet") {
-    return `Mainnet only · ${priceText(tool.baseCredits)} in mainnet credits. Mainnet is not open yet; trial credits cannot pay for it.`;
+    return `Mainnet only · ${priceText(tool.baseCredits)} in mainnet credits. Switch the network selector to mainnet and top up; Sepolia trial credits cannot pay for it.`;
   }
   return `Paid · from ${priceText(tool.baseCredits)}${tool.variableCredits ? ` + ${tool.variableCredits} per ${tool.variableUnit || "unit"}` : ""}, quoted exactly before any charge.`;
 }
@@ -164,9 +164,9 @@ export function channelConfirmSummary(params: Record<string, string>): string[] 
 }
 
 /** Public / private / both consequence cards, in plain language. */
-export function paymentModeConsequence(mode: string, poolFeeText = "2 STRK"): string {
+export function paymentModeConsequence(mode: string, poolFeeText = "2 STRK", networkLabel?: string): string {
   if (mode === "public") {
-    return "Public: payer address, amount and timing are visible on Starknet Sepolia. Cheapest; no shielded balance or pool fee needed.";
+    return `Public: payer address, amount and timing are visible on ${networkLabel ?? "Starknet Sepolia testnet or Starknet mainnet, whichever network this object is on"}. Cheapest; no shielded balance or pool fee needed.`;
   }
   if (mode === "private") {
     return `Private STRK20: the payer is hidden inside the pool. The amount, token and timing of the shield/unshield legs stay public, and the payer needs shielded funds plus the ${poolFeeText} pool fee (shielded STRK), with notes matured about 10 blocks.`;
@@ -183,8 +183,17 @@ export interface SigningSheet {
  * Plain-language signing sheet: what is signed, on which network, for
  * how much, and what it does not do. Shown before every wallet prompt.
  */
-export function signingSheet(kind: "session" | "topup_public" | "topup_private" | "payment" | "gate"): SigningSheet {
-  const network = "Network: Starknet Sepolia testnet — test funds, no real value. Mainnet is not open.";
+export function signingSheet(
+  kind: "session" | "topup_public" | "topup_private" | "payment" | "gate",
+  networkLabel?: string,
+): SigningSheet {
+  // The token gate clearance rail is Sepolia; everything else follows
+  // the functional network selector / the object's own network.
+  const network = kind === "gate" && !networkLabel
+    ? "Network: Starknet Sepolia testnet — test funds, no real value."
+    : networkLabel
+      ? `Network: ${networkLabel}${networkLabel.includes("mainnet") ? " — real money: check network, token and amount before signing" : " — test funds, no real value"}.`
+      : "Network: check the selector before signing — Starknet mainnet is real money; Starknet Sepolia testnet funds have no real value. Balances are separate and never convert.";
   if (kind === "session") {
     return {
       title: "Before you sign",
@@ -238,9 +247,9 @@ export function signingSheet(kind: "session" | "topup_public" | "topup_private" 
 }
 
 /** Private-payment preflight ladder: every rung, with its fix. */
-export function privatePreflightLadder(poolFeeText = "2 STRK"): string[] {
+export function privatePreflightLadder(poolFeeText = "2 STRK", networkLabel?: string): string[] {
   return [
-    "1 · Wallet connected on Starknet Sepolia testnet (switch network in the wallet if it asks).",
+    `1 · Wallet connected on ${networkLabel ?? "the selected network — Starknet mainnet (real money) or Starknet Sepolia testnet"} (switch network in the wallet if it asks). On mainnet, private STRK20 opens after the escrow owner authorizes the helper on-chain (set_helper).`,
     "2 · Private tokens enabled: register in the STRK20 pool once (its own wallet prompt).",
     `3 · Shielded balance covers the amount plus the ${poolFeeText} pool fee in shielded STRK. Public balance does not count.`,
     "4 · Note matured: wait about 10 blocks after shielding before paying.",
@@ -248,8 +257,8 @@ export function privatePreflightLadder(poolFeeText = "2 STRK"): string[] {
   ];
 }
 
-export function signingSheetHtml(kind: Parameters<typeof signingSheet>[0]): string {
-  const sheet = signingSheet(kind);
+export function signingSheetHtml(kind: Parameters<typeof signingSheet>[0], networkLabel?: string): string {
+  const sheet = signingSheet(kind, networkLabel);
   const items = sheet.lines.map((line) => `<li>${line}</li>`).join("");
   return `<div class="signing-sheet" role="note" aria-label="${sheet.title}"><strong>${sheet.title}</strong><ul>${items}</ul></div>`;
 }
@@ -264,13 +273,13 @@ export const SIGNING_SHEET_CSS = `
 `;
 
 /** Signing sheet + mode consequence + preflight for pay/unlock pages. */
-export function paymentSigningHtml(allowed: string): string {
-  const ladder = privatePreflightLadder()
+export function paymentSigningHtml(allowed: string, networkLabel?: string): string {
+  const ladder = privatePreflightLadder("2 STRK", networkLabel)
     .map((rung) => `<li>${rung.replace(/^\d+ · /, "")}</li>`).join("");
   const preflight = allowed === "public" ? "" :
     `<div class="preflight-ladder"><strong>Private payment preflight</strong><ol>${ladder}</ol><p class="small" id="poolFeeLive" role="status">Pool fee: 2 STRK shielded (last verified on-chain; checking live…)</p></div>
 <script>fetch("/api/pool-fee").then(function(r){return r.json()}).then(function(d){var el=document.getElementById("poolFeeLive");if(el)el.textContent="Pool fee: "+d.pool_fee_strk+" STRK shielded · "+(d.source==="live_rpc"?"read live from the pool":"last verified on-chain")+". "+d.note}).catch(function(){})</script>`;
-  return `${signingSheetHtml("payment")}
-<div class="mode-consequence" style="border:1px solid rgba(143,216,255,.35);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6;color:#dbe4ff;background:rgba(10,16,48,.38);text-align:left">${paymentModeConsequence(allowed)}</div>
+  return `${signingSheetHtml("payment", networkLabel)}
+<div class="mode-consequence" style="border:1px solid rgba(143,216,255,.35);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6;color:#dbe4ff;background:rgba(10,16,48,.38);text-align:left">${paymentModeConsequence(allowed, "2 STRK", networkLabel)}</div>
 ${preflight}`;
 }
