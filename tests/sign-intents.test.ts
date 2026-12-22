@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { validateSignIntentInput } from "../src/sign-intents";
+import { renderSignIntentPage, validateSignIntentInput } from "../src/sign-intents";
+import { channelPage } from "../src/private-channels";
 import { assertToolAvailableOnNetwork, toolCostClassification } from "../src/tool-cost";
 
 describe("signing deep links (on-chain actions only)", () => {
@@ -10,6 +11,22 @@ describe("signing deep links (on-chain actions only)", () => {
     expect(validateSignIntentInput({ action: "soulbound_claim", target_id: "badge_abc123" }).targetPath).toBe("/claim/badge_abc123");
     expect(validateSignIntentInput({ action: "token_gate_clear", target_id: "chan_abc123" }).targetPath).toBe("/channel/chan_abc123");
     expect(validateSignIntentInput({ action: "privacy_bridge", amount: 5 }).targetPath).toContain("tool=privacy_bridge");
+  });
+  it("token gate sign page asks for the full #k= channel link instead of a dead continue", () => {
+    const v = validateSignIntentInput({ action: "token_gate_clear", target_id: "chan_abc123", amount: 1, currency: "STRK", mode: "private" });
+    expect(v.amountLabel).toContain("1 STRK shielded threshold + shielded pool fee");
+    const page = renderSignIntentPage({
+      action: "token_gate_clear", network: "starknet-mainnet", amount_label: v.amountLabel,
+      status: "pending", target_path: v.targetPath,
+    });
+    expect(page).toContain("One more link is needed");
+    expect(page).toContain("Full private channel link");
+    expect(page).toContain("Open channel and clear gate");
+    expect(page).toContain("Clear token gate");
+    expect(page).not.toContain(">Continue to sign<");
+    const channel = channelPage("chan_abc123");
+    expect(channel).toContain("This link is missing its channel key");
+    expect(channel).toContain("No wallet prompt can appear until the channel opens");
   });
   it("rejects session/no-sign tools and bad targets", () => {
     expect(() => validateSignIntentInput({ action: "ocr_image" })).toThrow(/only for on-chain/);
