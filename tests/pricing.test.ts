@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findTool } from "../src/catalog";
 import { paymentDestination, pricingEquivalence } from "../src/pricing";
-import { PAYMENT_TEST_FIXTURES } from "../src/payments";
+import { PAYMENT_TEST_FIXTURES, publicPaymentDestination } from "../src/payments";
 import { pricingPage, statusPage } from "../src/pages";
 import { homePage, LLMS_TXT, SKILL_MD } from "../src/web";
 
@@ -58,13 +58,42 @@ describe("pricing equivalence", () => {
     expect(configured.message).toContain("escrow");
     expect(configured.message).toContain("Never pay a personal wallet");
 
-    const mainnet = paymentDestination({
+    // The legacy Sepolia slot claiming SN_MAIN still fails closed:
+    // mainnet is selected by credential/network, never by relabeling
+    // the Sepolia configuration.
+    const relabeled = paymentDestination({
       CHECKOUT_CONTRACT_ADDRESS: F.checkoutContractAddress,
       BENEFICIARY_ADDRESS: F.beneficiaryAddress,
       STARKNET_CHAIN_ID: "SN_MAIN",
     });
-    expect(mainnet.paymentsEnabled).toBe(false);
-    expect(mainnet.status).toBe("mainnet_disabled");
+    expect(relabeled.paymentsEnabled).toBe(false);
+
+    // Explicit mainnet destination: open when its own checkout +
+    // beneficiary slots are configured, beneficiary still unpublished.
+    const mainnet = publicPaymentDestination({
+      MAINNET_CHECKOUT_CONTRACT_ADDRESS: F.checkoutContractAddress,
+      MAINNET_BENEFICIARY_ADDRESS: F.beneficiaryAddress,
+    }, "starknet-mainnet");
+    expect(mainnet).toMatchObject({
+      configured: true,
+      status: "configured",
+      network: "SN_MAIN",
+      testnetOnly: false,
+      mainnetEnabled: true,
+      paymentsEnabled: true,
+      checkoutContractAddress: F.checkoutContractAddress,
+      beneficiaryPublished: false,
+    });
+    expect(JSON.stringify(mainnet)).not.toContain(F.beneficiaryAddress);
+    expect(mainnet.message).toContain("Caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day");
+    expect(mainnet.message).toContain("Operated by Exponencial INC SAS");
+    expect(mainnet.message).toContain("Never pay a personal wallet");
+    // Unconfigured mainnet slots fail closed without publishing anything.
+    const mainnetPending = publicPaymentDestination(
+      { MAINNET_BENEFICIARY_ADDRESS: F.beneficiaryAddress }, "starknet-mainnet");
+    expect(mainnetPending.paymentsEnabled).toBe(false);
+    expect(mainnetPending.checkoutContractAddress).toBeNull();
+    expect(JSON.stringify(mainnetPending)).not.toContain(F.beneficiaryAddress);
   });
 
   it("keeps beneficiary out of home/pricing/status/llms surfaces", () => {
@@ -77,9 +106,14 @@ describe("pricing equivalence", () => {
     ].join("\n");
     expect(surfaces).not.toContain(F.beneficiaryAddress);
     expect(surfaces).not.toContain("treasury_address");
-    expect(surfaces).toContain("Checkout contract");
-    expect(surfaces).toContain("pending deployment");
-    expect(statusPage()).toContain("no wallet receives funds");
+    expect(surfaces).toContain("Ownerz Checkout escrow contract");
+    expect(surfaces).toContain("Mainnet is open");
+    expect(surfaces).toContain("Exponencial INC SAS");
+    expect(surfaces).toContain("set_helper");
+    expect(surfaces).not.toContain("pending deployment");
+    expect(surfaces).not.toContain("not open yet");
+    expect(statusPage()).toContain("Mainnet public top-up is open");
+    expect(statusPage()).toContain("no personal treasury address is published");
     const configuredHome = homePage("https://ownerz.example", "", {
       checkoutContractAddress: F.checkoutContractAddress,
       paymentsEnabled: true,
