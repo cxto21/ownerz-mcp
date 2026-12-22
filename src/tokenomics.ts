@@ -5,7 +5,7 @@ import type { ToolManifest } from "./tools/types";
 
 // Hard economic bounds. Validation runs at quote time and again before any
 // credit reservation or provider call, so oversize work is never charged and
-// never reaches a paid provider. Prices are in credits (100 = USD 1).
+// never reaches a paid provider. Prices are in credits (100 credits ≈ ~USD 1 estimated reference; credits only, no external cash value).
 export const LIMITS = {
   paidTextChars: 100_000,
   freeTextChars: 50_000,
