@@ -305,8 +305,8 @@ export function homePage(
   const paymentsEnabled = payment.paymentsEnabled === true && Boolean(checkoutContractAddress);
   const strk20HelperAddress = feltAddress(payment.strk20HelperAddress);
   const topupStatus = paymentsEnabled
-    ? `Top-ups are open on the selected network: Sepolia testnet payments go to the Ownerz Checkout contract ${checkoutContractAddress} in escrow, bound by intent hash; a mainnet intent carries the mainnet checkout contract, token and exact calldata. Never pay a personal wallet. Custom packs from 100 credits via API. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day. Private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper); public top-up is open. Operated by Exponencial INC SAS.`
-    : "Each top-up intent carries its network's Ownerz Checkout escrow contract, token and exact calldata; no personal treasury address is published and payment never goes to a personal wallet. Mainnet is open with caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper). Operated by Exponencial INC SAS.";
+    ? `Top-ups are open on the selected network (use the TESTNET/MAINNET pill): Sepolia testnet payments go to the Ownerz Checkout contract ${checkoutContractAddress} in escrow; a mainnet intent carries the mainnet checkout contract, token and exact calldata, bound by intent hash. Never pay a personal wallet. Custom packs from 100 credits via API. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day. Private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper); public top-up is open. Operated by Exponencial INC SAS.`
+    : "Each top-up intent carries its network's Ownerz Checkout escrow contract, token and exact calldata; no personal treasury address is published and payment never goes to a personal wallet. Mainnet is open with caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper), checked live below. Operated by Exponencial INC SAS.";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -329,7 +329,7 @@ button{font-family:"IBM Plex Mono",ui-monospace,monospace;text-transform:upperca
 button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}select,input{background:#050716;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:12px 16px;max-width:100%}
 .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}.nav{display:flex;flex-wrap:wrap;gap:14px}.nav a{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none}.announcement{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 0;padding:13px 16px;border:1px solid rgba(143,216,255,.45);border-radius:14px;background:rgba(8,18,48,.72);backdrop-filter:blur(14px)}.announcement strong{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent)}.announcement span{color:#dbe4ff}.announcement a{margin-left:auto;color:var(--ink);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
 button:disabled{opacity:.55;cursor:wait}code{background:#050716;border:1px solid #2d3972;border-radius:8px;padding:2px 7px}pre{background:#050716;border:1px solid #2d3972;border-radius:12px;padding:12px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-.small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}.wallet-panel{margin-left:auto;max-width:760px;text-align:right;padding:22px;border:1px solid rgba(143,216,255,.5);border-radius:20px;background:linear-gradient(145deg,rgba(13,20,58,.82),rgba(8,12,34,.72));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(238,242,255,.14);backdrop-filter:blur(16px)}.wallet-panel .actions{justify-content:flex-end}.steps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.steps b{color:var(--accent)}.cf-turnstile{display:flex;justify-content:flex-end;margin:14px 0;max-width:100%;overflow:hidden}.wallet-panel{box-sizing:border-box}.pay-panel{margin:18px 0;padding:18px;border:1px solid rgba(143,216,255,.55);border-radius:18px;background:rgba(8,18,48,.72)}.pay-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.pay-buttons button{padding:18px 14px;font-size:13px;line-height:1.45}.pay-buttons button small{display:block;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif;font-weight:500;opacity:.85;margin-top:4px}@media(max-width:640px){.pay-buttons{grid-template-columns:1fr}}.pay-steps{margin:12px 0;padding-left:22px;color:var(--muted);line-height:1.7}.pay-steps .done{color:#9ff0c0}.pay-steps .active{color:var(--accent)}details{margin:14px 0}summary{cursor:pointer;color:var(--muted)}@media(max-width:640px){.wallet-panel{margin-left:0;text-align:left}.wallet-panel .actions,.steps,.cf-turnstile{justify-content:flex-start}select,input,button{max-width:100%}}
+.small{font-size:13px;color:var(--muted);line-height:1.55}.status{color:var(--accent)}.wallet-panel{margin-left:auto;max-width:760px;text-align:right;padding:22px;border:1px solid rgba(143,216,255,.5);border-radius:20px;background:linear-gradient(145deg,rgba(13,20,58,.82),rgba(8,12,34,.72));box-shadow:0 24px 70px rgba(0,0,0,.32),inset 0 1px 0 rgba(238,242,255,.14);backdrop-filter:blur(16px)}.wallet-panel .actions{justify-content:flex-end}.steps{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}.steps b{color:var(--accent)}.cf-turnstile{display:flex;justify-content:flex-end;margin:14px 0;max-width:100%;overflow:hidden}.wallet-panel{box-sizing:border-box}.pay-panel{margin:18px 0;padding:18px;border:1px solid rgba(143,216,255,.55);border-radius:18px;background:rgba(8,18,48,.72)}.pay-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.pay-buttons button{padding:18px 14px;font-size:13px;line-height:1.45}.pay-buttons button small{display:block;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif;font-weight:500;opacity:.85;margin-top:4px}@media(max-width:640px){.pay-buttons{grid-template-columns:1fr}}.wallet-wait{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:200;width:min(560px,calc(100vw - 24px));padding:14px 18px;border-radius:16px;border:1px solid rgba(143,216,255,.65);background:rgba(6,12,40,.96);color:#fff;font-size:15px;line-height:1.5;box-shadow:0 24px 70px rgba(0,0,0,.55)}.wallet-wait b{color:#8fd8ff}.pay-steps{margin:12px 0;padding-left:22px;color:var(--muted);line-height:1.7}.pay-steps .done{color:#9ff0c0}.pay-steps .active{color:var(--accent)}details{margin:14px 0}summary{cursor:pointer;color:var(--muted)}@media(max-width:640px){.wallet-panel{margin-left:0;text-align:left}.wallet-panel .actions,.steps,.cf-turnstile{justify-content:flex-start}select,input,button{max-width:100%}}
 /* Responsive hardening: 360/390px phones and desktop */
 html,body{overflow-x:clip}img{max-width:100%}button,select,input,textarea{min-height:48px;font-size:16px}
 button{touch-action:manipulation;white-space:normal;overflow-wrap:anywhere}
@@ -386,12 +386,12 @@ ${SIGNING_SHEET_CSS}
       <p class="small">Desktop: Ready/Xverse extension (proven) or Bramble (desktop). Phone: open Ownerz inside the Ready app browser and choose Ready mobile (in-app browser). ${READY_MOBILE_STRK20_LABEL}</p>
       <p class="small">100 welcome credits ($1.00) + 25 trial credits ($0.25) = 125 initial credits ($1.25 reference value), on Sepolia testnet only; a mainnet balance starts at zero. 100 credits = 1 USDC = USD 1. No trial before wallet.</p>
     </div>
-    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <p class="status" id="status" role="status" aria-live="polite"></p><div class="wallet-wait" id="walletWait" role="status" aria-live="assertive" hidden></div>
     <details id="walletDiagnosticsBox" hidden><summary>Wallet diagnostics (safe to copy)</summary><pre id="walletDiagnostics"></pre><button id="copyDiagnostics" class="secondary" type="button">Copy diagnostics</button></details>
     <div id="keyBox" hidden>
       <div class="pay-panel" aria-label="Buy credits">
         <h2 style="margin:0 0 6px;font-size:17px">Add credits</h2>
-        <p class="small" style="margin:0">One click creates the intent on the selected network, opens your wallet for approval, verifies on-chain, and updates your balance. No copying, no manual payment. On mainnet this is real money, capped at USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper).</p>
+        <p class="small" style="margin:0">One click creates the intent on the selected network, opens your wallet for approval, verifies on-chain, and updates your balance. No copying, no manual payment. On mainnet this is real money, capped at USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper), checked live below.</p>
         <div class="actions">
           <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · $1</option><option value="500">500 credits · $5</option><option value="1000">1,000 credits · $10</option><option value="5000">5,000 credits · $50</option></select>
           <select id="topupCurrency" aria-label="Payment currency"><option value="USDC" selected>Pay with USDC</option><option value="STRK">Pay with STRK</option></select>
@@ -405,6 +405,7 @@ ${SIGNING_SHEET_CSS}
           <button id="topup" type="button"${paymentsEnabled ? "" : " disabled"}>Pay 1 USDC · Public<small>Approve + pay in one wallet transaction</small></button>
           <button id="privateTopup" class="secondary" type="button"${paymentsEnabled && strk20HelperAddress ? "" : " disabled"}>Pay 1 USDC · Private STRK20<small>Shielded balance to escrow, payer hidden</small></button>
         </div>
+        <p class="small" id="privateTopupNote" role="status" aria-live="polite">Private STRK20 needs shielded balance: pack amount plus pool fee shielded in your wallet. Public balance does not count.</p>
         ${signingSheetHtml("topup_public")}
         ${signingSheetHtml("topup_private")}
         <div class="preflight-ladder"><strong>Private payment preflight</strong><ol>${privatePreflightLadder().map((rung) => `<li>${rung.replace(/^\d+ · /, "")}</li>`).join("")}</ol><p class="small" id="poolFeeLive" role="status">Pool fee: 2 STRK shielded (last verified on-chain; checking live…)</p></div>
@@ -499,7 +500,7 @@ function showSession(data, label) {
   sessionActive = true;
   document.querySelector("#keyBox").hidden = false;
   disconnectButton.hidden = false; trialButton.disabled = false;
-  const bal = data.balance_credits ?? data.credits; status.textContent = label + (bal != null ? " Balance: " + bal + " credits." : ""); if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
+  const bal = data.balance_credits ?? data.credits; status.textContent = label + (bal != null ? " Balance: " + bal + " credits." : ""); if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance (" + ownerzNetLabel() + "): " + bal + " credits";
   window.dispatchEvent(new Event("ownerz:session"));
   refreshUsdcPreflight();
 }
@@ -639,17 +640,27 @@ async function connectResilient(wallet, starknet, provider) {
   }
   throw new Error("Wallet connection timed out after approval wait. Unlock Ready, check the site is allowed, then retry Connect.");
 }
+let trialClaimed = false;
+function refreshTrialButton() {
+  if (trialClaimed) { trialButton.disabled = true; trialButton.textContent = "Trial claimed (Sepolia)"; return; }
+  const mainnet = (() => { try { return localStorage.getItem("ownerz_network_view") === "mainnet"; } catch { return false; } })();
+  trialButton.disabled = false;
+  trialButton.textContent = mainnet ? "Trial is Sepolia testnet only" : (sessionActive ? "Claim 25 trial credits (Sepolia)" : "Claim trial after wallet");
+  trialButton.title = mainnet ? "Welcome and trial credits exist only on Sepolia testnet. Mainnet starts at zero; top up to add mainnet credits." : "One-time 25 trial credits on Sepolia testnet, after wallet verification.";
+}
 trialButton.addEventListener("click", async () => {
+  if (trialClaimed) { status.textContent = "Trial already claimed for this wallet account on Sepolia testnet."; return; }
+  if (ownerzNetView() === "mainnet") { status.textContent = "Trial credits are Sepolia testnet only: welcome 100 + trial 25 live on testnet, and mainnet starts at zero by design. Switch the pill to TESTNET to claim or see them; your mainnet balance only grows by top-up. Nothing was charged."; status.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
   trialButton.disabled = true;
   try {
     if (!sessionActive) { status.textContent = "Connect and verify your Starknet wallet first, then claim the trial."; return; } status.textContent = "Claiming one-time trial for this wallet account...";
     const token = await freshTurnstileToken();
     const { response, data } = await fetchJson("/api/trial-key", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ turnstile_token: token }) });
     if (!response.ok) throw new Error(problem(data, "Trial key failed"));
-    trialButton.disabled = true; trialButton.textContent = "Trial claimed";
+    trialClaimed = true; trialButton.disabled = true; trialButton.textContent = "Trial claimed (Sepolia)";
     if (data.api_key) showTrialKeyOnce(data, "Trial claimed for this wallet account. Copy the trial key from the popup now."); else status.textContent = "Trial already claimed for this wallet account. Balance: " + data.balance_credits + " credits.";
   } catch (error) { status.textContent = error.message || String(error); }
-  finally { trialButton.disabled = false; }
+  finally { refreshTrialButton(); }
 });
 function ownerzNetView(){try{return localStorage.getItem('ownerz_network_view')==='mainnet'?'mainnet':'sepolia'}catch(e){return 'sepolia'}}
 function ownerzNet(){return ownerzNetView()==='mainnet'?'starknet-mainnet':'starknet-sepolia'}
@@ -700,7 +711,7 @@ async function verifyWalletFlow(options) {
         diag("session_restored_no_sign");
         document.querySelector("#keyBox").hidden = false;
         disconnectButton.hidden = false; trialButton.disabled = false;
-        if (sess.balance_credits != null) document.querySelector("#balanceLabel").textContent = "Balance: " + sess.balance_credits + " credits";
+        if (sess.balance_credits != null) document.querySelector("#balanceLabel").textContent = "Balance (" + ownerzNetLabel() + "): " + sess.balance_credits + " credits";
         status.textContent = "Wallet connected. Session restored for " + account.address.slice(0, 10) + "..., balance " + sess.balance_credits + " credits. No signature needed; signing is only asked again after 7 days, disconnect, or a sensitive action.";
         window.dispatchEvent(new Event("ownerz:session")); refreshUsdcPreflight();
         return;
@@ -774,6 +785,30 @@ disconnectButton.addEventListener("click", async () => {
 // actions, the wallet handles approval/proving/submission, and recovery is
 // verify-by-receipt, never repay.
 let paymentBusy = false;
+let mainnetHelperSet = null;
+function showWalletWait(message) { const el = document.querySelector("#walletWait"); if (!el) return; el.innerHTML = ""; const b = document.createElement("b"); b.textContent = "Waiting for your wallet extension. "; el.append(b, message + " If you do not see the extension popup, click the wallet icon in the browser toolbar: it may have opened behind this window. Do not close this tab."); el.hidden = false; }
+function hideWalletWait() { const el = document.querySelector("#walletWait"); if (el) el.hidden = true; }
+function setPayBusyUI(busy) { ["#topup", "#privateTopup"].forEach((sel) => { const btn = document.querySelector(sel); if (btn) { btn.disabled = busy; btn.setAttribute("aria-busy", String(busy)); } }); if (!busy) refreshUsdcPreflight(); }
+async function refreshPrivateRailNote() {
+  const note = document.querySelector("#privateTopupNote"); if (!note) return;
+  if (ownerzNetView() !== "mainnet") { mainnetHelperSet = null; note.textContent = "Private STRK20 on Sepolia testnet: shield the pack amount plus pool fee first; public balance does not count."; return; }
+  note.textContent = "Checking private STRK20 mainnet status on-chain...";
+  try { const { response, data } = await fetchJson("/api/mainnet/owner-action", {}); if (!response.ok) throw new Error("status unavailable");
+    mainnetHelperSet = data.helper_set === true;
+    note.textContent = mainnetHelperSet ? "Private STRK20 mainnet is open: helper authorized on-chain. You still need the pack amount plus pool fee shielded in your wallet; public balance does not count." : "Private STRK20 mainnet is still closed: the escrow owner still has to authorize the helper on-chain (set_helper). Public top-up works now.";
+  } catch { mainnetHelperSet = null; note.textContent = "Private STRK20 mainnet status could not be checked. The button still works: if the rail is closed you will see the exact reason here, and no funds move."; }
+}
+function selectTopupPack(credits) {
+  const select = document.querySelector("#topupCredits"); if (!select || ![100,500,1000,5000].includes(credits)) return false;
+  select.value = String(credits); refreshUsdcPreflight();
+  const panel = document.querySelector(".pay-panel") || select;
+  panel.scrollIntoView({ behavior: "smooth", block: "center" });
+  const st = document.querySelector("#topupStatus"); if (st) st.textContent = credits.toLocaleString() + " credits pack selected. Choose Public or Private STRK20 below; the wallet extension popup will ask for approval.";
+  return true;
+}
+window.addEventListener("ownerz:topup-pack", (event) => { selectTopupPack(Number(event.detail?.credits)); });
+function refreshTopupStatusNote() { const el = document.querySelector("#topupStatus"); if (!el || paymentBusy) return; el.textContent = ownerzNetView() === "mainnet" ? "Mainnet top-up open: real money, caps USD 10 per intent, USD 20 per account per day, USD 200 global per day. The intent carries the mainnet escrow contract and exact amount; never pay a personal wallet. Operated by Exponencial INC SAS." : "Sepolia testnet top-up open: test funds only. The intent carries the Sepolia escrow contract and exact amount; never pay a personal wallet."; }
+window.addEventListener("ownerz:network", () => { refreshPrivateRailNote(); refreshTrialButton(); refreshTopupStatusNote(); });
 function packCredits() { const credits = Number(document.querySelector("#topupCredits")?.value); return [100, 500, 1000, 5000].includes(credits) ? credits : 100; }
 function packUsdc() { return packCredits() / 100; }
 function payCurrency() { return document.querySelector("#topupCurrency")?.value === "STRK" ? "STRK" : "USDC"; }
@@ -817,8 +852,8 @@ async function refreshQuote() {
     if (!data || typeof data.amount_display !== "string" || !data.amount_display || data.amount_display.length > 64 || !/^[0-9]{1,78}$/.test(String(data.amount_atomic ?? ""))) throw new Error("Quote unavailable");
     currentQuote = data;
     if (label) label.textContent = currency === "STRK" && data.rate
-      ? "Quote: " + data.amount_display + " for " + credits + " credits · STRK/USD $" + Number(data.rate.rate_usd).toFixed(4) + " via " + String(data.rate.source || "").slice(0, 64) + (data.rate.stale ? " (cached rate, " + Math.max(1, Math.round((Date.now()/1000 - data.rate.fetched_at)/60)) + " min old, marked stale)" : "") + ", includes 1% buffer, quoted " + new Date(data.rate.fetched_at * 1000).toLocaleTimeString() + "."
-      : "Quote: " + data.amount_display + " for " + credits + " credits (100 credits = 1 USDC = USD 1).";
+      ? "Quote (" + ownerzNetLabel() + "): " + data.amount_display + " for " + credits + " credits · STRK/USD $" + Number(data.rate.rate_usd).toFixed(4) + " via " + String(data.rate.source || "").slice(0, 64) + (data.rate.stale ? " (cached rate, " + Math.max(1, Math.round((Date.now()/1000 - data.rate.fetched_at)/60)) + " min old, marked stale)" : "") + ", includes 1% buffer, quoted " + new Date(data.rate.fetched_at * 1000).toLocaleTimeString() + "."
+      : "Quote (" + ownerzNetLabel() + "): " + data.amount_display + " for " + credits + " credits (100 credits = 1 USDC = USD 1).";
     diag("quote", data.amount_display);
   } catch (error) {
     currentQuote = null;
@@ -952,7 +987,7 @@ async function refreshBalance() {
   const { response, data } = await fetchJson("/api/balance", { headers: authHeaders() });
   if (!response.ok) return null;
   const bal = data.available_credits ?? data.balance_credits ?? data.credits;
-  if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
+  if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance (" + ownerzNetLabel() + "): " + bal + " credits";
   return bal;
 }
 async function verifyWithPolling(intentId, txHash, steps) {
@@ -966,7 +1001,7 @@ async function verifyWithPolling(intentId, txHash, steps) {
       savePendingPayment(null);
       const added = data.credits_added ?? data.credits ?? data.receipt?.credits ?? "";
       let bal = data.balance_credits ?? data.available_credits ?? null;
-      if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance: " + bal + " credits";
+      if (bal != null) document.querySelector("#balanceLabel").textContent = "Balance (" + ownerzNetLabel() + "): " + bal + " credits";
       // Refetch until the ledger balance reflects the credit (guards any
       // read-after-write lag); the verify response balance is the floor.
       for (let i = 0; i < 5; i++) {
@@ -991,15 +1026,20 @@ async function ensurePaySession() {
   topupStatus.textContent = sessionActive
     ? "Reconnecting your wallet (no signature needed with your saved session), then payment continues automatically..."
     : "Verifying your wallet first, then payment continues automatically...";
+  showWalletWait("Connect / verify in the extension, then payment continues automatically.");
   await verifyWalletFlow();
   return Boolean((authKey() || sessionActive) && connectedAccount?.address);
 }
 async function payOneClick(mode) {
   const topupStatus = document.querySelector("#topupStatus");
-  if (paymentBusy) { topupStatus.textContent = "Payment already in progress. Check your wallet for a pending approval; do not click again."; return; }
+  if (paymentBusy) { topupStatus.textContent = "Payment already in progress. Check your wallet for a pending approval; do not click again."; showWalletWait("A payment is already in progress."); return; }
+  if (mode === "private" && ownerzNetView() === "mainnet" && mainnetHelperSet === false) { topupStatus.textContent = "Private STRK20 mainnet is still closed: the escrow owner still has to authorize the helper on-chain (set_helper). Public top-up works now. No intent was created and no funds moved."; topupStatus.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  showWalletWait(mode === "private" ? "Starting the private STRK20 payment." : "Starting the public payment.");
+  topupStatus.textContent = "Starting " + (mode === "private" ? "private STRK20" : "public") + " payment...";
+  topupStatus.scrollIntoView({ behavior: "smooth", block: "center" });
   const pending = pendingPayment();
   if (pending?.tx_hash) { topupStatus.textContent = "A payment is already submitted. Checking it instead of paying again..."; paymentBusy = true; try { await verifyWithPolling(pending.intent_id, pending.tx_hash, ["Intent created", "Wallet approval", "Submitted", "Verifying on-chain", "Credits added"]); } catch (e) { topupStatus.textContent = errorText(e); } finally { paymentBusy = false; } return; }
-  paymentBusy = true;
+  paymentBusy = true; setPayBusyUI(true);
   const steps = ["Creating intent", mode === "private" ? "Approve private payment in wallet" : "Approve payment in wallet", "Submitted", "Verifying on-chain", "Credits added"];
   try {
     if (!(await ensurePaySession())) throw new Error("Wallet verification did not complete. Finish the wallet steps above, then click Pay once.");
@@ -1025,7 +1065,7 @@ async function payOneClick(mode) {
     let txHash = "";
     if (mode === "public") {
       if (typeof connectedAccount.execute !== "function") throw new Error("This wallet session cannot execute transactions. Reconnect Ready/Xverse or Bramble, then click Pay.");
-      topupStatus.textContent = "Approve in your wallet: one transaction approves " + currency + " and pays the Ownerz escrow contract.";
+      topupStatus.textContent = "Approve in your wallet: one transaction approves " + currency + " and pays the Ownerz escrow contract."; showWalletWait("Approve the public payment in the extension.");
       const submitted = await withTimeout(connectedAccount.execute(buildPublicPayCalls(intent)), 300000, "Wallet approval timed out. Check wallet activity before retrying; do not pay again if a transaction was submitted.");
       txHash = submitted.transaction_hash || submitted.transactionHash || "";
     } else {
@@ -1034,7 +1074,7 @@ async function payOneClick(mode) {
       // Preflight with consent: shielded pack amount + dust, and shielded
       // STRK for the 2 STRK pool fee the wallet adds as its fee action.
       // A failed read stops here with the real code; never invoke blind.
-      let shielded;
+      let shielded; showWalletWait("Approve the shielded balance read in the extension. This moves no funds."); topupStatus.textContent = "Reading your shielded balance: approve the read in your wallet extension.";
       try { shielded = await shieldedBalancesAtomic(intent); }
       catch (error) {
         diag("shielded_balance_error", walletErrorDetail(error));
@@ -1051,11 +1091,11 @@ async function payOneClick(mode) {
       // Dry-run first: simulate catches payload-shape mistakes cheaply,
       // before proof generation, with the wallet error code surfaced.
       if (typeof connectedAccount.strk20PrepareInvoke === "function") {
-        topupStatus.textContent = "Checking the private payment shape with your wallet (simulate, no proof, no funds)...";
+        topupStatus.textContent = "Checking the private payment shape with your wallet (simulate, no proof, no funds)..."; showWalletWait("Approve the shielded balance read / simulation in the extension. This moves no funds.");
         try { await withTimeout(connectedAccount.strk20PrepareInvoke(intent.wallet_api_actions, true), 180000, "STRK20 simulate timed out."); diag("strk20_simulate_ok"); }
         catch (error) { diag("strk20_simulate_error", walletErrorDetail(error)); throw error; }
       }
-      topupStatus.textContent = "Approve the private STRK20 payment in your wallet. Proving can take a while; shielded " + currency + " balance is required.";
+      topupStatus.textContent = "Approve the private STRK20 payment in your wallet. Proving can take a while; shielded " + currency + " balance is required."; showWalletWait("Approve the private STRK20 payment in the extension. Proving can take a while after approval.");
       let submitted;
       try { submitted = await withTimeout(connectedAccount.strk20InvokeTransaction(intent.wallet_api_actions), 600000, "STRK20 approval/proving timed out. Check wallet activity; do not pay again if submitted."); }
       catch (error) {
@@ -1076,9 +1116,11 @@ async function payOneClick(mode) {
     diag("pay_error", mode + ": " + humanPayError(error));
     topupStatus.textContent = humanPayError(error);
     refreshUsdcPreflight();
-  } finally { paymentBusy = false; }
+  } finally { paymentBusy = false; hideWalletWait(); setPayBusyUI(false); }
 }
 document.querySelector("#topup")?.addEventListener("click", () => payOneClick("public"));
+refreshPrivateRailNote(); refreshTrialButton(); refreshTopupStatusNote();
+try { const wanted = Number(new URLSearchParams(location.search).get("topup")); if ([100,500,1000,5000].includes(wanted)) setTimeout(() => selectTopupPack(wanted), 600); } catch {}
 document.querySelector("#privateTopup")?.addEventListener("click", () => payOneClick("private"));
 document.querySelector("#strk20Register")?.addEventListener("click", async () => {
   const topupStatus = document.querySelector("#topupStatus");
@@ -1254,7 +1296,7 @@ description: Run private sensitive-file tools through Ownerz with quote-before-c
 5. Always send a unique idempotency_key for paid execution.
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
-8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom (mainnet per-intent cap USD 10). Top-ups are paid only to the Ownerz Checkout escrow contract on the intent's network (Sepolia checkout 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d; the mainnet intent carries the mainnet checkout, token and calldata), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet is open, operated by Exponencial INC SAS, caps USD 10 per intent / USD 20 per account per day / USD 200 global per day; private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper). Welcome/trial credits are Sepolia-only.
+8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom (mainnet per-intent cap USD 10). Top-ups are paid only to the Ownerz Checkout escrow contract on the intent's network (Sepolia checkout 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d; the mainnet intent carries the mainnet checkout, token and calldata), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet is open, operated by Exponencial INC SAS, caps USD 10 per intent / USD 20 per account per day / USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper), checked live below. Welcome/trial credits are Sepolia-only.
 Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, hosted image_resize, ocr_image, transcribe_video, website_screenshot and zor_proxy are metered-provider and Mainnet only, runnable with mainnet credits: Sepolia quote/run reject with tool_unavailable_on_network and no charge (image_resize in the web app is local and free); pdf_to_markdown, markdown_to_pdf, and qr_generate are live on Sepolia and mainnet. Ownerz-key Lumo (private_agent, proton_translate) is mainnet-only and live when configured; bring-your-own-key mode runs on either network. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;
