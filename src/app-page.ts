@@ -447,11 +447,17 @@ function updateConditionalParams() {
     const field = document.querySelector("#param-" + param.name);
     if (param.showWhen) {
       const control = document.querySelector("#param-" + param.showWhen.param);
-      const visible = !!control && (param.showWhen.notEquals !== undefined
-        ? control.value !== param.showWhen.notEquals
-        : control.value === param.showWhen.equals);
+      const visible = !!control && (param.showWhen.equalsAny
+        ? param.showWhen.equalsAny.includes(control.value)
+        : param.showWhen.notEquals !== undefined
+          ? control.value !== param.showWhen.notEquals
+          : control.value === param.showWhen.equals);
       wrap.hidden = !visible;
       if (field && "disabled" in field) field.disabled = !visible;
+      if (field && "required" in field) {
+        field.required = visible && !param.optional;
+        field.setAttribute("aria-required", String(field.required));
+      }
     }
     if (param.labelByValue) {
       const control = document.querySelector("#param-" + param.labelByValue.param);
@@ -1692,7 +1698,10 @@ async function runPanel(tool, scope) {
   } else if (tool.id === "season_1") {
     const action = paramValue("action", tool.id) || "status";
     if (action === "daily_share" || action === "weekly_post") {
-      if (!paramValue("proof_url", tool.id).trim()) throw new Error("Paste the public URL of your post first. It must contain your Season 1 code or tracked link.");
+      const proofUrl = paramValue("proof_url", tool.id).trim();
+      if (!proofUrl) throw new Error("Public post URL is required. Paste the link to your post.");
+      let parsedProof; try { parsedProof = new URL(proofUrl); } catch { throw new Error("That is not a valid URL. Paste the full public post link, starting with https://"); }
+      if (parsedProof.protocol !== "https:") throw new Error("Use the full https:// link to your public post.");
       data = await fetchJson("/api/season/social-proof", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ kind: action, url: paramValue("proof_url", tool.id).trim() }) });
       headline = "Social proof: " + data.status + " · +" + data.points_awarded + " points\\n\\n" + data.note;
