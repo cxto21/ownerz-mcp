@@ -1427,23 +1427,23 @@ export function channelPage(channelId: string): string {
   const safeId = channelId.slice(0, MAX_ID_CHARS).replace(/[^A-Za-z0-9_]/g, "");
   return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: "Private channel", noindex: true })}
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#050818;color:#eef2ff}
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#050818;color:#eef3ff}
 main{max-width:760px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;letter-spacing:.04em}
-.card{background:rgba(10,16,48,.72);border:1px solid rgba(143,216,255,.3);border-radius:18px;padding:18px;backdrop-filter:blur(14px)}
-.small{color:#cbd6f5;font-size:13px;line-height:1.5}#messages{display:flex;flex-direction:column;gap:10px;min-height:300px;max-height:55vh;overflow:auto;padding:6px 2px}
-.msg{background:rgba(20,30,80,.65);border:1px solid rgba(143,216,255,.18);border-radius:14px;padding:10px 12px;max-width:88%}
-.msg.mine{align-self:flex-end;background:rgba(16,80,90,.55)}.msg.reply{margin-left:28px;border-left:3px solid rgba(143,216,255,.5)}
-.msg .actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}.msg .actions button{padding:6px 10px;font-size:12px;background:rgba(143,216,255,.16);color:#cfe9ff}
-#threadBar{display:none;margin-top:10px}.alias{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fd8ff;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.pqc-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 4px;border:1px solid rgba(20,220,190,.5);border-radius:999px;background:rgba(20,220,190,.12);color:#b8fff2;text-transform:none;letter-spacing:.02em;font-size:11px;font-weight:700}
-.verified-badge{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid rgba(143,216,255,.45);border-radius:999px;color:#cfe9ff;text-transform:none;letter-spacing:.02em;font-size:11px;font-weight:700}
+.card{background:rgba(10,16,48,.72);border:1px solid rgba(112,145,255,.3);border-radius:2px;padding:18px;backdrop-filter:blur(14px)}
+.small{color:#d2ddf7;font-size:13px;line-height:1.5}#messages{display:flex;flex-direction:column;gap:10px;min-height:300px;max-height:55vh;overflow:auto;padding:6px 2px}
+.msg{background:rgba(20,30,80,.65);border:1px solid rgba(112,145,255,.18);border-radius:2px;padding:10px 12px;max-width:88%}
+.msg.mine{align-self:flex-end;background:rgba(16,80,90,.55)}.msg.reply{margin-left:28px;border-left:3px solid rgba(112,145,255,.5)}
+.msg .actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}.msg .actions button{padding:6px 10px;font-size:12px;background:rgba(112,145,255,.16);color:#eef3ff}
+#threadBar{display:none;margin-top:10px}.alias{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#99b0ff;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pqc-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 4px;border:1px solid rgba(112,145,255,.5);border-radius:2px;background:rgba(112,145,255,.12);color:#b8fff2;text-transform:none;letter-spacing:.02em;font-size:11px;font-weight:700}
+.verified-badge{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid rgba(112,145,255,.45);border-radius:2px;color:#eef3ff;text-transform:none;letter-spacing:.02em;font-size:11px;font-weight:700}
 .anon-tag{color:#93a5d8;text-transform:none;letter-spacing:.02em}
-textarea{flex:1;background:#0a1030;border:1px solid #43508a;color:#eef2ff;border-radius:12px;padding:12px 14px;font:inherit;min-width:0;min-height:44px}
-.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}input,button,select{font:inherit;border-radius:12px;padding:12px 14px}
-input,select{flex:1;background:#0a1030;border:1px solid #43508a;color:#eef2ff;min-width:0}
-.paycard{border:1px solid rgba(143,216,255,.45);border-radius:12px;padding:12px;margin-top:8px}.paycard a{display:inline-block;margin-top:8px;background:#8fd8ff;color:#04102a;font-weight:700;border-radius:10px;padding:10px 16px;text-decoration:none}
-button{background:#8fd8ff;border:0;color:#04102a;font-weight:700;cursor:pointer}button[disabled]{opacity:.5}
-#status{margin-top:10px}.warn{color:#ffd98f}#notice{margin-top:10px;border:1px solid rgba(255,217,143,.5);border-radius:12px;padding:10px 12px;display:none;word-break:break-all}
+textarea{flex:1;background:#0c1220;border:1px solid #5b70a8;color:#eef3ff;border-radius:2px;padding:12px 14px;font:inherit;min-width:0;min-height:44px}
+.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}input,button,select{font:inherit;border-radius:2px;padding:12px 14px}
+input,select{flex:1;background:#0c1220;border:1px solid #5b70a8;color:#eef3ff;min-width:0}
+.paycard{border:1px solid rgba(112,145,255,.45);border-radius:2px;padding:12px;margin-top:8px}.paycard a{display:inline-block;margin-top:8px;background:#99b0ff;color:#02040a;font-weight:700;border-radius:2px;padding:10px 16px;text-decoration:none}
+button{background:#99b0ff;border:0;color:#02040a;font-weight:700;cursor:pointer}button[disabled]{opacity:.5}
+#status{margin-top:10px}.warn{color:#ffd98f}#notice{margin-top:10px;border:1px solid rgba(255,217,143,.5);border-radius:2px;padding:10px 12px;display:none;word-break:break-all}
 ${NAVBAR_CSS}</style></head><body><main>
 <h1 id="title">Private channel</h1>
 <p class="small">End-to-end encrypted group chat. The key lives only in this link's fragment and never reaches Ownerz; the server relays ciphertext until the channel expires. Anyone with the full link can read and post, so share it like a key.</p>
