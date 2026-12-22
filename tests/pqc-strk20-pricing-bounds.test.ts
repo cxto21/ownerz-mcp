@@ -354,7 +354,7 @@ describe("pricing bounds and STRK rate median guards", () => {
   it("converts known credits and keeps packs consistent (KAT)", () => {
     expect(creditsToUsd(0)).toBe(0);
     expect(creditsToUsd(100)).toBe(1);
-    expect(formatUsd(125)).toBe("$1.25");
+    expect(formatUsd(125)).toBe("~$1.25");
     for (const pack of TOPUP_PACKS) {
       expect(pack.credits).toBe(pack.usdc * 100);
       expect(creditsToUsd(pack.credits)).toBe(pack.usdReference);
