@@ -95,12 +95,12 @@ try {
   process.exit(1);
 }
 
-// --- Network gate: Sepolia only, mainnet never silently enabled -------
+// --- Network gate: Sepolia default, mainnet open with low caps -------
 // Failure codes never echo config values back: a misplaced secret in a
 // var must not be copied into CI logs by the gate that caught it.
 check("chain_is_sepolia", vars.STARKNET_CHAIN_ID === "SN_SEPOLIA", "chain_not_sepolia");
-check("privacy_bridge_mainnet_not_approved",
-  vars.PRIVACY_BRIDGE_MAINNET_APPROVED === "false");
+check("privacy_bridge_mainnet_approved",
+  vars.PRIVACY_BRIDGE_MAINNET_APPROVED === "true");
 check("x402_not_enabled", vars.X402_ENABLED === "false");
 check("x402_mainnet_not_approved", vars.X402_MAINNET_APPROVED === "false");
 
@@ -184,7 +184,7 @@ for (const [key, surface] of Object.entries({
 })) {
   check(`truth_sheet_covers_${key}`, truthSheet.includes(surface));
 }
-check("truth_sheet_mainnet_blocked", /Mainnet[^\n]*Blocked/.test(truthSheet));
+check("truth_sheet_mainnet_open", /Mainnet[^\n]*open/i.test(truthSheet));
 
 // Explicit skips: a preflight that cannot check something says so.
 // These need a live RPC or a real wallet and stay human/E2E steps.
