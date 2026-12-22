@@ -253,8 +253,11 @@ export function tokenGateStatus(
       ? network === "starknet-mainnet" ? "live_mainnet" : "live_sepolia"
       : "gated_anonymizer_not_configured";
   }
-  // No network named (health/catalog): report the first live network.
-  if (tokenGateStatus(env, token, "starknet-sepolia") === "live_sepolia") return "live_sepolia";
+  // No network named (health/catalog): both networks are open.
+  const sep = tokenGateStatus(env, token, "starknet-sepolia") === "live_sepolia";
+  const main = tokenGateStatus(env, token, "starknet-mainnet") === "live_mainnet";
+  if (sep && main) return "live_sepolia_and_mainnet" as ReturnType<typeof tokenGateStatus>;
+  if (sep) return "live_sepolia";
   return tokenGateStatus(env, token, "starknet-mainnet");
 }
 export function formatStrkAtomic(atomic: bigint): string {
