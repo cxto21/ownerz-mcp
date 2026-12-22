@@ -34,3 +34,13 @@ the wide cosmic butterfly artwork scaled up and blurred; the
 hero/head keeps the same artwork sharp and clear on the right,
 masked so text never sits on the art. Orbitron/Inter/IBM Plex Mono
 are loaded in each page head and enforced by the shared layer.
+
+Responsive audit pass v0.32.62: distinct behaviour per breakpoint.
+Desktop (>=1280) specific 208px sidebar and 52px top bar; laptop
+(1024-1279) 188px sidebar; tablet (768-1023) 64px icon rail, no
+burger and no bottom nav, one-row catalog controls; mobile (<=767)
+compact banner and controls so tools start higher; small phones
+(<=380) tighter cards. Sidebar links duplicated by the top navbar
+hide on desktop/tablet and stay in the mobile drawer. Ambient blur
+cheapened (22px), per-card backdrop filter removed, offscreen cards
+use content-visibility.
