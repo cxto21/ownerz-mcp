@@ -1,1 +1,95 @@
-IyEvdXNyL2Jpbi9lbnYgYmFzaAojIFJlbGVhc2UgY3JlZGl0ZWQgT3duZXJ6IENoZWNrb3V0IGVzY3JvdyBwYXltZW50cyB0byB0aGUgYmVuZWZpY2lhcnkuCiMgT3BlcmF0b3Itb25seSBvbi1jaGFpbiAoU2Vwb2xpYSBsYWI6IGRlcGxveWVyIGFjY291bnQpLiBFeGFjdGx5LW9uY2UgaXMKIyBlbmZvcmNlZCBieSB0aGUgY29udHJhY3Q6IHJlbGVhc2luZyBhIG5vbi1IRUxEIGludGVudCByZXZlcnRzLgojIFVzYWdlOiBCRU5FRklDSUFSWT0weC4uLiAuL3NjcmlwdHMvcmVsZWFzZS1lc2Nyb3cuc2ggPGludGVudF9oYXNoPiBbLi4uXQojIFRoZSBiZW5lZmljaWFyeSBhZGRyZXNzIGlzIHNlcnZlci1zaWRlIGNvbmZpZzsgbmV2ZXIgY29tbWl0IG9yIHB1Ymxpc2ggaXQuCiMKIyBCZW5lZmljaWFyeSBzYWZldHkgKGhhcmRlbmluZyBQMCk6IHRoZSBiZW5lZmljaWFyeSBpcyB2ZXJpZmllZCBiZWZvcmUKIyBhbnkgb24tY2hhaW4gcmVsZWFzZSBhbmQgdGhlIHJlbGVhc2UgaXMgcmVjb3JkZWQgb2ZmLWNoYWluIGFmdGVyLgojIC0gSWYgQ09ORklHVVJFRF9CRU5FRklDSUFSWSBpcyBzZXQsIEJFTkVGSUNJQVJZIG11c3QgbWF0Y2ggaXQgZXhhY3RseQojICAgKG5vcm1hbGl6ZWQgZmVsdCBjb21wYXJpc29uKSBvciB0aGUgc2NyaXB0IHJlZnVzZXMuCiMgLSBJZiBPV05FUlpfT1BFUkFUT1JfVE9LRU4gaXMgc2V0LCBlYWNoIGludGVudCBpcyB2ZXJpZmllZCBhZ2FpbnN0IEQxCiMgICB0aHJvdWdoIHRoZSBvcGVyYXRvciBlbmRwb2ludCAoZHJ5LXJ1bikgYmVmb3JlIHJlbGVhc2U6IGEgYmVuZWZpY2lhcnkKIyAgIHRoYXQgZG9lcyBub3QgbWF0Y2ggdGhlIGludGVudCdzIHJlY29yZGVkIGJlbmVmaWNpYXJ5IHJlZnVzZXMuCiMgLSBBZnRlciBhIHN1Y2Nlc3NmdWwgcmVsZWFzZSwgdGhlIHR4IGhhc2ggaXMgcmVjb3JkZWQgdmlhIHRoZSBvcGVyYXRvcgojICAgZW5kcG9pbnQgKHJlbGVhc2VkX2F0IC8gcmVsZWFzZV90eF9oYXNoKSB3aGVuIHRoZSB0b2tlbiBpcyBzZXQsIHNvCiMgICBwYXltZW50LWxpbmsgbGlzdHMgc2hvdyAicmVsZWFzZWQiIGluc3RlYWQgb2YgInJlbGVhc2Ugb3dlZCIgZm9yZXZlci4Kc2V0IC1ldW8gcGlwZWZhaWwKIyBQaW5uZWQgdG9vbGNoYWluIG9ubHk6IG5vIFBBVEggZmFsbGJhY2sgdG8gYW4gdW5yZXZpZXdlZCBzbmNhc3QuCiMgQ2hlY2tlZCBhZnRlciBpbnB1dCB2YWxpZGF0aW9uIHNvIHVzYWdlIGVycm9ycyByZXBvcnQgYXMgdXNhZ2UgKGV4aXQgMikKIyBldmVuIG9uIG1hY2hpbmVzIHdpdGhvdXQgdGhlIHRvb2xjaGFpbiBpbnN0YWxsZWQuClNOQ0FTVD0iJEhPTUUvLmxvY2FsL3NoYXJlL3NuZm91bmRyeS0wLjY1LjAvYmluL3NuY2FzdCIKQ0hFQ0tPVVQ9IiR7Q0hFQ0tPVVQ6LTB4MDdhNjFkNWVlZGY1MzE3MzNlYzRkZWU0MDZjMmIzM2IyZjI3YjEzMWQzOWVmYzYwYmFlZTAyODc4YjNkZmYyZH0iCjogIiR7QkVORUZJQ0lBUlk6P1NldCBCRU5FRklDSUFSWSB0byB0aGUgc2VydmVyLXNpZGUgYmVuZWZpY2lhcnkgYWRkcmVzc30iCgojIEJvdW5kZWQsIHZhbGlkYXRlZCBpbnB1dHM6IGZlbHQyNTIgaGV4ICgxLTY0IGRpZ2l0cywgbm9uLXplcm8pLCBhdCBtb3N0CiMgNTAgaW50ZW50cyBwZXIgcnVuLCBubyBkdXBsaWNhdGVzIChhIGR1cGxpY2F0ZSB3b3VsZCByZXZlcnQgb24tY2hhaW4KIyBhZnRlciB0aGUgZmlyc3QgcmVsZWFzZSBhbmQgbWFzayB3aGljaCBpbnRlbnRzIGFjdHVhbGx5IHNldHRsZWQpLgp2YWxpZF9mZWx0KCkgewogIFtbICIkMSIgPX4gXjB4WzAtOWEtZkEtRl17MSw2NH0kIF1dICYmIFtbICEgIiQxIiA9fiBeMHgwKyQgXV0KfQp2YWxpZF9mZWx0ICIkQ0hFQ0tPVVQiIHx8IHsgZWNobyAiQ0hFQ0tPVVQgaXMgbm90IGEgdmFsaWQgbm9uLXplcm8gZmVsdDI1MiBhZGRyZXNzIiA+JjI7IGV4aXQgMTsgfQp2YWxpZF9mZWx0ICIkQkVORUZJQ0lBUlkiIHx8IHsgZWNobyAiQkVORUZJQ0lBUlkgaXMgbm90IGEgdmFsaWQgbm9uLXplcm8gZmVsdDI1MiBhZGRyZXNzIiA+JjI7IGV4aXQgMTsgfQpbICIkIyIgLWdlIDEgXSB8fCB7IGVjaG8gIlVzYWdlOiBCRU5FRklDSUFSWT0weC4uLiAkMCA8aW50ZW50X2hhc2g+IFsuLi5dIiA+JjI7IGV4aXQgMjsgfQpbICIkIyIgLWxlIDUwIF0gfHwgeyBlY2hvICJBdCBtb3N0IDUwIGludGVudHMgcGVyIHJ1biIgPiYyOyBleGl0IDI7IH0KZGVjbGFyZSAtQSBzZWVuPSgpCmZvciBpbnRlbnQgaW4gIiRAIjsgZG8KICB2YWxpZF9mZWx0ICIkaW50ZW50IiB8fCB7IGVjaG8gIkludmFsaWQgaW50ZW50IGhhc2g6ICRpbnRlbnQiID4mMjsgZXhpdCAxOyB9CiAgWyAteiAiJHtzZWVuWyRpbnRlbnRdOi19IiBdIHx8IHsgZWNobyAiRHVwbGljYXRlIGludGVudCBoYXNoOiAkaW50ZW50IiA+JjI7IGV4aXQgMTsgfQogIHNlZW5bJGludGVudF09MQpkb25lCiMgTm9ybWFsaXplZCBmZWx0IGNvbXBhcmlzb246IGxvd2VyY2FzZSwgc3RyaXAgbGVhZGluZyB6ZXJvcyBhZnRlciAweC4Kbm9ybV9mZWx0KCkgeyBsb2NhbCB2PSIkezEsLH0iOyB2PSIke3YjMHh9Ijsgdj0iJChlY2hvICIkdiIgfCBzZWQgJ3MvXjAqLy8nKSI7IGVjaG8gIjB4JHt2Oi0wfSI7IH0KaWYgWyAtbiAiJHtDT05GSUdVUkVEX0JFTkVGSUNJQVJZOi19IiBdOyB0aGVuCiAgdmFsaWRfZmVsdCAiJENPTkZJR1VSRURfQkVORUZJQ0lBUlkiIHx8IHsgZWNobyAiQ09ORklHVVJFRF9CRU5FRklDSUFSWSBpcyBub3QgYSB2YWxpZCBub24temVybyBmZWx0MjUyIGFkZHJlc3MiID4mMjsgZXhpdCAxOyB9CiAgWyAiJChub3JtX2ZlbHQgIiRCRU5FRklDSUFSWSIpIiA9ICIkKG5vcm1fZmVsdCAiJENPTkZJR1VSRURfQkVORUZJQ0lBUlkiKSIgXSB8fCB7CiAgICBlY2hvICJCRU5FRklDSUFSWSBkb2VzIG5vdCBtYXRjaCBDT05GSUdVUkVEX0JFTkVGSUNJQVJZOyByZWZ1c2luZyB0byByZWxlYXNlIiA+JjI7IGV4aXQgMTsgfQpmaQpTQ1JJUFRfRElSPSIkKGNkICIkKGRpcm5hbWUgIiQwIikiICYmIHB3ZCkiCmlmIFsgLW4gIiR7T1dORVJaX09QRVJBVE9SX1RPS0VOOi19IiBdOyB0aGVuCiAgZm9yIGludGVudCBpbiAiJEAiOyBkbwogICAgZWNobyAiVmVyaWZ5aW5nIGJlbmVmaWNpYXJ5IGFnYWluc3QgRDEgZm9yICRpbnRlbnQiCiAgICAjIERyeS1ydW4gcmVjb3JkOiBzZXJ2ZXIgY2hlY2tzIGJlbmVmaWNpYXJ5IHZzIHRoZSBpbnRlbnQgcm93IChhbmQgdGhlCiAgICAjIGNvbmZpZ3VyZWQgYmVuZWZpY2lhcnkgZm9yIHRvcC11cHMpIGFuZCB3cml0ZXMgbm90aGluZy4gQSBtaXNtYXRjaAogICAgIyBleGl0cyBub24temVybyBoZXJlLCBiZWZvcmUgYW55IG9uLWNoYWluIHJlbGVhc2UuCiAgICBub2RlICIkU0NSSVBUX0RJUi9vcGVyYXRvci5tanMiIHJlY29yZC1yZWxlYXNlIC0taW50ZW50LWhhc2ggIiRpbnRlbnQiIFwKICAgICAgLS1iZW5lZmljaWFyeSAiJEJFTkVGSUNJQVJZIiAtLXR4LWhhc2ggIjB4MSIgLS1kcnktcnVuID4vZGV2L251bGwgfHwgewogICAgICBlY2hvICJCZW5lZmljaWFyeSB2ZXJpZmljYXRpb24gZmFpbGVkIGZvciAkaW50ZW50OyByZWZ1c2luZyB0byByZWxlYXNlIiA+JjI7IGV4aXQgMTsgfQogIGRvbmUKZWxzZQogIGVjaG8gIldBUk5JTkc6IE9XTkVSWl9PUEVSQVRPUl9UT0tFTiB1bnNldDsgRDEgYmVuZWZpY2lhcnkgdmVyaWZpY2F0aW9uIGFuZCByZWxlYXNlIHJlY29yZGluZyBza2lwcGVkIiA+JjIKZmkKWyAteCAiJFNOQ0FTVCIgXSB8fCB7IGVjaG8gIlBpbm5lZCBzbmNhc3Qgbm90IGZvdW5kIGF0ICRTTkNBU1QiID4mMjsgZXhpdCAxOyB9CmZvciBpbnRlbnQgaW4gIiRAIjsgZG8KICBlY2hvICJSZWxlYXNpbmcgJGludGVudCIKICBvdXRwdXQ9IiQoIiRTTkNBU1QiIC0tYWNjb3VudCBvd25lcnotc2Vwb2xpYS1kZXBsb3llciBpbnZva2UgXAogICAgLS1jb250cmFjdC1hZGRyZXNzICIkQ0hFQ0tPVVQiIC0tZnVuY3Rpb24gcmVsZWFzZSBcCiAgICAtLWNhbGxkYXRhICIkaW50ZW50IiAiJEJFTkVGSUNJQVJZIiAtLW5ldHdvcmsgc2Vwb2xpYSkiCiAgZWNobyAiJG91dHB1dCIKICBpZiBbIC1uICIke09XTkVSWl9PUEVSQVRPUl9UT0tFTjotfSIgXTsgdGhlbgogICAgdHhfaGFzaD0iJChlY2hvICIkb3V0cHV0IiB8IGdyZXAgLW9pRSAnMHhbMC05YS1mXXs2NH0nIHwgaGVhZCAtbiAxIHx8IHRydWUpIgogICAgaWYgWyAtbiAiJHR4X2hhc2giIF07IHRoZW4KICAgICAgbm9kZSAiJFNDUklQVF9ESVIvb3BlcmF0b3IubWpzIiByZWNvcmQtcmVsZWFzZSAtLWludGVudC1oYXNoICIkaW50ZW50IiBcCiAgICAgICAgLS1iZW5lZmljaWFyeSAiJEJFTkVGSUNJQVJZIiAtLXR4LWhhc2ggIiR0eF9oYXNoIiB8fCB7CiAgICAgICAgZWNobyAiUmVsZWFzZSBzZW50IGJ1dCByZWNvcmRpbmcgZmFpbGVkIGZvciAkaW50ZW50OyByZWNvcmQgaXQgbWFudWFsbHkgd2l0aCBzY3JpcHRzL29wZXJhdG9yLm1qcyByZWNvcmQtcmVsZWFzZSIgPiYyOyBleGl0IDE7IH0KICAgIGVsc2UKICAgICAgZWNobyAiQ291bGQgbm90IHBhcnNlIHR4IGhhc2ggZm9yICRpbnRlbnQ7IHJlY29yZCB0aGUgcmVsZWFzZSBtYW51YWxseSB3aXRoIHNjcmlwdHMvb3BlcmF0b3IubWpzIHJlY29yZC1yZWxlYXNlIiA+JjIKICAgICAgZXhpdCAxCiAgICBmaQogIGZpCmRvbmUK
+#!/usr/bin/env bash
+# Release credited Ownerz Checkout escrow payments to the beneficiary.
+# NETWORK=mainnet: escrow v2 authorize_release (operator) + execute_release.
+# Operator-only on-chain (Sepolia lab: deployer account). Exactly-once is
+# enforced by the contract: releasing a non-HELD intent reverts.
+# Usage: BENEFICIARY=0x... ./scripts/release-escrow.sh <intent_hash> [...]
+# The beneficiary address is server-side config; never commit or publish it.
+#
+# Beneficiary safety (hardening P0): the beneficiary is verified before
+# any on-chain release and the release is recorded off-chain after.
+# - If CONFIGURED_BENEFICIARY is set, BENEFICIARY must match it exactly
+#   (normalized felt comparison) or the script refuses.
+# - If OWNERZ_OPERATOR_TOKEN is set, each intent is verified against D1
+#   through the operator endpoint (dry-run) before release: a beneficiary
+#   that does not match the intent's recorded beneficiary refuses.
+# - After a successful release, the tx hash is recorded via the operator
+#   endpoint (released_at / release_tx_hash) when the token is set, so
+#   payment-link lists show "released" instead of "release owed" forever.
+set -euo pipefail
+# Pinned toolchain only: no PATH fallback to an unreviewed sncast.
+# Checked after input validation so usage errors report as usage (exit 2)
+# even on machines without the toolchain installed.
+SNCAST="$HOME/.local/share/snfoundry-0.65.0/bin/sncast"
+CHECKOUT="${CHECKOUT:-0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d}"
+: "${BENEFICIARY:?Set BENEFICIARY to the server-side beneficiary address}"
+
+# Bounded, validated inputs: felt252 hex (1-64 digits, non-zero), at most
+# 50 intents per run, no duplicates (a duplicate would revert on-chain
+# after the first release and mask which intents actually settled).
+valid_felt() {
+  [[ "$1" =~ ^0x[0-9a-fA-F]{1,64}$ ]] && [[ ! "$1" =~ ^0x0+$ ]]
+}
+valid_felt "$CHECKOUT" || { echo "CHECKOUT is not a valid non-zero felt252 address" >&2; exit 1; }
+valid_felt "$BENEFICIARY" || { echo "BENEFICIARY is not a valid non-zero felt252 address" >&2; exit 1; }
+[ "$#" -ge 1 ] || { echo "Usage: BENEFICIARY=0x... $0 <intent_hash> [...]" >&2; exit 2; }
+[ "$#" -le 50 ] || { echo "At most 50 intents per run" >&2; exit 2; }
+declare -A seen=()
+for intent in "$@"; do
+  valid_felt "$intent" || { echo "Invalid intent hash: $intent" >&2; exit 1; }
+  [ -z "${seen[$intent]:-}" ] || { echo "Duplicate intent hash: $intent" >&2; exit 1; }
+  seen[$intent]=1
+done
+# Normalized felt comparison: lowercase, strip leading zeros after 0x.
+norm_felt() { local v="${1,,}"; v="${v#0x}"; v="$(echo "$v" | sed 's/^0*//')"; echo "0x${v:-0}"; }
+if [ -n "${CONFIGURED_BENEFICIARY:-}" ]; then
+  valid_felt "$CONFIGURED_BENEFICIARY" || { echo "CONFIGURED_BENEFICIARY is not a valid non-zero felt252 address" >&2; exit 1; }
+  [ "$(norm_felt "$BENEFICIARY")" = "$(norm_felt "$CONFIGURED_BENEFICIARY")" ] || {
+    echo "BENEFICIARY does not match CONFIGURED_BENEFICIARY; refusing to release" >&2; exit 1; }
+fi
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -n "${OWNERZ_OPERATOR_TOKEN:-}" ]; then
+  for intent in "$@"; do
+    echo "Verifying beneficiary against D1 for $intent"
+    # Dry-run record: server checks beneficiary vs the intent row (and the
+    # configured beneficiary for top-ups) and writes nothing. A mismatch
+    # exits non-zero here, before any on-chain release.
+    node "$SCRIPT_DIR/operator.mjs" record-release --intent-hash "$intent" \
+      --beneficiary "$BENEFICIARY" --tx-hash "0x1" --dry-run >/dev/null || {
+      echo "Beneficiary verification failed for $intent; refusing to release" >&2; exit 1; }
+  done
+else
+  echo "WARNING: OWNERZ_OPERATOR_TOKEN unset; D1 beneficiary verification and release recording skipped" >&2
+fi
+[ -x "$SNCAST" ] || { echo "Pinned sncast not found at $SNCAST" >&2; exit 1; }
+NETWORK="${NETWORK:-sepolia}"
+ACCOUNT="${SNCAST_ACCOUNT:-ownerz-sepolia-deployer}"
+for intent in "$@"; do
+  echo "Releasing $intent on $NETWORK"
+  if [ "$NETWORK" = "mainnet" ]; then
+    # Escrow v2: operator authorizes, anyone executes; payout goes only
+    # to the beneficiary bound at payment time, exactly once.
+    "$SNCAST" --account "$ACCOUNT" invoke \
+      --contract-address "$CHECKOUT" --function authorize_release \
+      --calldata "$intent" --network mainnet
+    output="$("$SNCAST" --account "$ACCOUNT" invoke \
+      --contract-address "$CHECKOUT" --function execute_release \
+      --calldata "$intent" --network mainnet)"
+  else
+    output="$("$SNCAST" --account "$ACCOUNT" invoke \
+      --contract-address "$CHECKOUT" --function release \
+      --calldata "$intent" "$BENEFICIARY" --network sepolia)"
+  fi
+  echo "$output"
+  if [ -n "${OWNERZ_OPERATOR_TOKEN:-}" ]; then
+    tx_hash="$(echo "$output" | grep -oiE '0x[0-9a-f]{64}' | head -n 1 || true)"
+    if [ -n "$tx_hash" ]; then
+      node "$SCRIPT_DIR/operator.mjs" record-release --intent-hash "$intent" \
+        --beneficiary "$BENEFICIARY" --tx-hash "$tx_hash" || {
+        echo "Release sent but recording failed for $intent; record it manually with scripts/operator.mjs record-release" >&2; exit 1; }
+    else
+      echo "Could not parse tx hash for $intent; record the release manually with scripts/operator.mjs record-release" >&2
+      exit 1
+    fi
+  fi
+done
