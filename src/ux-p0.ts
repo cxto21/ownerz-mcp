@@ -264,12 +264,12 @@ export function signingSheetHtml(kind: Parameters<typeof signingSheet>[0], netwo
 }
 
 export const SIGNING_SHEET_CSS = `
-.signing-sheet{border:1px solid rgba(125,255,212,.45);border-radius:14px;padding:12px 14px;margin:12px 0;background:linear-gradient(145deg,rgba(20,220,190,.10),rgba(120,90,255,.10));backdrop-filter:blur(10px);text-align:left}
-.signing-sheet strong{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#b8f5e8}
-.signing-sheet ul{margin:8px 0 0;padding-left:18px;color:#dbe4ff;font-size:13.5px;line-height:1.6}
-.preflight-ladder{border:1px solid rgba(143,216,255,.35);border-radius:14px;padding:12px 14px;margin:12px 0;background:rgba(10,16,48,.38);backdrop-filter:blur(10px);text-align:left}
-.preflight-ladder strong{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8fd8ff}
-.preflight-ladder ol{margin:8px 0 0;padding-left:18px;color:#dbe4ff;font-size:13.5px;line-height:1.65}
+.signing-sheet{border:1px solid rgba(112,145,255,.45);border-radius:2px;padding:12px 14px;margin:12px 0;background:linear-gradient(145deg,rgba(112,145,255,.10),rgba(112,145,255,.10));backdrop-filter:blur(10px);text-align:left}
+.signing-sheet strong{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#d2ddf7}
+.signing-sheet ul{margin:8px 0 0;padding-left:18px;color:#d2ddf7;font-size:13.5px;line-height:1.6}
+.preflight-ladder{border:1px solid rgba(112,145,255,.35);border-radius:2px;padding:12px 14px;margin:12px 0;background:rgba(10,16,48,.38);backdrop-filter:blur(10px);text-align:left}
+.preflight-ladder strong{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#99b0ff}
+.preflight-ladder ol{margin:8px 0 0;padding-left:18px;color:#d2ddf7;font-size:13.5px;line-height:1.65}
 `;
 
 /** Signing sheet + mode consequence + preflight for pay/unlock pages. */
@@ -280,6 +280,6 @@ export function paymentSigningHtml(allowed: string, networkLabel?: string): stri
     `<div class="preflight-ladder"><strong>Private payment preflight</strong><ol>${ladder}</ol><p class="small" id="poolFeeLive" role="status">Pool fee: 2 STRK shielded (last verified on-chain; checking live…)</p></div>
 <script>fetch("/api/pool-fee").then(function(r){return r.json()}).then(function(d){var el=document.getElementById("poolFeeLive");if(el)el.textContent="Pool fee: "+d.pool_fee_strk+" STRK shielded · "+(d.source==="live_rpc"?"read live from the pool":"last verified on-chain")+". "+d.note}).catch(function(){})</script>`;
   return `${signingSheetHtml("payment", networkLabel)}
-<div class="mode-consequence" style="border:1px solid rgba(143,216,255,.35);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6;color:#dbe4ff;background:rgba(10,16,48,.38);text-align:left">${paymentModeConsequence(allowed, "2 STRK", networkLabel)}</div>
+<div class="mode-consequence" style="border:1px solid rgba(112,145,255,.35);border-radius:2px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6;color:#d2ddf7;background:rgba(10,16,48,.38);text-align:left">${paymentModeConsequence(allowed, "2 STRK", networkLabel)}</div>
 ${preflight}`;
 }

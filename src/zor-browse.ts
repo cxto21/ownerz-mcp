@@ -243,7 +243,7 @@ export function transformBrowseHtml(rawHtml: string, baseUrl: string): BrowseTra
   }
 
   let result = out.join("");
-  const banner = `<div style="font:12px system-ui,sans-serif;background:#0b1030;color:#cbd6f5;padding:6px 10px;border-bottom:1px solid #43508a">ZOR proxied view · scripts and forms disabled · links stay inside your session</div>`;
+  const banner = `<div style="font:12px system-ui,sans-serif;background:#0b1030;color:#d2ddf7;padding:6px 10px;border-bottom:1px solid #5b70a8">ZOR proxied view · scripts and forms disabled · links stay inside your session</div>`;
   if (/<body[^>]{0,8192}>/i.test(result)) result = result.replace(/<body[^>]{0,8192}>/i, (m) => m + banner);
   else result = banner + result;
   if (/<\/body>/i.test(result)) result = result.replace(/<\/body>/i, INTERCEPTOR + "</body>");

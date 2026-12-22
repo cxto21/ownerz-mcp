@@ -125,28 +125,28 @@ export async function toolsPage(
   const activePages = external ? external.pages : data.pages;
   return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: "Tool Discovery", description: "ERC-8257-style tool discovery for Starknet agents, by Ownerz. Search manifests, prices and privacy labels. Not registered onchain.", origin, path: "/tools" })}
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef2ff;background:#050716 url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef3ff;background:#02040a url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed}
 .wrap{max-width:1120px;margin:0 auto;padding:18px 18px 64px}${NAVBAR_CSS}
-.hero{padding:44px 4px 10px}.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;color:#8fd8ff;text-transform:uppercase}
-h1{font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}.hero p{color:#b8c3e8;max-width:760px;line-height:1.6}
-.search{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 12px}.search input,.search select{padding:12px 16px;border-radius:999px;border:1px solid rgba(143,216,255,.4);background:rgba(10,16,48,.7);color:#fff;font-size:14px;min-width:0}
-.search input{flex:1 1 240px}.search button{padding:12px 22px;border-radius:999px;border:1px solid rgba(20,220,190,.6);background:linear-gradient(145deg,rgba(20,220,190,.3),rgba(120,90,255,.3));color:#fff;font-weight:700;cursor:pointer}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}.tab{padding:8px 14px;border-radius:999px;border:1px solid rgba(143,216,255,.4);color:#dbe4ff;text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px;text-transform:capitalize}
-.tab.on{background:linear-gradient(145deg,rgba(20,220,190,.3),rgba(120,90,255,.3));color:#fff}
+.hero{padding:44px 4px 10px}.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;color:#99b0ff;text-transform:uppercase}
+h1{font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}.hero p{color:#a9b6d9;max-width:760px;line-height:1.6}
+.search{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 12px}.search input,.search select{padding:12px 16px;border-radius:2px;border:1px solid rgba(112,145,255,.4);background:rgba(10,16,48,.7);color:#fff;font-size:14px;min-width:0}
+.search input{flex:1 1 240px}.search button{padding:12px 22px;border-radius:2px;border:1px solid rgba(112,145,255,.6);background:linear-gradient(145deg,rgba(112,145,255,.3),rgba(112,145,255,.3));color:#fff;font-weight:700;cursor:pointer}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}.tab{padding:8px 14px;border-radius:2px;border:1px solid rgba(112,145,255,.4);color:#d2ddf7;text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px;text-transform:capitalize}
+.tab.on{background:linear-gradient(145deg,rgba(112,145,255,.3),rgba(112,145,255,.3));color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.card{border:1px solid rgba(143,216,255,.3);border-radius:18px;padding:18px;background:linear-gradient(160deg,rgba(18,26,72,.72),rgba(7,11,38,.72));min-width:0}
-.top{display:flex;justify-content:space-between;gap:8px;align-items:center}.tid{font-family:"IBM Plex Mono",monospace;color:#8fd8ff;font-size:12px;overflow-wrap:anywhere}
-.badge{font-family:"IBM Plex Mono",monospace;font-size:10px;text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid;white-space:nowrap}
-.extb{color:#ffd479;border-color:rgba(255,180,60,.7);background:rgba(255,160,40,.12)}.card.ext{border-color:rgba(255,180,60,.35)}.free{color:#7dffd4;border-color:rgba(20,220,190,.7);background:rgba(20,220,190,.14)}.paid{color:#cdb8ff;border-color:rgba(150,110,255,.7);background:rgba(120,90,255,.16)}
-.card h3{margin:12px 0 6px;font-size:17px}.card p{color:#b8c3e8;font-size:13.5px;line-height:1.55;margin:0 0 12px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chips span{font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(143,216,255,.12);color:#cfe6ff}
-.links{display:flex;gap:14px;flex-wrap:wrap}.links a,.link{color:#8fd8ff;text-decoration:none;font-size:13px;font-weight:600}
-.detail{border:1px solid rgba(20,220,190,.45);border-radius:20px;padding:22px;background:rgba(8,14,44,.78);margin-bottom:22px}
-.detail dl{display:grid;grid-template-columns:190px 1fr;gap:8px 16px;font-size:13.5px}.detail dt{color:#93a3cf}.detail dd{margin:0;overflow-wrap:anywhere}
-.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:28px 0;color:#aebadd;font-size:13px}
-.pager a{padding:9px 16px;border-radius:999px;border:1px solid rgba(143,216,255,.4);color:#fff;text-decoration:none}
-.warn{border:1px solid rgba(255,180,60,.7);background:rgba(255,160,40,.12);color:#ffe1a8;border-radius:16px;padding:14px 18px;line-height:1.6;font-size:14px;max-width:900px}
-.note{color:#93a3cf;font-size:12.5px;line-height:1.6;max-width:820px}
+.card{border:1px solid rgba(112,145,255,.3);border-radius:2px;padding:18px;background:linear-gradient(160deg,rgba(5,8,18,.72),rgba(2,4,10,.72));min-width:0}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center}.tid{font-family:"IBM Plex Mono",monospace;color:#99b0ff;font-size:12px;overflow-wrap:anywhere}
+.badge{font-family:"IBM Plex Mono",monospace;font-size:10px;text-transform:uppercase;padding:5px 10px;border-radius:2px;border:1px solid;white-space:nowrap}
+.extb{color:#ffd479;border-color:rgba(255,180,60,.7);background:rgba(255,160,40,.12)}.card.ext{border-color:rgba(255,180,60,.35)}.free{color:#99b0ff;border-color:rgba(112,145,255,.7);background:rgba(112,145,255,.14)}.paid{color:#99b0ff;border-color:rgba(150,110,255,.7);background:rgba(112,145,255,.16)}
+.card h3{margin:12px 0 6px;font-size:17px}.card p{color:#a9b6d9;font-size:13.5px;line-height:1.55;margin:0 0 12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.chips span{font-size:11px;padding:4px 9px;border-radius:2px;background:rgba(112,145,255,.12);color:#eef3ff}
+.links{display:flex;gap:14px;flex-wrap:wrap}.links a,.link{color:#99b0ff;text-decoration:none;font-size:13px;font-weight:600}
+.detail{border:1px solid rgba(112,145,255,.45);border-radius:2px;padding:22px;background:rgba(8,14,44,.78);margin-bottom:22px}
+.detail dl{display:grid;grid-template-columns:190px 1fr;gap:8px 16px;font-size:13.5px}.detail dt{color:#7180a2}.detail dd{margin:0;overflow-wrap:anywhere}
+.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:28px 0;color:#a9b6d9;font-size:13px}
+.pager a{padding:9px 16px;border-radius:2px;border:1px solid rgba(112,145,255,.4);color:#fff;text-decoration:none}
+.warn{border:1px solid rgba(255,180,60,.7);background:rgba(255,160,40,.12);color:#ffe1a8;border-radius:2px;padding:14px 18px;line-height:1.6;font-size:14px;max-width:900px}
+.note{color:#7180a2;font-size:12.5px;line-height:1.6;max-width:820px}
 @media(max-width:640px){.detail dl{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">${navbarHtml("/tools")}
 <section class="hero"><div class="eyebrow">// ERC-8257-style · Starknet · discovery</div>

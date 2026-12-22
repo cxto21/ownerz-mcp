@@ -14,38 +14,38 @@
 // (/developers has no global pill-button rule, so unscoped buttons
 // there fell back to browser defaults and looked like another site).
 export const AGENT_PROMPT_CSS = `
-.agent-prompt{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:22px 0 6px;padding:16px 18px;border:1px solid rgba(143,216,255,.65);border-radius:18px;background:linear-gradient(145deg,rgba(20,34,92,.66),rgba(6,10,34,.5));backdrop-filter:blur(16px) saturate(1.45);-webkit-backdrop-filter:blur(16px) saturate(1.45);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(238,242,255,.16);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#eef2ff;text-align:left;line-height:1.5}
+.agent-prompt{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:22px 0 6px;padding:16px 18px;border:1px solid rgba(112,145,255,.65);border-radius:2px;background:linear-gradient(145deg,rgba(20,34,92,.66),rgba(2,4,10,.5));backdrop-filter:blur(16px) saturate(1.45);-webkit-backdrop-filter:blur(16px) saturate(1.45);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(238,243,255,.16);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#eef3ff;text-align:left;line-height:1.5}
 .agent-prompt-copy{flex:1 1 260px;min-width:0}
-.agent-prompt-copy strong{display:block;font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;font-size:15px;line-height:1.35;color:#eef2ff}
-.agent-prompt-copy span{display:block;color:#cbd6f5;font-size:13px;line-height:1.55;margin-top:4px}
-.agent-prompt button,.agent-key-dialog button{font-family:"IBM Plex Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.14em;font-size:12px;background:#eef2ff;color:#07102e;border:1px solid transparent;border-radius:999px;padding:13px 20px;font-weight:700;cursor:pointer;min-height:48px;touch-action:manipulation;white-space:normal;overflow-wrap:anywhere;transition:transform .15s,box-shadow .15s,background .15s}
-.agent-prompt button:hover:not(:disabled),.agent-key-dialog button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 28px rgba(143,216,255,.25)}
+.agent-prompt-copy strong{display:block;font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;font-size:15px;line-height:1.35;color:#eef3ff}
+.agent-prompt-copy span{display:block;color:#d2ddf7;font-size:13px;line-height:1.55;margin-top:4px}
+.agent-prompt button,.agent-key-dialog button{font-family:"IBM Plex Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.14em;font-size:12px;background:#eef3ff;color:#050812;border:1px solid transparent;border-radius:2px;padding:13px 20px;font-weight:700;cursor:pointer;min-height:48px;touch-action:manipulation;white-space:normal;overflow-wrap:anywhere;transition:transform .15s,box-shadow .15s,background .15s}
+.agent-prompt button:hover:not(:disabled),.agent-key-dialog button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 28px rgba(112,145,255,.25)}
 .agent-prompt button:disabled,.agent-key-dialog button:disabled{opacity:.55;cursor:wait}
-.agent-prompt button.secondary,.agent-key-dialog button.secondary{background:rgba(10,16,48,.38);color:#eef2ff;border-color:#43508a;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:none}
-.agent-prompt button.secondary:hover:not(:disabled),.agent-key-dialog button.secondary:hover:not(:disabled){background:rgba(143,216,255,.16)}
-.agent-prompt>button{flex:0 1 auto;font-size:13px;padding:16px 24px;box-shadow:0 10px 28px rgba(143,216,255,.28)}
-.agent-prompt .agent-prompt-status{flex-basis:100%;margin:0;color:#8fd8ff;font-size:13px;line-height:1.5}
+.agent-prompt button.secondary,.agent-key-dialog button.secondary{background:rgba(10,16,48,.38);color:#eef3ff;border-color:#5b70a8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:none}
+.agent-prompt button.secondary:hover:not(:disabled),.agent-key-dialog button.secondary:hover:not(:disabled){background:rgba(112,145,255,.16)}
+.agent-prompt>button{flex:0 1 auto;font-size:13px;padding:16px 24px;box-shadow:0 10px 28px rgba(112,145,255,.28)}
+.agent-prompt .agent-prompt-status{flex-basis:100%;margin:0;color:#99b0ff;font-size:13px;line-height:1.5}
 .agent-prompt .agent-prompt-status:empty{display:none}
-.agent-prompt a{color:#8fd8ff;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
-.agent-key-access{flex-basis:100%;border-top:1px solid rgba(143,216,255,.28);padding-top:14px;margin-top:2px}
-.agent-key-access h3{margin:0 0 4px;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:none;line-height:1.4;color:#eef2ff}
-.agent-key-access .agent-key-state{margin:0;color:#cbd6f5;font-size:13px;line-height:1.55}
+.agent-prompt a{color:#99b0ff;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.agent-key-access{flex-basis:100%;border-top:1px solid rgba(112,145,255,.28);padding-top:14px;margin-top:2px}
+.agent-key-access h3{margin:0 0 4px;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:none;line-height:1.4;color:#eef3ff}
+.agent-key-access .agent-key-state{margin:0;color:#d2ddf7;font-size:13px;line-height:1.55}
 .agent-key-access .agent-key-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
 .agent-key-access .agent-key-actions button{padding:11px 18px;font-size:12px}
 .agent-key-list{display:grid;gap:8px;margin-top:10px}
-.agent-key-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid rgba(143,216,255,.24);border-radius:12px;padding:9px 12px;background:rgba(3,5,18,.42);font-size:12px;line-height:1.5;color:#cbd6f5}
-.agent-key-row code{font-family:"IBM Plex Mono",ui-monospace,monospace;color:#d9f4ff;background:rgba(4,7,26,.55);border:1px solid #2d3972;border-radius:8px;padding:2px 7px;overflow-wrap:anywhere}
-.agent-key-row button{padding:8px 14px;font-size:11px}.agent-key-row .agent-key-row-actions{display:flex;flex-wrap:wrap;gap:8px}.agent-key-row button.danger{border-color:rgba(255,150,150,.65);color:#ffd7d7}.agent-key-latest{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(125,240,194,.18);color:#8ff5c8;font-weight:700}
+.agent-key-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:1px solid rgba(112,145,255,.24);border-radius:2px;padding:9px 12px;background:rgba(3,5,18,.42);font-size:12px;line-height:1.5;color:#d2ddf7}
+.agent-key-row code{font-family:"IBM Plex Mono",ui-monospace,monospace;color:#eef3ff;background:rgba(4,7,26,.55);border:1px solid #5b70a8;border-radius:8px;padding:2px 7px;overflow-wrap:anywhere}
+.agent-key-row button{padding:8px 14px;font-size:11px}.agent-key-row .agent-key-row-actions{display:flex;flex-wrap:wrap;gap:8px}.agent-key-row button.danger{border-color:rgba(255,150,150,.65);color:#ffd7d7}.agent-key-latest{display:inline-block;padding:2px 8px;border-radius:2px;background:rgba(125,240,194,.18);color:#99b0ff;font-weight:700}
 .agent-key-modal{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:18px;background:rgba(2,4,16,.72);backdrop-filter:blur(8px)}
 .agent-key-modal[hidden]{display:none!important}
-.agent-key-dialog{width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;border:1px solid rgba(125,240,194,.65);border-radius:18px;padding:22px;background:linear-gradient(145deg,rgba(10,34,52,.97),rgba(5,10,34,.97));box-shadow:0 28px 80px rgba(0,0,0,.55);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#eef2ff;text-align:left}
-.agent-key-dialog h3{margin:0 0 8px;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:18px;font-weight:700;letter-spacing:normal;text-transform:none;line-height:1.35;color:#eef2ff}
-.agent-key-dialog p{margin:0 0 12px;font-size:13px;line-height:1.55;color:#cbd6f5}
-.agent-key-dialog input{width:100%;box-sizing:border-box;margin:0 0 14px;padding:14px;border-radius:12px;border:1px solid rgba(125,240,194,.45);background:rgba(3,5,18,.85);color:#eafff5;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px}
+.agent-key-dialog{width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;border:1px solid rgba(125,240,194,.65);border-radius:2px;padding:22px;background:linear-gradient(145deg,rgba(10,34,52,.97),rgba(5,10,34,.97));box-shadow:0 28px 80px rgba(0,0,0,.55);font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#eef3ff;text-align:left}
+.agent-key-dialog h3{margin:0 0 8px;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:18px;font-weight:700;letter-spacing:normal;text-transform:none;line-height:1.35;color:#eef3ff}
+.agent-key-dialog p{margin:0 0 12px;font-size:13px;line-height:1.55;color:#d2ddf7}
+.agent-key-dialog input{width:100%;box-sizing:border-box;margin:0 0 14px;padding:14px;border-radius:2px;border:1px solid rgba(125,240,194,.45);background:rgba(3,5,18,.85);color:#eafff5;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px}
 .agent-key-dialog .agent-key-actions{display:flex;flex-wrap:wrap;gap:10px}
 .agent-key-dialog .agent-key-actions button{padding:13px 20px;font-size:12px}
-.agent-key-dialog .agent-key-copy-status{min-height:20px;margin:12px 0 0;color:#8ff5c8}
-@media(max-width:640px){.agent-prompt{display:grid;grid-template-columns:1fr;padding:16px;border-radius:16px}.agent-prompt button{width:100%}.agent-key-row button{width:auto}.agent-key-dialog{padding:18px}.agent-key-dialog .agent-key-actions button{flex:1 1 100%}}
+.agent-key-dialog .agent-key-copy-status{min-height:20px;margin:12px 0 0;color:#99b0ff}
+@media(max-width:640px){.agent-prompt{display:grid;grid-template-columns:1fr;padding:16px;border-radius:2px}.agent-prompt button{width:100%}.agent-key-row button{width:auto}.agent-key-dialog{padding:18px}.agent-key-dialog .agent-key-actions button{flex:1 1 100%}}
 `;
 
 // The suffix is interpolated into HTML ids and JS selectors, so it is a

@@ -8,38 +8,38 @@
 // (a spend decision). The local agent remains zero-custody.
 
 export const AGENT_CHAT_CSS = `
-.agent-chat{margin-top:14px;border:1px solid rgba(143,216,255,.35);border-radius:18px;background:linear-gradient(145deg,rgba(16,24,68,.50),rgba(6,10,34,.42));backdrop-filter:blur(14px);overflow:hidden}
-.agent-chat-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(143,216,255,.25)}
-.agent-chat-head .dot{width:9px;height:9px;border-radius:50%;background:#7dffb2;box-shadow:0 0 10px #7dffb2;flex:0 0 auto}
+.agent-chat{margin-top:14px;border:1px solid rgba(112,145,255,.35);border-radius:2px;background:linear-gradient(145deg,rgba(5,8,18,.50),rgba(2,4,10,.42));backdrop-filter:blur(14px);overflow:hidden}
+.agent-chat-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(112,145,255,.25)}
+.agent-chat-head .dot{width:9px;height:9px;border-radius:50%;background:#99b0ff;box-shadow:0 0 10px #99b0ff;flex:0 0 auto}
 .agent-chat-head .who{font-family:Orbitron,Inter,sans-serif;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
 .agent-chat-head .where{font-size:12px;color:var(--muted)}
-.agent-chat-head select{width:auto;min-height:40px;padding:8px 10px;font-size:13px;border-radius:999px}
+.agent-chat-head select{width:auto;min-height:40px;padding:8px 10px;font-size:13px;border-radius:2px}
 .agent-chat-head button{padding:9px 14px;min-height:40px}
 .agent-msgs{display:flex;flex-direction:column;gap:12px;padding:16px 14px;max-height:min(52dvh,520px);overflow-y:auto;overscroll-behavior:contain}
-.agent-msg{max-width:88%;padding:12px 14px;border-radius:16px;line-height:1.55;font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
-.agent-msg.user{align-self:flex-end;background:#eef2ff;color:#07102e;border-bottom-right-radius:6px}
-.agent-msg.assistant{align-self:flex-start;background:rgba(5,7,22,.66);border:1px solid rgba(143,216,255,.30);border-bottom-left-radius:6px}
+.agent-msg{max-width:88%;padding:12px 14px;border-radius:2px;line-height:1.55;font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
+.agent-msg.user{align-self:flex-end;background:#eef3ff;color:#050812;border-bottom-right-radius:6px}
+.agent-msg.assistant{align-self:flex-start;background:rgba(5,7,22,.66);border:1px solid rgba(112,145,255,.30);border-bottom-left-radius:6px}
 .agent-msg .who{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-bottom:6px}
 .agent-msg pre{margin:10px 0;max-height:180px;font-size:12px}
 .agent-msg .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .agent-msg .row button{padding:9px 14px;min-height:40px}
 .agent-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.agent-tools span{border:1px solid rgba(143,216,255,.45);border-radius:999px;padding:3px 9px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;color:var(--accent)}
+.agent-tools span{border:1px solid rgba(112,145,255,.45);border-radius:2px;padding:3px 9px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;color:var(--accent)}
 .agent-typing{align-self:flex-start;color:var(--muted);font-size:13px;padding:4px 6px}
 .agent-typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:4px;animation:agentPulse 1s infinite}
 .agent-typing i:nth-child(2){animation-delay:.15s}.agent-typing i:nth-child(3){animation-delay:.3s}
 @keyframes agentPulse{0%,100%{opacity:.25}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.agent-typing i{animation:none}}
-.agent-composer{display:flex;gap:8px;align-items:flex-end;padding:12px 14px;border-top:1px solid rgba(143,216,255,.25)}
-.agent-composer textarea{flex:1;min-height:52px;max-height:140px;resize:vertical;border-radius:16px}
+.agent-composer{display:flex;gap:8px;align-items:flex-end;padding:12px 14px;border-top:1px solid rgba(112,145,255,.25)}
+.agent-composer textarea{flex:1;min-height:52px;max-height:140px;resize:vertical;border-radius:2px}
 .agent-composer .col{display:flex;flex-direction:column;gap:8px}
 .agent-composer button{padding:12px 18px}
 .agent-hint{padding:0 14px 12px;font-size:12px;color:var(--muted);line-height:1.5}
-.agent-connect{border-top:1px solid rgba(143,216,255,.25);padding:12px 14px}
+.agent-connect{border-top:1px solid rgba(112,145,255,.25);padding:12px 14px}
 .agent-connect summary{cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);padding:6px 0}
 .agent-connect .small{margin:8px 0}
-.agent-keybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(143,216,255,.25)}
-.agent-keybar input{flex:1 1 220px;min-height:44px;border-radius:999px}
+.agent-keybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(112,145,255,.25)}
+.agent-keybar input{flex:1 1 220px;min-height:44px;border-radius:2px}
 .agent-keybar button{padding:10px 16px;min-height:44px}
 .agent-keybar .note{flex:1 1 100%;font-size:12px;color:var(--muted);line-height:1.5}
 @media(max-width:640px){.agent-msg{max-width:94%}.agent-msgs{max-height:46dvh;padding:12px 10px}.agent-composer{padding:10px}.agent-composer button{padding:12px 14px}.agent-chat-head select{flex:1 1 130px}}
