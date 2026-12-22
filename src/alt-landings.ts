@@ -74,7 +74,7 @@ function toolCard(tool: AltTool, variant: string): string {
       .slice(0, 1024),
   );
   return `<a class="tool tool-${safeVariant}" href="/app?tool=${encodeURIComponent(tool.id)}" data-tool data-family="${esc(tool.family)}" data-search="${search}">
-    <span class="tool-top"><span class="tool-family">${esc(familyLabel(tool.family))}</span><span class="tool-price">${esc(tool.priceLabel ?? "Free ($0)")}</span></span>
+    <span class="tool-top"><span class="tool-family">${esc(familyLabel(tool.family))}</span><span class="tool-price">${esc(tool.priceLabel ?? "Free (~$0)")}</span></span>
     <strong>${esc(tool.title)}</strong>
     <span class="tool-desc">${shortDescriptionHtml(tool)}</span>
     <span class="tool-meta">${tool.execution === "local" ? "Runs locally" : "Hosted"} · ${esc(tool.availability ?? "live")}</span>
