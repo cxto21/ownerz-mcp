@@ -22,6 +22,7 @@ const CACHE_TTL_SECONDS = 3600;
 const FETCH_TIMEOUT_MS = 8_000;
 const MAX_TITLE_CHARS = 300;
 const MAX_EXTRACT_CHARS = 1_200;
+const MAX_ARTICLE_EXTRACT_CHARS = 6_000;
 const MAX_URL_CHARS = 2_048;
 export const WIKIPEDIA_LICENSE = "CC BY-SA 4.0";
 export const WIKIPEDIA_LICENSE_URL = "https://creativecommons.org/licenses/by-sa/4.0/";
@@ -33,6 +34,16 @@ export function normalizeWikipediaQuery(value: unknown): string {
     throw new OwnerzError("input_too_large", `query exceeds ${WIKIPEDIA_MAX_QUERY_CHARS} characters`, 413);
   }
   return query;
+}
+
+export type WikipediaMode = "search" | "read";
+
+export function normalizeWikipediaMode(value: unknown): WikipediaMode {
+  const mode = String(value ?? "search").trim().toLowerCase() || "search";
+  if (mode !== "search" && mode !== "read") {
+    throw new OwnerzError("invalid_input", "mode must be search or read");
+  }
+  return mode;
 }
 
 export function normalizeWikipediaLanguage(value: unknown): WikipediaLanguage {
@@ -82,6 +93,23 @@ export function wikipediaFallbackApiUrl(query: string, language: WikipediaLangua
   return `https://${language}.wikipedia.org/w/api.php?${params.toString()}`;
 }
 
+export function wikipediaArticleApiUrl(title: string, language: WikipediaLanguage): string {
+  const params = new URLSearchParams({
+    action: "query",
+    format: "json",
+    formatversion: "2",
+    titles: title,
+    redirects: "1",
+    prop: "extracts|info",
+    exintro: "1",
+    explaintext: "1",
+    exsentences: "12",
+    exlimit: "1",
+    inprop: "url",
+  });
+  return `https://${language}.wikipedia.org/w/api.php?${params.toString()}`;
+}
+
 interface WikipediaPage {
   pageid?: unknown;
   title?: unknown;
@@ -89,6 +117,7 @@ interface WikipediaPage {
   extract?: unknown;
   fullurl?: unknown;
   canonicalurl?: unknown;
+  missing?: unknown;
 }
 
 function boundedString(value: unknown, maxLength: number): string | null {
@@ -100,6 +129,7 @@ export function shapeWikipediaResults(
   language: WikipediaLanguage,
   payload: unknown,
   limit: number,
+  mode: WikipediaMode = "search",
 ) {
   const pagesRaw = (payload as { query?: { pages?: unknown } } | null)?.query?.pages;
   const pages: WikipediaPage[] = Array.isArray(pagesRaw)
@@ -110,7 +140,7 @@ export function shapeWikipediaResults(
     .slice(0, WIKIPEDIA_MAX_LIMIT)
     .map((page) => {
       const title = boundedString(page.title, MAX_TITLE_CHARS);
-      if (!title) return null;
+      if (!title || page.missing === true) return null;
       const fallbackUrl = `https://${language}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}`;
       const url = boundedString(page.fullurl, MAX_URL_CHARS)
         ?? boundedString(page.canonicalurl, MAX_URL_CHARS)
@@ -121,7 +151,7 @@ export function shapeWikipediaResults(
         rank: typeof page.index === "number" && Number.isFinite(page.index) ? page.index : null,
         page_id: typeof page.pageid === "number" && Number.isFinite(page.pageid) ? page.pageid : null,
         title,
-        extract: boundedString(page.extract, MAX_EXTRACT_CHARS),
+        extract: boundedString(page.extract, mode === "read" ? MAX_ARTICLE_EXTRACT_CHARS : MAX_EXTRACT_CHARS),
         url: safeUrl,
       };
     })
@@ -131,6 +161,7 @@ export function shapeWikipediaResults(
     .map(({ rank: _rank, ...result }) => result);
   return {
     query,
+    mode,
     language,
     source: "Wikipedia (Wikimedia Action API via Ownerz proxy)",
     source_url: `https://${language}.wikipedia.org/w/index.php?search=${encodeURIComponent(query)}`,
@@ -140,6 +171,7 @@ export function shapeWikipediaResults(
       "Article text from Wikipedia contributors, available under CC BY-SA 4.0; " +
       "credit the linked article and share adaptations under the same license.",
     returned: results.length,
+    article: mode === "read" ? (results[0] ?? null) : null,
     results,
   };
 }
@@ -230,11 +262,11 @@ async function fetchWikipediaJson(
   return { payload, status: response.status, retryAfterMs: retryDelayMs(response) };
 }
 
-async function cacheKey(query: string, language: string, limit: number): Promise<string> {
+async function cacheKey(query: string, language: string, limit: number, mode: WikipediaMode): Promise<string> {
   // Hash the query so the KV key itself never stores the search text.
   const digest = await crypto.subtle.digest(
     "SHA-512",
-    new TextEncoder().encode(`${language}\n${limit}\n${query.toLowerCase()}`),
+    new TextEncoder().encode(`${language}\n${mode}\n${limit}\n${query.toLowerCase()}`),
   );
   const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   return `wiki:v1:${hex.slice(0, 64)}`;
@@ -243,7 +275,7 @@ async function cacheKey(query: string, language: string, limit: number): Promise
 export const wikipediaSearchTool: ToolModule = {
   manifest: {
     id: "wikipedia_search", family: "documents", title: "Wikipedia search",
-    description: "Search Wikipedia through Ownerz using the official Wikimedia API: ranked articles with a short extract and link, in English, Spanish and 10 more editions. The query leaves from Ownerz, not your IP; Wikimedia sees the query text. Free with daily caps, cached one hour. Article text is CC BY-SA 4.0 with attribution in every result.",
+    description: "Search or read Wikipedia through Ownerz using the official Wikimedia API: ranked articles with a short extract and link, or one article intro in read mode, in English, Spanish and 10 more editions. The query leaves from Ownerz, not your IP; Wikimedia sees the query text. Free with daily caps, cached one hour. Article text is CC BY-SA 4.0 with attribution in every result.",
     taskKeywords: ["wikipedia", "search", "encyclopedia", "facts", "article", "summary", "knowledge", "lookup", "reference"],
     baseCredits: 0, variableUnit: "call", variableCredits: 0,
     execution: "hosted", availability: "live",
@@ -251,12 +283,15 @@ export const wikipediaSearchTool: ToolModule = {
     retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated",
     provider: "wikimedia",
     input: {
-      query: "Search terms, up to 200 characters",
+      query: "Search terms, or the exact article title in read mode, up to 200 characters",
+      mode: "search (default) or read one article by exact title",
       language: `Wikipedia edition: ${WIKIPEDIA_LANGUAGES.join(", ")} (default en)`,
       limit: "Articles to return, 1-10 (default 5)",
     },
     output: {
-      results: "Ranked articles with title, short extract and Wikipedia URL",
+      mode: "search or read",
+      article: "The article object in read mode, otherwise null",
+      results: "Ranked articles with title, extract and Wikipedia URL",
       license: "CC BY-SA 4.0",
       attribution: "Credit text for reusing article extracts",
       source: "Wikipedia via the official Wikimedia Action API",
@@ -265,15 +300,16 @@ export const wikipediaSearchTool: ToolModule = {
   async run(input, env) {
     const query = normalizeWikipediaQuery(input.query);
     const language = normalizeWikipediaLanguage(input.language);
-    const limit = Math.min(
+    const mode = normalizeWikipediaMode(input.mode);
+    const limit = mode === "read" ? 1 : Math.min(
       WIKIPEDIA_MAX_LIMIT,
       Math.max(1, Math.round(Number(input.limit ?? 5) || 5)),
     );
-    const key = await cacheKey(query, language, limit);
+    const key = await cacheKey(query, language, limit, mode);
     const cached = env?.KV ? await env.KV.get(key, "json").catch(() => null) : null;
     if (cached) return { ...(cached as Record<string, unknown>), cached: true };
 
-    const primaryUrl = wikipediaApiUrl(query, language, limit);
+    const primaryUrl = mode === "read" ? wikipediaArticleApiUrl(query, language) : wikipediaApiUrl(query, language, limit);
     let attempt = await fetchWikipediaJson(primaryUrl, language);
     let errorCode = wikipediaApiErrorCode(attempt.payload);
     const retryable = attempt.status === 429 || attempt.status === 503 ||
@@ -286,8 +322,8 @@ export const wikipediaSearchTool: ToolModule = {
 
     let shaped: ReturnType<typeof shapeWikipediaResults> | null = null;
     if (attempt.status >= 200 && attempt.status < 300 && attempt.payload && !errorCode) {
-      shaped = shapeWikipediaResults(query, language, attempt.payload, limit);
-    } else if (errorCode !== "ratelimited" && attempt.status !== 429) {
+      shaped = shapeWikipediaResults(query, language, attempt.payload, limit, mode);
+    } else if (mode === "search" && errorCode !== "ratelimited" && attempt.status !== 429) {
       // Generator/extracts can fail as a unit (lag, parameter drift). The
       // plain list=search endpoint is the resilient fallback: same ranking,
       // snippet instead of intro extract, still bounded and attributed.
