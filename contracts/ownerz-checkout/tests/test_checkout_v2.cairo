@@ -1,1 +1,126 @@
-Ly8hIHNuZm9yZ2UgdGVzdHMgZm9yIE93bmVyekNoZWNrb3V0VjIgKGJlbmVmaWNpYXJ5LWJvdW5kIGVzY3JvdykuCi8vISBSZWhlYXJzYWwgb25seTogbm90aGluZyBoZXJlIGRlcGxveXMgdG8gU2Vwb2xpYSBvciBtYWlubmV0LgoKdXNlIG93bmVyel9jaGVja291dDo6aW50ZXJmYWNlczo6ewogICAgSUVSQzIwRGlzcGF0Y2hlciwgSUVSQzIwRGlzcGF0Y2hlclRyYWl0LCBJT3duZXJ6Q2hlY2tvdXRWMkRpc3BhdGNoZXIsCiAgICBJT3duZXJ6Q2hlY2tvdXRWMkRpc3BhdGNoZXJUcmFpdCwgU1RBVFVTX0hFTEQsIFNUQVRVU19SRUZVTkRFRCwgU1RBVFVTX1JFTEVBU0VELAp9Owp1c2Ugc25mb3JnZV9zdGQ6OnsKICAgIENoZWF0U3BhbiwgQ29udHJhY3RDbGFzc1RyYWl0LCBEZWNsYXJlUmVzdWx0VHJhaXQsIGNoZWF0X2NhbGxlcl9hZGRyZXNzLCBkZWNsYXJlLAogICAgc3RhcnRfY2hlYXRfYmxvY2tfdGltZXN0YW1wX2dsb2JhbCwKfTsKdXNlIHN0YXJrbmV0Ojp7Q29udHJhY3RBZGRyZXNzLCBTeXNjYWxsUmVzdWx0VHJhaXR9OwoKY29uc3QgTk9XOiB1NjQgPSAxXzAwMF8wMDA7CmNvbnN0IEVYUElSWTogdTY0ID0gMV8wMDNfNjAwOwpjb25zdCBBTU9VTlQ6IHUyNTYgPSA1XzAwMF8wMDA7CgpmbiBhZGRyKHZhbHVlOiBmZWx0MjUyKSAtPiBDb250cmFjdEFkZHJlc3MgewogICAgdmFsdWUudHJ5X2ludG8oKS51bndyYXAoKQp9CgpmbiBkZXBsb3kobmFtZTogQnl0ZUFycmF5LCBjYWxsZGF0YTogQXJyYXk8ZmVsdDI1Mj4pIC0+IENvbnRyYWN0QWRkcmVzcyB7CiAgICBsZXQgY29udHJhY3QgPSBkZWNsYXJlKG5hbWUpLnVud3JhcF9zeXNjYWxsKCkuY29udHJhY3RfY2xhc3MoKTsKICAgIGxldCAoY29udHJhY3RfYWRkcmVzcywgXykgPSBjb250cmFjdC5kZXBsb3koQGNhbGxkYXRhKS51bndyYXBfc3lzY2FsbCgpOwogICAgY29udHJhY3RfYWRkcmVzcwp9CgpmbiBzZXR1cCgpIC0+IChDb250cmFjdEFkZHJlc3MsIENvbnRyYWN0QWRkcmVzcykgewogICAgc3RhcnRfY2hlYXRfYmxvY2tfdGltZXN0YW1wX2dsb2JhbChOT1cpOwogICAgbGV0IHRva2VuID0gZGVwbG95KCJNb2NrRVJDMjAiLCBhcnJheSFbYWRkcigncGF5ZXInKS5pbnRvKCksIDFfMDAwXzAwMF8wMDAsIDBdKTsKICAgIGxldCBjaGVja291dCA9IGRlcGxveSgiT3duZXJ6Q2hlY2tvdXRWMiIsIGFycmF5IVthZGRyKCdvd25lcicpLmludG8oKSwgYWRkcignb3BlcmF0b3InKS5pbnRvKCldKTsKICAgIGNoZWF0X2NhbGxlcl9hZGRyZXNzKHRva2VuLCBhZGRyKCdwYXllcicpLCBDaGVhdFNwYW46OlRhcmdldENhbGxzKDEpKTsKICAgIElFUkMyMERpc3BhdGNoZXIgeyBjb250cmFjdF9hZGRyZXNzOiB0b2tlbiB9LmFwcHJvdmUoY2hlY2tvdXQsIEFNT1VOVCk7CiAgICBjaGVhdF9jYWxsZXJfYWRkcmVzcyhjaGVja291dCwgYWRkcigncGF5ZXInKSwgQ2hlYXRTcGFuOjpUYXJnZXRDYWxscygxKSk7CiAgICBJT3duZXJ6Q2hlY2tvdXRWMkRpc3BhdGNoZXIgeyBjb250cmFjdF9hZGRyZXNzOiBjaGVja291dCB9CiAgICAgICAgLnBheSgnaW50ZW50XzEnLCB0b2tlbiwgQU1PVU5ULCBFWFBJUlksIGFkZHIoJ2JlbmVmaWNpYXJ5JykpOwogICAgKHRva2VuLCBjaGVja291dCkKfQoKZm4gYmFsYW5jZSh0b2tlbjogQ29udHJhY3RBZGRyZXNzLCBhY2NvdW50OiBDb250cmFjdEFkZHJlc3MpIC0+IHUyNTYgewogICAgSUVSQzIwRGlzcGF0Y2hlciB7IGNvbnRyYWN0X2FkZHJlc3M6IHRva2VuIH0uYmFsYW5jZV9vZihhY2NvdW50KQp9CgojW3Rlc3RdCmZuIHRlc3RfYmVuZWZpY2lhcnlfYm91bmRfYXRfcGF5bWVudCgpIHsKICAgIGxldCAoXywgY2hlY2tvdXQpID0gc2V0dXAoKTsKICAgIGxldCBwYXltZW50ID0gSU93bmVyekNoZWNrb3V0VjJEaXNwYXRjaGVyIHsgY29udHJhY3RfYWRkcmVzczogY2hlY2tvdXQgfQogICAgICAgIC5nZXRfcGF5bWVudCgnaW50ZW50XzEnKTsKICAgIGFzc2VydChwYXltZW50LnN0YXR1cyA9PSBTVEFUVVNfSEVMRCwgJ25vdCBoZWxkJyk7CiAgICBhc3NlcnQocGF5bWVudC5iZW5lZmljaWFyeSA9PSBhZGRyKCdiZW5lZmljaWFyeScpLCAnYmVuZWZpY2lhcnkgbm90IGJvdW5kJyk7CiAgICBhc3NlcnQoIXBheW1lbnQucmVsZWFzZV9hdXRob3JpemVkLCAnYXV0aG9yaXplZCB0b28gZWFybHknKTsKfQoKI1t0ZXN0XQojW3Nob3VsZF9wYW5pYyhleHBlY3RlZDogJ25vdCBhdXRob3JpemVkJyldCmZuIHRlc3RfZXhlY3V0ZV9iZWZvcmVfYXV0aG9yaXplX3BhbmljcygpIHsKICAgIGxldCAoXywgY2hlY2tvdXQpID0gc2V0dXAoKTsKICAgIC8vIEV2ZW4gdGhlIGJlbmVmaWNpYXJ5IGNhbm5vdCBwdWxsIGZ1bmRzIGJlZm9yZSBvcGVyYXRvciB2ZXJpZmljYXRpb24uCiAgICBjaGVhdF9jYWxsZXJfYWRkcmVzcyhjaGVja291dCwgYWRkcignYmVuZWZpY2lhcnknKSwgQ2hlYXRTcGFuOjpUYXJnZXRDYWxscygxKSk7CiAgICBJT3duZXJ6Q2hlY2tvdXRWMkRpc3BhdGNoZXIgeyBjb250cmFjdF9hZGRyZXNzOiBjaGVja291dCB9LmV4ZWN1dGVfcmVsZWFzZSgnaW50ZW50XzEnKTsKfQoKI1t0ZXN0XQojW3Nob3VsZF9wYW5pYyhleHBlY3RlZDogJ29ubHkgb3BlcmF0b3InKV0KZm4gdGVzdF9hdXRob3JpemVfcmVqZWN0c19ub25fb3BlcmF0b3IoKSB7CiAgICBsZXQgKF8sIGNoZWNrb3V0KSA9IHNldHVwKCk7CiAgICBjaGVhdF9jYWxsZXJfYWRkcmVzcyhjaGVja291dCwgYWRkcigncGF5ZXInKSwgQ2hlYXRTcGFuOjpUYXJnZXRDYWxscygxKSk7CiAgICBJT3duZXJ6Q2hlY2tvdXRWMkRpc3BhdGNoZXIgeyBjb250cmFjdF9hZGRyZXNzOiBjaGVja291dCB9LmF1dGhvcml6ZV9yZWxlYXNlKCdpbnRlbnRfMScpOwp9CgojW3Rlc3RdCmZuIHRlc3RfcGVybWlzc2lvbmxlc3NfZXhlY3V0ZV9wYXlzX29ubHlfYm91bmRfYmVuZWZpY2lhcnkoKSB7CiAgICBsZXQgKHRva2VuLCBjaGVja291dCkgPSBzZXR1cCgpOwogICAgY2hlYXRfY2FsbGVyX2FkZHJlc3MoY2hlY2tvdXQsIGFkZHIoJ29wZXJhdG9yJyksIENoZWF0U3Bhbjo6VGFyZ2V0Q2FsbHMoMSkpOwogICAgSU93bmVyekNoZWNrb3V0VjJEaXNwYXRjaGVyIHsgY29udHJhY3RfYWRkcmVzczogY2hlY2tvdXQgfS5hdXRob3JpemVfcmVsZWFzZSgnaW50ZW50XzEnKTsKICAgIC8vIEEgcmFuZG9tIGtlZXBlciBleGVjdXRlczsgZnVuZHMgY2FuIG9ubHkgcmVhY2ggdGhlIGJvdW5kIGJlbmVmaWNpYXJ5LgogICAgY2hlYXRfY2FsbGVyX2FkZHJlc3MoY2hlY2tvdXQsIGFkZHIoJ2tlZXBlcicpLCBDaGVhdFNwYW46OlRhcmdldENhbGxzKDEpKTsKICAgIElPd25lcnpDaGVja291dFYyRGlzcGF0Y2hlciB7IGNvbnRyYWN0X2FkZHJlc3M6IGNoZWNrb3V0IH0uZXhlY3V0ZV9yZWxlYXNlKCdpbnRlbnRfMScpOwogICAgYXNzZXJ0KGJhbGFuY2UodG9rZW4sIGFkZHIoJ2JlbmVmaWNpYXJ5JykpID09IEFNT1VOVCwgJ2JlbmVmaWNpYXJ5IG5vdCBwYWlkJyk7CiAgICBhc3NlcnQoYmFsYW5jZSh0b2tlbiwgYWRkcigna2VlcGVyJykpID09IDAsICdrZWVwZXIgbXVzdCBnZXQgbm90aGluZycpOwogICAgYXNzZXJ0KGJhbGFuY2UodG9rZW4sIGNoZWNrb3V0KSA9PSAwLCAnZXNjcm93IG5vdCBkcmFpbmVkJyk7CiAgICBsZXQgcGF5bWVudCA9IElPd25lcnpDaGVja291dFYyRGlzcGF0Y2hlciB7IGNvbnRyYWN0X2FkZHJlc3M6IGNoZWNrb3V0IH0KICAgICAgICAuZ2V0X3BheW1lbnQoJ2ludGVudF8xJyk7CiAgICBhc3NlcnQocGF5bWVudC5zdGF0dXMgPT0gU1RBVFVTX1JFTEVBU0VELCAnbm90IHJlbGVhc2VkJyk7Cn0KCiNbdGVzdF0KI1tzaG91bGRfcGFuaWMoZXhwZWN0ZWQ6ICdub3QgaGVsZCcpXQpmbiB0ZXN0X2V4ZWN1dGVfaXNfZXhhY3RseV9vbmNlKCkgewogICAgbGV0IChfLCBjaGVja291dCkgPSBzZXR1cCgpOwogICAgY2hlYXRfY2FsbGVyX2FkZHJlc3MoY2hlY2tvdXQsIGFkZHIoJ29wZXJhdG9yJyksIENoZWF0U3Bhbjo6VGFyZ2V0Q2FsbHMoMSkpOwogICAgSU93bmVyekNoZWNrb3V0VjJEaXNwYXRjaGVyIHsgY29udHJhY3RfYWRkcmVzczogY2hlY2tvdXQgfS5hdXRob3JpemVfcmVsZWFzZSgnaW50ZW50XzEnKTsKICAgIGxldCBkaXNwYXRjaGVyID0gSU93bmVyekNoZWNrb3V0VjJEaXNwYXRjaGVyIHsgY29udHJhY3RfYWRkcmVzczogY2hlY2tvdXQgfTsKICAgIGRpc3BhdGNoZXIuZXhlY3V0ZV9yZWxlYXNlKCdpbnRlbnRfMScpOwogICAgZGlzcGF0Y2hlci5leGVjdXRlX3JlbGVhc2UoJ2ludGVudF8xJyk7Cn0KCiNbdGVzdF0KZm4gdGVzdF9yZWZ1bmRfYWZ0ZXJfZXhwaXJ5X2V2ZW5faWZfYXV0aG9yaXplZCgpIHsKICAgIGxldCAodG9rZW4sIGNoZWNrb3V0KSA9IHNldHVwKCk7CiAgICBjaGVhdF9jYWxsZXJfYWRkcmVzcyhjaGVja291dCwgYWRkcignb3BlcmF0b3InKSwgQ2hlYXRTcGFuOjpUYXJnZXRDYWxscygxKSk7CiAgICBJT3duZXJ6Q2hlY2tvdXRWMkRpc3BhdGNoZXIgeyBjb250cmFjdF9hZGRyZXNzOiBjaGVja291dCB9LmF1dGhvcml6ZV9yZWxlYXNlKCdpbnRlbnRfMScpOwogICAgc3RhcnRfY2hlYXRfYmxvY2tfdGltZXN0YW1wX2dsb2JhbChFWFBJUlkpOwogICAgSU93bmVyekNoZWNrb3V0VjJEaXNwYXRjaGVyIHsgY29udHJhY3RfYWRkcmVzczogY2hlY2tvdXQgfS5yZWZ1bmQoJ2ludGVudF8xJyk7CiAgICBhc3NlcnQoYmFsYW5jZSh0b2tlbiwgYWRkcignYmVuZWZpY2lhcnknKSkgPT0gMCwgJ2JlbmVmaWNpYXJ5IG11c3Qgbm90IGJlIHBhaWQnKTsKICAgIGxldCBwYXltZW50ID0gSU93bmVyekNoZWNrb3V0VjJEaXNwYXRjaGVyIHsgY29udHJhY3RfYWRkcmVzczogY2hlY2tvdXQgfQogICAgICAgIC5nZXRfcGF5bWVudCgnaW50ZW50XzEnKTsKICAgIGFzc2VydChwYXltZW50LnN0YXR1cyA9PSBTVEFUVVNfUkVGVU5ERUQsICdub3QgcmVmdW5kZWQnKTsKfQoKI1t0ZXN0XQojW3Nob3VsZF9wYW5pYyhleHBlY3RlZDogJ2JlbmVmaWNpYXJ5IGlzIHplcm8nKV0KZm4gdGVzdF9wYXlfcmVqZWN0c196ZXJvX2JlbmVmaWNpYXJ5KCkgewogICAgc3RhcnRfY2hlYXRfYmxvY2tfdGltZXN0YW1wX2dsb2JhbChOT1cpOwogICAgbGV0IHRva2VuID0gZGVwbG95KCJNb2NrRVJDMjAiLCBhcnJheSFbYWRkcigncGF5ZXInKS5pbnRvKCksIDFfMDAwXzAwMF8wMDAsIDBdKTsKICAgIGxldCBjaGVja291dCA9IGRlcGxveSgiT3duZXJ6Q2hlY2tvdXRWMiIsIGFycmF5IVthZGRyKCdvd25lcicpLmludG8oKSwgYWRkcignb3BlcmF0b3InKS5pbnRvKCldKTsKICAgIGNoZWF0X2NhbGxlcl9hZGRyZXNzKHRva2VuLCBhZGRyKCdwYXllcicpLCBDaGVhdFNwYW46OlRhcmdldENhbGxzKDEpKTsKICAgIElFUkMyMERpc3BhdGNoZXIgeyBjb250cmFjdF9hZGRyZXNzOiB0b2tlbiB9LmFwcHJvdmUoY2hlY2tvdXQsIEFNT1VOVCk7CiAgICBjaGVhdF9jYWxsZXJfYWRkcmVzcyhjaGVja291dCwgYWRkcigncGF5ZXInKSwgQ2hlYXRTcGFuOjpUYXJnZXRDYWxscygxKSk7CiAgICBJT3duZXJ6Q2hlY2tvdXRWMkRpc3BhdGNoZXIgeyBjb250cmFjdF9hZGRyZXNzOiBjaGVja291dCB9CiAgICAgICAgLnBheSgnaW50ZW50XzEnLCB0b2tlbiwgQU1PVU5ULCBFWFBJUlksIGFkZHIoMCkpOwp9Cg==
+//! snforge tests for OwnerzCheckoutV2 (beneficiary-bound escrow).
+//! Rehearsal only: nothing here deploys to Sepolia or mainnet.
+
+use ownerz_checkout::interfaces::{
+    IERC20Dispatcher, IERC20DispatcherTrait, IOwnerzCheckoutV2Dispatcher,
+    IOwnerzCheckoutV2DispatcherTrait, STATUS_HELD, STATUS_REFUNDED, STATUS_RELEASED,
+};
+use snforge_std::{
+    CheatSpan, ContractClassTrait, DeclareResultTrait, cheat_caller_address, declare,
+    start_cheat_block_timestamp_global,
+};
+use starknet::{ContractAddress, SyscallResultTrait};
+
+const NOW: u64 = 1_000_000;
+const EXPIRY: u64 = 1_003_600;
+const AMOUNT: u256 = 5_000_000;
+
+fn addr(value: felt252) -> ContractAddress {
+    value.try_into().unwrap()
+}
+
+fn deploy(name: ByteArray, calldata: Array<felt252>) -> ContractAddress {
+    let contract = declare(name).unwrap_syscall().contract_class();
+    let (contract_address, _) = contract.deploy(@calldata).unwrap_syscall();
+    contract_address
+}
+
+fn setup() -> (ContractAddress, ContractAddress) {
+    start_cheat_block_timestamp_global(NOW);
+    let token = deploy("MockERC20", array![addr('payer').into(), 1_000_000_000, 0]);
+    let checkout = deploy(
+        "OwnerzCheckoutV2", array![addr('owner').into(), addr('operator').into()],
+    );
+    cheat_caller_address(token, addr('payer'), CheatSpan::TargetCalls(1));
+    IERC20Dispatcher { contract_address: token }.approve(checkout, AMOUNT);
+    cheat_caller_address(checkout, addr('payer'), CheatSpan::TargetCalls(1));
+    IOwnerzCheckoutV2Dispatcher { contract_address: checkout }
+        .pay('intent_1', token, AMOUNT, EXPIRY, addr('beneficiary'));
+    (token, checkout)
+}
+
+fn balance(token: ContractAddress, account: ContractAddress) -> u256 {
+    IERC20Dispatcher { contract_address: token }.balance_of(account)
+}
+
+#[test]
+fn test_beneficiary_bound_at_payment() {
+    let (_, checkout) = setup();
+    let payment = IOwnerzCheckoutV2Dispatcher { contract_address: checkout }
+        .get_payment('intent_1');
+    assert(payment.status == STATUS_HELD, 'not held');
+    assert(payment.beneficiary == addr('beneficiary'), 'beneficiary not bound');
+    assert(!payment.release_authorized, 'authorized too early');
+}
+
+#[test]
+#[should_panic(expected: 'not authorized')]
+fn test_execute_before_authorize_panics() {
+    let (_, checkout) = setup();
+    // Even the beneficiary cannot pull funds before operator verification.
+    cheat_caller_address(checkout, addr('beneficiary'), CheatSpan::TargetCalls(1));
+    IOwnerzCheckoutV2Dispatcher { contract_address: checkout }.execute_release('intent_1');
+}
+
+#[test]
+#[should_panic(expected: 'only operator')]
+fn test_authorize_rejects_non_operator() {
+    let (_, checkout) = setup();
+    cheat_caller_address(checkout, addr('payer'), CheatSpan::TargetCalls(1));
+    IOwnerzCheckoutV2Dispatcher { contract_address: checkout }.authorize_release('intent_1');
+}
+
+#[test]
+fn test_permissionless_execute_pays_only_bound_beneficiary() {
+    let (token, checkout) = setup();
+    cheat_caller_address(checkout, addr('operator'), CheatSpan::TargetCalls(1));
+    IOwnerzCheckoutV2Dispatcher { contract_address: checkout }.authorize_release('intent_1');
+    // A random keeper executes; funds can only reach the bound beneficiary.
+    cheat_caller_address(checkout, addr('keeper'), CheatSpan::TargetCalls(1));
+    IOwnerzCheckoutV2Dispatcher { contract_address: checkout }.execute_release('intent_1');
+    assert(balance(token, addr('beneficiary')) == AMOUNT, 'beneficiary not paid');
+    assert(balance(token, addr('keeper')) == 0, 'keeper must get nothing');
+    assert(balance(token, checkout) == 0, 'escrow not drained');
+    let payment = IOwnerzCheckoutV2Dispatcher { contract_address: checkout }
+        .get_payment('intent_1');
+    assert(payment.status == STATUS_RELEASED, 'not released');
+}
+
+#[test]
+#[should_panic(expected: 'not held')]
+fn test_execute_is_exactly_once() {
+    let (_, checkout) = setup();
+    cheat_caller_address(checkout, addr('operator'), CheatSpan::TargetCalls(1));
+    IOwnerzCheckoutV2Dispatcher { contract_address: checkout }.authorize_release('intent_1');
+    let dispatcher = IOwnerzCheckoutV2Dispatcher { contract_address: checkout };
+    dispatcher.execute_release('intent_1');
+    dispatcher.execute_release('intent_1');
+}
+
+#[test]
+fn test_refund_after_expiry_even_if_authorized() {
+    let (token, checkout) = setup();
+    cheat_caller_address(checkout, addr('operator'), CheatSpan::TargetCalls(1));
+    IOwnerzCheckoutV2Dispatcher { contract_address: checkout }.authorize_release('intent_1');
+    start_cheat_block_timestamp_global(EXPIRY);
+    IOwnerzCheckoutV2Dispatcher { contract_address: checkout }.refund('intent_1');
+    assert(balance(token, addr('beneficiary')) == 0, 'beneficiary must not be paid');
+    let payment = IOwnerzCheckoutV2Dispatcher { contract_address: checkout }
+        .get_payment('intent_1');
+    assert(payment.status == STATUS_REFUNDED, 'not refunded');
+}
+
+#[test]
+#[should_panic(expected: 'beneficiary is zero')]
+fn test_pay_rejects_zero_beneficiary() {
+    start_cheat_block_timestamp_global(NOW);
+    let token = deploy("MockERC20", array![addr('payer').into(), 1_000_000_000, 0]);
+    let checkout = deploy(
+        "OwnerzCheckoutV2", array![addr('owner').into(), addr('operator').into()],
+    );
+    cheat_caller_address(token, addr('payer'), CheatSpan::TargetCalls(1));
+    IERC20Dispatcher { contract_address: token }.approve(checkout, AMOUNT);
+    cheat_caller_address(checkout, addr('payer'), CheatSpan::TargetCalls(1));
+    IOwnerzCheckoutV2Dispatcher { contract_address: checkout }
+        .pay('intent_1', token, AMOUNT, EXPIRY, addr(0));
+}

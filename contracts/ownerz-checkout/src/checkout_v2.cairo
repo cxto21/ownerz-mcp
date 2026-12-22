@@ -1,1 +1,396 @@
-Ly8hIE93bmVyekNoZWNrb3V0VjI6IGJlbmVmaWNpYXJ5LWJvdW5kIGV4YWN0bHktb25jZSBlc2Nyb3cuCi8vIQovLyEgTWFpbm5ldC1jYW5kaWRhdGUgZGVzaWduLCByZWhlYXJzZWQgaW4gdGVzdHMvU2Vwb2xpYSBvbmx5OyBkZXBsb3lpbmcKLy8hIG9yIGVuYWJsaW5nIGl0IG9uIG1haW5uZXQgcmVxdWlyZXMgdGhlIGV4cGxpY2l0IHBlci1yYWlsIGFwcHJvdmFsIGFuZAovLyEgbGVnYWwgcmV2aWV3IGluIGRvY3MvbWFpbm5ldC1yYWlscy1jaGVja2xpc3QubWQuIFRoZSBsaXZlIFNlcG9saWEKLy8hIGVzY3JvdyByZW1haW5zIHYxIChjaGVja291dC5jYWlybyk7IHRoaXMgY29udHJhY3QgY2hhbmdlcyBubyBsaXZlIEFCSS4KLy8hCi8vISBEaWZmZXJlbmNlcyBmcm9tIHYxLCBjbG9zaW5nIHRoZSBoYXJkZW5pbmctYXVkaXQgZmluZGluZyB0aGF0IHRoZQovLyEgcmVsZWFzZSBiZW5lZmljaWFyeSB3YXMgYSBmcmVlIG9wZXJhdG9yIHBhcmFtZXRlcjoKLy8hIC0gYHBheWAgLyBgcGF5X2Zyb21faGVscGVyYCBiaW5kIGBiZW5lZmljaWFyeWAgb24tY2hhaW4gYXQgcGF5bWVudAovLyEgICB0aW1lLiBObyBsYXRlciBjYWxsIGNhbiBjaG9vc2Ugb3IgY2hhbmdlIHRoZSBkZXN0aW5hdGlvbi4KLy8hIC0gUmVsZWFzZSBpcyB0d28tc3RlcC4gVGhlIG9wZXJhdG9yIChzZXBhcmF0ZSBrZXksIG5ldmVyIGluIHRoZQovLyEgICBXb3JrZXIpIGNhbGxzIGBhdXRob3JpemVfcmVsZWFzZWAgYWZ0ZXIgb2ZmLWNoYWluIGludGVudAovLyEgICB2ZXJpZmljYXRpb247IHRoZW4gYGV4ZWN1dGVfcmVsZWFzZWAgaXMgcGVybWlzc2lvbmxlc3MgYmVjYXVzZSBpdAovLyEgICBjYW4gb25seSBwYXkgdGhlIGJvdW5kIGJlbmVmaWNpYXJ5IGV4YWN0bHkgb25jZS4gQSBjb21wcm9taXNlZCBvcgovLyEgICB1bmF2YWlsYWJsZSBleGVjdXRvciBjYW4gYXQgbW9zdCBkZWxheSBvciB0cmlnZ2VyIGEgY29ycmVjdCBwYXlvdXQsCi8vISAgIG5ldmVyIHJlZGlyZWN0IGl0LiBUaGlzIGlzIHRoZSBzaWduZXIgYm91bmRhcnkgdGhhdCBsZXRzIGEKLy8hICAgYmVuZWZpY2lhcnksIGtlZXBlciwgb3IgY2FwcGVkIHJlbGF5ZXIgYXV0b21hdGUgZXhlY3V0aW9uIHdpdGhvdXQKLy8hICAgYW55IGZ1bmQtbW92aW5nIGtleSBpbiB0aGUgV29ya2VyLgovLyEgLSBBdXRob3JpemF0aW9uIGRvZXMgbm90IHRyYXAgdGhlIHBheWVyOiBhZnRlciBleHBpcnksIGByZWZ1bmRgCi8vISAgIHN0aWxsIHJldHVybnMgZnVuZHMgdG8gdGhlIHJlY29yZGVkIHBheWVyIGlmIGV4ZWN1dGlvbiBuZXZlciByYW4uCi8vISBFdmVyeXRoaW5nIGVsc2UgbWF0Y2hlcyB2MTogY2hlY2tzLWVmZmVjdHMtaW50ZXJhY3Rpb25zLCByZWVudHJhbmN5Ci8vISBsb2NrLCBleGFjdCBiYWxhbmNlLWRlbHRhIGNoZWNrLCBwYXVzZSBibG9ja3MgbmV3IHBheW1lbnRzIG9ubHksCi8vISAzMC1kYXkgZXhwaXJ5IGNhcCwgZXhhY3RseS1vbmNlIHBlciBpbnRlbnQga2V5LgoKI1tzdGFya25ldDo6Y29udHJhY3RdCnB1YiBtb2QgT3duZXJ6Q2hlY2tvdXRWMiB7CiAgICB1c2Ugc3RhcmtuZXQ6OnN0b3JhZ2U6OnsKICAgICAgICBNYXAsIFN0b3JhZ2VNYXBSZWFkQWNjZXNzLCBTdG9yYWdlTWFwV3JpdGVBY2Nlc3MsIFN0b3JhZ2VQb2ludGVyUmVhZEFjY2VzcywKICAgICAgICBTdG9yYWdlUG9pbnRlcldyaXRlQWNjZXNzLAogICAgfTsKICAgIHVzZSBzdGFya25ldDo6e0NvbnRyYWN0QWRkcmVzcywgZ2V0X2Jsb2NrX3RpbWVzdGFtcCwgZ2V0X2NhbGxlcl9hZGRyZXNzLCBnZXRfY29udHJhY3RfYWRkcmVzc307CiAgICB1c2UgY3JhdGU6OmludGVyZmFjZXM6OnsKICAgICAgICBJRVJDMjBEaXNwYXRjaGVyLCBJRVJDMjBEaXNwYXRjaGVyVHJhaXQsIElPd25lcnpDaGVja291dFYyLCBQYXltZW50Vmlld1YyLCBTVEFUVVNfSEVMRCwKICAgICAgICBTVEFUVVNfTk9ORSwgU1RBVFVTX1JFRlVOREVELCBTVEFUVVNfUkVMRUFTRUQsCiAgICB9OwoKICAgICNbZGVyaXZlKERyb3AsIENvcHksIHN0YXJrbmV0OjpTdG9yZSldCiAgICBwdWIgc3RydWN0IFBheW1lbnQgewogICAgICAgIHBheWVyOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgYmVuZWZpY2lhcnk6IENvbnRyYWN0QWRkcmVzcywKICAgICAgICB0b2tlbjogQ29udHJhY3RBZGRyZXNzLAogICAgICAgIGFtb3VudDogdTI1NiwKICAgICAgICBleHBpcnk6IHU2NCwKICAgICAgICBzdGF0dXM6IHU4LAogICAgICAgIGlzX3ByaXZhdGU6IGJvb2wsCiAgICAgICAgcmVsZWFzZV9hdXRob3JpemVkOiBib29sLAogICAgfQoKICAgICNbc3RvcmFnZV0KICAgIHN0cnVjdCBTdG9yYWdlIHsKICAgICAgICBvd25lcjogQ29udHJhY3RBZGRyZXNzLAogICAgICAgIG9wZXJhdG9yOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgaGVscGVyOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgcGF1c2VkOiBib29sLAogICAgICAgIGxvY2tlZDogYm9vbCwKICAgICAgICBwYXltZW50czogTWFwPGZlbHQyNTIsIFBheW1lbnQ+LAogICAgfQoKICAgICNbZXZlbnRdCiAgICAjW2Rlcml2ZShEcm9wLCBzdGFya25ldDo6RXZlbnQpXQogICAgcHViIGVudW0gRXZlbnQgewogICAgICAgIFBheW1lbnRSZWNlaXZlZDogUGF5bWVudFJlY2VpdmVkLAogICAgICAgIFBheW1lbnRSZWxlYXNlZDogUGF5bWVudFJlbGVhc2VkLAogICAgICAgIFJlbGVhc2VBdXRob3JpemVkOiBSZWxlYXNlQXV0aG9yaXplZCwKICAgICAgICBQYXltZW50UmVmdW5kZWQ6IFBheW1lbnRSZWZ1bmRlZCwKICAgICAgICBPcGVyYXRvclVwZGF0ZWQ6IE9wZXJhdG9yVXBkYXRlZCwKICAgICAgICBIZWxwZXJVcGRhdGVkOiBIZWxwZXJVcGRhdGVkLAogICAgICAgIE93bmVyc2hpcFRyYW5zZmVycmVkOiBPd25lcnNoaXBUcmFuc2ZlcnJlZCwKICAgICAgICBQYXVzZWQ6IFBhdXNlZCwKICAgICAgICBVbnBhdXNlZDogVW5wYXVzZWQsCiAgICB9CgogICAgI1tkZXJpdmUoRHJvcCwgc3RhcmtuZXQ6OkV2ZW50KV0KICAgIHB1YiBzdHJ1Y3QgUGF5bWVudFJlY2VpdmVkIHsKICAgICAgICAjW2tleV0KICAgICAgICBwdWIgaW50ZW50X2hhc2g6IGZlbHQyNTIsCiAgICAgICAgI1trZXldCiAgICAgICAgcHViIHBheWVyOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgcHViIGJlbmVmaWNpYXJ5OiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgcHViIHRva2VuOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgcHViIGFtb3VudDogdTI1NiwKICAgICAgICBwdWIgZXhwaXJ5OiB1NjQsCiAgICAgICAgcHViIGlzX3ByaXZhdGU6IGJvb2wsCiAgICB9CgogICAgI1tkZXJpdmUoRHJvcCwgc3RhcmtuZXQ6OkV2ZW50KV0KICAgIHB1YiBzdHJ1Y3QgUGF5bWVudFJlbGVhc2VkIHsKICAgICAgICAjW2tleV0KICAgICAgICBwdWIgaW50ZW50X2hhc2g6IGZlbHQyNTIsCiAgICAgICAgI1trZXldCiAgICAgICAgcHViIGJlbmVmaWNpYXJ5OiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgcHViIHRva2VuOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgcHViIGFtb3VudDogdTI1NiwKICAgIH0KCiAgICAjW2Rlcml2ZShEcm9wLCBzdGFya25ldDo6RXZlbnQpXQogICAgcHViIHN0cnVjdCBSZWxlYXNlQXV0aG9yaXplZCB7CiAgICAgICAgI1trZXldCiAgICAgICAgcHViIGludGVudF9oYXNoOiBmZWx0MjUyLAogICAgICAgICNba2V5XQogICAgICAgIHB1YiBiZW5lZmljaWFyeTogQ29udHJhY3RBZGRyZXNzLAogICAgfQoKICAgICNbZGVyaXZlKERyb3AsIHN0YXJrbmV0OjpFdmVudCldCiAgICBwdWIgc3RydWN0IFBheW1lbnRSZWZ1bmRlZCB7CiAgICAgICAgI1trZXldCiAgICAgICAgcHViIGludGVudF9oYXNoOiBmZWx0MjUyLAogICAgICAgICNba2V5XQogICAgICAgIHB1YiBwYXllcjogQ29udHJhY3RBZGRyZXNzLAogICAgICAgIHB1YiB0b2tlbjogQ29udHJhY3RBZGRyZXNzLAogICAgICAgIHB1YiBhbW91bnQ6IHUyNTYsCiAgICB9CgogICAgI1tkZXJpdmUoRHJvcCwgc3RhcmtuZXQ6OkV2ZW50KV0KICAgIHB1YiBzdHJ1Y3QgT3BlcmF0b3JVcGRhdGVkIHsKICAgICAgICBwdWIgb2xkX29wZXJhdG9yOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgcHViIG5ld19vcGVyYXRvcjogQ29udHJhY3RBZGRyZXNzLAogICAgfQoKICAgICNbZGVyaXZlKERyb3AsIHN0YXJrbmV0OjpFdmVudCldCiAgICBwdWIgc3RydWN0IEhlbHBlclVwZGF0ZWQgewogICAgICAgIHB1YiBvbGRfaGVscGVyOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgcHViIG5ld19oZWxwZXI6IENvbnRyYWN0QWRkcmVzcywKICAgIH0KCiAgICAjW2Rlcml2ZShEcm9wLCBzdGFya25ldDo6RXZlbnQpXQogICAgcHViIHN0cnVjdCBPd25lcnNoaXBUcmFuc2ZlcnJlZCB7CiAgICAgICAgcHViIG9sZF9vd25lcjogQ29udHJhY3RBZGRyZXNzLAogICAgICAgIHB1YiBuZXdfb3duZXI6IENvbnRyYWN0QWRkcmVzcywKICAgIH0KCiAgICAjW2Rlcml2ZShEcm9wLCBzdGFya25ldDo6RXZlbnQpXQogICAgcHViIHN0cnVjdCBQYXVzZWQgewogICAgICAgIHB1YiBieTogQ29udHJhY3RBZGRyZXNzLAogICAgfQoKICAgICNbZGVyaXZlKERyb3AsIHN0YXJrbmV0OjpFdmVudCldCiAgICBwdWIgc3RydWN0IFVucGF1c2VkIHsKICAgICAgICBwdWIgYnk6IENvbnRyYWN0QWRkcmVzcywKICAgIH0KCiAgICAjW2NvbnN0cnVjdG9yXQogICAgZm4gY29uc3RydWN0b3IocmVmIHNlbGY6IENvbnRyYWN0U3RhdGUsIG93bmVyOiBDb250cmFjdEFkZHJlc3MsIG9wZXJhdG9yOiBDb250cmFjdEFkZHJlc3MpIHsKICAgICAgICBhc3NlcnRfbm9uemVybyhvd25lciwgJ293bmVyIGlzIHplcm8nKTsKICAgICAgICBhc3NlcnRfbm9uemVybyhvcGVyYXRvciwgJ29wZXJhdG9yIGlzIHplcm8nKTsKICAgICAgICBzZWxmLm93bmVyLndyaXRlKG93bmVyKTsKICAgICAgICBzZWxmLm9wZXJhdG9yLndyaXRlKG9wZXJhdG9yKTsKICAgICAgICAvLyBIZWxwZXIgc3RhcnRzIHVuc2V0ICh6ZXJvKTogdGhlIHByaXZhdGUgcGF0aCBpcyBkaXNhYmxlZCB1bnRpbCB0aGUKICAgICAgICAvLyBvd25lciBleHBsaWNpdGx5IGF1dGhvcml6ZXMgdGhlIGRlcGxveWVkIGhlbHBlciB3aXRoIHNldF9oZWxwZXIuCiAgICAgICAgc2VsZi5oZWxwZXIud3JpdGUoemVyb19hZGRyZXNzKCkpOwogICAgICAgIHNlbGYucGF1c2VkLndyaXRlKGZhbHNlKTsKICAgICAgICBzZWxmLmxvY2tlZC53cml0ZShmYWxzZSk7CiAgICB9CgogICAgI1thYmkoZW1iZWRfdjApXQogICAgaW1wbCBPd25lcnpDaGVja291dFYySW1wbCBvZiBJT3duZXJ6Q2hlY2tvdXRWMjxDb250cmFjdFN0YXRlPiB7CiAgICAgICAgZm4gcGF5KAogICAgICAgICAgICByZWYgc2VsZjogQ29udHJhY3RTdGF0ZSwKICAgICAgICAgICAgaW50ZW50X2hhc2g6IGZlbHQyNTIsCiAgICAgICAgICAgIHRva2VuOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgICAgIGFtb3VudDogdTI1NiwKICAgICAgICAgICAgZXhwaXJ5OiB1NjQsCiAgICAgICAgICAgIGJlbmVmaWNpYXJ5OiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgKSB7CiAgICAgICAgICAgIGxldCBwYXllciA9IGdldF9jYWxsZXJfYWRkcmVzcygpOwogICAgICAgICAgICBzZWxmLnJlY29yZF9wYXltZW50KGludGVudF9oYXNoLCBwYXllciwgYmVuZWZpY2lhcnksIHRva2VuLCBhbW91bnQsIGV4cGlyeSwgZmFsc2UpOwogICAgICAgIH0KCiAgICAgICAgZm4gcGF5X2Zyb21faGVscGVyKAogICAgICAgICAgICByZWYgc2VsZjogQ29udHJhY3RTdGF0ZSwKICAgICAgICAgICAgaW50ZW50X2NvbW1pdG1lbnQ6IGZlbHQyNTIsCiAgICAgICAgICAgIHRva2VuOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgICAgIGFtb3VudDogdTI1NiwKICAgICAgICAgICAgZXhwaXJ5OiB1NjQsCiAgICAgICAgICAgIGJlbmVmaWNpYXJ5OiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgKSB7CiAgICAgICAgICAgIGxldCBjYWxsZXIgPSBnZXRfY2FsbGVyX2FkZHJlc3MoKTsKICAgICAgICAgICAgbGV0IGF1dGhvcml6ZWQgPSBzZWxmLmhlbHBlci5yZWFkKCk7CiAgICAgICAgICAgIGFzc2VydChhdXRob3JpemVkICE9IHplcm9fYWRkcmVzcygpLCAnaGVscGVyIG5vdCBzZXQnKTsKICAgICAgICAgICAgYXNzZXJ0KGNhbGxlciA9PSBhdXRob3JpemVkLCAnb25seSBoZWxwZXInKTsKICAgICAgICAgICAgLy8gVGhlIGhlbHBlciBpcyB0aGUgcGF5ZXIgb2YgcmVjb3JkOiB0aGUgcmVhbCBwYXllciBpcyBoaWRkZW4KICAgICAgICAgICAgLy8gaW5zaWRlIHRoZSBTVFJLMjAgcG9vbC4gUmVmdW5kcyB0aGVyZWZvcmUgcmV0dXJuIHRvIHRoZSBoZWxwZXIuCiAgICAgICAgICAgIHNlbGYucmVjb3JkX3BheW1lbnQoaW50ZW50X2NvbW1pdG1lbnQsIGNhbGxlciwgYmVuZWZpY2lhcnksIHRva2VuLCBhbW91bnQsIGV4cGlyeSwgdHJ1ZSk7CiAgICAgICAgfQoKICAgICAgICBmbiBhdXRob3JpemVfcmVsZWFzZShyZWYgc2VsZjogQ29udHJhY3RTdGF0ZSwgaW50ZW50X2hhc2g6IGZlbHQyNTIpIHsKICAgICAgICAgICAgYXNzZXJ0KGdldF9jYWxsZXJfYWRkcmVzcygpID09IHNlbGYub3BlcmF0b3IucmVhZCgpLCAnb25seSBvcGVyYXRvcicpOwogICAgICAgICAgICBsZXQgbXV0IHBheW1lbnQgPSBzZWxmLnBheW1lbnRzLnJlYWQoaW50ZW50X2hhc2gpOwogICAgICAgICAgICBhc3NlcnQocGF5bWVudC5zdGF0dXMgPT0gU1RBVFVTX0hFTEQsICdub3QgaGVsZCcpOwogICAgICAgICAgICBhc3NlcnQoIXBheW1lbnQucmVsZWFzZV9hdXRob3JpemVkLCAnYWxyZWFkeSBhdXRob3JpemVkJyk7CiAgICAgICAgICAgIHBheW1lbnQucmVsZWFzZV9hdXRob3JpemVkID0gdHJ1ZTsKICAgICAgICAgICAgc2VsZi5wYXltZW50cy53cml0ZShpbnRlbnRfaGFzaCwgcGF5bWVudCk7CiAgICAgICAgICAgIHNlbGYuZW1pdChSZWxlYXNlQXV0aG9yaXplZCB7IGludGVudF9oYXNoLCBiZW5lZmljaWFyeTogcGF5bWVudC5iZW5lZmljaWFyeSB9KTsKICAgICAgICB9CgogICAgICAgIGZuIGV4ZWN1dGVfcmVsZWFzZShyZWYgc2VsZjogQ29udHJhY3RTdGF0ZSwgaW50ZW50X2hhc2g6IGZlbHQyNTIpIHsKICAgICAgICAgICAgLy8gUGVybWlzc2lvbmxlc3MgYnkgZGVzaWduOiB0aGUgZGVzdGluYXRpb24gd2FzIGJvdW5kIGF0CiAgICAgICAgICAgIC8vIHBheW1lbnQgdGltZSBhbmQgdGhlIG9wZXJhdG9yIGFscmVhZHkgYXV0aG9yaXplZC4gVGhlCiAgICAgICAgICAgIC8vIGNhbGxlciBjYW4gb25seSB0cmlnZ2VyIHRoZSBjb3JyZWN0IHBheW91dCwgZXhhY3RseSBvbmNlLgogICAgICAgICAgICBsZXQgbXV0IHBheW1lbnQgPSBzZWxmLnBheW1lbnRzLnJlYWQoaW50ZW50X2hhc2gpOwogICAgICAgICAgICBhc3NlcnQocGF5bWVudC5zdGF0dXMgPT0gU1RBVFVTX0hFTEQsICdub3QgaGVsZCcpOwogICAgICAgICAgICBhc3NlcnQocGF5bWVudC5yZWxlYXNlX2F1dGhvcml6ZWQsICdub3QgYXV0aG9yaXplZCcpOwogICAgICAgICAgICBwYXltZW50LnN0YXR1cyA9IFNUQVRVU19SRUxFQVNFRDsKICAgICAgICAgICAgc2VsZi5wYXltZW50cy53cml0ZShpbnRlbnRfaGFzaCwgcGF5bWVudCk7CiAgICAgICAgICAgIHNlbGYuZW50ZXJfbG9jaygpOwogICAgICAgICAgICBsZXQgb2sgPSBJRVJDMjBEaXNwYXRjaGVyIHsgY29udHJhY3RfYWRkcmVzczogcGF5bWVudC50b2tlbiB9CiAgICAgICAgICAgICAgICAudHJhbnNmZXIocGF5bWVudC5iZW5lZmljaWFyeSwgcGF5bWVudC5hbW91bnQpOwogICAgICAgICAgICBzZWxmLmV4aXRfbG9jaygpOwogICAgICAgICAgICBhc3NlcnQob2ssICd0cmFuc2ZlciBmYWlsZWQnKTsKICAgICAgICAgICAgc2VsZgogICAgICAgICAgICAgICAgLmVtaXQoCiAgICAgICAgICAgICAgICAgICAgUGF5bWVudFJlbGVhc2VkIHsKICAgICAgICAgICAgICAgICAgICAgICAgaW50ZW50X2hhc2gsCiAgICAgICAgICAgICAgICAgICAgICAgIGJlbmVmaWNpYXJ5OiBwYXltZW50LmJlbmVmaWNpYXJ5LAogICAgICAgICAgICAgICAgICAgICAgICB0b2tlbjogcGF5bWVudC50b2tlbiwKICAgICAgICAgICAgICAgICAgICAgICAgYW1vdW50OiBwYXltZW50LmFtb3VudCwKICAgICAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgKTsKICAgICAgICB9CgogICAgICAgIGZuIHJlZnVuZChyZWYgc2VsZjogQ29udHJhY3RTdGF0ZSwgaW50ZW50X2hhc2g6IGZlbHQyNTIpIHsKICAgICAgICAgICAgLy8gUGVybWlzc2lvbmxlc3MgdHJpZ2dlcjogZnVuZHMgY2FuIG9ubHkgZ28gdG8gdGhlIHJlY29yZGVkCiAgICAgICAgICAgIC8vIHBheWVyLCBzbyBhbnlvbmUgKHBheWVyLCBiYWNrZW5kLCBrZWVwZXIpIG1heSBjYWxsIHRoaXMuCiAgICAgICAgICAgIGxldCBtdXQgcGF5bWVudCA9IHNlbGYucGF5bWVudHMucmVhZChpbnRlbnRfaGFzaCk7CiAgICAgICAgICAgIGFzc2VydChwYXltZW50LnN0YXR1cyA9PSBTVEFUVVNfSEVMRCwgJ25vdCBoZWxkJyk7CiAgICAgICAgICAgIGFzc2VydChnZXRfYmxvY2tfdGltZXN0YW1wKCkgPj0gcGF5bWVudC5leHBpcnksICdub3QgZXhwaXJlZCcpOwogICAgICAgICAgICBwYXltZW50LnN0YXR1cyA9IFNUQVRVU19SRUZVTkRFRDsKICAgICAgICAgICAgc2VsZi5wYXltZW50cy53cml0ZShpbnRlbnRfaGFzaCwgcGF5bWVudCk7CiAgICAgICAgICAgIHNlbGYuZW50ZXJfbG9jaygpOwogICAgICAgICAgICBsZXQgb2sgPSBJRVJDMjBEaXNwYXRjaGVyIHsgY29udHJhY3RfYWRkcmVzczogcGF5bWVudC50b2tlbiB9CiAgICAgICAgICAgICAgICAudHJhbnNmZXIocGF5bWVudC5wYXllciwgcGF5bWVudC5hbW91bnQpOwogICAgICAgICAgICBzZWxmLmV4aXRfbG9jaygpOwogICAgICAgICAgICBhc3NlcnQob2ssICd0cmFuc2ZlciBmYWlsZWQnKTsKICAgICAgICAgICAgc2VsZgogICAgICAgICAgICAgICAgLmVtaXQoCiAgICAgICAgICAgICAgICAgICAgUGF5bWVudFJlZnVuZGVkIHsKICAgICAgICAgICAgICAgICAgICAgICAgaW50ZW50X2hhc2gsCiAgICAgICAgICAgICAgICAgICAgICAgIHBheWVyOiBwYXltZW50LnBheWVyLAogICAgICAgICAgICAgICAgICAgICAgICB0b2tlbjogcGF5bWVudC50b2tlbiwKICAgICAgICAgICAgICAgICAgICAgICAgYW1vdW50OiBwYXltZW50LmFtb3VudCwKICAgICAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgKTsKICAgICAgICB9CgogICAgICAgIGZuIGdldF9wYXltZW50KHNlbGY6IEBDb250cmFjdFN0YXRlLCBpbnRlbnRfaGFzaDogZmVsdDI1MikgLT4gUGF5bWVudFZpZXdWMiB7CiAgICAgICAgICAgIGxldCBwYXltZW50ID0gc2VsZi5wYXltZW50cy5yZWFkKGludGVudF9oYXNoKTsKICAgICAgICAgICAgUGF5bWVudFZpZXdWMiB7CiAgICAgICAgICAgICAgICBwYXllcjogcGF5bWVudC5wYXllciwKICAgICAgICAgICAgICAgIGJlbmVmaWNpYXJ5OiBwYXltZW50LmJlbmVmaWNpYXJ5LAogICAgICAgICAgICAgICAgdG9rZW46IHBheW1lbnQudG9rZW4sCiAgICAgICAgICAgICAgICBhbW91bnQ6IHBheW1lbnQuYW1vdW50LAogICAgICAgICAgICAgICAgZXhwaXJ5OiBwYXltZW50LmV4cGlyeSwKICAgICAgICAgICAgICAgIHN0YXR1czogcGF5bWVudC5zdGF0dXMsCiAgICAgICAgICAgICAgICBpc19wcml2YXRlOiBwYXltZW50LmlzX3ByaXZhdGUsCiAgICAgICAgICAgICAgICByZWxlYXNlX2F1dGhvcml6ZWQ6IHBheW1lbnQucmVsZWFzZV9hdXRob3JpemVkLAogICAgICAgICAgICB9CiAgICAgICAgfQoKICAgICAgICBmbiBvd25lcihzZWxmOiBAQ29udHJhY3RTdGF0ZSkgLT4gQ29udHJhY3RBZGRyZXNzIHsKICAgICAgICAgICAgc2VsZi5vd25lci5yZWFkKCkKICAgICAgICB9CgogICAgICAgIGZuIG9wZXJhdG9yKHNlbGY6IEBDb250cmFjdFN0YXRlKSAtPiBDb250cmFjdEFkZHJlc3MgewogICAgICAgICAgICBzZWxmLm9wZXJhdG9yLnJlYWQoKQogICAgICAgIH0KCiAgICAgICAgZm4gaGVscGVyKHNlbGY6IEBDb250cmFjdFN0YXRlKSAtPiBDb250cmFjdEFkZHJlc3MgewogICAgICAgICAgICBzZWxmLmhlbHBlci5yZWFkKCkKICAgICAgICB9CgogICAgICAgIGZuIGlzX3BhdXNlZChzZWxmOiBAQ29udHJhY3RTdGF0ZSkgLT4gYm9vbCB7CiAgICAgICAgICAgIHNlbGYucGF1c2VkLnJlYWQoKQogICAgICAgIH0KCiAgICAgICAgZm4gc2V0X29wZXJhdG9yKHJlZiBzZWxmOiBDb250cmFjdFN0YXRlLCBuZXdfb3BlcmF0b3I6IENvbnRyYWN0QWRkcmVzcykgewogICAgICAgICAgICBzZWxmLmFzc2VydF9vd25lcigpOwogICAgICAgICAgICBhc3NlcnRfbm9uemVybyhuZXdfb3BlcmF0b3IsICdvcGVyYXRvciBpcyB6ZXJvJyk7CiAgICAgICAgICAgIGxldCBvbGRfb3BlcmF0b3IgPSBzZWxmLm9wZXJhdG9yLnJlYWQoKTsKICAgICAgICAgICAgc2VsZi5vcGVyYXRvci53cml0ZShuZXdfb3BlcmF0b3IpOwogICAgICAgICAgICBzZWxmLmVtaXQoT3BlcmF0b3JVcGRhdGVkIHsgb2xkX29wZXJhdG9yLCBuZXdfb3BlcmF0b3IgfSk7CiAgICAgICAgfQoKICAgICAgICBmbiBzZXRfaGVscGVyKHJlZiBzZWxmOiBDb250cmFjdFN0YXRlLCBuZXdfaGVscGVyOiBDb250cmFjdEFkZHJlc3MpIHsKICAgICAgICAgICAgc2VsZi5hc3NlcnRfb3duZXIoKTsKICAgICAgICAgICAgLy8gWmVybyBpcyBhbGxvd2VkIGhlcmU6IGl0IGRpc2FibGVzIHRoZSBwcml2YXRlIHBhdGguCiAgICAgICAgICAgIGxldCBvbGRfaGVscGVyID0gc2VsZi5oZWxwZXIucmVhZCgpOwogICAgICAgICAgICBzZWxmLmhlbHBlci53cml0ZShuZXdfaGVscGVyKTsKICAgICAgICAgICAgc2VsZi5lbWl0KEhlbHBlclVwZGF0ZWQgeyBvbGRfaGVscGVyLCBuZXdfaGVscGVyIH0pOwogICAgICAgIH0KCiAgICAgICAgZm4gdHJhbnNmZXJfb3duZXJzaGlwKHJlZiBzZWxmOiBDb250cmFjdFN0YXRlLCBuZXdfb3duZXI6IENvbnRyYWN0QWRkcmVzcykgewogICAgICAgICAgICBzZWxmLmFzc2VydF9vd25lcigpOwogICAgICAgICAgICBhc3NlcnRfbm9uemVybyhuZXdfb3duZXIsICdvd25lciBpcyB6ZXJvJyk7CiAgICAgICAgICAgIGxldCBvbGRfb3duZXIgPSBzZWxmLm93bmVyLnJlYWQoKTsKICAgICAgICAgICAgc2VsZi5vd25lci53cml0ZShuZXdfb3duZXIpOwogICAgICAgICAgICBzZWxmLmVtaXQoT3duZXJzaGlwVHJhbnNmZXJyZWQgeyBvbGRfb3duZXIsIG5ld19vd25lciB9KTsKICAgICAgICB9CgogICAgICAgIGZuIHBhdXNlKHJlZiBzZWxmOiBDb250cmFjdFN0YXRlKSB7CiAgICAgICAgICAgIHNlbGYuYXNzZXJ0X293bmVyKCk7CiAgICAgICAgICAgIHNlbGYucGF1c2VkLndyaXRlKHRydWUpOwogICAgICAgICAgICBzZWxmLmVtaXQoUGF1c2VkIHsgYnk6IGdldF9jYWxsZXJfYWRkcmVzcygpIH0pOwogICAgICAgIH0KCiAgICAgICAgZm4gdW5wYXVzZShyZWYgc2VsZjogQ29udHJhY3RTdGF0ZSkgewogICAgICAgICAgICBzZWxmLmFzc2VydF9vd25lcigpOwogICAgICAgICAgICBzZWxmLnBhdXNlZC53cml0ZShmYWxzZSk7CiAgICAgICAgICAgIHNlbGYuZW1pdChVbnBhdXNlZCB7IGJ5OiBnZXRfY2FsbGVyX2FkZHJlc3MoKSB9KTsKICAgICAgICB9CiAgICB9CgogICAgI1tnZW5lcmF0ZV90cmFpdF0KICAgIGltcGwgSW50ZXJuYWxJbXBsIG9mIEludGVybmFsVHJhaXQgewogICAgICAgIGZuIHJlY29yZF9wYXltZW50KAogICAgICAgICAgICByZWYgc2VsZjogQ29udHJhY3RTdGF0ZSwKICAgICAgICAgICAgaW50ZW50X2hhc2g6IGZlbHQyNTIsCiAgICAgICAgICAgIHBheWVyOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgICAgIGJlbmVmaWNpYXJ5OiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgICAgIHRva2VuOiBDb250cmFjdEFkZHJlc3MsCiAgICAgICAgICAgIGFtb3VudDogdTI1NiwKICAgICAgICAgICAgZXhwaXJ5OiB1NjQsCiAgICAgICAgICAgIGlzX3ByaXZhdGU6IGJvb2wsCiAgICAgICAgKSB7CiAgICAgICAgICAgIGFzc2VydCghc2VsZi5wYXVzZWQucmVhZCgpLCAncGF1c2VkJyk7CiAgICAgICAgICAgIGFzc2VydChpbnRlbnRfaGFzaCAhPSAwLCAnaW50ZW50IGlzIHplcm8nKTsKICAgICAgICAgICAgYXNzZXJ0X25vbnplcm8odG9rZW4sICd0b2tlbiBpcyB6ZXJvJyk7CiAgICAgICAgICAgIGFzc2VydF9ub256ZXJvKGJlbmVmaWNpYXJ5LCAnYmVuZWZpY2lhcnkgaXMgemVybycpOwogICAgICAgICAgICBhc3NlcnQoYW1vdW50ID4gMCwgJ2Ftb3VudCBpcyB6ZXJvJyk7CiAgICAgICAgICAgIGxldCBub3cgPSBnZXRfYmxvY2tfdGltZXN0YW1wKCk7CiAgICAgICAgICAgIGFzc2VydChleHBpcnkgPiBub3csICdleHBpcnkgaW4gcGFzdCcpOwogICAgICAgICAgICBhc3NlcnQoZXhwaXJ5IDw9IG5vdyArIDJfNTkyXzAwMCwgJ2V4cGlyeSB0b28gZmFyJyk7IC8vIDMwIGRheXMKICAgICAgICAgICAgbGV0IGV4aXN0aW5nID0gc2VsZi5wYXltZW50cy5yZWFkKGludGVudF9oYXNoKTsKICAgICAgICAgICAgYXNzZXJ0KGV4aXN0aW5nLnN0YXR1cyA9PSBTVEFUVVNfTk9ORSwgJ2ludGVudCBhbHJlYWR5IHVzZWQnKTsKICAgICAgICAgICAgLy8gRWZmZWN0cyBiZWZvcmUgaW50ZXJhY3Rpb25zOiB0aGUgaW50ZW50IGlzIGNvbnN1bWVkIGJlZm9yZQogICAgICAgICAgICAvLyB0aGUgdG9rZW4gaXMgdG91Y2hlZCwgc28gcmVlbnRyeSBvciByZXRyeSBjYW5ub3QgcGF5IHR3aWNlLgogICAgICAgICAgICBzZWxmCiAgICAgICAgICAgICAgICAucGF5bWVudHMKICAgICAgICAgICAgICAgIC53cml0ZSgKICAgICAgICAgICAgICAgICAgICBpbnRlbnRfaGFzaCwKICAgICAgICAgICAgICAgICAgICBQYXltZW50IHsKICAgICAgICAgICAgICAgICAgICAgICAgcGF5ZXIsCiAgICAgICAgICAgICAgICAgICAgICAgIGJlbmVmaWNpYXJ5LAogICAgICAgICAgICAgICAgICAgICAgICB0b2tlbiwKICAgICAgICAgICAgICAgICAgICAgICAgYW1vdW50LAogICAgICAgICAgICAgICAgICAgICAgICBleHBpcnksCiAgICAgICAgICAgICAgICAgICAgICAgIHN0YXR1czogU1RBVFVTX0hFTEQsCiAgICAgICAgICAgICAgICAgICAgICAgIGlzX3ByaXZhdGUsCiAgICAgICAgICAgICAgICAgICAgICAgIHJlbGVhc2VfYXV0aG9yaXplZDogZmFsc2UsCiAgICAgICAgICAgICAgICAgICAgfSwKICAgICAgICAgICAgICAgICk7CiAgICAgICAgICAgIGxldCBlcmMyMCA9IElFUkMyMERpc3BhdGNoZXIgeyBjb250cmFjdF9hZGRyZXNzOiB0b2tlbiB9OwogICAgICAgICAgICBsZXQgYmFsYW5jZV9iZWZvcmUgPSBlcmMyMC5iYWxhbmNlX29mKGdldF9jb250cmFjdF9hZGRyZXNzKCkpOwogICAgICAgICAgICBzZWxmLmVudGVyX2xvY2soKTsKICAgICAgICAgICAgbGV0IG9rID0gZXJjMjAudHJhbnNmZXJfZnJvbShwYXllciwgZ2V0X2NvbnRyYWN0X2FkZHJlc3MoKSwgYW1vdW50KTsKICAgICAgICAgICAgc2VsZi5leGl0X2xvY2soKTsKICAgICAgICAgICAgYXNzZXJ0KG9rLCAndHJhbnNmZXJfZnJvbSBmYWlsZWQnKTsKICAgICAgICAgICAgLy8gRXhhY3QtZGVsdGEgY2hlY2s6IHRoZSBlc2Nyb3cgbXVzdCBoYXZlIHJlY2VpdmVkIHRoZSBmdWxsCiAgICAgICAgICAgIC8vIHJlY29yZGVkIGFtb3VudCAoc2VlIG1vZHVsZSBkb2NzIG9uIGZlZS1vbi10cmFuc2ZlciB0b2tlbnMpLgogICAgICAgICAgICBhc3NlcnQoCiAgICAgICAgICAgICAgICBlcmMyMC5iYWxhbmNlX29mKGdldF9jb250cmFjdF9hZGRyZXNzKCkpID09IGJhbGFuY2VfYmVmb3JlICsgYW1vdW50LAogICAgICAgICAgICAgICAgJ3JlY2VpdmVkIGFtb3VudCBtaXNtYXRjaCcsCiAgICAgICAgICAgICk7CiAgICAgICAgICAgIHNlbGYKICAgICAgICAgICAgICAgIC5lbWl0KAogICAgICAgICAgICAgICAgICAgIFBheW1lbnRSZWNlaXZlZCB7CiAgICAgICAgICAgICAgICAgICAgICAgIGludGVudF9oYXNoLCBwYXllciwgYmVuZWZpY2lhcnksIHRva2VuLCBhbW91bnQsIGV4cGlyeSwgaXNfcHJpdmF0ZSwKICAgICAgICAgICAgICAgICAgICB9LAogICAgICAgICAgICAgICAgKTsKICAgICAgICB9CgogICAgICAgIGZuIGFzc2VydF9vd25lcihzZWxmOiBAQ29udHJhY3RTdGF0ZSkgewogICAgICAgICAgICBhc3NlcnQoZ2V0X2NhbGxlcl9hZGRyZXNzKCkgPT0gc2VsZi5vd25lci5yZWFkKCksICdvbmx5IG93bmVyJyk7CiAgICAgICAgfQoKICAgICAgICBmbiBlbnRlcl9sb2NrKHJlZiBzZWxmOiBDb250cmFjdFN0YXRlKSB7CiAgICAgICAgICAgIGFzc2VydCghc2VsZi5sb2NrZWQucmVhZCgpLCAncmVlbnRyYW50IGNhbGwnKTsKICAgICAgICAgICAgc2VsZi5sb2NrZWQud3JpdGUodHJ1ZSk7CiAgICAgICAgfQoKICAgICAgICBmbiBleGl0X2xvY2socmVmIHNlbGY6IENvbnRyYWN0U3RhdGUpIHsKICAgICAgICAgICAgc2VsZi5sb2NrZWQud3JpdGUoZmFsc2UpOwogICAgICAgIH0KICAgIH0KCiAgICBmbiB6ZXJvX2FkZHJlc3MoKSAtPiBDb250cmFjdEFkZHJlc3MgewogICAgICAgIDBfZmVsdDI1Mi50cnlfaW50bygpLnVud3JhcCgpCiAgICB9CgogICAgZm4gYXNzZXJ0X25vbnplcm8oYWRkcmVzczogQ29udHJhY3RBZGRyZXNzLCBtZXNzYWdlOiBmZWx0MjUyKSB7CiAgICAgICAgYXNzZXJ0KGFkZHJlc3MgIT0gemVyb19hZGRyZXNzKCksIG1lc3NhZ2UpOwogICAgfQp9Cg==
+//! OwnerzCheckoutV2: beneficiary-bound exactly-once escrow.
+//!
+//! Mainnet-candidate design, rehearsed in tests/Sepolia only; deploying
+//! or enabling it on mainnet requires the explicit per-rail approval and
+//! legal review in docs/mainnet-rails-checklist.md. The live Sepolia
+//! escrow remains v1 (checkout.cairo); this contract changes no live ABI.
+//!
+//! Differences from v1, closing the hardening-audit finding that the
+//! release beneficiary was a free operator parameter:
+//! - `pay` / `pay_from_helper` bind `beneficiary` on-chain at payment
+//!   time. No later call can choose or change the destination.
+//! - Release is two-step. The operator (separate key, never in the
+//!   Worker) calls `authorize_release` after off-chain intent
+//!   verification; then `execute_release` is permissionless because it
+//!   can only pay the bound beneficiary exactly once. A compromised or
+//!   unavailable executor can at most delay or trigger a correct payout,
+//!   never redirect it. This is the signer boundary that lets a
+//!   beneficiary, keeper, or capped relayer automate execution without
+//!   any fund-moving key in the Worker.
+//! - Authorization does not trap the payer: after expiry, `refund`
+//!   still returns funds to the recorded payer if execution never ran.
+//! Everything else matches v1: checks-effects-interactions, reentrancy
+//! lock, exact balance-delta check, pause blocks new payments only,
+//! 30-day expiry cap, exactly-once per intent key.
+
+#[starknet::contract]
+pub mod OwnerzCheckoutV2 {
+    use starknet::storage::{
+        Map, StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess,
+        StoragePointerWriteAccess,
+    };
+    use starknet::{ContractAddress, get_block_timestamp, get_caller_address, get_contract_address};
+    use crate::interfaces::{
+        IERC20Dispatcher, IERC20DispatcherTrait, IOwnerzCheckoutV2, PaymentViewV2, STATUS_HELD,
+        STATUS_NONE, STATUS_REFUNDED, STATUS_RELEASED,
+    };
+
+    #[derive(Drop, Copy, starknet::Store)]
+    pub struct Payment {
+        payer: ContractAddress,
+        beneficiary: ContractAddress,
+        token: ContractAddress,
+        amount: u256,
+        expiry: u64,
+        status: u8,
+        is_private: bool,
+        release_authorized: bool,
+    }
+
+    #[storage]
+    struct Storage {
+        owner: ContractAddress,
+        operator: ContractAddress,
+        helper: ContractAddress,
+        paused: bool,
+        locked: bool,
+        payments: Map<felt252, Payment>,
+    }
+
+    #[event]
+    #[derive(Drop, starknet::Event)]
+    pub enum Event {
+        PaymentReceived: PaymentReceived,
+        PaymentReleased: PaymentReleased,
+        ReleaseAuthorized: ReleaseAuthorized,
+        PaymentRefunded: PaymentRefunded,
+        OperatorUpdated: OperatorUpdated,
+        HelperUpdated: HelperUpdated,
+        OwnershipTransferred: OwnershipTransferred,
+        Paused: Paused,
+        Unpaused: Unpaused,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct PaymentReceived {
+        #[key]
+        pub intent_hash: felt252,
+        #[key]
+        pub payer: ContractAddress,
+        pub beneficiary: ContractAddress,
+        pub token: ContractAddress,
+        pub amount: u256,
+        pub expiry: u64,
+        pub is_private: bool,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct PaymentReleased {
+        #[key]
+        pub intent_hash: felt252,
+        #[key]
+        pub beneficiary: ContractAddress,
+        pub token: ContractAddress,
+        pub amount: u256,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct ReleaseAuthorized {
+        #[key]
+        pub intent_hash: felt252,
+        #[key]
+        pub beneficiary: ContractAddress,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct PaymentRefunded {
+        #[key]
+        pub intent_hash: felt252,
+        #[key]
+        pub payer: ContractAddress,
+        pub token: ContractAddress,
+        pub amount: u256,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct OperatorUpdated {
+        pub old_operator: ContractAddress,
+        pub new_operator: ContractAddress,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct HelperUpdated {
+        pub old_helper: ContractAddress,
+        pub new_helper: ContractAddress,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct OwnershipTransferred {
+        pub old_owner: ContractAddress,
+        pub new_owner: ContractAddress,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct Paused {
+        pub by: ContractAddress,
+    }
+
+    #[derive(Drop, starknet::Event)]
+    pub struct Unpaused {
+        pub by: ContractAddress,
+    }
+
+    #[constructor]
+    fn constructor(ref self: ContractState, owner: ContractAddress, operator: ContractAddress) {
+        assert_nonzero(owner, 'owner is zero');
+        assert_nonzero(operator, 'operator is zero');
+        self.owner.write(owner);
+        self.operator.write(operator);
+        // Helper starts unset (zero): the private path is disabled until the
+        // owner explicitly authorizes the deployed helper with set_helper.
+        self.helper.write(zero_address());
+        self.paused.write(false);
+        self.locked.write(false);
+    }
+
+    #[abi(embed_v0)]
+    impl OwnerzCheckoutV2Impl of IOwnerzCheckoutV2<ContractState> {
+        fn pay(
+            ref self: ContractState,
+            intent_hash: felt252,
+            token: ContractAddress,
+            amount: u256,
+            expiry: u64,
+            beneficiary: ContractAddress,
+        ) {
+            let payer = get_caller_address();
+            self.record_payment(intent_hash, payer, beneficiary, token, amount, expiry, false);
+        }
+
+        fn pay_from_helper(
+            ref self: ContractState,
+            intent_commitment: felt252,
+            token: ContractAddress,
+            amount: u256,
+            expiry: u64,
+            beneficiary: ContractAddress,
+        ) {
+            let caller = get_caller_address();
+            let authorized = self.helper.read();
+            assert(authorized != zero_address(), 'helper not set');
+            assert(caller == authorized, 'only helper');
+            // The helper is the payer of record: the real payer is hidden
+            // inside the STRK20 pool. Refunds therefore return to the helper.
+            self
+                .record_payment(
+                    intent_commitment, caller, beneficiary, token, amount, expiry, true,
+                );
+        }
+
+        fn authorize_release(ref self: ContractState, intent_hash: felt252) {
+            assert(get_caller_address() == self.operator.read(), 'only operator');
+            let mut payment = self.payments.read(intent_hash);
+            assert(payment.status == STATUS_HELD, 'not held');
+            assert(!payment.release_authorized, 'already authorized');
+            payment.release_authorized = true;
+            self.payments.write(intent_hash, payment);
+            self.emit(ReleaseAuthorized { intent_hash, beneficiary: payment.beneficiary });
+        }
+
+        fn execute_release(ref self: ContractState, intent_hash: felt252) {
+            // Permissionless by design: the destination was bound at
+            // payment time and the operator already authorized. The
+            // caller can only trigger the correct payout, exactly once.
+            let mut payment = self.payments.read(intent_hash);
+            assert(payment.status == STATUS_HELD, 'not held');
+            assert(payment.release_authorized, 'not authorized');
+            payment.status = STATUS_RELEASED;
+            self.payments.write(intent_hash, payment);
+            self.enter_lock();
+            let ok = IERC20Dispatcher { contract_address: payment.token }
+                .transfer(payment.beneficiary, payment.amount);
+            self.exit_lock();
+            assert(ok, 'transfer failed');
+            self
+                .emit(
+                    PaymentReleased {
+                        intent_hash,
+                        beneficiary: payment.beneficiary,
+                        token: payment.token,
+                        amount: payment.amount,
+                    },
+                );
+        }
+
+        fn refund(ref self: ContractState, intent_hash: felt252) {
+            // Permissionless trigger: funds can only go to the recorded
+            // payer, so anyone (payer, backend, keeper) may call this.
+            let mut payment = self.payments.read(intent_hash);
+            assert(payment.status == STATUS_HELD, 'not held');
+            assert(get_block_timestamp() >= payment.expiry, 'not expired');
+            payment.status = STATUS_REFUNDED;
+            self.payments.write(intent_hash, payment);
+            self.enter_lock();
+            let ok = IERC20Dispatcher { contract_address: payment.token }
+                .transfer(payment.payer, payment.amount);
+            self.exit_lock();
+            assert(ok, 'transfer failed');
+            self
+                .emit(
+                    PaymentRefunded {
+                        intent_hash,
+                        payer: payment.payer,
+                        token: payment.token,
+                        amount: payment.amount,
+                    },
+                );
+        }
+
+        fn get_payment(self: @ContractState, intent_hash: felt252) -> PaymentViewV2 {
+            let payment = self.payments.read(intent_hash);
+            PaymentViewV2 {
+                payer: payment.payer,
+                beneficiary: payment.beneficiary,
+                token: payment.token,
+                amount: payment.amount,
+                expiry: payment.expiry,
+                status: payment.status,
+                is_private: payment.is_private,
+                release_authorized: payment.release_authorized,
+            }
+        }
+
+        fn owner(self: @ContractState) -> ContractAddress {
+            self.owner.read()
+        }
+
+        fn operator(self: @ContractState) -> ContractAddress {
+            self.operator.read()
+        }
+
+        fn helper(self: @ContractState) -> ContractAddress {
+            self.helper.read()
+        }
+
+        fn is_paused(self: @ContractState) -> bool {
+            self.paused.read()
+        }
+
+        fn set_operator(ref self: ContractState, new_operator: ContractAddress) {
+            self.assert_owner();
+            assert_nonzero(new_operator, 'operator is zero');
+            let old_operator = self.operator.read();
+            self.operator.write(new_operator);
+            self.emit(OperatorUpdated { old_operator, new_operator });
+        }
+
+        fn set_helper(ref self: ContractState, new_helper: ContractAddress) {
+            self.assert_owner();
+            // Zero is allowed here: it disables the private path.
+            let old_helper = self.helper.read();
+            self.helper.write(new_helper);
+            self.emit(HelperUpdated { old_helper, new_helper });
+        }
+
+        fn transfer_ownership(ref self: ContractState, new_owner: ContractAddress) {
+            self.assert_owner();
+            assert_nonzero(new_owner, 'owner is zero');
+            let old_owner = self.owner.read();
+            self.owner.write(new_owner);
+            self.emit(OwnershipTransferred { old_owner, new_owner });
+        }
+
+        fn pause(ref self: ContractState) {
+            self.assert_owner();
+            self.paused.write(true);
+            self.emit(Paused { by: get_caller_address() });
+        }
+
+        fn unpause(ref self: ContractState) {
+            self.assert_owner();
+            self.paused.write(false);
+            self.emit(Unpaused { by: get_caller_address() });
+        }
+    }
+
+    #[generate_trait]
+    impl InternalImpl of InternalTrait {
+        fn record_payment(
+            ref self: ContractState,
+            intent_hash: felt252,
+            payer: ContractAddress,
+            beneficiary: ContractAddress,
+            token: ContractAddress,
+            amount: u256,
+            expiry: u64,
+            is_private: bool,
+        ) {
+            assert(!self.paused.read(), 'paused');
+            assert(intent_hash != 0, 'intent is zero');
+            assert_nonzero(token, 'token is zero');
+            assert_nonzero(beneficiary, 'beneficiary is zero');
+            assert(amount > 0, 'amount is zero');
+            let now = get_block_timestamp();
+            assert(expiry > now, 'expiry in past');
+            assert(expiry <= now + 2_592_000, 'expiry too far'); // 30 days
+            let existing = self.payments.read(intent_hash);
+            assert(existing.status == STATUS_NONE, 'intent already used');
+            // Effects before interactions: the intent is consumed before
+            // the token is touched, so reentry or retry cannot pay twice.
+            self
+                .payments
+                .write(
+                    intent_hash,
+                    Payment {
+                        payer,
+                        beneficiary,
+                        token,
+                        amount,
+                        expiry,
+                        status: STATUS_HELD,
+                        is_private,
+                        release_authorized: false,
+                    },
+                );
+            let erc20 = IERC20Dispatcher { contract_address: token };
+            let balance_before = erc20.balance_of(get_contract_address());
+            self.enter_lock();
+            let ok = erc20.transfer_from(payer, get_contract_address(), amount);
+            self.exit_lock();
+            assert(ok, 'transfer_from failed');
+            // Exact-delta check: the escrow must have received the full
+            // recorded amount (see module docs on fee-on-transfer tokens).
+            assert(
+                erc20.balance_of(get_contract_address()) == balance_before + amount,
+                'received amount mismatch',
+            );
+            self
+                .emit(
+                    PaymentReceived {
+                        intent_hash, payer, beneficiary, token, amount, expiry, is_private,
+                    },
+                );
+        }
+
+        fn assert_owner(self: @ContractState) {
+            assert(get_caller_address() == self.owner.read(), 'only owner');
+        }
+
+        fn enter_lock(ref self: ContractState) {
+            assert(!self.locked.read(), 'reentrant call');
+            self.locked.write(true);
+        }
+
+        fn exit_lock(ref self: ContractState) {
+            self.locked.write(false);
+        }
+    }
+
+    fn zero_address() -> ContractAddress {
+        0_felt252.try_into().unwrap()
+    }
+
+    fn assert_nonzero(address: ContractAddress, message: felt252) {
+        assert(address != zero_address(), message);
+    }
+}

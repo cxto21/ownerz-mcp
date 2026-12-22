@@ -1,1 +1,176 @@
-IyBPd25lcnogY2hlY2tvdXQgY29udHJhY3RzIChlc2Nyb3cgKyBTVFJLMjAgaGVscGVyKQoKQ2Fpcm8gcGFja2FnZSB3aXRoIHR3byBjb250cmFjdHMgZm9yIE93bmVyeiBwYXltZW50IGludGVudHMsIHBsdXMgYQp0ZXN0LW9ubHkgbW9jayB0b2tlbjoKCnwgQ29udHJhY3QgfCBSb2xlIHwKfCAtLS0gfCAtLS0gfAp8IGBPd25lcnpDaGVja291dGAgfCBFeGFjdGx5LW9uY2UgZXNjcm93LiBQdWJsaWMgYHBheShpbnRlbnRfaGFzaCwgdG9rZW4sIGFtb3VudCwgZXhwaXJ5KWAgcHVsbHMgZnVuZHMgd2l0aCBgdHJhbnNmZXJfZnJvbWA7IHRoZSBvcGVyYXRvciByZWxlYXNlcyB0byBhIGJlbmVmaWNpYXJ5IGFmdGVyIG9mZi1jaGFpbiBpbnRlbnQgdmVyaWZpY2F0aW9uOyBhbnlvbmUgY2FuIHRyaWdnZXIgYHJlZnVuZGAgYWZ0ZXIgZXhwaXJ5LCB3aGljaCBjYW4gb25seSBwYXkgdGhlIHJlY29yZGVkIHBheWVyLiB8CnwgYE93bmVyelN0cmsyMEhlbHBlcmAgfCBTVFJLMjAgYW5vbnltaXplci9oZWxwZXIuIFRoZSBwcml2YWN5IHBvb2wgd2l0aGRyYXdzIGlucHV0IHRva2VucyB0byBpdCBhbmQgY2FsbHMgYHByaXZhY3lfaW52b2tlKGludGVudF9jb21taXRtZW50LCB0b2tlbiwgYW1vdW50KWA7IHRoZSBoZWxwZXIgZm9yd2FyZHMgdGhlIGhlbGQgdG9rZW5zIGludG8gdGhlIGVzY3JvdyAoYGFwcHJvdmVgICsgYHBheV9mcm9tX2hlbHBlcmApIGFuZCByZXR1cm5zIGFuIGVtcHR5IGBTcGFuPE9wZW5Ob3RlRGVwb3NpdD5gLiB8CnwgYE1vY2tFUkMyMGAgfCBQZXJtaXNzaW9ubGVzcy1taW50IHRva2VuIGZvciB0ZXN0cyBhbmQgU2Vwb2xpYSBkcnkgcnVucyBvbmx5LiBOZXZlciBkZXBsb3kgb24gbWFpbm5ldC4gfAp8IGBPd25lcnpDaGVja291dFYyYCB8IEJlbmVmaWNpYXJ5LWJvdW5kIGVzY3JvdyAobWFpbm5ldC1jYW5kaWRhdGUgZGVzaWduLCAqKmRlcGxveWVkIG9uIFN0YXJrbmV0IG1haW5uZXQgMjAyNi0xMi0yMioqIChyYWlsIGRpc2FibGVkKSkuIGBwYXlgL2BwYXlfZnJvbV9oZWxwZXJgIGJpbmQgdGhlIGJlbmVmaWNpYXJ5IG9uLWNoYWluOyB0aGUgb3BlcmF0b3IgYXV0aG9yaXplcyByZWxlYXNlIGFmdGVyIG9mZi1jaGFpbiB2ZXJpZmljYXRpb24gYW5kIGFueW9uZSBtYXkgdGhlbiBleGVjdXRlIGl0LCBwYXlpbmcgb25seSB0aGUgYm91bmQgYmVuZWZpY2lhcnkgZXhhY3RseSBvbmNlLiBUaGlzIGNsb3NlcyB0aGUgdjEgdHJ1c3QgYXNzdW1wdGlvbiB0aGF0IHRoZSBvcGVyYXRvciBjaG9vc2VzIHRoZSByZWxlYXNlIGRlc3RpbmF0aW9uLCBhbmQga2VlcHMgZXZlcnkgZnVuZC1tb3Zpbmcga2V5IG91dCBvZiB0aGUgV29ya2VyLiBEZXBsb3kgcGxhbi9zaW11bGF0aW9uOiBgLi4vLi4vc2NyaXB0cy9tYWlubmV0LWVzY3Jvdy1kcnktcnVuLm1qc2A7IGdhdGVzOiBgLi4vLi4vZG9jcy9tYWlubmV0LXJhaWxzLWNoZWNrbGlzdC5tZGAuIHwKCioqU3RhdHVzOiBTZXBvbGlhIGxhYiBjb2RlLCB1bmF1ZGl0ZWQsIG5vdCBkZXBsb3llZC4qKiBOb3RoaW5nIGhlcmUKYXV0aG9yaXplcyBtYWlubmV0IHVzZSBvciByZWFsIGZ1bmRzLiBTVFJLMjAgcHJpdmF0ZSB0b3AtdXAgaXMgbm90IGxpdmUgaW4KT3duZXJ6OyBzZWUgYC4uLy4uL2RvY3Mvc3RyazIwLXNlcG9saWEubWRgIGZvciB0aGUgcmVhZGluZXNzIGJsb2NrZXJzIHRoaXMKcGFja2FnZSBkb2VzIGFuZCBkb2VzIG5vdCBzb2x2ZS4KCiMjIEhvdyB0aGUgcHJpdmF0ZSBwYXRoIHdvcmtzCgpgYGB0ZXh0CmJ1eWVyIHdhbGxldCAoU1RSSzIwKSAgICAgICAgICBwcml2YWN5IHBvb2wgICAgICAgICAgICAgIGhlbHBlciAgICAgICAgICAgICAgICAgZXNjcm93CiAgICAgICAgfCAgd2l0aGRyYXcgKyBpbnZva2UgICAgICAgfCAgICAgICAgICAgICAgICAgICAgICAgfCAgICAgICAgICAgICAgICAgICAgICAgfAogICAgICAgIHwtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tPnwgIHRyYW5zZmVyIHRva2VuICAgICAgIHwgICAgICAgICAgICAgICAgICAgICAgIHwKICAgICAgICB8ICAgICAgICAgICAgICAgICAgICAgICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLT58ICAgICAgICAgICAgICAgICAgICAgICB8CiAgICAgICAgfCAgICAgICAgICAgICAgICAgICAgICAgICAgfCAgcHJpdmFjeV9pbnZva2UgICAgICAgfCAgYXBwcm92ZSArICAgICAgICAgICAgfAogICAgICAgIHwgICAgICAgICAgICAgICAgICAgICAgICAgIHwgIChjb21taXRtZW50LCB0b2tlbiwgIHwgIHBheV9mcm9tX2hlbHBlciAgICAgIHwKICAgICAgICB8ICAgICAgICAgICAgICAgICAgICAgICAgICB8ICAgYW1vdW50KSAgICAgICAgICAgICB8LS0tLS0tLS0tLS0tLS0tLS0tLS0tLT58CiAgICAgICAgfCAgICAgICAgICAgICAgICAgICAgICAgICAgfDwtLS0tLS0tLS0tLS0tLS0tLS0tLS0tfCAgcmV0dXJucyBlbXB0eSBzcGFuICAgfAogICAgICAgIHwgICAgICAgICAgICAgICAgICAgICAgICAgIHwgICBTcGFuPE9wZW5Ob3RlRGVwb3NpdD4gPSBbXSAgICAgICAgICAgICAgICAgIHwKYGBgCgotIFRoZSBlbXB0eSBzcGFuIGlzIGEgdmFsaWQgU1RSSzIwIGhlbHBlciByZXR1cm46IGl0IHRlbGxzIHRoZSBwb29sCiAgIm5vdGhpbmcgY29tZXMgYmFjayBhcyBhbiBvcGVuIG5vdGUiLCB3aGljaCBpcyBjb3JyZWN0IGZvciBhbiBlc2Nyb3cKICBkZXBvc2l0LiBUaGUgZnVuZHMgc2l0IGluIGBPd25lcnpDaGVja291dGAgdW5kZXIgdGhlIGNvbW1pdG1lbnQga2V5CiAgdW50aWwgdGhlIG9wZXJhdG9yIHJlbGVhc2VzIHRoZW0gb3IgdGhlIGV4cGlyeSB3aW5kb3cgcGFzc2VzIGFuZCBhCiAgcmVmdW5kIHJldHVybnMgdGhlbSB0byB0aGUgaGVscGVyIChwYXllciBvZiByZWNvcmQpLgotIE9ubHkgdGhlIHBvb2wgYWRkcmVzcyBwaW5uZWQgaW4gdGhlIGhlbHBlciBjb25zdHJ1Y3RvciBtYXkgY2FsbAogIGBwcml2YWN5X2ludm9rZWAuIFBvb2wgYW5kIGNoZWNrb3V0IGFkZHJlc3NlcyBhcmUgaW1tdXRhYmxlIGluIHRoZQogIGhlbHBlcjsgcm90YXRlIGJ5IGRlcGxveWluZyBhIG5ldyBoZWxwZXIgYW5kIGNhbGxpbmcKICBgT3duZXJ6Q2hlY2tvdXQuc2V0X2hlbHBlcmAuCi0gYGludGVudF9jb21taXRtZW50ID0gcG9zZWlkb24odGFnLCBzZWNyZXQpYCBpcyBkZXJpdmVkIG9mZi1jaGFpbiAoZm9yCiAgZXhhbXBsZSB0YWcgYCdPV05FUlpfSU5URU5UX1YxJ2AsIHNlY3JldCBnZW5lcmF0ZWQgcGVyIGludGVudCBhbmQga2VwdAogIGJ5IHRoZSBiYWNrZW5kL2J1eWVyKS4gVGhlIHNlY3JldCBuZXZlciBnb2VzIG9uLWNoYWluLiBUaGUgYmFja2VuZCBtYXBzCiAgY29tbWl0bWVudCB0byBpbnRlbnQ7IHRoZSBvcGVyYXRvciByZWxlYXNlcyBvbmx5IGFmdGVyIHZlcmlmeWluZyB0aGF0CiAgbWFwcGluZywgdGhlIHRva2VuLCBhbmQgdGhlIGV4YWN0IGFtb3VudCBvZmYtY2hhaW4uCi0gQW50aS1kb3VibGUtY2xhaW0gaXMgZW5mb3JjZWQgdHdpY2U6IGBjbGFpbWVkW2NvbW1pdG1lbnRdYCBpbiB0aGUKICBoZWxwZXIgKHNldCBiZWZvcmUgYW55IGV4dGVybmFsIGNhbGwsIG5ldmVyIGNsZWFyZWQpIGFuZCB0aGUgZXNjcm93J3MKICBleGFjdGx5LW9uY2UgcGF5bWVudCByZWNvcmQgdW5kZXIgdGhlIHNhbWUga2V5LgotIFByaXZhY3kgaG9uZXN0eTogdGhlIHBvb2wgLT4gaGVscGVyIC0+IGVzY3JvdyBsZWcgaXMgcHVibGljLiBUb2tlbiwKICBhbW91bnQsIHRpbWluZywgYW5kIHRoZSBjb21taXRtZW50IGFyZSB2aXNpYmxlOyBvbmx5IHRoZSBwYXllcidzCiAgaWRlbnRpdHkgaW5zaWRlIHRoZSBwb29sIGlzIGhpZGRlbi4gRXhhY3QtYW1vdW50IGNvcnJlbGF0aW9uIGNhbiBzdGlsbAogIGxpbmsgYW4gaW50ZW50IHRvIGEgcGF5bWVudC4gRG8gbm90IGNsYWltIGFtb3VudCBoaWRpbmcgb3IgYW5vbnltaXR5LgoKIyMgQUJJIG5vdGU6IGxvY2FsIGBPcGVuTm90ZURlcG9zaXRgCgpgc3JjL2ludGVyZmFjZXMuY2Fpcm9gIGRlY2xhcmVzIGBPcGVuTm90ZURlcG9zaXQgeyBub3RlX2lkOiBmZWx0MjUyLAp0b2tlbjogQ29udHJhY3RBZGRyZXNzLCBhbW91bnQ6IHUxMjggfWAgbG9jYWxseSBpbnN0ZWFkIG9mIGRlcGVuZGluZyBvbgp0aGUgYHByaXZhY3lgIHBhY2thZ2UgZnJvbSBzdGFya3dhcmUtbGlicy9zdGFya25ldC1wcml2YWN5LiBDYWlybwpzZXJpYWxpemF0aW9uIGlzIHBvc2l0aW9uYWwsIHNvIHRoaXMgaXMgQUJJLWNvbXBhdGlibGUgd2l0aApgcHJpdmFjeTo6b2JqZWN0czo6T3Blbk5vdGVEZXBvc2l0YCB3aGlsZSB0aGUgZmllbGQgb3JkZXIgYW5kIHR5cGVzIG1hdGNoOgphIHNwYW4gc2VyaWFsaXplcyBhcyBgW2xlbiwgbm90ZV9pZCwgdG9rZW4sIGFtb3VudCwgLi4uXWAgYW5kIHRoZSBlbXB0eQpzcGFuIGFzIGBbMF1gLCB3aGljaCBpcyB3aGF0IHRoZSBwb29sIGRlc2VyaWFsaXplcyBhZnRlciBgcHJpdmFjeV9pbnZva2VgLgpCZWZvcmUgYW55IG1haW5uZXQgZGVwbG95bWVudCwgcmUtdmVyaWZ5IHRoZSBzdHJ1Y3QgYWdhaW5zdCB0aGUgcGlubmVkCnBvb2wgcmVsZWFzZSBhbmQgY29uc2lkZXIgZGVwZW5kaW5nIG9uIHRoZSBvZmZpY2lhbCBwYWNrYWdlIGluc3RlYWQuCgojIyBSb2xlcyBhbmQgdHJ1c3QgYXNzdW1wdGlvbnMKCi0gKipPd25lcioqIChib3RoIGNvbnRyYWN0cyk6IHBhdXNlL3VucGF1c2UsIHJvdGF0ZSBvcGVyYXRvci9oZWxwZXIKICAoZXNjcm93KSwgZXhwaXJ5IHdpbmRvdyBhbmQgcmVzY3VlIChoZWxwZXIpLCB0cmFuc2ZlciBvd25lcnNoaXAuCi0gKipPcGVyYXRvcioqIChlc2Nyb3cpOiB0aGUgb25seSBjYWxsZXIgb2YgYHJlbGVhc2VgLiBUcnVzdGVkIHRvIHBheSB0aGUKICBjb3JyZWN0IGJlbmVmaWNpYXJ5IGFmdGVyIG9mZi1jaGFpbiB2ZXJpZmljYXRpb247IHRoZSBjb250cmFjdCBjYW5ub3QKICBjaGVjayB0aGUgaW50ZW50IHByZWltYWdlLiBBIGNvbXByb21pc2VkIG9wZXJhdG9yIGNhbiByZWxlYXNlIGhlbGQKICBmdW5kcyB0byBhbnlvbmUsIHNvIGtlZXAgb3duZXIgYW5kIG9wZXJhdG9yIG9uIHNlcGFyYXRlIGtleXMsIGlkZWFsbHkKICBtdWx0aXNpZywgYW5kIGNhcCBlc2Nyb3cgYmFsYW5jZXMgb3BlcmF0aW9uYWxseS4KLSAqKlBhdXNlKiogYmxvY2tzIG5ldyBwYXltZW50cyAoYHBheWAsIGBwYXlfZnJvbV9oZWxwZXJgLAogIGBwcml2YWN5X2ludm9rZWApIGJ1dCBuZXZlciByZWxlYXNlIG9yIHJlZnVuZCwgc28gZnVuZHMgY2Fubm90IGJlCiAgdHJhcHBlZCBieSB0aGUgcGF1c2Ugc3dpdGNoLgotICoqUHJpdmF0ZSByZWZ1bmRzKiogcmV0dXJuIHRvIHRoZSBoZWxwZXIsIGJlY2F1c2UgdGhlIHJlYWwgcGF5ZXIgaXMKICBoaWRkZW4gYnkgZGVzaWduLiBUaGUgb3duZXIgcmVjb3ZlcnMgdGhlbSB3aXRoIGByZXNjdWVgOyBob3cgYSByZWZ1bmRlZAogIHByaXZhdGUgcGF5ZXIgaXMgbWFkZSB3aG9sZSBpcyBhbiBvZmYtY2hhaW4gcHJvY2VzcyB0aGF0IG11c3QgYmUKICBkZXNpZ25lZCBiZWZvcmUgdGhpcyBpcyBvZmZlcmVkIHRvIGFueW9uZS4gUHJlZmVyIGEgbG9uZyBleHBpcnkgd2luZG93CiAgYW5kIG9wZXJhdG9yIHJlbGVhc2UgZm9yIHByaXZhdGUgcGF5bWVudHMuCi0gUmVlbnRyYW5jeTogc3RhdGUgdHJhbnNpdGlvbnMgYXJlIHdyaXR0ZW4gYmVmb3JlIHRva2VuIHRyYW5zZmVycwogIChjaGVja3MtZWZmZWN0cy1pbnRlcmFjdGlvbnMpIGFuZCBhIGxvY2sgY292ZXJzIGVhY2ggZXh0ZXJuYWwgdG9rZW4KICBjYWxsLiBUb2tlbnMgYXJlIGFzc3VtZWQgdG8gYmUgc3RhbmRhcmQgc25ha2VfY2FzZSBFUkMyMCAoU3RhcmtuZXQgVVNEQwogIGFuZCBTVFJLIHF1YWxpZnkpOyBmZWUtb24tdHJhbnNmZXIgb3IgcmViYXNpbmcgdG9rZW5zIHdvdWxkIGJyZWFrIHRoZQogIGVzY3JvdyBhY2NvdW50aW5nIGFuZCBtdXN0IG5vdCBiZSB1c2VkLgoKIyMgQnVpbGQgYW5kIHRlc3QKClRvb2xjaGFpbiB1c2VkIGZvciB0aGlzIHBhY2thZ2UgKHBpbiB0aGVzZSBvciBuZXdlciBjb21wYXRpYmxlIHZlcnNpb25zKToKCi0gc2NhcmIgMi4yMi4wIChjYWlybyAyLjIyLjApLCBgc3RhcmtuZXRgIGNyYXRlIDIuMjIuMAotIHNuZm9yZ2UgMC42NS4wIChgc25mb3JnZV9zdGRgIDAuNjUuMCkgKyB1bml2ZXJzYWwtc2llcnJhLWNvbXBpbGVyIDIuMTIuMAoKYGBgc2gKY2QgY29udHJhY3RzL293bmVyei1jaGVja291dApzY2FyYiBidWlsZApzbmZvcmdlIHRlc3QgICAjIDM5IHRlc3RzOiBwYXkvcmVsZWFzZS9yZWZ1bmQsIGV4YWN0bHktb25jZSwgcGF1c2UsCiAgICAgICAgICAgICAgICMgcm9sZXMsIHBvb2wtb25seSBpbnZva2UsIGNsYWltZWQgYW50aS1kb3VibGUsIGVtcHR5IHNwYW4KYGBgCgojIyBEZXBsb3kgdG8gU2Vwb2xpYSAoZHJ5IHJ1biwgbm8gcmVhbCBmdW5kcykKClByZXJlcXVpc2l0ZXM6IGEgU2Vwb2xpYSBhY2NvdW50IHdpdGggdGVzdCBTVFJLIGZvciBmZWVzIChzbmNhc3QgYWNjb3VudCksCmFuZCB0aGUgKipTZXBvbGlhIHByaXZhY3kgcG9vbCBhZGRyZXNzKiogY29uZmlybWVkIGZyb20gdGhlIG9mZmljaWFsClNUUksyMCBkb2NzIGZvciB0aGUgZXhhY3QgcG9vbCByZWxlYXNlIHlvdSB0YXJnZXQuIERvIG5vdCBndWVzcyBpdCwgYW5kIGRvCm5vdCByZXVzZSBhIG1haW5uZXQgcG9vbCBhZGRyZXNzLiBBbHNvIGNvbmZpcm0gdGhlIFNlcG9saWEgdGVzdCB0b2tlbgphZGRyZXNzICh0ZXN0IFVTREMpIGZyb20gYW4gb2ZmaWNpYWwgc291cmNlIGJlZm9yZSB3aXJpbmcgYW55dGhpbmcuCgpgYGBzaApleHBvcnQgUEFUSD0iJEhPTUUvLmxvY2FsL3NoYXJlL3NjYXJiLTIuMjIuMC9iaW46JEhPTUUvLmxvY2FsL3NoYXJlL3NuZm91bmRyeS0wLjY1LjAvYmluOiRQQVRIIgpjZCBjb250cmFjdHMvb3duZXJ6LWNoZWNrb3V0CnNjYXJiIGJ1aWxkCgojIDEuIERlY2xhcmUgYm90aCBjb250cmFjdHMgb24gU2Vwb2xpYS4Kc25jYXN0IC0tYWNjb3VudCA8c2Vwb2xpYS1hY2NvdW50PiBkZWNsYXJlIFwKICAtLWNvbnRyYWN0LW5hbWUgT3duZXJ6Q2hlY2tvdXQgLS1uZXR3b3JrIHNlcG9saWEKc25jYXN0IC0tYWNjb3VudCA8c2Vwb2xpYS1hY2NvdW50PiBkZWNsYXJlIFwKICAtLWNvbnRyYWN0LW5hbWUgT3duZXJ6U3RyazIwSGVscGVyIC0tbmV0d29yayBzZXBvbGlhCgojIDIuIERlcGxveSB0aGUgZXNjcm93OiBjb25zdHJ1Y3Rvcihvd25lciwgb3BlcmF0b3IpLgpzbmNhc3QgLS1hY2NvdW50IDxzZXBvbGlhLWFjY291bnQ+IGRlcGxveSBcCiAgLS1jbGFzcy1oYXNoIDxjaGVja291dC1jbGFzcy1oYXNoPiBcCiAgLS1jb25zdHJ1Y3Rvci1jYWxsZGF0YSA8b3duZXItYWRkcmVzcz4gPG9wZXJhdG9yLWFkZHJlc3M+IFwKICAtLW5ldHdvcmsgc2Vwb2xpYQoKIyAzLiBEZXBsb3kgdGhlIGhlbHBlcjogY29uc3RydWN0b3Iob3duZXIsIHBvb2wsIGNoZWNrb3V0LCBleHBpcnlfd2luZG93X3NlY3MpLgojICAgIEV4YW1wbGUgd2luZG93OiA2MDQ4MDAgKDcgZGF5cykuCnNuY2FzdCAtLWFjY291bnQgPHNlcG9saWEtYWNjb3VudD4gZGVwbG95IFwKICAtLWNsYXNzLWhhc2ggPGhlbHBlci1jbGFzcy1oYXNoPiBcCiAgLS1jb25zdHJ1Y3Rvci1jYWxsZGF0YSA8b3duZXItYWRkcmVzcz4gPHNlcG9saWEtcG9vbC1hZGRyZXNzPiBcCiAgICA8Y2hlY2tvdXQtYWRkcmVzcz4gNjA0ODAwIFwKICAtLW5ldHdvcmsgc2Vwb2xpYQoKIyA0LiBBdXRob3JpemUgdGhlIGhlbHBlciBpbiB0aGUgZXNjcm93IChvd25lciBrZXkpLiBVbnRpbCB0aGlzIHJ1bnMsIHRoZQojICAgIHByaXZhdGUgcGF0aCBpcyBkaXNhYmxlZC4gc2V0X2hlbHBlcigwKSBkaXNhYmxlcyBpdCBhZ2Fpbi4Kc25jYXN0IC0tYWNjb3VudCA8b3duZXItYWNjb3VudD4gaW52b2tlIFwKICAtLWNvbnRyYWN0LWFkZHJlc3MgPGNoZWNrb3V0LWFkZHJlc3M+IFwKICAtLWZ1bmN0aW9uIHNldF9oZWxwZXIgLS1jYWxsZGF0YSA8aGVscGVyLWFkZHJlc3M+IFwKICAtLW5ldHdvcmsgc2Vwb2xpYQpgYGAKClRoZW4gdmVyaWZ5LCBpbiBvcmRlciwgd2l0aCB0ZXN0IGZ1bmRzIG9ubHk6CgoxLiBQdWJsaWMgcGF0aDogYXBwcm92ZSB0aGUgZXNjcm93IG9uIHRoZSB0ZXN0IHRva2VuLCBgcGF5YCBhIHNtYWxsCiAgIGludGVudCwgcmVhZCBgZ2V0X3BheW1lbnRgLCBvcGVyYXRvciBgcmVsZWFzZWAsIGFuZCBhIHNlY29uZCBpbnRlbnQKICAgcmVmdW5kZWQgYWZ0ZXIgYSBzaG9ydCBleHBpcnkuIENvbmZpcm0gYFBheW1lbnRSZWNlaXZlZGAgLwogICBgUGF5bWVudFJlbGVhc2VkYCAvIGBQYXltZW50UmVmdW5kZWRgIGV2ZW50cyBvbiBhIFNlcG9saWEgZXhwbG9yZXIuCjIuIFByaXZhdGUgcGF0aDogZnJvbSBhIFNUUksyMC1jYXBhYmxlIHdhbGxldCBvbiBTZXBvbGlhLCByZWdpc3RlciBpbiB0aGUKICAgcG9vbCwgc2hpZWxkIHRlc3QgdG9rZW5zLCB0aGVuIHJ1biB0aGUgd2l0aGRyYXcgKyBpbnZva2UgYWN0aW9uCiAgIHRhcmdldGluZyB0aGUgaGVscGVyIHdpdGggY2FsbGRhdGEKICAgYFtpbnRlbnRfY29tbWl0bWVudCwgdG9rZW4sIGFtb3VudF1gIChvcmRlciBtdXN0IG1hdGNoCiAgIGBwcml2YWN5X2ludm9rZWAgZXhhY3RseSkuIENvbmZpcm0gYFByaXZhdGVQYXltZW50UmVjZWl2ZWRgLCB0aGUgZXNjcm93CiAgIHJlY29yZCB1bmRlciB0aGUgY29tbWl0bWVudCwgYW5kIHRoYXQgYSByZXBsYXkgb2YgdGhlIHNhbWUgY29tbWl0bWVudAogICBmYWlscy4KMy4gTmVnYXRpdmUgY2hlY2tzOiBkaXJlY3QgYHByaXZhY3lfaW52b2tlYCBmcm9tIGEgdXNlciBhY2NvdW50IGZhaWxzCiAgIChgb25seSBwb29sYCksIGBwYXlfZnJvbV9oZWxwZXJgIGZyb20gYW55b25lIGJ1dCB0aGUgaGVscGVyIGZhaWxzLAogICBkb3VibGUgYHBheWAgLyBkb3VibGUgYHJlbGVhc2VgIGZhaWwsIHBhdXNlIGJsb2NrcyBuZXcgcGF5bWVudHMgd2hpbGUKICAgcmVmdW5kIHN0aWxsIHdvcmtzLgoKIyMgR2F0ZXMgYmVmb3JlIG1haW5uZXQKCi0gSW5kZXBlbmRlbnQgYXVkaXQgb2YgYm90aCBjb250cmFjdHMgYW5kIHRoaXMgZXhhY3QgY29tbWl0LgotIGBPcGVuTm90ZURlcG9zaXRgIHJlLXZlcmlmaWVkIGFnYWluc3QgdGhlIHBpbm5lZCBtYWlubmV0IHBvb2wgcmVsZWFzZTsKICBwb29sIGFkZHJlc3MgY29uZmlybWVkIGZyb20gb2ZmaWNpYWwgU1RSSzIwIHNvdXJjZXMuCi0gV2FsbGV0IGFjY2VwdGFuY2UgcHJvdmVuIG9uIFNlcG9saWEgd2l0aCB0aGUgYWN0dWFsIGJ1eWVyIHdhbGxldAogIChyZWdpc3Rlciwgc2hpZWxkLCB3aXRoZHJhdyArIGludm9rZSwgY29tbWl0bWVudCBiaW5kaW5nIGVuZCB0byBlbmQpLgotIEJhY2tlbmQgcmVjb25jaWxpYXRpb24gZGVzaWduOiBjb21taXRtZW50IC0+IGludGVudCBtYXBwaW5nLCBleGFjdAogIGFtb3VudC90b2tlbiBjaGVja3MsIGV4YWN0bHktb25jZSBjcmVkaXRpbmcgaW4gdGhlIGxlZGdlciwgYW5kIHRoZQogIHByaXZhdGUtcmVmdW5kIHByb2Nlc3MuCi0gT3duZXIvb3BlcmF0b3Iga2V5IGN1c3RvZHkgKHNlcGFyYXRlIGtleXMsIG11bHRpc2lnKSwgYmFsYW5jZSBjYXBzLAogIG1vbml0b3Jpbmcgb24gYFBheW1lbnRSZWNlaXZlZGAgLyBgUHJpdmF0ZVBheW1lbnRSZWNlaXZlZGAsIGFuZCBhCiAgcGF1c2UgcnVuYm9vay4KLSBMZWdhbCByZXZpZXcgZm9yIGVzY3Jvdy9jdXN0b2R5IGluIHRoZSBvcGVyYXRpbmcganVyaXNkaWN0aW9uLgo=
+# Ownerz checkout contracts (escrow + STRK20 helper)
+
+Cairo package with two contracts for Ownerz payment intents, plus a
+test-only mock token:
+
+| Contract | Role |
+| --- | --- |
+| `OwnerzCheckout` | Exactly-once escrow. Public `pay(intent_hash, token, amount, expiry)` pulls funds with `transfer_from`; the operator releases to a beneficiary after off-chain intent verification; anyone can trigger `refund` after expiry, which can only pay the recorded payer. |
+| `OwnerzStrk20Helper` | STRK20 anonymizer/helper. The privacy pool withdraws input tokens to it and calls `privacy_invoke(intent_commitment, token, amount)`; the helper forwards the held tokens into the escrow (`approve` + `pay_from_helper`) and returns an empty `Span<OpenNoteDeposit>`. |
+| `OwnerzStrk20HelperV3` | STRK20 helper for escrow v2 with **no operator pre-registration**: `privacy_invoke(secret, beneficiary, token, amount, note_id)` derives `intent_commitment = poseidon('OWNERZ_INTENT_V3', secret, beneficiary, token, amount)` on-chain, so a quote commitment can only escrow the exact amount/token to the exact beneficiary. Rehearsed on Sepolia 2026-12-22 (helper `0x0137992a89af2e24c44c463a35f20919fb507d3839ba0100ef02161e18b270ff`, class `0x02fa89bac2185a24862be314d8ab81d9ab16bf65381399479a8d937dbb7645b8`, fresh escrow v2 `0x03729a176b504cf110ce02dc06339b53fdb1b2acced5ba6660e7c9100731892d`); real-wallet pool payment and mainnet deployment still pending explicit approval. See `src/helper_v3.cairo` for secret-handling rules and honest privacy limits. |
+| `MockERC20` | Permissionless-mint token for tests and Sepolia dry runs only. Never deploy on mainnet. |
+| `OwnerzCheckoutV2` | Beneficiary-bound escrow (mainnet-candidate design, **deployed on Starknet mainnet 2026-12-22** (rail disabled)). `pay`/`pay_from_helper` bind the beneficiary on-chain; the operator authorizes release after off-chain verification and anyone may then execute it, paying only the bound beneficiary exactly once. This closes the v1 trust assumption that the operator chooses the release destination, and keeps every fund-moving key out of the Worker. Deploy plan/simulation: `../../scripts/mainnet-escrow-dry-run.mjs`; gates: `../../docs/mainnet-rails-checklist.md`. |
+
+**Status: Sepolia lab code, unaudited, not deployed.** Nothing here
+authorizes mainnet use or real funds. STRK20 private top-up is not live in
+Ownerz; see `../../docs/strk20-sepolia.md` for the readiness blockers this
+package does and does not solve.
+
+## How the private path works
+
+```text
+buyer wallet (STRK20)          privacy pool              helper                 escrow
+        |  withdraw + invoke       |                       |                       |
+        |------------------------->|  transfer token       |                       |
+        |                          |---------------------->|                       |
+        |                          |  privacy_invoke       |  approve +            |
+        |                          |  (commitment, token,  |  pay_from_helper      |
+        |                          |   amount)             |---------------------->|
+        |                          |<----------------------|  returns empty span   |
+        |                          |   Span<OpenNoteDeposit> = []                  |
+```
+
+- The empty span is a valid STRK20 helper return: it tells the pool
+  "nothing comes back as an open note", which is correct for an escrow
+  deposit. The funds sit in `OwnerzCheckout` under the commitment key
+  until the operator releases them or the expiry window passes and a
+  refund returns them to the helper (payer of record).
+- Only the pool address pinned in the helper constructor may call
+  `privacy_invoke`. Pool and checkout addresses are immutable in the
+  helper; rotate by deploying a new helper and calling
+  `OwnerzCheckout.set_helper`.
+- `intent_commitment = poseidon(tag, secret)` is derived off-chain (for
+  example tag `'OWNERZ_INTENT_V1'`, secret generated per intent and kept
+  by the backend/buyer). The secret never goes on-chain. The backend maps
+  commitment to intent; the operator releases only after verifying that
+  mapping, the token, and the exact amount off-chain.
+- Anti-double-claim is enforced twice: `claimed[commitment]` in the
+  helper (set before any external call, never cleared) and the escrow's
+  exactly-once payment record under the same key.
+- Privacy honesty: the pool -> helper -> escrow leg is public. Token,
+  amount, timing, and the commitment are visible; only the payer's
+  identity inside the pool is hidden. Exact-amount correlation can still
+  link an intent to a payment. Do not claim amount hiding or anonymity.
+
+## ABI note: local `OpenNoteDeposit`
+
+`src/interfaces.cairo` declares `OpenNoteDeposit { note_id: felt252,
+token: ContractAddress, amount: u128 }` locally instead of depending on
+the `privacy` package from starkware-libs/starknet-privacy. Cairo
+serialization is positional, so this is ABI-compatible with
+`privacy::objects::OpenNoteDeposit` while the field order and types match:
+a span serializes as `[len, note_id, token, amount, ...]` and the empty
+span as `[0]`, which is what the pool deserializes after `privacy_invoke`.
+Before any mainnet deployment, re-verify the struct against the pinned
+pool release and consider depending on the official package instead.
+
+## Roles and trust assumptions
+
+- **Owner** (both contracts): pause/unpause, rotate operator/helper
+  (escrow), expiry window and rescue (helper), transfer ownership.
+- **Operator** (escrow): the only caller of `release`. Trusted to pay the
+  correct beneficiary after off-chain verification; the contract cannot
+  check the intent preimage. A compromised operator can release held
+  funds to anyone, so keep owner and operator on separate keys, ideally
+  multisig, and cap escrow balances operationally.
+- **Pause** blocks new payments (`pay`, `pay_from_helper`,
+  `privacy_invoke`) but never release or refund, so funds cannot be
+  trapped by the pause switch.
+- **Private refunds** return to the helper, because the real payer is
+  hidden by design. The owner recovers them with `rescue`; how a refunded
+  private payer is made whole is an off-chain process that must be
+  designed before this is offered to anyone. Prefer a long expiry window
+  and operator release for private payments.
+- Reentrancy: state transitions are written before token transfers
+  (checks-effects-interactions) and a lock covers each external token
+  call. Tokens are assumed to be standard snake_case ERC20 (Starknet USDC
+  and STRK qualify); fee-on-transfer or rebasing tokens would break the
+  escrow accounting and must not be used.
+
+## Build and test
+
+Toolchain used for this package (pin these or newer compatible versions):
+
+- scarb 2.22.0 (cairo 2.22.0), `starknet` crate 2.22.0
+- snforge 0.65.0 (`snforge_std` 0.65.0) + universal-sierra-compiler 2.12.0
+
+```sh
+cd contracts/ownerz-checkout
+scarb build
+snforge test   # 55 tests: pay/release/refund, exactly-once, pause,
+               # roles, pool-only invoke, claimed anti-double, empty span
+```
+
+## Deploy to Sepolia (dry run, no real funds)
+
+Prerequisites: a Sepolia account with test STRK for fees (sncast account),
+and the **Sepolia privacy pool address** confirmed from the official
+STRK20 docs for the exact pool release you target. Do not guess it, and do
+not reuse a mainnet pool address. Also confirm the Sepolia test token
+address (test USDC) from an official source before wiring anything.
+
+```sh
+export PATH="$HOME/.local/share/scarb-2.22.0/bin:$HOME/.local/share/snfoundry-0.65.0/bin:$PATH"
+cd contracts/ownerz-checkout
+scarb build
+
+# 1. Declare both contracts on Sepolia.
+sncast --account <sepolia-account> declare \
+  --contract-name OwnerzCheckout --network sepolia
+sncast --account <sepolia-account> declare \
+  --contract-name OwnerzStrk20Helper --network sepolia
+
+# 2. Deploy the escrow: constructor(owner, operator).
+sncast --account <sepolia-account> deploy \
+  --class-hash <checkout-class-hash> \
+  --constructor-calldata <owner-address> <operator-address> \
+  --network sepolia
+
+# 3. Deploy the helper: constructor(owner, pool, checkout, expiry_window_secs).
+#    Example window: 604800 (7 days).
+sncast --account <sepolia-account> deploy \
+  --class-hash <helper-class-hash> \
+  --constructor-calldata <owner-address> <sepolia-pool-address> \
+    <checkout-address> 604800 \
+  --network sepolia
+
+# 4. Authorize the helper in the escrow (owner key). Until this runs, the
+#    private path is disabled. set_helper(0) disables it again.
+sncast --account <owner-account> invoke \
+  --contract-address <checkout-address> \
+  --function set_helper --calldata <helper-address> \
+  --network sepolia
+```
+
+Then verify, in order, with test funds only:
+
+1. Public path: approve the escrow on the test token, `pay` a small
+   intent, read `get_payment`, operator `release`, and a second intent
+   refunded after a short expiry. Confirm `PaymentReceived` /
+   `PaymentReleased` / `PaymentRefunded` events on a Sepolia explorer.
+2. Private path: from a STRK20-capable wallet on Sepolia, register in the
+   pool, shield test tokens, then run the withdraw + invoke action
+   targeting the helper with calldata
+   `[intent_commitment, token, amount]` (order must match
+   `privacy_invoke` exactly). Confirm `PrivatePaymentReceived`, the escrow
+   record under the commitment, and that a replay of the same commitment
+   fails.
+3. Negative checks: direct `privacy_invoke` from a user account fails
+   (`only pool`), `pay_from_helper` from anyone but the helper fails,
+   double `pay` / double `release` fail, pause blocks new payments while
+   refund still works.
+
+## Gates before mainnet
+
+- Independent audit of both contracts and this exact commit.
+- `OpenNoteDeposit` re-verified against the pinned mainnet pool release;
+  pool address confirmed from official STRK20 sources.
+- Wallet acceptance proven on Sepolia with the actual buyer wallet
+  (register, shield, withdraw + invoke, commitment binding end to end).
+- Backend reconciliation design: commitment -> intent mapping, exact
+  amount/token checks, exactly-once crediting in the ledger, and the
+  private-refund process.
+- Owner/operator key custody (separate keys, multisig), balance caps,
+  monitoring on `PaymentReceived` / `PrivatePaymentReceived`, and a
+  pause runbook.
+- Legal review for escrow/custody in the operating jurisdiction.
