@@ -73,7 +73,7 @@ export async function toolsPage(
   const cards = data.tools.map((t) => `<article class="card">
     <div class="top"><span class="tid">${esc(t.id)}</span><span class="badge ${t.baseCredits === 0 ? "free" : "paid"}">${esc(t.priceLabel)}</span></div>
     <h3>${esc(t.title)}</h3><p>${esc(t.description.slice(0, 180))}</p>
-    <div class="chips"><span>${esc(t.family)}</span><span>${esc(t.execution)}</span><span>${esc(t.privacyLevel)}</span><span>Starknet mainnet registered</span></div>
+    <div class="chips"><span>${esc(t.family)}</span><span>${esc(t.execution)}</span><span>${esc(t.privacyLevel)}</span><span>Mainnet registered</span></div>
     <div class="links"><a href="/tools?id=${esc(t.id)}">Details →</a><a href="${esc(t.manifestUrl)}">Manifest</a><a href="${esc(t.appUrl)}">Open in app</a></div>
   </article>`).join("");
   const d = detail?.tool;
@@ -84,30 +84,33 @@ export async function toolsPage(
     <dt>Access</dt><dd>${esc(d.access)} · provider ${esc(d.provider)} · privacy ${esc(d.privacyLevel)}</dd>
     <dt>Endpoint</dt><dd><code>${esc(d.endpoint)}</code></dd>
     <dt>Manifest</dt><dd><a class="link" href="${esc(d.manifestUrl)}">${esc(d.manifestUrl)}</a></dd>
-    <dt>Manifest preview hash</dt><dd><code>${esc(d.manifestPreviewHash ?? "unavailable")}</code></dd>
-    <dt>Manifest hash (onchain)</dt><dd><code>${esc(d.manifestHash ?? "unavailable")}</code></dd>
-    <dt>Starknet registry</dt><dd>Registered on Starknet mainnet Cairo registry <code>${esc(STARKNET_TOOL_REGISTRY.mainnet.address)}</code><br>${starknetToolRegistryLinks().mainnet.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Mainnet registry on ${esc(l.name)} ↗</a>`).join(" · ")} · ${starknetToolRegistryLinks().mainnet.registrationTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">33 tools registration tx on ${esc(l.name)} ↗</a>`).join(" · ")}<br>Sepolia registry <code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Sepolia registry on ${esc(l.name)} ↗</a>`).join(" · ")}</dd>
+    </dl><details class="fold"><summary>Registry, hashes &amp; payment</summary><dl>
+    <dt>Preview hash</dt><dd><code>${esc(d.manifestPreviewHash ?? "unavailable")}</code></dd>
+    <dt>Onchain hash</dt><dd><code>${esc(d.manifestHash ?? "unavailable")}</code></dd>
+    <dt>Mainnet registry</dt><dd><code>${esc(STARKNET_TOOL_REGISTRY.mainnet.address)}</code><br>${starknetToolRegistryLinks().mainnet.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")} · ${starknetToolRegistryLinks().mainnet.registrationTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">33-tool tx · ${esc(l.name)} ↗</a>`).join(" · ")}</dd>
+    <dt>Sepolia registry</dt><dd><code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")}</dd>
     <dt>Registration</dt><dd>${esc(TOOL_DISCOVERY_STANDARD.note)}</dd>
-    ${d.registrationBlockers.length ? `<dt>Why not registered</dt><dd><ul>${d.registrationBlockerExplanations.map((b) => `<li>${esc(b)}</li>`).join("")}</ul><p>${esc(d.registrationNextStep)}</p></dd>` : ""}
-    </dl></section>` : "";
+    ${d.registrationBlockers.length ? `<dt>EVM registry blockers</dt><dd><ul>${d.registrationBlockerExplanations.map((b) => `<li>${esc(b)}</li>`).join("")}</ul><p>${esc(d.registrationNextStep)}</p></dd>` : ""}
+    </dl></details></section>` : "";
   const extCards = external ? external.tools.map((t) => `<article class="card ext">
-    <div class="top"><span class="tid">${esc(t.chain)} #${t.toolId}</span><span class="badge extb">not verified by Ownerz</span></div>
+    <div class="top"><span class="tid">${esc(t.chain)} #${t.toolId}</span><span class="badge extb">not verified</span></div>
     <h3>${esc(t.title)}</h3><p>${esc(t.description.slice(0, 180))}</p>
     <div class="chips"><span>external</span><span>not STRK20 · not payable here</span><span>${esc(t.access)}</span><span>manifest ${esc(t.manifestStatus)}</span><span>hash ${t.manifestHashMatches === null ? "unchecked" : t.manifestHashMatches ? "matches" : "MISMATCH"}</span>${t.tags.slice(0, 4).map((tag) => `<span>${esc(tag)}</span>`).join("")}</div>
     <div class="links"><a href="/tools?source=external&chain=${esc(t.chain)}&id=${t.toolId}">Details →</a><a href="${esc(t.metadataURI)}" rel="nofollow noopener">Manifest</a>${t.endpoint ? `<a href="${esc(t.endpoint)}" rel="nofollow noopener">Endpoint</a>` : ""}${t.registryExplorerUrl ? `<a href="${esc(t.registryExplorerUrl)}" target="_blank" rel="nofollow noopener noreferrer">Registry on ${esc(t.registryExplorerName ?? "explorer")} ↗</a>` : ""}</div>
   </article>`).join("") : "";
   const ed = externalDetail?.tool;
   const externalDetailHtml = ed ? `<section class="detail extd"><a class="link" href="/tools?source=external&chain=${esc(ed.chain)}">← External tools</a>
-    <h2>${esc(ed.title)} <span class="badge extb">not verified by Ownerz</span></h2>
-    <p>${esc(ed.description)}</p><dl>
-    <dt>Registry</dt><dd>${esc(ed.chain)} (chain ${ed.chainId}) · tool #${ed.toolId} · <code>${esc(ed.registry)}</code>${ed.registryExplorerUrl ? `<br><a class="link" href="${esc(ed.registryExplorerUrl)}" target="_blank" rel="nofollow noopener noreferrer">Registry on ${esc(ed.registryExplorerName ?? "explorer")} ↗</a>` : ""}</dd>
-    <dt>Creator</dt><dd><code>${esc(ed.creator)}</code>${ed.creatorExplorerUrl ? ` · <a class="link" href="${esc(ed.creatorExplorerUrl)}" target="_blank" rel="nofollow noopener noreferrer">Creator on ${esc(ed.registryExplorerName ?? "explorer")} ↗</a>` : ""} · access ${esc(ed.access)}${ed.access === "gated" ? ` · predicate <code>${esc(ed.accessPredicate)}</code>${ed.accessPredicateExplorerUrl ? ` · <a class="link" href="${esc(ed.accessPredicateExplorerUrl)}" target="_blank" rel="nofollow noopener noreferrer">Predicate ↗</a>` : ""}` : ""}</dd>
+    <h2>${esc(ed.title)} <span class="badge extb">not verified</span></h2>
+    <p>${esc(ed.description)}</p>
+    <p class="warn"><b>Not STRK20 · not payable here.</b> Not verified by Ownerz; credits can't pay, and Ownerz doesn't invoke, proxy or endorse it. Payment goes to the third party (typically x402 USDC on Base/Ethereum). Check creator, hash and endpoint first.</p>
+    <details class="fold"><summary>Registry, creator &amp; manifest</summary><dl>
+    <dt>Registry</dt><dd>${esc(ed.chain)} (chain ${ed.chainId}) · tool #${ed.toolId} · <code>${esc(ed.registry)}</code>${ed.registryExplorerUrl ? `<br><a class="link" href="${esc(ed.registryExplorerUrl)}" target="_blank" rel="nofollow noopener noreferrer">${esc(ed.registryExplorerName ?? "Explorer")} ↗</a>` : ""}</dd>
+    <dt>Creator</dt><dd><code>${esc(ed.creator)}</code>${ed.creatorExplorerUrl ? ` · <a class="link" href="${esc(ed.creatorExplorerUrl)}" target="_blank" rel="nofollow noopener noreferrer">${esc(ed.registryExplorerName ?? "Explorer")} ↗</a>` : ""} · access ${esc(ed.access)}${ed.access === "gated" ? ` · predicate <code>${esc(ed.accessPredicate)}</code>${ed.accessPredicateExplorerUrl ? ` · <a class="link" href="${esc(ed.accessPredicateExplorerUrl)}" target="_blank" rel="nofollow noopener noreferrer">Predicate ↗</a>` : ""}` : ""}</dd>
     <dt>Manifest</dt><dd><a class="link" href="${esc(ed.metadataURI)}" rel="nofollow noopener">${esc(ed.metadataURI)}</a> · ${esc(ed.manifestStatus)} · hash ${ed.manifestHashMatches === null ? "unchecked" : ed.manifestHashMatches ? "matches onchain" : "MISMATCH with onchain"} · origin ${esc(ed.originBinding)}</dd>
-    <dt>Manifest hash</dt><dd><code>${esc(ed.manifestHash)}</code></dd>
-    <dt>Endpoint</dt><dd>${ed.endpoint ? `<code>${esc(ed.endpoint)}</code>` : "not readable from manifest"}</dd>
-    ${ed.pricing ? `<dt>Pricing (manifest)</dt><dd><code>${esc(ed.pricing)}</code></dd>` : ""}
-    <dt>Warning</dt><dd><b>Not STRK20 and not payable here.</b> External tool, not verified by Ownerz. Ownerz credits cannot pay for it and Ownerz does not invoke, proxy, or endorse it. Any payment would go directly to the third party under its own terms (typically x402 USDC on Base/Ethereum). Check creator, hash, and endpoint before any use or payment.</dd>
-    </dl></section>` : "";
+    <dt>Hash</dt><dd><code>${esc(ed.manifestHash)}</code></dd>
+    <dt>Endpoint</dt><dd>${ed.endpoint ? `<code>${esc(ed.endpoint)}</code>` : "not in manifest"}</dd>
+    ${ed.pricing ? `<dt>Pricing</dt><dd><code>${esc(ed.pricing)}</code></dd>` : ""}
+    </dl></details></section>` : "";
   const sourceTabs = [["ownerz", "Ownerz tools"], ["external", "External · not verified"]]
     .map(([v, label]) => `<a class="tab${source === v ? " on" : ""}" href="/tools?source=${v}${v === "external" ? `&chain=${chain}` : ""}">${label}</a>`).join("")
     + (source === "external" ? ["base", "ethereum"].map((c) =>
@@ -130,7 +133,8 @@ export async function toolsPage(
 .wrap{max-width:1120px;margin:0 auto;padding:18px 18px 64px}${NAVBAR_CSS}
 .hero{padding:26px 4px 6px}.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;color:#99b0ff;text-transform:uppercase}
 h1{font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}.hero p{color:#a9b6d9;max-width:760px;line-height:1.6}
-.hero-details{margin-top:6px}.hero-details summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#99b0ff}
+.hero-details{margin-top:6px}.hero-details summary,.fold summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#99b0ff}
+.fold{margin-top:10px}
 .search{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 12px}.search input,.search select{padding:12px 16px;border-radius:2px;border:1px solid rgba(112,145,255,.4);background:rgba(10,16,48,.7);color:#fff;font-size:14px;min-width:0}
 .search input{flex:1 1 240px}.search button{padding:12px 22px;border-radius:2px;border:1px solid rgba(112,145,255,.6);background:linear-gradient(145deg,rgba(112,145,255,.3),rgba(112,145,255,.3));color:#fff;font-weight:700;cursor:pointer}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}.tab{padding:8px 14px;border-radius:2px;border:1px solid rgba(112,145,255,.4);color:#d2ddf7;text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px;text-transform:capitalize}
@@ -155,11 +159,11 @@ h1{font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}.hero p{col
 <h1>Tools agents can find.</h1>
 <p>33 Ownerz tools, registered on Starknet. Quote before charge.</p>
 <details class="hero-details"><summary>Registry &amp; payments</summary>
-<p class="note">First known ERC-8257-style Cairo registry on Starknet (searched 2026-12-22; no prior registry found). Registered creators can charge per invocation through escrow, public or private STRK20 where enabled; payout goes to the creator, never Ownerz credits. Cap ~USD 10 per invocation plus mainnet caps USD 10/20/200. External EVM tools stay behind the External · not verified tab: not STRK20, not payable here.</p>
-<p class="note">Mainnet registry <code>${esc(STARKNET_TOOL_REGISTRY.mainnet.address)}</code><br>
-${starknetToolRegistryLinks().mainnet.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Mainnet registry on ${esc(l.name)} ↗</a>`).join(" · ")}
-· ${starknetToolRegistryLinks().mainnet.deployTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Deploy tx on ${esc(l.name)} ↗</a>`).join(" · ")} · ${starknetToolRegistryLinks().mainnet.registrationTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">33 tools registration tx on ${esc(l.name)} ↗</a>`).join(" · ")}<br>
-Sepolia registry <code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Sepolia registry on ${esc(l.name)} ↗</a>`).join(" · ")}</p></details></section>
+<p class="note">First known ERC-8257-style Cairo registry on Starknet (searched 2026-12-22; none found before). Creators charge per invocation via escrow, public or private STRK20 where enabled; payout to the creator, never Ownerz credits. Caps ~USD 10/invocation, mainnet USD 10/20/200. External EVM tools: not verified, not STRK20, not payable here.</p>
+<p class="note">Mainnet <code>${esc(STARKNET_TOOL_REGISTRY.mainnet.address)}</code><br>
+${starknetToolRegistryLinks().mainnet.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")}
+· ${starknetToolRegistryLinks().mainnet.deployTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Deploy · ${esc(l.name)} ↗</a>`).join(" · ")} · ${starknetToolRegistryLinks().mainnet.registrationTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">33-tool tx · ${esc(l.name)} ↗</a>`).join(" · ")}<br>
+Sepolia <code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")}</p></details></section>
 <form class="search" method="get" action="/tools"><input type="hidden" name="source" value="${source}">${source === "external" ? `<input type="hidden" name="chain" value="${chain}">` : ""}
 <input name="q" value="${query}" placeholder="Search tools: ocr, redact, metadata, agents…" maxlength="128" aria-label="Search tools">
 <select name="price" aria-label="Price"><option value="">Free + paid</option><option value="free"${q.price === "free" ? " selected" : ""}>Free</option><option value="paid"${q.price === "paid" ? " selected" : ""}>Paid</option></select>
@@ -169,16 +173,12 @@ ${detailHtml}${externalDetailHtml}
 ${source === "ownerz" ? `<h2>Ownerz tools</h2><p class="note">${data.total} tools · page ${data.page} of ${data.pages} · JSON: <a class="link" href="/api/tools">/api/tools</a> · Agents: <a class="link" href="/agents">/agents</a></p>
 <div class="grid">${cards || "<p>No Ownerz tools match. Try a shorter search.</p>"}</div>` : ""}
 ${external ? `<h2>External tools · ${esc(external.chain)} · not verified by Ownerz</h2>
-<p class="warn"><b>Not STRK20 · not payable here.</b> These are third-party tools from the ERC-8257 EVM
-registry on ${esc(external.chain)}. Ownerz credits cannot pay for them, Ownerz does not invoke or proxy
-them, and any payment would go directly to the third party under its own terms (typically x402 USDC on
-Base/Ethereum). Listing here is discovery only, not verification or endorsement.</p>
-<p class="note">${external.rpcOk ? `${external.total} matching · registry total ${external.registryTotal} · scanned ${external.scanned}${external.truncated ? " (newest only)" : ""}` : "Registry RPC did not respond; showing no external tools rather than inventing any."}
+<p class="warn"><b>Not verified · not STRK20 · not payable here.</b> Third-party ERC-8257 EVM tools on ${esc(external.chain)}; credits can't pay and Ownerz doesn't invoke or proxy them. Payment goes to the third party (typically x402 USDC). Discovery only, not endorsement.</p>
+<p class="note">${external.rpcOk ? `${external.total} matching · registry total ${external.registryTotal} · scanned ${external.scanned}${external.truncated ? " (newest only)" : ""}` : "Registry RPC did not respond; showing none rather than inventing any."}
 · JSON: <a class="link" href="/api/tools?source=external&chain=${chain}">/api/tools?source=external&chain=${chain}</a></p>
-<p class="note">${esc(external.warning)} ${esc(external.searchScope)}</p>
+<p class="note">${esc(external.searchScope)}</p>
 <div class="grid">${extCards || "<p>No external tools match on this page.</p>"}</div>` : ""}
 <nav class="pager">${activePage > 1 ? pager("← Previous", activePage - 1) : ""}<span>Page ${activePage} of ${activePages}</span>${activePage < activePages ? pager("Next →", activePage + 1) : ""}</nav>
-<p class="note">${esc(TOOL_DISCOVERY_STANDARD.note)} Manifest preview hashes commit to the served manifest JSON;
-the manifest hash is committed in the Starknet mainnet and Sepolia registries.</p>
+<details class="fold"><summary>Registry note</summary><p class="note">${esc(TOOL_DISCOVERY_STANDARD.note)} Preview hashes commit to the served manifest JSON; the manifest hash is committed onchain (mainnet + Sepolia).</p></details>
 ${footerHtml()}</div></body></html>`;
 }
