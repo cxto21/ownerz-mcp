@@ -38,6 +38,21 @@ describe("site identity", () => {
     expect(LLMS_TXT.startsWith(`# ${SITE_TITLE}`)).toBe(true);
   });
 
+  it("states the PQC-first, never-the-bottleneck criterion in llms.txt", () => {
+    expect(LLMS_TXT).toContain("PQC-first, never the");
+    expect(LLMS_TXT).toContain("hybrid classical+PQC is a");
+    expect(LLMS_TXT).toContain("classical-only is an explicit, labeled fallback");
+    expect(LLMS_TXT).toContain("never a silent downgrade");
+    expect(LLMS_TXT).toContain("Versioned algorithm identifiers");
+    const agents = readFileSync(new URL("../AGENTS.md", import.meta.url), "utf8");
+    const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+    const pqc = readFileSync(new URL("../docs/pqc.md", import.meta.url), "utf8");
+    for (const text of [agents, readme, pqc]) {
+      expect(text).toContain("never the bottleneck");
+      expect(text).toContain("silent");
+    }
+  });
+
   it("serves a transparent butterfly favicon set with crisp sizes", () => {
     for (const size of [16, 32, 48, 180, 192, 512]) {
       const png = Buffer.from(OWNERZ_FAVICONS_BASE64[size], "base64");
