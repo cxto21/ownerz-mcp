@@ -73,7 +73,7 @@ export function normalizeUsername(raw: unknown): string {
   return name;
 }
 
-/** Anti-squatting price by length, in credits (100 = USD 1). */
+/** Anti-squatting price by length, in credits (100 credits ≈ ~USD 1 estimated reference; credits only, no external cash value). */
 export function usernameCredits(username: string): number {
   if (typeof username !== "string" || username.length < 3 || username.length > 24) {
     throw new OwnerzError("invalid_username", "Username must be 3-24 chars: lowercase letters, digits, underscore, starting with a letter");
