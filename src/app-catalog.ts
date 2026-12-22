@@ -19,7 +19,7 @@ export type WebParam = {
   // Conditional field: only shown (and enabled) when another param has
   // this exact value. Hidden fields keep their saved value but are not
   // presented as applicable to the current selection.
-  showWhen?: { param: string; equals?: string; notEquals?: string };
+  showWhen?: { param: string; equals?: string; equalsAny?: string[]; notEquals?: string };
   // Progressive disclosure: rendered inside a collapsed "More options"
   // group so the basic form fits one screen (P0 channels). Advanced
   // values still submit exactly as before.
@@ -355,10 +355,12 @@ const ACCOUNT_TOOLS = [
         { value: "claim_referral", label: "Claim a referral code someone gave me" },
         { value: "telegram_link", label: "Link Telegram (gated until the group opens)" },
         { value: "telegram_confirm", label: "Confirm my Telegram link" }] },
-      { name: "proof_url", type: "url", label: "Post URL (for verified-post actions)", optional: true, placeholder: "https://x.com/you/status/...",
-        hint: "Your post must contain your Season 1 code or tracked link (shown by the status action) and be public so Ownerz can verify it. Original posts only; disclose Season 1, for example #OwnerzSeason1. Spam, copied text, and bought engagement earn nothing." },
-      { name: "referral_code", type: "input", label: "Referral code (for claim action)", optional: true, placeholder: "code from a friend",
-        hint: "Claimable within 30 days of creating your account. Self-referrals are blocked; your referrer earns only when you really use a tool." },
+      { name: "proof_url", type: "url", label: "Public post URL *", placeholder: "https://x.com/you/status/123...",
+        showWhen: { param: "action", equalsAny: ["daily_share", "weekly_post"] },
+        hint: "Required. Paste the public link to your post. It must contain your Season 1 code or tracked link and #OwnerzSeason1." },
+      { name: "referral_code", type: "input", label: "Referral code *", placeholder: "Paste the code from your friend",
+        showWhen: { param: "action", equals: "claim_referral" },
+        hint: "Required. Paste the code a friend gave you. Claimable within 30 days of creating your account." },
     ] as WebParam[],
   },
   {
