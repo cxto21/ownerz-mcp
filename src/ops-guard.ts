@@ -133,7 +133,7 @@ export async function assertRailEnabled(
 }
 
 /**
- * Value caps per account/day and global/day, in credits (100 = USD 1).
+ * Value caps per account/day and global/day, in credits (100 credits ≈ ~USD 1 estimated reference; credits only, no external cash value).
  * Sepolia defaults are deliberately far above current testnet use so
  * they never break legitimate work; they exist to bound a runaway.
  * Mainnet defaults are very low by design and mainnet is open with low caps
