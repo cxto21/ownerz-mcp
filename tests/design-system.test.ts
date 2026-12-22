@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { DESIGN_SYSTEM_CSS } from "../src/design-system";
-import { NAVBAR_CSS } from "../src/navbar";
+import { NAVBAR_CSS, navbarHtml } from "../src/navbar";
 
 describe("original Ownerz design system", () => {
   it("uses the sampled ownerz.pages.dev palette, no drift colours", () => {
@@ -80,6 +80,44 @@ describe("original Ownerz design system", () => {
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar .side-sec{display:block!important");
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-bottomnav{display:flex!important;position:fixed");
     expect(DESIGN_SYSTEM_CSS).toContain("body{padding-left:0!important;padding-bottom:74px}");
+  });
+
+  it("v10: gift-only earn entry, claim and Season 1 in its menu", () => {
+    const html = navbarHtml("/");
+    // No independent Claim button crowding the navbar.
+    expect(html).not.toContain("claim-trial-btn");
+    expect(html).not.toContain("Claim free trial credits");
+    expect(html).toContain('id="giftBtn"');
+    expect(html).toContain('id="giftDot"');
+    expect(html).toContain('id="giftClaimItem"');
+    expect(html).toContain("<b>Claim free trial</b>");
+    expect(html).toContain('href="/season-1"');
+    expect(html).toContain("25 credits · Sepolia testnet · once per wallet");
+    expect(html).toContain("d.trial_claimed");
+    expect(DESIGN_SYSTEM_CSS).toContain(".earn-cluster{grid-area:earn");
+    expect(DESIGN_SYSTEM_CSS).toContain('grid-template-areas:"burger logo search nav earn credits"');
+    // Gift icon precisely centered: square button, zero padding,
+    // block svg auto-margined at every breakpoint.
+    expect(DESIGN_SYSTEM_CSS).toContain(".gift-btn{position:relative;width:44px;height:44px;min-width:44px;padding:0;margin:0;line-height:0;display:grid;place-items:center;place-content:center");
+    expect(DESIGN_SYSTEM_CSS).toContain(".gift-btn svg{display:block;width:22px;height:22px;margin:auto");
+    expect(DESIGN_SYSTEM_CSS).toContain(".gift-btn{width:42px;height:42px;min-width:42px}");
+    expect(DESIGN_SYSTEM_CSS).toContain(".gift-btn{width:40px;height:40px;min-width:40px}");
+    expect(DESIGN_SYSTEM_CSS).not.toContain(".claim-trial-btn");
+  });
+  it("v11: minimal headers, details behind disclosure", () => {
+    const home = readFileSync("src/web.ts", "utf8");
+    const app = readFileSync("src/app-page.ts", "utf8");
+    const tools = readFileSync("src/tools-explorer.ts", "utf8");
+    expect(home).toContain("// Private tools · Mainnet + Sepolia");
+    expect(home).toContain("Wallet, not account. Exact price before every charge, signed receipt after.");
+    expect(home).toContain("Claim free trial · Sepolia");
+    expect(app).toContain("Free tools run free. Paid tools quote exact credits (~USD estimated) before you run.");
+    expect(app).toContain("<summary>Network &amp; caps</summary>");
+    expect(app).not.toContain("no agent required");
+    expect(tools).toContain("// Tool registry · Mainnet + Sepolia");
+    expect(tools).toContain("33 Ownerz tools, registered on Starknet. Quote before charge.");
+    expect(tools).toContain("<summary>Registry &amp; payments</summary>");
+    expect(tools).not.toContain("ByteArray manifest URI/endpoint");
   });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);

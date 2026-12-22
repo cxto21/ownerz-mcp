@@ -389,4 +389,64 @@ export const OWNERZ_V9_CSS = `
  html:not(.sidebar-collapsed) header.brand .brand-logo{display:none}
 }
 `;
-export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS + OWNERZ_V8_CSS + OWNERZ_V9_CSS;
+
+// Earn entry point in the sticky header (owner request): one gift
+// button only, no independent Claim button crowding the navbar. Its
+// menu offers Claim trial and Season 1; the badge dot and the claim
+// item hide once the Sepolia trial is claimed (session
+// trial_claimed), while Season 1 stays reachable. Trial stays
+// Sepolia-only and is labeled as such.
+export const OWNERZ_V10_CSS = `
+.earn-cluster{grid-area:earn;display:flex;align-items:center;justify-content:center;align-self:center;flex:none;position:relative;z-index:2}
+.gift-wrap{position:relative;flex:none;display:flex;align-items:center;justify-content:center}
+.gift-btn{position:relative;width:44px;height:44px;min-width:44px;padding:0;margin:0;line-height:0;display:grid;place-items:center;place-content:center;align-items:center;justify-items:center;box-sizing:border-box;border-radius:2px;border:1px solid rgba(153,176,255,.65);background:rgba(112,145,255,.14);color:#dbe6ff;cursor:pointer}
+.gift-btn:hover{background:rgba(112,145,255,.26);color:#fff}
+.gift-btn svg{display:block;width:22px;height:22px;margin:auto;flex:none}
+.gift-dot[hidden],.gift-menu a[hidden]{display:none!important}
+.gift-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#2ee66b;box-shadow:0 0 8px rgba(46,230,107,.9)}
+.gift-menu{position:absolute;top:calc(100% + 10px);right:0;width:min(300px,86vw);padding:12px;border:1px solid rgba(112,145,255,.5);border-radius:2px;background:rgba(5,8,18,.98);box-shadow:0 24px 70px rgba(0,0,0,.55);z-index:96}
+.gift-menu p{margin:2px 4px 10px;font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#99b0ff}
+.gift-menu a{display:block;padding:11px 12px;border:1px solid rgba(112,145,255,.28);border-radius:2px;color:#eef3ff;text-decoration:none;margin-top:8px;background:rgba(112,145,255,.06)}
+.gift-menu a:hover{background:rgba(112,145,255,.16)}
+.gift-menu b{display:block;font-size:14px}
+.gift-menu small{display:block;margin-top:3px;color:#a9b6d9;font-size:12px;line-height:1.45}
+@media(min-width:1600px){
+ header.brand{grid-template-columns:auto auto minmax(110px,170px) minmax(0,1fr) auto auto!important;grid-template-areas:"burger logo search nav earn credits"!important;column-gap:12px!important}
+}
+@media(min-width:1280px) and (max-width:1599px){
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto auto!important;grid-template-areas:"burger logo nav earn credits"!important;column-gap:9px!important}
+ .nav-search{display:none!important}
+ header.brand nav.nav a{padding:8px 5px!important;font-size:11.5px!important}
+}
+@media(min-width:1024px) and (max-width:1279px){
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto auto!important;grid-template-areas:"burger logo nav earn credits"!important;column-gap:9px!important}
+ .nav-search{display:none!important}
+ header.brand nav.nav a{padding:8px 5px!important;font-size:11.5px!important}
+}
+@media(min-width:641px) and (max-width:1023px){
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto auto!important;grid-template-areas:"burger logo nav earn credits"!important;column-gap:9px!important}
+}
+@media(max-width:760px){
+ .gift-menu{position:fixed;top:64px;right:8px;left:auto;width:min(300px,calc(100vw - 16px))}
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto auto!important;grid-template-areas:"burger logo nav earn credits"!important;column-gap:7px!important}
+ header.brand nav.nav{display:none!important}
+}
+@media(max-width:640px){
+ header.brand .brand-logo img{width:112px!important;height:40px!important}
+ .gift-btn{width:42px;height:42px;min-width:42px}
+}
+header.brand .brand-logo{overflow:hidden}header.brand .brand-logo img{max-width:100%}
+@media(max-width:480px){
+ header.brand{column-gap:5px!important;padding:5px 7px!important}
+ header.brand .brand-logo img{width:92px!important;height:34px!important}
+ .ownerz-burger{width:38px;height:42px}
+ .gift-btn{width:42px;height:42px;min-width:42px}
+ header.brand .credits-pill{padding:6px 7px!important;gap:4px!important;font-size:11px!important}
+ header.brand .net-tag{padding:2px 4px!important;font-size:9px!important;letter-spacing:.05em}
+}
+@media(max-width:380px){
+ header.brand .brand-logo img{width:78px!important;height:30px!important}
+ .gift-btn{width:40px;height:40px;min-width:40px}
+}
+`;
+export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS + OWNERZ_V8_CSS + OWNERZ_V9_CSS + OWNERZ_V10_CSS;
