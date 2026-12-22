@@ -131,3 +131,5 @@ only the exact detected minutes. Whisper large-v3-turbo list price checked
 5 credits for the first, so margin stays above 97% even beyond the 10,000
 free Neurons/day. Daily caps (10/account, 30 global, max 300 audio-minutes)
 bound worst-case provider cost to about USD 0.15/day.
+
+Dollar figures marked with ~ are estimated reference values for Ownerz credits only. Credits are usable only inside Ownerz tools; they are not cash, fiat, a token, or an external market asset, and they are not redeemable, transferable, or convertible outside Ownerz. Actual top-up, payment-link, and paid-unlock amounts are shown separately as the exact token amount (for example USDC or STRK) before signing.
