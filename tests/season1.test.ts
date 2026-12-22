@@ -465,6 +465,14 @@ describe("season 1 launch subroute and bounded history", () => {
     expect(html).toContain("season_1");
     expect(html).toContain("/api/season/status");
     expect(html).toContain('aria-label="Season 1 program"');
+    const proof = tool.params.find((p) => p.name === "proof_url")!;
+    const referral = tool.params.find((p) => p.name === "referral_code")!;
+    expect(proof.optional).toBeUndefined();
+    expect(proof.showWhen).toEqual({ param: "action", equalsAny: ["daily_share", "weekly_post"] });
+    expect(referral.optional).toBeUndefined();
+    expect(referral.showWhen).toEqual({ param: "action", equals: "claim_referral" });
+    expect(html).toContain("equalsAny");
+    expect(html).toContain("Public post URL is required");
     for (let n = 0; n < 3; n++) {
       await awardSeasonPoints(env, {
         accountId: "acct_hist", kind: "discover_free_tool", category: "product",
