@@ -2,6 +2,15 @@
   "name": "ownerz-mcp",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-18",
+  "workers_dev": true,
+  // Dashboard-only vars/secrets (BENEFICIARY_ADDRESS, TELEGRAM_BOT_TOKEN,
+  // TELEGRAM_WEBHOOK_SECRET, RECEIPT_PRIVATE_KEY_JWK, ...) are never in
+  // this file. keep_vars stops a deploy from wiping dashboard vars;
+  // wrangler deploy never deletes secrets. See docs/devops.md.
+  "keep_vars": true,
+  "routes": [
+    { "pattern": "ownerz.naiamstudio.com/*", "zone_name": "naiamstudio.com" }
+  ],
   "compatibility_flags": [
     "nodejs_compat",
     "webcrypto_modern_algorithms"
@@ -19,7 +28,6 @@
     "TOKEN_GATE_ANONYMIZER_USDC_ADDRESS": "0x07740e208c324ec6cc098c97b1ce3f4e8bbdbbc20c70b541726ba45fbdbc711d",
     "PRIVACY_BRIDGE_ENABLED": "true",
     "PRIVACY_BRIDGE_MAINNET_APPROVED": "false",
-    "BENEFICIARY_ADDRESS": "0x074b985112a5a3a67b1f0719c92650695fd29858117a40b5dbda831fddbe3cb0",
     "RECEIPT_PUBLIC_KEY_JWK": "{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"zZORRM4fdU4GUY0NjJu-iYph0i38DSdS5G6zVh0sCyQ\"}",
     "OWNERZ_ENVIRONMENT": "production",
     "OWNERZ_KILL_SWITCH": "false",
@@ -35,7 +43,9 @@
     "TRANSCRIBE_ENABLED": "true",
     "SCREENSHOT_ENABLED": "true",
     "TURNSTILE_ENABLED": "false",
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAG2ghdjI7NHGHBeb"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG2ghdjI7NHGHBeb",
+    "TELEGRAM_GROUP_CHAT_ID": "-1005673696436",
+    "TELEGRAM_BOT_USERNAME": ""
   },
   "d1_databases": [
     {
@@ -58,5 +68,18 @@
     "crons": [
       "17 4 * * *"
     ]
+  },
+  // Preview/staging design (free, not deployed by default): a second
+  // Worker on workers.dev only. Before first use create SEPARATE D1/KV
+  // for preview and replace the IDs below; never share production
+  // D1/KV with preview. Deploy: wrangler deploy --env preview
+  "env": {
+    "preview": {
+      "name": "ownerz-mcp-preview",
+      "workers_dev": true,
+      "routes": [],
+      "keep_vars": true,
+      "vars": { "OWNERZ_ENVIRONMENT": "preview", "OWNERZ_KILL_SWITCH": "false" }
+    }
   }
 }

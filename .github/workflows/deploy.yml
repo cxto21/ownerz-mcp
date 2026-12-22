@@ -1,0 +1,73 @@
+name: Deploy
+
+# Manual or version-tag deploys only. No autodeploy on main until the
+# owner explicitly approves it. See docs/devops.md.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Environment protection (required reviewer) is configured in
+    # GitHub Settings > Environments > production. Fork PRs never
+    # receive environment secrets.
+    environment: production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check:version
+      - run: npm run check:supply-chain
+      - run: npm run check:privacy-preflight
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:context
+      - name: Bundle size budget (free plan compressed limit 3 MiB)
+        run: |
+          npx wrangler deploy --dry-run --outdir dist-ci
+          size=$(gzip -c dist-ci/index.js | wc -c)
+          echo "Compressed bundle: $size bytes" >> "$GITHUB_STEP_SUMMARY"
+          test "$size" -lt 3145728
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+      - name: Post-deploy smoke (health version must match package.json)
+        run: |
+          want=$(node -p "require('./package.json').version")
+          for i in 1 2 3 4 5 6; do
+            got=$(curl -sf https://ownerz.naiamstudio.com/health | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).version))" || true)
+            [ "$got" = "$want" ] && break
+            sleep 10
+          done
+          echo "health version=$got want=$want" >> "$GITHUB_STEP_SUMMARY"
+          test "$got" = "$want"
+          for path in / /app /api/catalog /agents /tools /llms.txt; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://ownerz.naiamstudio.com$path")
+            echo "$path $code" >> "$GITHUB_STEP_SUMMARY"
+            test "$code" = "200"
+          done
+      - name: Failure summary and rollback instructions
+        if: failure()
+        run: |
+          {
+            echo "## Deploy failed"
+            echo "No automatic rollback ran. To roll back manually:"
+            echo '```'
+            echo "npx wrangler rollback   # pick the previous version"
+            echo '```'
+            echo "Then verify https://ownerz.naiamstudio.com/health version."
+          } >> "$GITHUB_STEP_SUMMARY"

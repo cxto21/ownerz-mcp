@@ -24,7 +24,9 @@
     "test:context": "node --test context-agent/test/context.check.mjs",
     "test:all": "npm test && npm run test:context",
     "check:supply-chain": "node scripts/supply-chain-check.mjs",
-    "check:privacy-preflight": "node scripts/privacy-preflight.mjs"
+    "check:privacy-preflight": "node scripts/privacy-preflight.mjs",
+    "check:version": "node scripts/check-version.mjs",
+    "deploy:preview": "wrangler deploy --env preview"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",

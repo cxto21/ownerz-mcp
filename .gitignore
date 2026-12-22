@@ -15,9 +15,8 @@ coverage/
 *.pem
 *.key
 
-# Operator deployment config (contains real account/database IDs).
-# Copy wrangler.example.jsonc to wrangler.jsonc and fill in your own values.
-wrangler.jsonc
+# wrangler.jsonc is committed config-as-code: IDs and public addresses
+# only, never secrets (see docs/devops.md). Forks replace the IDs.
 
 # Logs and OS noise
 *.log
