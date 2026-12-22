@@ -13,7 +13,7 @@ describe("topup wallet UX (no dead clicks)", () => {
   it("shows a prominent waiting-for-wallet banner with extension guidance", () => {
     expect(html).toContain('id="walletWait"');
     expect(html).toContain("Waiting for your wallet extension");
-    expect(html).toContain("opened behind this window");
+    expect(html).toContain("Click the wallet toolbar icon");
     expect(html).toContain("showWalletWait");
     expect(html).toContain("setPayBusyUI(true)");
   });
@@ -21,7 +21,7 @@ describe("topup wallet UX (no dead clicks)", () => {
     expect(html).toContain('id="privateTopupNote"');
     expect(html).toContain("refreshPrivateRailNote");
     expect(html).toContain("/api/mainnet/owner-action");
-    expect(html).toContain("Private STRK20 mainnet is open: helper authorized on-chain");
+    expect(html).toContain("Private STRK20 · mainnet open: shield pack + pool fee first");
     expect(html).not.toMatch(/id="privateTopup"[^>]*disabled/);
   });
   it("pack selection works from modal event and ?topup= param", () => {
@@ -34,7 +34,7 @@ describe("topup wallet UX (no dead clicks)", () => {
   });
   it("trial explains Sepolia-only on mainnet instead of dying", () => {
     expect(html).toContain("Trial is Sepolia testnet only");
-    expect(html).toContain("mainnet starts at zero by design");
+    expect(html).toContain("mainnet starts at 0");
     expect(html).toContain("refreshTrialButton");
   });
   it("private intent creation reuses an unpaid pending intent", () => {

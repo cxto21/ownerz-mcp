@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   DEFAULT_GATE_THRESHOLD, channelConfirmSummary, freeTruthNote,
   isTrulyFreeUsable, panelQuoteCredits, paymentModeConsequence,
   priceText, privatePreflightLadder, quoteGate, signingSheet,
 } from "../src/ux-p0";
 import { webCatalog } from "../src/app-catalog";
-import { freeToolsPage } from "../src/seo-landings";
 import { navbarHtml, NAVBAR_CSS } from "../src/navbar";
 import { appPage } from "../src/app-page";
 
@@ -54,13 +54,13 @@ describe("quote-gated Run (P0-1)", () => {
     const html = appPage("https://ownerz.naiamstudio.com");
     expect(html).toContain("quoteGateState");
     expect(html).toContain("scheduleAutoQuote");
-    expect(html).toContain("Run unlocks when the exact quote");
+    expect(html).toContain("Exact quote first. Nothing charged yet.");
     expect(html).toContain("position:sticky;bottom:0");
     expect(html).toContain('id="quoteNote"');
   });
 });
 
-describe("free-tools truth (P0-5)", () => {
+describe("free filter truth (P0-5)", () => {
   it("only truly free usable tools count as free", () => {
     const catalog = webCatalog();
     const byId = new Map(catalog.map((t) => [t.id, t]));
@@ -81,14 +81,11 @@ describe("free-tools truth (P0-5)", () => {
     expect(freeTruthNote(byId.get("private_agent")!)).toContain("you pay Proton");
   });
 
-  it("/free-tools lists free first and labels paid/mainnet as not free", () => {
-    const html = freeToolsPage("https://ownerz.naiamstudio.com");
-    const freeSection = html.split('id="not-free-tools"')[0];
-    expect(freeSection).toContain("Free tools — no payment");
-    expect(freeSection).not.toContain("OCR: extract text");
-    expect(freeSection).not.toContain("Private AI agent");
-    expect(html).toContain("Not free");
-    expect(html).toContain("Mainnet only");
+  it("free filter lives on home catalog, no /free-tools page", () => {
+    const idx = readFileSync("src/index.ts", "utf8");
+    expect(idx).toContain('c.redirect("/?filter=free#catalog", 301)');
+    const web = readFileSync("src/web.ts", "utf8");
+    expect(web).toContain('new URLSearchParams(location.search).get("filter")');
   });
 });
 

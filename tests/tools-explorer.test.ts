@@ -43,6 +43,16 @@ describe("tool discovery explorer", () => {
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("/api/tools");
   });
+  it("keeps registry/payment detail collapsible with honest first-known claim", async () => {
+    const html = await toolsPage(ORIGIN, {}, "0.32.71");
+    expect(html).toContain("<summary>Registry &amp; payments</summary>");
+    expect(html).toContain("First known ERC-8257-style Cairo registry on Starknet (searched 2026-12-22; none found before)");
+    expect(html).toContain("payout to the creator, never Ownerz credits");
+    expect(html).toContain("<summary>Registry note</summary>");
+    const detail = await toolsPage(ORIGIN, { id: "ocr_image" }, "0.32.71");
+    expect(detail).toContain("<summary>Registry, hashes &amp; payment</summary>");
+    expect(detail).toContain("https://voyager.online/contract/0x074fea5914e720b1c58d1fdfdd3fea13b50e55cf7f7ac35453002a0346ec582d");
+  });
   it("page defaults to Ownerz tools only, external behind explicit tab", async () => {
     for (const q of [{}, { source: "all" }, { source: "bogus" }]) {
       const html = await toolsPage(ORIGIN, q, "0.32.37");
