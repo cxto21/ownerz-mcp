@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   authenticate,
   claimTrialKey,
@@ -222,9 +222,23 @@ describe("slice 0.3 ledger/jobs/receipts by network (migration 0033)", () => {
     // Replay on sepolia returns the sepolia job.
     const replay: any = await runTool(env, auth, "text_to_pdf", { text: "hello" }, "shared-key");
     expect(replay.job_id).toBe(job.job_id);
-    // Mainnet auth is rejected before charge, never served the sepolia job.
+    // Mainnet auth is never served the sepolia job: the mainnet row
+    // owns this key with different input, so it conflicts, no charge.
+    const sepoliaBefore = (await getBalance(env, auth)).available_credits;
     await expect(runTool(env, { ...auth, network: "starknet-mainnet" }, "text_to_pdf", { text: "hello" }, "shared-key"))
-      .rejects.toMatchObject({ code: "network_not_enabled" });
+      .rejects.toMatchObject({ code: "idempotency_conflict" });
+    expect((await getBalance(env, auth)).available_credits).toBe(sepoliaBefore);
+    // Funded mainnet runs under a fresh key and settles on mainnet only.
+    db.prepare(
+      "INSERT INTO account_balances (account_id, network, available_credits, reserved_credits, spent_credits) VALUES ('acct_1','starknet-mainnet',100,0,0)",
+    ).run();
+    const mainnetJob: any = await runTool(
+      env, { ...auth, network: "starknet-mainnet" }, "text_to_pdf", { text: "hello" }, "mainnet-key-1");
+    expect(mainnetJob.status).toBe("delivered");
+    expect(mainnetJob.network).toBe("starknet-mainnet");
+    expect((await getNetworkBalance(env, "acct_1", "starknet-mainnet")).available_credits)
+      .toBe(100 - mainnetJob.credits);
+    expect((await getBalance(env, auth)).available_credits).toBe(sepoliaBefore);
   });
 
   it("cross-network ledger reference replay is rejected with no debit", async () => {
@@ -283,7 +297,7 @@ describe("slice 0.4 credentials bound to network (migration 0034)", () => {
     expect(() => db.prepare("UPDATE api_keys SET network='bogus' WHERE id='key_1'").run()).toThrowError();
   });
 
-  it("key list shows network; mainnet key creation is impossible; rotation preserves network", async () => {
+  it("key list shows network; keys are born on the session network; rotation preserves network", async () => {
     const { db, env, auth, ts } = setup();
     await insertKey(db, ts, { id: "key_sess", kind: "session" });
     await insertKey(db, ts, { id: "key_1" });
@@ -294,11 +308,21 @@ describe("slice 0.4 credentials bound to network (migration 0034)", () => {
     const listed: any = await listApiKeys(env, sessionAuth);
     expect(listed.api_keys.length).toBeGreaterThan(0);
     expect(listed.api_keys.every((key: any) => key.network === "starknet-sepolia")).toBe(true);
+    // A Sepolia session cannot mint a mainnet key by naming it.
     await expect(createApiKey(env, sessionAuth, { network: "starknet-mainnet" }))
       .rejects.toMatchObject({ code: "network_mismatch" });
     expect(db.prepare("SELECT COUNT(*) c FROM api_keys WHERE network='starknet-mainnet'").get().c).toBe(0);
     const created: any = await createApiKey(env, sessionAuth, { network: "starknet-sepolia" });
     expect(created.network).toBe("starknet-sepolia");
+    // A mainnet session mints a mainnet-bound credential.
+    const mainnetCreated: any = await createApiKey(
+      env, { ...sessionAuth, network: "starknet-mainnet" }, { network: "starknet-mainnet" });
+    expect(mainnetCreated.network).toBe("starknet-mainnet");
+    expect(db.prepare("SELECT network FROM api_keys WHERE id=?").get(mainnetCreated.key_id).network)
+      .toBe("starknet-mainnet");
+    await expect(createApiKey(
+      env, { ...sessionAuth, network: "starknet-mainnet" }, { network: "starknet-sepolia" }))
+      .rejects.toMatchObject({ code: "network_mismatch" });
     const rotated: any = await rotateApiKey(env, sessionAuth, "key_1", {});
     expect(rotated.network).toBe("starknet-sepolia");
     expect(db.prepare("SELECT network FROM api_keys WHERE id=?").get(rotated.key_id).network)
@@ -318,9 +342,16 @@ describe("slice 0.4 credentials bound to network (migration 0034)", () => {
     // Tamper: session claims mainnet while its key is sepolia.
     db.prepare("UPDATE web_sessions SET network='starknet-mainnet'").run();
     expect(await authenticateSession(env, request)).toBeNull();
+    // A mainnet session backed by a mainnet key authenticates as mainnet.
+    await insertKey(db, ts, { id: "key_sess_mainnet", kind: "session", network: "starknet-mainnet" });
+    const mainnet = await createWebSession(env, "acct_1", "key_sess_mainnet", WALLET, "starknet-mainnet");
+    const mainnetAuthed = await authenticateSession(env, new Request(`${ORIGIN}/api/session`, {
+      headers: { cookie: `ownerz_session=${mainnet.token}` },
+    }));
+    expect(mainnetAuthed?.network).toBe("starknet-mainnet");
   });
 
-  it("wallet challenge binds network in SNIP-12; mainnet challenge is impossible", async () => {
+  it("wallet challenge binds network in SNIP-12 on both networks", async () => {
     const { db, env } = setup();
     const typed = challengeTypedData(env, "0x123", 9999999999, "starknet-sepolia");
     expect(typed.domain.chainId).toBe("SN_SEPOLIA");
@@ -330,8 +361,17 @@ describe("slice 0.4 credentials bound to network (migration 0034)", () => {
     expect(challenge.typed_data.message.network).toBe("starknet-sepolia");
     expect(db.prepare("SELECT network FROM wallet_challenges WHERE id=?").get(challenge.challenge_id).network)
       .toBe("starknet-sepolia");
-    await expect(createChallenge(env, WALLET, "starknet-mainnet"))
-      .rejects.toMatchObject({ code: "network_not_enabled" });
+    // Mainnet sign-in is open and binds SN_MAIN end to end.
+    const mainnetTyped = challengeTypedData(env, "0x123", 9999999999, "starknet-mainnet");
+    expect(mainnetTyped.domain.chainId).toBe("SN_MAIN");
+    expect(mainnetTyped.message.network).toBe("starknet-mainnet");
+    const mainnetChallenge = await createChallenge(env, WALLET, "starknet-mainnet");
+    expect(mainnetChallenge.network).toBe("starknet-mainnet");
+    expect(mainnetChallenge.chain_id).toBe("SN_MAIN");
+    expect(mainnetChallenge.typed_data.domain.chainId).toBe("SN_MAIN");
+    expect(mainnetChallenge.typed_data.message.network).toBe("starknet-mainnet");
+    expect(db.prepare("SELECT network FROM wallet_challenges WHERE id=?").get(mainnetChallenge.challenge_id).network)
+      .toBe("starknet-mainnet");
   });
 
   it("oauth consent shows network + cap; tokens inherit sepolia; refresh preserves; sepolia grant cannot spend mainnet", async () => {
@@ -420,10 +460,11 @@ describe("slice 0.5 trial/welcome and top-ups by network (migration 0035)", () =
     expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(525);
     expect((await getNetworkBalance(env, "acct_1", "starknet-mainnet")).available_credits).toBe(0);
     await expect(claimTrialKey(env, { ...sessionAuth, network: "starknet-mainnet" }))
-      .rejects.toMatchObject({ code: "network_not_enabled" });
+      .rejects.toThrowError(/Trial credits are Starknet Sepolia testnet only\. Mainnet is born at zero/);
+    expect((await getNetworkBalance(env, "acct_1", "starknet-mainnet")).available_credits).toBe(0);
   });
 
-  it("top-up intents carry network; mainnet top-up is impossible before any intent exists", async () => {
+  it("top-up intents carry network; mainnet public top-up is open within caps, private waits for set_helper", async () => {
     const { db, env, auth, ts } = setup();
     await insertKey(db, ts, { id: "key_1" });
     const intent: any = await createTopup(env, auth, 500);
@@ -435,13 +476,58 @@ describe("slice 0.5 trial/welcome and top-ups by network (migration 0035)", () =
     expect(priv.network_id).toBe("starknet-sepolia");
     expect(db.prepare("SELECT network FROM payment_intents WHERE id=?").get(priv.intent_id).network)
       .toBe("starknet-sepolia");
+
+    // Mainnet with its own deployed-contract slots configured.
+    const mainnetEnv = {
+      ...env,
+      STARKNET_MAINNET_RPC_URL: "https://rpc.example.invalid",
+      MAINNET_CHECKOUT_CONTRACT_ADDRESS: CHECKOUT,
+      MAINNET_BENEFICIARY_ADDRESS: BENEFICIARY,
+      MAINNET_USDC_ADDRESS: USDC,
+      MAINNET_STRK20_HELPER_ADDRESS: HELPER,
+      MAINNET_STRK20_POOL_ADDRESS: HELPER,
+    } as unknown as Env;
     const mainnetAuth = { ...auth, network: "starknet-mainnet" as const };
-    const before = db.prepare("SELECT COUNT(*) c FROM payment_intents").get().c;
-    await expect(createTopup(env, mainnetAuth, 500)).rejects.toMatchObject({ code: "network_not_enabled" });
-    await expect(createPrivateTopup(env, mainnetAuth, 500)).rejects.toMatchObject({ code: "network_not_enabled" });
-    await expect(topupQuote(env, 500, "USDC", "starknet-mainnet"))
-      .rejects.toMatchObject({ code: "network_not_enabled" });
-    expect(db.prepare("SELECT COUNT(*) c FROM payment_intents").get().c).toBe(before);
+    const mainnetIntent: any = await createTopup(mainnetEnv, mainnetAuth, 500);
+    expect(mainnetIntent.network_id).toBe("starknet-mainnet");
+    expect(mainnetIntent.chain_id).toBe("SN_MAIN");
+    expect(mainnetIntent.checkout_contract_address).toBe(CHECKOUT);
+    expect(db.prepare("SELECT network, chain_id FROM payment_intents WHERE id=?").get(mainnetIntent.intent_id))
+      .toEqual({ network: "starknet-mainnet", chain_id: "SN_MAIN" });
+    const mainnetQuote: any = await topupQuote(mainnetEnv, 500, "USDC", "starknet-mainnet");
+    expect(mainnetQuote.network).toBe("starknet-mainnet");
+    expect(mainnetQuote.chain_id).toBe("SN_MAIN");
+    // Per-intent cap: 1000 credits (USD 10) max on mainnet, no intent row.
+    const beforeCap = db.prepare("SELECT COUNT(*) c FROM payment_intents").get().c;
+    await expect(createTopup(mainnetEnv, mainnetAuth, 1001))
+      .rejects.toMatchObject({ code: "value_cap_exceeded", status: 429 });
+    expect(db.prepare("SELECT COUNT(*) c FROM payment_intents").get().c).toBe(beforeCap);
+
+    // Private STRK20 on mainnet is gated only by the owner set_helper
+    // on-chain: helper not yet authorized -> owner_action_required,
+    // and no intent exists.
+    const fetchMock = vi.fn(async () => new Response(
+      JSON.stringify({ jsonrpc: "2.0", id: 1, result: ["0x0"] }),
+      { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      await expect(createPrivateTopup(mainnetEnv, mainnetAuth, 500))
+        .rejects.toMatchObject({ code: "owner_action_required" });
+      expect(db.prepare("SELECT COUNT(*) c FROM payment_intents").get().c).toBe(beforeCap);
+      // Once helper() reports the configured helper on-chain, the same
+      // request opens and binds mainnet.
+      fetchMock.mockResolvedValue(new Response(
+        JSON.stringify({ jsonrpc: "2.0", id: 1, result: [HELPER] }),
+        { status: 200, headers: { "content-type": "application/json" } }));
+      const mainnetPriv: any = await createPrivateTopup(mainnetEnv, mainnetAuth, 500);
+      expect(mainnetPriv.network_id).toBe("starknet-mainnet");
+      expect(mainnetPriv.chain_id).toBe("SN_MAIN");
+      expect(mainnetPriv.helper_address).toBe(HELPER);
+      expect(db.prepare("SELECT network, chain_id FROM payment_intents WHERE id=?").get(mainnetPriv.intent_id))
+        .toEqual({ network: "starknet-mainnet", chain_id: "SN_MAIN" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
     const quote: any = await topupQuote(env, 500, "USDC");
     expect(quote.network).toBe("starknet-sepolia");
   });
