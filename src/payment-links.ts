@@ -98,7 +98,7 @@ function publicLink(row: Record<string, unknown>, origin: string) {
     amount_atomic: row.amount_atomic ? String(row.amount_atomic) : null,
     amount_display: row.amount_atomic
       ? `${formatAtomicAmount(BigInt(String(row.amount_atomic)), String(row.currency) as "USDC" | "STRK")} ${row.currency}`
-      : `$${(Number(row.credits) / 100).toFixed(2)} in ${row.currency}`,
+      : row.currency === "USDC" ? `${(Number(row.credits) / 100).toFixed(2)} USDC` : `~$${(Number(row.credits) / 100).toFixed(2)} in STRK (exact STRK amount quoted before signing)`,
     currency: row.currency,
     allowed_modes: row.allowed_modes,
     note: row.note ?? null,
