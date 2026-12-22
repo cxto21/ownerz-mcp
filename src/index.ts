@@ -43,7 +43,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha256Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.53";
+const VERSION = "0.32.54";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -978,6 +978,37 @@ app.post("/api/operator/escrow-release", async (c) => {
     }));
   } catch (error) { return jsonError(error); }
 });
+app.get("/api/mainnet/owner-action", async (c) => {
+  // Owner-only set_helper signing sheet data + live on-chain detection.
+  // Public read: addresses are on-chain public; no secret is returned.
+  const escrow = (c.env.MAINNET_CHECKOUT_CONTRACT_ADDRESS ?? "").toLowerCase();
+  const helper = (c.env.MAINNET_STRK20_HELPER_ADDRESS ?? "").toLowerCase();
+  const owner = (c.env.MAINNET_ESCROW_OWNER_ADDRESS ?? "").toLowerCase();
+  let onchainHelper: string | null = null;
+  try {
+    const { hash } = await import("starknet");
+    const rpcUrl = c.env.STARKNET_MAINNET_RPC_URL ?? "";
+    if (rpcUrl && escrow) {
+      const res = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" },
+        signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_call",
+          params: [{ contract_address: escrow, entry_point_selector: hash.getSelectorFromName("helper"), calldata: [] }, "latest"] }) });
+      const data = await res.json() as { result?: string[] };
+      const raw = data.result?.[0];
+      onchainHelper = raw && !/^0x0+$/.test(raw) ? `0x${raw.slice(2).padStart(64, "0")}`.toLowerCase() : null;
+    }
+  } catch { onchainHelper = null; }
+  const helperSet = Boolean(onchainHelper && helper && onchainHelper === `0x${helper.slice(2).padStart(64, "0")}`);
+  return c.json({
+    network: "starknet-mainnet", action: "set_helper", helper_set: helperSet,
+    private_rail_enabled: helperSet,
+    escrow, helper, owner,
+    call: { contractAddress: escrow, entrypoint: "set_helper", calldata: [helper] },
+    plain_sheet: helperSet
+      ? "Helper already authorized on-chain. Private STRK20 mainnet top-up is open."
+      : "Owner only: sign one Starknet mainnet transaction calling set_helper(helper) on the Ownerz escrow. This authorizes the STRK20 helper to pay into escrow; it moves no funds and can be revoked by set_helper(0). Gas is paid by the owner wallet.",
+  });
+});
 app.get("/pricing", (c) => c.html(pricingPage(pageOptions(c.env, new URL(c.req.url).origin))));
 app.get("/developers", (c) => c.html(developersPage(pageOptions(c.env, new URL(c.req.url).origin))));
 app.get("/support", (c) => c.html(supportPage(pageOptions(c.env, new URL(c.req.url).origin))));
@@ -989,7 +1020,7 @@ app.get("/health", async (c) => {
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
     const ops = await operationalStatus(c.env);
     const reconciliation = await reconciliationReport(c.env).catch(() => null);
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, network_selector: "phase1_read_only_mainnet_view", mainnet_enabled: false, operational_blocks: ops.operational_blocks, kill_switch: ops.kill_switch, rails: ops.rails, value_caps: ops.value_caps, mainnet_rails: ops.mainnet_rails, alerts: ops.alerts, reconciliation: reconciliation ? { ok: reconciliation.ok, alert: reconciliation.alert, checks: reconciliation.checks, stale_reservations_over_15m: reconciliation.stale_reservations_over_15m, release_owed_count: reconciliation.release_owed_count, release_owed_oldest_age_seconds: reconciliation.release_owed_oldest_age_seconds, checked_at: reconciliation.checked_at } : { ok: false, alert: true }, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "sepolia_live" : "not_configured", zor_sessions: "mainnet_only_new_packs_existing_paid_sessions_honored", zor_packs: ZOR_PACKS, tool_cost_classification: "phase0_0.6_metered_provider_mainnet_only_storage_testnet_capped", objects_by_network: "phase0_0.7_migration_0036", private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: `live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral_optional_signed_username_pqc_badge_token_gate_${tokenGateStatus(c.env)}`, token_gate: tokenGateStatus(c.env), paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", privacy_bridge: privacyBridgeStatus(c.env).status, oauth: "mcp_oauth_2_1_pkce_dcr_cimd_plus_legacy_api_key", tool_contributions: contributionsEnabled(c.env) ? "enabled_approved_tools_only" : "gated_policy_published", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, network_selector: "functional_mainnet_selector", mainnet_enabled: true, operator_entity: "Exponencial INC SAS", operational_blocks: ops.operational_blocks, kill_switch: ops.kill_switch, rails: ops.rails, value_caps: ops.value_caps, mainnet_rails: ops.mainnet_rails, alerts: ops.alerts, reconciliation: reconciliation ? { ok: reconciliation.ok, alert: reconciliation.alert, checks: reconciliation.checks, stale_reservations_over_15m: reconciliation.stale_reservations_over_15m, release_owed_count: reconciliation.release_owed_count, release_owed_oldest_age_seconds: reconciliation.release_owed_oldest_age_seconds, checked_at: reconciliation.checked_at } : { ok: false, alert: true }, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "live_sepolia_and_mainnet" : "not_configured", zor_sessions: "mainnet_only_new_packs_existing_paid_sessions_honored", zor_packs: ZOR_PACKS, tool_cost_classification: "phase0_0.6_metered_provider_mainnet_only_storage_testnet_capped", objects_by_network: "phase0_0.7_migration_0036", private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: `live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral_optional_signed_username_pqc_badge_token_gate_${tokenGateStatus(c.env)}`, token_gate: tokenGateStatus(c.env), paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", privacy_bridge: privacyBridgeStatus(c.env).status, oauth: "mcp_oauth_2_1_pkce_dcr_cimd_plus_legacy_api_key", tool_contributions: contributionsEnabled(c.env) ? "enabled_approved_tools_only" : "gated_policy_published", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -1366,7 +1397,7 @@ app.post("/api/topup", async (c) => {
 
 app.get("/api/topup/quote", async (c) => {
   try {
-    return c.json(await topupQuote(c.env, Number(c.req.query("credits") ?? 100), c.req.query("currency") ?? "USDC"));
+    return c.json(await topupQuote(c.env, Number(c.req.query("credits") ?? 100), c.req.query("currency") ?? "USDC", c.req.query("network") === "starknet-mainnet" ? "starknet-mainnet" : "starknet-sepolia"));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 
@@ -1845,7 +1876,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_payment_link",
     {
-      description: "Create a Starknet Sepolia payment link (payout request, not a credit top-up): amount in USD or exact amount_token (e.g. 6 STRK), currency USDC/STRK, mode public/private/both (both = payer chooses; pay page shows only allowed buttons and the server enforces it), note, expiry. Returns URL and QR SVG. Payer pays the Ownerz Checkout escrow; on verified payment the payout is owed to your address and released from escrow (operator-executed, not automatic yet). No Ownerz credits are issued. Mainnet disabled.",
+      description: "Create a payment link on your credential network (Starknet Sepolia or mainnet) (payout request, not a credit top-up): amount in USD or exact amount_token (e.g. 6 STRK), currency USDC/STRK, mode public/private/both (both = payer chooses; pay page shows only allowed buttons and the server enforces it), note, expiry. Returns URL and QR SVG. Payer pays the Ownerz Checkout escrow; on verified payment the payout is owed to your address and released from escrow (operator-executed, not automatic yet). No Ownerz credits are issued. Mainnet open with low caps.",
       inputSchema: {
         amount_usd: z.number().min(0.01).max(100).optional(),
         amount_token: z.number().positive().optional(),
@@ -1866,7 +1897,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_soulbound_badge",
     {
-      description: "Create a soulbound badge claim link on Starknet Sepolia (event attendance / credential proof): name, optional event_name, description, image_url, max_claims, claim expiry. Returns claim URL and QR SVG. Anyone with the link mints one non-transferable token per wallet, paying their own gas; terms are hashed on-chain and cannot be altered, and you as issuer can revoke a token or the whole badge. Public badge: claiming links wallet and event on-chain. Mainnet disabled.",
+      description: "Create a soulbound badge claim link on your credential network (Starknet Sepolia or mainnet) (event attendance / credential proof): name, optional event_name, description, image_url, max_claims, claim expiry. Returns claim URL and QR SVG. Anyone with the link mints one non-transferable token per wallet, paying their own gas; terms are hashed on-chain and cannot be altered, and you as issuer can revoke a token or the whole badge. Public badge: claiming links wallet and event on-chain. Mainnet open with low caps.",
       inputSchema: {
         name: z.string().min(1).max(80),
         event_name: z.string().max(120).optional(),
@@ -2027,7 +2058,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_paid_file_unlock",
     {
-      description: "Sell a file download gated by payment: encrypt the file client-side (AES-256-GCM 256 KiB chunks, filename/type metadata encrypted too, random 32-byte file key), send ciphertext chunks + file_key_base64; Ownerz stores ciphertext and the key wrapped by its master key (key escrow, honestly not E2E against Ownerz) and releases key+download to the buyer only after verified payment (public, private STRK20, or both as you choose). Payout goes to your address via escrow; no credits issued for the sale. You pay a storage listing fee in credits (2 + 1 per started MiB per day listed), quote via HTTP /api/paid-file-unlocks/quote. Optional password gate: derive locally with PBKDF2-HMAC-SHA-512 (random 16-byte salt, 310000 iterations), send password_salt + password_verifier=SHA-512 hex of derived key + password_iterations, never the password; only password holders can pay or download, share link and password through different channels. Returns /unlock/<id> URL and QR. Sepolia testnet, mainnet disabled.",
+      description: "Sell a file download gated by payment: encrypt the file client-side (AES-256-GCM 256 KiB chunks, filename/type metadata encrypted too, random 32-byte file key), send ciphertext chunks + file_key_base64; Ownerz stores ciphertext and the key wrapped by its master key (key escrow, honestly not E2E against Ownerz) and releases key+download to the buyer only after verified payment (public, private STRK20, or both as you choose). Payout goes to your address via escrow; no credits issued for the sale. You pay a storage listing fee in credits (2 + 1 per started MiB per day listed), quote via HTTP /api/paid-file-unlocks/quote. Optional password gate: derive locally with PBKDF2-HMAC-SHA-512 (random 16-byte salt, 310000 iterations), send password_salt + password_verifier=SHA-512 hex of derived key + password_iterations, never the password; only password holders can pay or download, share link and password through different channels. Returns /unlock/<id> URL and QR. Runs on your credential network; mainnet open with low caps.",
       inputSchema: {
         title: z.string().min(1).max(80),
         description: z.string().max(500).optional(),
@@ -2083,7 +2114,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
 
   server.registerTool(
     "privacy_bridge_status",
-    { description: "Privacy Bridge status: testnet-live integration of pinned starkware-libs/privacy-bridge bridge-core 0.1.24 (Apache-2.0) moving USDC between EVM Sepolia chains and the STRK20 pool over Circle CCTP V2. Mainnet is off; execution signs in the user wallets and no key or viewing key is ever requested." },
+    { description: "Privacy Bridge status: live testnet and mainnet integration of pinned starkware-libs/privacy-bridge bridge-core 0.1.24 (Apache-2.0) moving USDC between EVM chains (Sepolia testnet and mainnet) and the STRK20 pool over Circle CCTP V2; execution signs in the user wallets and no key or viewing key is ever requested." },
     async () => { requireAuth(auth); return textResult(privacyBridgeStatus(env)); },
   );
   server.registerTool(

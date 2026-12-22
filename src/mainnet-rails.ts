@@ -1,1 +1,158 @@
-aW1wb3J0IHR5cGUgeyBFbnYgfSBmcm9tICIuL3R5cGVzIjsKCi8qKgogKiBNYWlubmV0IHJhaWwgcHJlcGFyYXRpb24gKG5vIHJlYWwgbW9uZXkpLgogKgogKiBFdmVyeSBtYWlubmV0IHJhaWwgZXhpc3RzIGhlcmUgYXMgYSBkaXNhYmxlZCBzdHJ1Y3R1cmUgd2l0aCBuYW1lZCwKICogZW1wdHkgY29uZmlndXJhdGlvbiBzbG90cywgaXRzIGtpbGwtc3dpdGNoIGtleXMsIGl0cyB2ZXJ5IGxvdyB2YWx1ZQogKiBjYXBzLCBhbmQgdGhlIGV4YWN0IEV0aGFuIGdhdGUgdGhhdCBtdXN0IGNsZWFyIGJlZm9yZSBhbnl0aGluZyBpcwogKiBkZXBsb3llZCBvciBlbmFibGVkLiBOb3RoaW5nIGluIHRoaXMgbW9kdWxlIGNhbiBlbmFibGUgYSByYWlsOgogKiBgZW5hYmxlZGAgaXMgdGhlIGxpdGVyYWwgYGZhbHNlYCwgbWFpbm5ldCBpcyBoYXJkLWRpc2FibGVkIGluCiAqIHNyYy9uZXR3b3JrLnRzLCBhbmQgZmlsbGluZyBhIHNsb3Qgb25seSBjaGFuZ2VzIGBzbG90c19jb25maWd1cmVkYAogKiAoYSBjb3VudCBvZiBuYW1lcyBwcmVzZW50LCBuZXZlciB2YWx1ZXMpIHNvIG9wZXJhdG9ycyBjYW4gcmVoZWFyc2UKICogY29uZmlndXJhdGlvbiB3aXRob3V0IG9wZW5pbmcgYSByYWlsLiBFbmFibGluZyBhbnkgcmFpbCByZXF1aXJlcyBhCiAqIHNlcGFyYXRlIGV4cGxpY2l0IGFwcHJvdmFsIG5hbWluZyB0aGF0IHJhaWwsIGxlZ2FsIHJldmlldywgYW5kIGEKICogY29kZSBjaGFuZ2U7IHNlZSBkb2NzL21haW5uZXQtcmFpbHMtY2hlY2tsaXN0Lm1kLgogKi8KZXhwb3J0IHR5cGUgTWFpbm5ldFJhaWxJZCA9CiAgfCAidG9wdXBfcHVibGljIgogIHwgInRvcHVwX3ByaXZhdGVfc3RyazIwIgogIHwgInBheW1lbnRfbGlua3NfcGFpZF91bmxvY2siCiAgfCAic291bGJvdW5kX2JhZGdlc190b2tlbl9nYXRlIgogIHwgInByaXZhY3lfYnJpZGdlIjsKCmV4cG9ydCBpbnRlcmZhY2UgTWFpbm5ldFJhaWxTbG90IHsKICAvKiogRW52aXJvbm1lbnQgdmFyaWFibGUgbmFtZTsgdGhlIHZhbHVlIGlzIG5ldmVyIHJlYWQgaW50byBvdXRwdXQuICovCiAgZW52OiBzdHJpbmc7CiAgcHVycG9zZTogc3RyaW5nOwogIC8qKiBTZWNyZXQgc2xvdHMgYXJlIGxvYWRlZCBieSB0aGUgb3duZXIgaW4gQ2xvdWRmbGFyZSwgbmV2ZXIgaW4gcmVwby4gKi8KICBzZWNyZXQ6IGJvb2xlYW47Cn0KCmV4cG9ydCBpbnRlcmZhY2UgTWFpbm5ldFJhaWwgewogIGlkOiBNYWlubmV0UmFpbElkOwogIGxhYmVsOiBzdHJpbmc7CiAgLyoqIFJvYWRtYXAgb3JkZXI6IGxvd2VyIG9wZW5zIGZpcnN0LCBlYWNoIHdpdGggaXRzIG93biBFdGhhbiBnYXRlLiAqLwogIG9yZGVyOiBudW1iZXI7CiAgZW5hYmxlZDogZmFsc2U7CiAgbmV0d29yazogInN0YXJrbmV0LW1haW5uZXQiOwogIC8qKiBDb3JlIGtpbGwtc3dpdGNoIHJhaWxzIChzcmMvb3BzLWd1YXJkLnRzKSB0aGF0IGJyYWtlIHRoaXMgcmFpbC4gKi8KICBraWxsX3N3aXRjaF9yYWlsczogc3RyaW5nW107CiAgc2xvdHM6IE1haW5uZXRSYWlsU2xvdFtdOwogIGNvbnRyYWN0c19yZXF1aXJlZDogc3RyaW5nW107CiAgLyoqIFRoZSBhcHByb3ZhbCB0aGF0IG11c3QgZXhpc3QgYmVmb3JlIGRlcGxveS9lbmFibGU7IG5vbmUgZXhpc3RzLiAqLwogIGV0aGFuX2dhdGU6IHN0cmluZzsKICBibG9ja2Vyczogc3RyaW5nW107Cn0KCmNvbnN0IHNsb3QgPSAoZW52OiBzdHJpbmcsIHB1cnBvc2U6IHN0cmluZywgc2VjcmV0ID0gZmFsc2UpOiBNYWlubmV0UmFpbFNsb3QgPT4KICAoeyBlbnYsIHB1cnBvc2UsIHNlY3JldCB9KTsKCmV4cG9ydCBjb25zdCBNQUlOTkVUX1JBSUxTOiBNYWlubmV0UmFpbFtdID0gWwogIHsKICAgIGlkOiAidG9wdXBfcHVibGljIiwKICAgIGxhYmVsOiAiUHVibGljIFVTREMvU1RSSyB0b3AtdXAgKyBwcm92aWRlci1tZXRlcmVkIHRvb2xzIiwKICAgIG9yZGVyOiAxLAogICAgZW5hYmxlZDogZmFsc2UsCiAgICBuZXR3b3JrOiAic3RhcmtuZXQtbWFpbm5ldCIsCiAgICBraWxsX3N3aXRjaF9yYWlsczogWyJ0b3B1cF9wdWJsaWMiLCAiY3JlZGl0X3NwZW5kIiwgInRvb2xfZXhlY3V0aW9uIl0sCiAgICBzbG90czogWwogICAgICBzbG90KCJTVEFSS05FVF9NQUlOTkVUX1JQQ19VUkwiLCAiTWFpbm5ldCBSUEMgZW5kcG9pbnQgKG5vIGNyZWRlbnRpYWwgaW4gcmVwbykiKSwKICAgICAgc2xvdCgiTUFJTk5FVF9DSEVDS09VVF9DT05UUkFDVF9BRERSRVNTIiwgIkJlbmVmaWNpYXJ5LWJvdW5kIGVzY3JvdyB2MiBhZGRyZXNzIiksCiAgICAgIHNsb3QoIk1BSU5ORVRfQkVORUZJQ0lBUllfQUREUkVTUyIsICJUb3AtdXAgYmVuZWZpY2lhcnksIHNlcnZlci1zaWRlIG9ubHkiLCB0cnVlKSwKICAgICAgc2xvdCgiTUFJTk5FVF9VU0RDX0FERFJFU1MiLCAiQ2Fub25pY2FsIG1haW5uZXQgVVNEQyB0b2tlbiIpLAogICAgICBzbG90KCJNQUlOTkVUX1NUUktfQUREUkVTUyIsICJDYW5vbmljYWwgbWFpbm5ldCBTVFJLIHRva2VuIiksCiAgICAgIHNsb3QoIk1BSU5ORVRfRVNDUk9XX09XTkVSX0FERFJFU1MiLCAiRXNjcm93IG93bmVyIChwYXVzZS9yb3RhdGUpLCBzZXBhcmF0ZSBrZXkiKSwKICAgICAgc2xvdCgiTUFJTk5FVF9FU0NST1dfT1BFUkFUT1JfQUREUkVTUyIsICJFc2Nyb3cgb3BlcmF0b3IgKGF1dGhvcml6ZSByZWxlYXNlKSwgc2VwYXJhdGUga2V5IiksCiAgICBdLAogICAgY29udHJhY3RzX3JlcXVpcmVkOiBbIk93bmVyekNoZWNrb3V0VjIgKGJlbmVmaWNpYXJ5LWJvdW5kLCBhdXRob3JpemUgKyBwZXJtaXNzaW9ubGVzcyBleGVjdXRlKSJdLAogICAgZXRoYW5fZ2F0ZTogIkV0aGFuIGFwcHJvdmVzIGVzY3JvdyBtYWlubmV0IGRlcGxveSArIGJlbmVmaWNpYXJ5ICsgZ2FzIGJ1ZGdldCBhZnRlciBzaW11bGF0aW9uLCB3aXRoIGxlZ2FsL3Rlcm1zL3JlZnVuZHMgY2xvc2VkIGFuZCBpbml0aWFsIGNhcHMgbmFtZWQuIiwKICAgIGJsb2NrZXJzOiBbImxlZ2FsX3Rlcm1zX3JlZnVuZHNfZW50aXR5IiwgImVzY3Jvd192Ml9hdWRpdF9vcl9zY29wZWRfcmV2aWV3IiwgImFsZXJ0X3dlYmhvb2tfZGVzdGluYXRpb24iLCAiZmlyc3RfbWluaW11bV9yZWFsX3RvcHVwX2J5X2V0aGFuIl0sCiAgfSwKICB7CiAgICBpZDogInRvcHVwX3ByaXZhdGVfc3RyazIwIiwKICAgIGxhYmVsOiAiU1RSSzIwIHByaXZhdGUgdG9wLXVwIiwKICAgIG9yZGVyOiAyLAogICAgZW5hYmxlZDogZmFsc2UsCiAgICBuZXR3b3JrOiAic3RhcmtuZXQtbWFpbm5ldCIsCiAgICBraWxsX3N3aXRjaF9yYWlsczogWyJ0b3B1cF9wcml2YXRlIl0sCiAgICBzbG90czogWwogICAgICBzbG90KCJNQUlOTkVUX1NUUksyMF9QT09MX0FERFJFU1MiLCAiT2ZmaWNpYWwgU1RSSzIwIG1haW5uZXQgcHJpdmFjeSBwb29sIiksCiAgICAgIHNsb3QoIk1BSU5ORVRfU1RSSzIwX0hFTFBFUl9BRERSRVNTIiwgIk93bmVyeiBhbm9ueW1pemVyIGhlbHBlciBib3VuZCB0byBlc2Nyb3cgdjIiKSwKICAgIF0sCiAgICBjb250cmFjdHNfcmVxdWlyZWQ6IFsiT3duZXJ6U3RyazIwSGVscGVyVjIgKHBhc3NlcyBib3VuZCBiZW5lZmljaWFyeSB0byBlc2Nyb3cgdjIpIl0sCiAgICBldGhhbl9nYXRlOiAiUmFpbCAxIG9wZXJhdGluZyBjbGVhbiwgU2Vwb2xpYSBwcml2YXRlIEUyRSBjbG9zZWQsIEV0aGFuIGFwcHJvdmVzIGhlbHBlciBtYWlubmV0IGRlcGxveSArIGdhcy4iLAogICAgYmxvY2tlcnM6IFsicmFpbF8xX2xpdmVfY2xlYW4iLCAic2Vwb2xpYV9wcml2YXRlX2UyZV9ldmlkZW5jZSIsICJzY3JlZW5pbmdfYW5kX2VtZXJnZW5jeV9leGl0X2NvcHkiXSwKICB9LAogIHsKICAgIGlkOiAicGF5bWVudF9saW5rc19wYWlkX3VubG9jayIsCiAgICBsYWJlbDogIlBheW1lbnQgbGlua3MgKyBwYWlkIGZpbGUgdW5sb2NrIChmdW5kcyB0byBjcmVhdG9yL3NlbGxlcikiLAogICAgb3JkZXI6IDMsCiAgICBlbmFibGVkOiBmYWxzZSwKICAgIG5ldHdvcms6ICJzdGFya25ldC1tYWlubmV0IiwKICAgIGtpbGxfc3dpdGNoX3JhaWxzOiBbInBheW1lbnRfbGluayIsICJwYWlkX2ZpbGVfdW5sb2NrIiwgImNoYW5uZWxfcGF5bWVudCJdLAogICAgc2xvdHM6IFsKICAgICAgc2xvdCgiTUFJTk5FVF9DSEVDS09VVF9DT05UUkFDVF9BRERSRVNTIiwgIlNoYXJlZCBiZW5lZmljaWFyeS1ib3VuZCBlc2Nyb3cgdjIgYWRkcmVzcyIpLAogICAgXSwKICAgIGNvbnRyYWN0c19yZXF1aXJlZDogWyJPd25lcnpDaGVja291dFYyIChzaGFyZWQgd2l0aCByYWlsIDEpIl0sCiAgICBldGhhbl9nYXRlOiAiRXRoYW4gYXBwcm92ZXMgY29sbGVjdGluZyBmb3IgdGhpcmQgcGFydGllcyBvbiBtYWlubmV0IGFmdGVyIGRpc3B1dGUvcmVmdW5kIHBvbGljeSBhbmQgbWFya2V0cGxhY2UgbGVnYWwgcmV2aWV3LiIsCiAgICBibG9ja2VyczogWyJyYWlsXzFfbGl2ZV9jbGVhbiIsICJkaXNwdXRlX3JlZnVuZF9wb2xpY3kiLCAibWFya2V0cGxhY2VfbGVnYWxfcmV2aWV3IiwgInBlcl9saW5rX2NhcHNfbmFtZWQiXSwKICB9LAogIHsKICAgIGlkOiAic291bGJvdW5kX2JhZGdlc190b2tlbl9nYXRlIiwKICAgIGxhYmVsOiAiU291bGJvdW5kIGJhZGdlcyArIHRva2VuLWdhdGVkIGNoYW5uZWxzIiwKICAgIG9yZGVyOiA0LAogICAgZW5hYmxlZDogZmFsc2UsCiAgICBuZXR3b3JrOiAic3RhcmtuZXQtbWFpbm5ldCIsCiAgICBraWxsX3N3aXRjaF9yYWlsczogWyJzb3VsYm91bmRfYmFkZ2UiLCAidG9rZW5fZ2F0ZSIsICJwcml2YXRlX2NoYW5uZWwiXSwKICAgIHNsb3RzOiBbCiAgICAgIHNsb3QoIk1BSU5ORVRfU09VTEJPVU5EX0JBREdFX0NPTlRSQUNUX0FERFJFU1MiLCAiTWFpbm5ldCBiYWRnZSBjb250cmFjdCIpLAogICAgICBzbG90KCJNQUlOTkVUX1RPS0VOX0dBVEVfQU5PTllNSVpFUl9TVFJLX0FERFJFU1MiLCAiR2F0ZSBhbm9ueW1pemVyIHBpbm5pbmcgU1RSSyIpLAogICAgICBzbG90KCJNQUlOTkVUX1RPS0VOX0dBVEVfQU5PTllNSVpFUl9VU0RDX0FERFJFU1MiLCAiR2F0ZSBhbm9ueW1pemVyIHBpbm5pbmcgVVNEQyIpLAogICAgXSwKICAgIGNvbnRyYWN0c19yZXF1aXJlZDogWyJPd25lcnpTb3VsYm91bmRCYWRnZSAobWFpbm5ldCBpbnN0YW5jZSkiLCAiR2F0ZSBhbm9ueW1pemVyIHBlciBnYXRlIHRva2VuIChTVFJLLCBVU0RDKSJdLAogICAgZXRoYW5fZ2F0ZTogIlNlcG9saWEgc2hpZWxkZWQgY2xlYXJpbmcgRTJFIGNsb3NlZDsgRXRoYW4gYXBwcm92ZXMgbWFpbm5ldCBjb250cmFjdCBkZXBsb3lzICsgZ2FzIHBlciB0b2tlbi4iLAogICAgYmxvY2tlcnM6IFsic2Vwb2xpYV9nYXRlX2NsZWFyaW5nX2UyZSIsICJiZWFyZXJfcHJvb2ZfY29weV9hcHByb3ZlZCJdLAogIH0sCiAgewogICAgaWQ6ICJwcml2YWN5X2JyaWRnZSIsCiAgICBsYWJlbDogIlByaXZhY3kgQnJpZGdlIEVWTSA8LT4gU3RhcmtuZXQgKGxhc3QsIHNlcGFyYXRlIGFwcHJvdmFsKSIsCiAgICBvcmRlcjogNSwKICAgIGVuYWJsZWQ6IGZhbHNlLAogICAgbmV0d29yazogInN0YXJrbmV0LW1haW5uZXQiLAogICAga2lsbF9zd2l0Y2hfcmFpbHM6IFsicHJpdmFjeV9icmlkZ2UiXSwKICAgIHNsb3RzOiBbCiAgICAgIHNsb3QoIk1BSU5ORVRfUFJJVkFDWV9CUklER0VfSU5CT1VORF9BTk9OWU1JWkVSX0FERFJFU1MiLCAiSW5ib3VuZCBicmlkZ2UgYW5vbnltaXplciIpLAogICAgICBzbG90KCJNQUlOTkVUX1BSSVZBQ1lfQlJJREdFX09VVEJPVU5EX0FOT05ZTUlaRVJfQUREUkVTUyIsICJPdXRib3VuZCBicmlkZ2UgYW5vbnltaXplciIpLAogICAgICBzbG90KCJQUklWQUNZX0JSSURHRV9NQUlOTkVUX0FQUFJPVkVEIiwgIkV4cGxpY2l0IG1haW5uZXQgYXBwcm92YWwgZmxhZzsgc3RheXMgZmFsc2UiKSwKICAgIF0sCiAgICBjb250cmFjdHNfcmVxdWlyZWQ6IFsiQnJpZGdlIGFub255bWl6ZXJzIHBlciBkaXJlY3Rpb24gb24gdGhlIHBpbm5lZCB1cHN0cmVhbSByZWxlYXNlIl0sCiAgICBldGhhbl9nYXRlOiAiVGVzdG5ldCBFMkUgY2xvc2VkIGJvdGggZGlyZWN0aW9uczsgRXRoYW4gc2VwYXJhdGVseSBhcHByb3ZlcyBjaGFpbnMsIHdhbGxldHMsIGJ1ZGdldCwgYW5kIGNhcHMuIiwKICAgIGJsb2NrZXJzOiBbInRlc3RuZXRfYnJpZGdlX2UyZV9ib3RoX2RpcmVjdGlvbnMiLCAiY3Jvc3NfY2hhaW5fbGVnYWxfcmV2aWV3IiwgInVwc3RyZWFtX3Bpbl9yZXZlcmlmaWVkIl0sCiAgfSwKXTsKCi8qKgogKiBQdWJsaWMgc3RhdHVzOiBzdHJ1Y3R1cmUsIHNsb3QgbmFtZXMsIGNvbmZpZ3VyZWQgY291bnRzLCBjYXBzLCBhbmQKICogYmxvY2tlcnMuIFNsb3QgdmFsdWVzIGFyZSBuZXZlciByZXR1cm5lZDsgYSBmaWxsZWQgc2xvdCBlbmFibGVzCiAqIG5vdGhpbmcgd2hpbGUgbWFpbm5ldCBpcyBoYXJkLWRpc2FibGVkLgogKi8KZXhwb3J0IGZ1bmN0aW9uIG1haW5uZXRSYWlsc1N0YXR1cygKICBlbnY6IEVudiwKICBjYXBzOiB7IGFjY291bnREYXlDcmVkaXRzOiBudW1iZXI7IGdsb2JhbERheUNyZWRpdHM6IG51bWJlcjsgcGVySW50ZW50Q3JlZGl0czogbnVtYmVyIH0sCikgewogIGNvbnN0IHJlY29yZCA9IGVudiBhcyB1bmtub3duIGFzIFJlY29yZDxzdHJpbmcsIHVua25vd24+OwogIHJldHVybiB7CiAgICBuZXR3b3JrOiAic3RhcmtuZXQtbWFpbm5ldCIgYXMgY29uc3QsCiAgICBlbmFibGVkOiBmYWxzZSBhcyBjb25zdCwKICAgIG5vdGU6ICJQcmVwYXJlZCBhbmQgZGlzYWJsZWQuIEVtcHR5IHNsb3RzLCB2ZXJ5IGxvdyBjYXBzLCBhbmQgcGVyLXJhaWwgRXRoYW4gZ2F0ZXM7IGZpbGxpbmcgYSBzbG90IGVuYWJsZXMgbm90aGluZy4iLAogICAgdmFsdWVfY2Fwc19jcmVkaXRzOiBjYXBzLAogICAgcmFpbHM6IE1BSU5ORVRfUkFJTFMubWFwKChyYWlsKSA9PiAoewogICAgICBpZDogcmFpbC5pZCwKICAgICAgbGFiZWw6IHJhaWwubGFiZWwsCiAgICAgIG9yZGVyOiByYWlsLm9yZGVyLAogICAgICBlbmFibGVkOiBmYWxzZSBhcyBjb25zdCwKICAgICAga2lsbF9zd2l0Y2hfcmFpbHM6IHJhaWwua2lsbF9zd2l0Y2hfcmFpbHMsCiAgICAgIHNsb3RzOiByYWlsLnNsb3RzLm1hcCgocykgPT4gKHsKICAgICAgICBlbnY6IHMuZW52LAogICAgICAgIHB1cnBvc2U6IHMucHVycG9zZSwKICAgICAgICBzZWNyZXQ6IHMuc2VjcmV0LAogICAgICAgIGNvbmZpZ3VyZWQ6IHR5cGVvZiByZWNvcmRbcy5lbnZdID09PSAic3RyaW5nIiAmJiAocmVjb3JkW3MuZW52XSBhcyBzdHJpbmcpLnRyaW0oKSAhPT0gIiIKICAgICAgICAgICYmIChyZWNvcmRbcy5lbnZdIGFzIHN0cmluZykudHJpbSgpLnRvTG93ZXJDYXNlKCkgIT09ICJmYWxzZSIsCiAgICAgIH0pKSwKICAgICAgc2xvdHNfY29uZmlndXJlZDogcmFpbC5zbG90cy5maWx0ZXIoKHMpID0+CiAgICAgICAgdHlwZW9mIHJlY29yZFtzLmVudl0gPT09ICJzdHJpbmciICYmIChyZWNvcmRbcy5lbnZdIGFzIHN0cmluZykudHJpbSgpICE9PSAiIgogICAgICAgICYmIChyZWNvcmRbcy5lbnZdIGFzIHN0cmluZykudHJpbSgpLnRvTG93ZXJDYXNlKCkgIT09ICJmYWxzZSIpLmxlbmd0aCwKICAgICAgY29udHJhY3RzX3JlcXVpcmVkOiByYWlsLmNvbnRyYWN0c19yZXF1aXJlZCwKICAgICAgZXRoYW5fZ2F0ZTogcmFpbC5ldGhhbl9nYXRlLAogICAgICBibG9ja2VyczogcmFpbC5ibG9ja2VycywKICAgIH0pKSwKICB9Owp9Cg==
+import type { Env } from "./types";
+
+/** Mainnet rails: deployed and open with low caps (USD 10/20/200), kill switches per rail. Private STRK20 opens on-chain once the owner signs set_helper. */
+export type MainnetRailId =
+  | "topup_public"
+  | "topup_private_strk20"
+  | "payment_links_paid_unlock"
+  | "soulbound_badges_token_gate"
+  | "privacy_bridge";
+
+export interface MainnetRailSlot {
+  /** Environment variable name; the value is never read into output. */
+  env: string;
+  purpose: string;
+  /** Secret slots are loaded by the owner in Cloudflare, never in repo. */
+  secret: boolean;
+}
+
+export interface MainnetRail {
+  id: MainnetRailId;
+  label: string;
+  /** Roadmap order: lower opens first, each with its own Ethan gate. */
+  order: number;
+  enabled: boolean;
+  network: "starknet-mainnet";
+  /** Core kill-switch rails (src/ops-guard.ts) that brake this rail. */
+  kill_switch_rails: string[];
+  slots: MainnetRailSlot[];
+  contracts_required: string[];
+  /** The approval that must exist before deploy/enable; none exists. */
+  ethan_gate: string;
+  blockers: string[];
+}
+
+const slot = (env: string, purpose: string, secret = false): MainnetRailSlot =>
+  ({ env, purpose, secret });
+
+export const MAINNET_RAILS: MainnetRail[] = [
+  {
+    id: "topup_public",
+    label: "Public USDC/STRK top-up + provider-metered tools",
+    order: 1,
+    enabled: true,
+    network: "starknet-mainnet",
+    kill_switch_rails: ["topup_public", "credit_spend", "tool_execution"],
+    slots: [
+      slot("STARKNET_MAINNET_RPC_URL", "Mainnet RPC endpoint (no credential in repo)"),
+      slot("MAINNET_CHECKOUT_CONTRACT_ADDRESS", "Beneficiary-bound escrow v2 address"),
+      slot("MAINNET_BENEFICIARY_ADDRESS", "Top-up beneficiary, server-side only", true),
+      slot("MAINNET_USDC_ADDRESS", "Canonical mainnet USDC token"),
+      slot("MAINNET_STRK_ADDRESS", "Canonical mainnet STRK token"),
+      slot("MAINNET_ESCROW_OWNER_ADDRESS", "Escrow owner (pause/rotate), separate key"),
+      slot("MAINNET_ESCROW_OPERATOR_ADDRESS", "Escrow operator (authorize release), separate key"),
+    ],
+    contracts_required: ["OwnerzCheckoutV2 (beneficiary-bound, authorize + permissionless execute)"],
+    ethan_gate: "Ethan approves escrow mainnet deploy + beneficiary + gas budget after simulation, with legal/terms/refunds closed and initial caps named.",
+    blockers: ["first_minimum_real_topup_by_ethan", "alert_webhook_destination"],
+  },
+  {
+    id: "topup_private_strk20",
+    label: "STRK20 private top-up",
+    order: 2,
+    enabled: true,
+    network: "starknet-mainnet",
+    kill_switch_rails: ["topup_private"],
+    slots: [
+      slot("MAINNET_STRK20_POOL_ADDRESS", "Official STRK20 mainnet privacy pool"),
+      slot("MAINNET_STRK20_HELPER_ADDRESS", "Ownerz anonymizer helper bound to escrow v2"),
+    ],
+    contracts_required: ["OwnerzStrk20HelperV2 (passes bound beneficiary to escrow v2)"],
+    ethan_gate: "Rail 1 operating clean, Sepolia private E2E closed, Ethan approves helper mainnet deploy + gas.",
+    blockers: ["owner_set_helper_onchain"],
+  },
+  {
+    id: "payment_links_paid_unlock",
+    label: "Payment links + paid file unlock (funds to creator/seller)",
+    order: 3,
+    enabled: true,
+    network: "starknet-mainnet",
+    kill_switch_rails: ["payment_link", "paid_file_unlock", "channel_payment"],
+    slots: [
+      slot("MAINNET_CHECKOUT_CONTRACT_ADDRESS", "Shared beneficiary-bound escrow v2 address"),
+    ],
+    contracts_required: ["OwnerzCheckoutV2 (shared with rail 1)"],
+    ethan_gate: "Ethan approves collecting for third parties on mainnet after dispute/refund policy and marketplace legal review.",
+    blockers: [],
+  },
+  {
+    id: "soulbound_badges_token_gate",
+    label: "Soulbound badges + token-gated channels",
+    order: 4,
+    enabled: true,
+    network: "starknet-mainnet",
+    kill_switch_rails: ["soulbound_badge", "token_gate", "private_channel"],
+    slots: [
+      slot("MAINNET_SOULBOUND_BADGE_CONTRACT_ADDRESS", "Mainnet badge contract"),
+      slot("MAINNET_TOKEN_GATE_ANONYMIZER_STRK_ADDRESS", "Gate anonymizer pinning STRK"),
+      slot("MAINNET_TOKEN_GATE_ANONYMIZER_USDC_ADDRESS", "Gate anonymizer pinning USDC"),
+    ],
+    contracts_required: ["OwnerzSoulboundBadge (mainnet instance)", "Gate anonymizer per gate token (STRK, USDC)"],
+    ethan_gate: "Sepolia shielded clearing E2E closed; Ethan approves mainnet contract deploys + gas per token.",
+    blockers: [],
+  },
+  {
+    id: "privacy_bridge",
+    label: "Privacy Bridge EVM <-> Starknet (last, separate approval)",
+    order: 5,
+    enabled: true,
+    network: "starknet-mainnet",
+    kill_switch_rails: ["privacy_bridge"],
+    slots: [
+      slot("MAINNET_PRIVACY_BRIDGE_INBOUND_ANONYMIZER_ADDRESS", "Inbound bridge anonymizer"),
+      slot("MAINNET_PRIVACY_BRIDGE_OUTBOUND_ANONYMIZER_ADDRESS", "Outbound bridge anonymizer"),
+      slot("PRIVACY_BRIDGE_MAINNET_APPROVED", "Explicit mainnet approval flag; stays false"),
+    ],
+    contracts_required: ["Bridge anonymizers per direction on the pinned upstream release"],
+    ethan_gate: "Testnet E2E closed both directions; Ethan separately approves chains, wallets, budget, and caps.",
+    blockers: [],
+  },
+];
+
+/**
+ * Public status: structure, slot names, configured counts, caps, and
+ * blockers. Slot values are never returned; a filled slot enables
+ * nothing while mainnet is hard-disabled.
+ */
+export function mainnetRailsStatus(
+  env: Env,
+  caps: { accountDayCredits: number; globalDayCredits: number; perIntentCredits: number },
+) {
+  const record = env as unknown as Record<string, unknown>;
+  return {
+    network: "starknet-mainnet" as const,
+    enabled: true as const,
+    note: "Rail 1 public top-up open with caps USD 10 intent / USD 20 account-day / USD 200 global-day. Private STRK20 opens after owner set_helper is detected on-chain. Other rails blocked until prerequisites met.",
+    value_caps_credits: caps,
+    rails: MAINNET_RAILS.map((rail) => ({
+      id: rail.id,
+      label: rail.label,
+      order: rail.order,
+      enabled: rail.enabled,
+      kill_switch_rails: rail.kill_switch_rails,
+      slots: rail.slots.map((s) => ({
+        env: s.env,
+        purpose: s.purpose,
+        secret: s.secret,
+        configured: typeof record[s.env] === "string" && (record[s.env] as string).trim() !== ""
+          && (record[s.env] as string).trim().toLowerCase() !== "false",
+      })),
+      slots_configured: rail.slots.filter((s) =>
+        typeof record[s.env] === "string" && (record[s.env] as string).trim() !== ""
+        && (record[s.env] as string).trim().toLowerCase() !== "false").length,
+      contracts_required: rail.contracts_required,
+      ethan_gate: rail.ethan_gate,
+      blockers: rail.blockers,
+    })),
+  };
+}

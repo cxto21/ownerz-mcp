@@ -110,9 +110,9 @@ async function connectWalletInline(options) {
     }
     window.__ownerzConnectedWallet = wallet;
     $("#accountStatus").textContent = "Approve the connection in " + (wallet.name || "your wallet") + "...";
-    const provider = new mod.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
+    const netView = (()=>{try{return localStorage.getItem("ownerz_network_view")==="mainnet"?"mainnet":"sepolia"}catch(e){return "sepolia"}})(); const provider = new mod.RpcProvider({ nodeUrl: netView==="mainnet" ? "https://starknet-rpc.publicnode.com" : "https://starknet-sepolia-rpc.publicnode.com" });
     const account = await mod.WalletAccountV6.connect(provider, wallet);
-    if (!account?.address) throw new Error("Wallet connected without an address. Allow this site in the wallet and retry.");
+    if (!account?.address) throw new Error("Wallet connected without an address. Allow this site in the wallet and retry."); window.__ownerzConnectedAccount = account;
     if (wallet.__ownerzMobile) {
       // Ready X mobile may not implement wallet_requestChainId or chain
       // switching; the shim reports a known chain honestly and uses
@@ -121,7 +121,7 @@ async function connectWalletInline(options) {
       try {
         const request = wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
         const chainId = request ? await request({ type: "wallet_requestChainId" }) : "";
-        if (chainId && String(chainId).toLowerCase() !== "0x534e5f5345504f4c4941" && String(chainId) !== "SN_SEPOLIA") {
+        if (chainId && String(chainId).toLowerCase() !== (netView==="mainnet"?"0x534e5f4d41494e":"0x534e5f5345504f4c4941") && String(chainId) !== (netView==="mainnet"?"SN_MAIN":"SN_SEPOLIA")) {
           throw new Error("Ready X mobile is not on Starknet Sepolia and cannot switch chains from Ownerz. Switch network in Ready X if it offers Sepolia, or sign in with the Ready/Xverse desktop extension. No funds moved.");
         }
       } catch (error) {
@@ -129,13 +129,13 @@ async function connectWalletInline(options) {
       }
     }
     const sess = await fetchJson("/api/session", { headers: { authorization: "" } }).catch(() => null);
-    if (!forceSign && sess?.authenticated && sameWallet(sess.wallet_address, account.address)) {
+    if (!forceSign && sess?.authenticated && sameWallet(sess.wallet_address, account.address) && (sess.network||"starknet-sepolia")===(netView==="mainnet"?"starknet-mainnet":"starknet-sepolia")) {
       await refreshBalance();
       setStatus("Wallet connected. Your saved session covers this wallet, so no signature was needed.");
       return;
     }
     $("#accountStatus").textContent = "Connected " + account.address.slice(0, 10) + "... Sign the Ownerz challenge once; the session then lasts 7 days across home and app.";
-    const challenge = await fetchJson("/api/wallet/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet_address: account.address }) });
+    const challenge = await fetchJson("/api/wallet/challenge", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ wallet_address: account.address, network: netView==="mainnet"?"starknet-mainnet":"starknet-sepolia" }) });
     const signature = normalizeSignatureApp(await account.signMessage(challenge.typed_data));
     const issued = await fetchJson("/api/wallet/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ challenge_id: challenge.challenge_id, wallet_address: account.address, signature }) });
     await refreshBalance();
