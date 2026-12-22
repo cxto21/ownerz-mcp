@@ -8,12 +8,12 @@ export const CREDITS_PER_USD = 100;
 
 export function creditsUsd(credits: number): string {
   const safe = Number.isFinite(credits) && credits > 0 ? credits : 0;
-  return `$${(safe / CREDITS_PER_USD).toFixed(2)}`;
+  return `~$${(safe / CREDITS_PER_USD).toFixed(2)}`;
 }
 
 /** Exact price text shown on the Run button and quote card. */
 export function priceText(credits: number, isMaximum = false): string {
-  if (!Number.isFinite(credits) || credits <= 0) return "Free ($0)";
+  if (!Number.isFinite(credits) || credits <= 0) return "Free (~$0)";
   return `${isMaximum ? "up to " : ""}${credits} credits (${creditsUsd(credits)})`;
 }
 
@@ -50,7 +50,7 @@ export function quoteGate(input: {
     return { state: "blocked", runEnabled: false, runLabel: label, note: input.blockedReason };
   }
   if (!input.chargeable) {
-    return { state: "free", runEnabled: true, runLabel: `${label} · Free ($0)`, note: "No Ownerz credits are charged for this run." };
+    return { state: "free", runEnabled: true, runLabel: `${label} · Free (~$0)`, note: "No Ownerz credits are charged for this run." };
   }
   if (input.quoting) {
     return { state: "quoting", runEnabled: false, runLabel: `${label} · quoting…`, note: "Getting the exact price for this input…" };
@@ -73,7 +73,7 @@ export function quoteGate(input: {
   return {
     state: "quoted", runEnabled: true,
     runLabel: `${label} · ${price}`,
-    note: `Exact quote: ${price} (100 credits = $1).${after} Charged only if the run succeeds; failures refund.`,
+    note: `Exact quote: ${price} (100 credits ≈ ~$1 estimated reference).${after} Charged only if the run succeeds; failures refund.`,
   };
 }
 
