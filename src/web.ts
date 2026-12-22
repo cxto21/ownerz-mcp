@@ -26,10 +26,12 @@ Paste https://ownerz.naiamstudio.com/agent-install.md to your agent, or:
    client discovers OAuth from the 401 challenge / RFC 9728 metadata
    (/.well-known/oauth-protected-resource), registers (Client ID
    Metadata Document or dynamic registration), and opens the browser:
-   the human connects a Starknet wallet (Sepolia; signing moves no
-   funds), claims the one-time 25-credit trial (100 welcome + 25 trial
-   = 125 credits), and approves scopes + a spending cap on the consent
-   page. Access tokens last 1 hour, refresh rotates, grant max 90 days.
+   the human connects a Starknet wallet (Sepolia testnet or mainnet
+   via the network selector; signing moves no funds), claims the
+   one-time 25-credit trial on Sepolia (100 welcome + 25 trial = 125
+   testnet credits; mainnet balances start at zero and are topped
+   up), and approves scopes + a spending cap on the consent page.
+   Access tokens last 1 hour, refresh rotates, grant max 90 days.
 2. Fallback — legacy API key (scripts/CI, clients without OAuth): the
    human creates a key in the website API key access panel (signing in
    itself creates no key) and copies it from the one-time popup into a
@@ -45,10 +47,13 @@ Paste https://ownerz.naiamstudio.com/agent-install.md to your agent, or:
 Discovery/billing: catalog_search, catalog_get, quote_tool, run_tool,
 get_job, list_jobs, export_evidence, get_balance, get_trial_key,
 list_api_keys, revoke_api_key, rotate_api_key.
-Top-up (Sepolia, escrow contract, never a personal wallet):
-create_topup, create_private_topup (STRK20), verify_topup.
+Top-up (Sepolia + mainnet, escrow contract, never a personal wallet;
+mainnet caps USD 10 per intent / USD 20 per account per day / USD 200
+global per day, private STRK20 on mainnet after the escrow owner
+authorizes the helper on-chain, set_helper; operated by Exponencial
+INC SAS): create_topup, create_private_topup (STRK20), verify_topup.
 Privacy Bridge (live testnet, EVM Sepolia USDC <-> STRK20 pool over Circle
-CCTP V2, mainnet off; /app popup executes in the user wallets: burn,
+CCTP V2; /app popup executes in the user wallets: burn,
 attestation, claim, shield/unshield; recovery intents track the burn,
 resume never re-pays; upstream anonymizer engine gated on GitHub
 Packages/prover/paymaster, legs publicly linked): privacy_bridge_status,
@@ -106,25 +111,33 @@ clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, 
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
 
-## Networks and marginal cost (Phase 0 complete)
-Every catalog manifest carries marginal_cost (none | metered_provider |
-storage | external_free_capped) and networks. Metered-provider tools
-(ocr_image, remove_background, website_screenshot, transcribe_video,
-zor_proxy incl. ZOR packs/extensions, hosted image_resize) are
-Mainnet only: on Sepolia, quote and run reject with
+## Networks and marginal cost
+Starknet mainnet is open (operated by Exponencial INC SAS) alongside
+Sepolia testnet, with a functional network selector: the credential's
+network decides balance, top-up and execution, and balances never
+convert. Welcome/trial credits (100 + 25 = 125) are Sepolia-only; a
+mainnet balance starts at zero. Mainnet caps: USD 10 per intent,
+USD 20 per account per day, USD 200 global per day. Public top-up is
+open on both networks; private STRK20 top-up is live on Sepolia and
+opens on mainnet after the escrow owner authorizes the helper
+on-chain (set_helper). Every catalog manifest carries marginal_cost
+(none | metered_provider | storage | external_free_capped) and
+networks. Metered-provider tools (ocr_image, remove_background,
+website_screenshot, transcribe_video, zor_proxy incl. ZOR
+packs/extensions, hosted image_resize) are Mainnet only and runnable
+with mainnet credits: on Sepolia, quote and run reject with
 tool_unavailable_on_network before any reserve or provider call, no
-charge. Mainnet is not open yet. private_agent and proton_translate
-in bring-your-own-key (session key) mode stay on Sepolia (you pay
-Proton); their Ownerz-key mode is mainnet-only. Deterministic paid
-tools and capped free external tools (cert_search, wikipedia_search,
-discovery) stay on Sepolia. Storage tools (hosted memory, private
-channels/files, paid file unlock) stay on Sepolia inside declared
-small testnet caps, priced by size x time. Payment links, paid file
-unlocks, soulbound badges/claims, private channels (payments and
-token-gate challenges) and Privacy Bridge intents each carry their
-own network; creation binds the credential network and cross-network
-pay/claim/clear/complete is rejected. Mainnet creation is rejected
-while mainnet is disabled.
+charge. private_agent and proton_translate in bring-your-own-key
+(session key) mode run on either network (you pay Proton); their
+Ownerz-key mode is mainnet-only and live when configured
+(LUMO_API_KEY secret). Deterministic paid tools, capped free
+external tools (cert_search, wikipedia_search, discovery) and
+storage tools (hosted memory, private channels/files, paid file
+unlock, inside declared caps priced by size x time) run on Sepolia
+and mainnet. Payment links, paid file unlocks and private channels
+carry their own network; creation binds the credential network and
+cross-network pay/complete is rejected. Soulbound badges, token-gate
+clearance and Privacy Bridge are open on mainnet; Season 1 remains Sepolia testnet.
 
 ## Pricing
 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01.
@@ -132,10 +145,12 @@ pdf_to_text from $0.10, ocr_image $0.10, text_to_pdf $0.08,
 summarize $0.12, redact_pii $0.05, remove_background $0.05,
 website_screenshot $0.05, image_resize $0.02, zor_proxy $0.02/fetch,
 transcribe_video $0.05 first minute + $0.02/extra started minute (duration auto-detected before charging, max 10 min / 10 MB, overlong rejected with no charge, file or direct media URL; URL quote is the maximum, run charges exact detected minutes),
-free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom from 100.
-Sepolia only; mainnet disabled. Top-ups and payment-link payouts go
-through the Ownerz Checkout escrow contract
+free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom from 100
+(mainnet per-intent cap USD 10, so larger packs are Sepolia-only).
+Top-ups and payment-link payouts go through the Ownerz Checkout
+escrow contract on the intent's network (Sepolia checkout
 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d;
+the mainnet intent carries the mainnet checkout, token and calldata);
 never pay a personal wallet; beneficiary is server-side only.
 Escrow release is operator-executed, not automatic yet.
 
@@ -211,10 +226,14 @@ PKCE S256 and the resource indicator are required.
 
 ## What I (the human) must do — ask me, do not do it yourself
 1. When the browser opens the Ownerz consent page, I connect my
-   Starknet wallet (Sepolia testnet) if asked. Signing the SNIP-12
-   challenge proves ownership; it does not move funds.
-2. I claim the one-time trial (100 welcome + 25 trial = 125 credits)
-   on the home page if I have not yet.
+   Starknet wallet if asked, on the network I select (Sepolia
+   testnet or mainnet). Signing the SNIP-12 challenge proves
+   ownership; it does not move funds.
+2. I claim the one-time trial (100 welcome + 25 trial = 125 credits,
+   Sepolia testnet only) on the home page if I have not yet. A
+   mainnet balance starts at zero and is topped up under the caps
+   (USD 10 per intent, USD 20 per account per day, USD 200 global
+   per day).
 3. I approve the scopes and the spending cap for this agent on the
    consent page. Access tokens last 1 hour and refresh automatically
    (rotating refresh tokens, grant up to 90 days, revocable).
@@ -242,8 +261,13 @@ Only if this harness cannot do MCP OAuth (scripts, CI, stdio bridges):
    idempotency_key. Never repay to retrieve a result; use get_job.
 
 ## Rules
-- Sepolia testnet only; mainnet is disabled. Payments go to the Ownerz
-  Checkout escrow contract, never to a personal wallet.
+- Sepolia testnet and Starknet mainnet are both open; the
+  credential's network decides balance and execution, and balances
+  never convert. Payments go to the Ownerz Checkout escrow contract
+  on the intent's network, never to a personal wallet. Mainnet is
+  real money (operated by Exponencial INC SAS, caps USD 10/20/200);
+  private STRK20 on mainnet opens after the escrow owner authorizes
+  the helper on-chain (set_helper).
 - Payment links collect to the creator address; they never issue credits.
 - Hosted tools see plaintext ephemerally and are not E2E. Private
   channels are E2E (key only in the URL fragment; share the full link
@@ -281,8 +305,8 @@ export function homePage(
   const paymentsEnabled = payment.paymentsEnabled === true && Boolean(checkoutContractAddress);
   const strk20HelperAddress = feltAddress(payment.strk20HelperAddress);
   const topupStatus = paymentsEnabled
-    ? `Sepolia testnet top-ups are paid to the Ownerz Checkout contract ${checkoutContractAddress} in escrow, bound by intent hash. Never pay a personal wallet. Custom packs from 100 credits via API. Mainnet payments are disabled; no mainnet payment is requested here.`
-    : "Sepolia top-ups are disabled: the Ownerz Checkout contract is pending deployment, so no contract or wallet receives funds and no personal treasury address is published. When enabled, payment goes to the checkout contract in escrow, never to a personal wallet. Mainnet payments are disabled.";
+    ? `Top-ups are open on the selected network: Sepolia testnet payments go to the Ownerz Checkout contract ${checkoutContractAddress} in escrow, bound by intent hash; a mainnet intent carries the mainnet checkout contract, token and exact calldata. Never pay a personal wallet. Custom packs from 100 credits via API. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day. Private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper); public top-up is open. Operated by Exponencial INC SAS.`
+    : "Each top-up intent carries its network's Ownerz Checkout escrow contract, token and exact calldata; no personal treasury address is published and payment never goes to a personal wallet. Mainnet is open with caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper). Operated by Exponencial INC SAS.";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -345,9 +369,9 @@ ${SIGNING_SHEET_CSS}
 <main>
   ${navbarHtml("/")}
   <section class="hero">
-    <p class="tag">// Private tool registry · Starknet Sepolia testnet</p>
+    <p class="tag">// Private tool registry · Starknet mainnet + Sepolia testnet</p>
     <h1>Private tools for agents.</h1>
-    <p>Free tools run with no payment. Paid tools quote exact credits before any charge. New wallets get 125 free testnet credits; mainnet is not open yet.</p>
+    <p>Free tools run with no payment. Paid tools quote exact credits before any charge. New wallets get 125 free welcome/trial credits on Sepolia testnet; mainnet is open for topped-up credits and metered tools (caps USD 10 per intent, USD 20 per account per day, USD 200 global per day).</p>
     <div class="hero-cta"><a href="/app">Run tools</a><a class="secondary" href="/free-tools">Free tools</a><a class="secondary" href="#connect-agent">Connect your agent</a></div>
     <div class="wallet-panel" id="walletPanel">
       <div class="steps"><span><b>01</b> Verify wallet</span><span>→</span><span><b>02</b> Claim trial</span><span>→</span><span><b>03</b> Run tools</span></div>
@@ -360,14 +384,14 @@ ${SIGNING_SHEET_CSS}
         <button id="disconnect" class="secondary" hidden>Disconnect</button>
       </div>
       <p class="small">Desktop: Ready/Xverse extension (proven) or Bramble (desktop). Phone: open Ownerz inside the Ready app browser and choose Ready mobile (in-app browser). ${READY_MOBILE_STRK20_LABEL}</p>
-      <p class="small">100 welcome credits ($1.00) + 25 trial credits ($0.25) = 125 initial credits ($1.25 reference value). 100 credits = 1 USDC = USD 1. No trial before wallet.</p>
+      <p class="small">100 welcome credits ($1.00) + 25 trial credits ($0.25) = 125 initial credits ($1.25 reference value), on Sepolia testnet only; a mainnet balance starts at zero. 100 credits = 1 USDC = USD 1. No trial before wallet.</p>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
     <details id="walletDiagnosticsBox" hidden><summary>Wallet diagnostics (safe to copy)</summary><pre id="walletDiagnostics"></pre><button id="copyDiagnostics" class="secondary" type="button">Copy diagnostics</button></details>
     <div id="keyBox" hidden>
       <div class="pay-panel" aria-label="Buy credits">
         <h2 style="margin:0 0 6px;font-size:17px">Add credits</h2>
-        <p class="small" style="margin:0">One click creates the intent, opens your wallet for approval, verifies on-chain, and updates your balance. No copying, no manual payment.</p>
+        <p class="small" style="margin:0">One click creates the intent on the selected network, opens your wallet for approval, verifies on-chain, and updates your balance. No copying, no manual payment. On mainnet this is real money, capped at USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper).</p>
         <div class="actions">
           <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · $1</option><option value="500">500 credits · $5</option><option value="1000">1,000 credits · $10</option><option value="5000">5,000 credits · $50</option></select>
           <select id="topupCurrency" aria-label="Payment currency"><option value="USDC" selected>Pay with USDC</option><option value="STRK">Pay with STRK</option></select>
@@ -406,7 +430,7 @@ ${SIGNING_SHEET_CSS}
   <section class="card" id="connect-agent"><h2>Connect your agent</h2>${agentPromptHtml("home")}<p class="small">Signing in creates no API key: create one explicitly in the API key access panel (spend-capped, shown once in a popup, revocable and rotatable).</p></section>
   <section class="card">
     <h2>Honest privacy boundary</h2>
-    <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private payment is proven live on Sepolia with a real wallet payment; mainnet is not open yet. Payer inside the pool is hidden, while amount, timing, helper, checkout, and commitment are public.</p>
+    <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools see plaintext ephemerally; that is operational confidentiality, not end-to-end encryption. STRK20 private payment is proven live on Sepolia with a real wallet payment; mainnet is open (public top-up now, private after the escrow owner authorizes the helper on-chain, set_helper). Payer inside the pool is hidden, while amount, timing, helper, checkout, and commitment are public.</p>
     <p class="small">Agent entry point: <a href="/llms.txt" style="color:var(--accent)">/llms.txt</a> · Catalog: <a href="/api/catalog" style="color:var(--accent)">/api/catalog</a></p>
   </section>
 </main>
@@ -627,6 +651,13 @@ trialButton.addEventListener("click", async () => {
   } catch (error) { status.textContent = error.message || String(error); }
   finally { trialButton.disabled = false; }
 });
+function ownerzNetView(){try{return localStorage.getItem('ownerz_network_view')==='mainnet'?'mainnet':'sepolia'}catch(e){return 'sepolia'}}
+function ownerzNet(){return ownerzNetView()==='mainnet'?'starknet-mainnet':'starknet-sepolia'}
+function ownerzChainHex(){return ownerzNetView()==='mainnet'?'0x534e5f4d41494e':'0x534e5f5345504f4c4941'}
+function ownerzChainName(){return ownerzNetView()==='mainnet'?'SN_MAIN':'SN_SEPOLIA'}
+function ownerzRpc(){return ownerzNetView()==='mainnet'?'https://starknet-rpc.publicnode.com':'https://starknet-sepolia-rpc.publicnode.com'}
+function ownerzNetLabel(){return ownerzNetView()==='mainnet'?'Starknet mainnet':'Starknet Sepolia testnet'}
+function ownerzShieldPhrase(){return ownerzNetView()==='mainnet'?'on Starknet mainnet':'Sepolia'}
 async function verifyWalletFlow(options) {
   const forceSign = Boolean(options?.forceSign);
   if (flowBusy) { status.textContent = "Wallet flow already in progress (" + flowStep + "). Check Ready for a pending approval; do not click again."; return; }
@@ -654,16 +685,16 @@ async function verifyWalletFlow(options) {
     let account = connectedAccount;
     if (!account?.address) {
       setFlowStatus("connect_approval", stepNo(1) + ": approve the connection in " + (wallet.name || "your wallet") + ". This approval only connects the site.");
-      const provider = new starknet.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
+      const provider = new starknet.RpcProvider({ nodeUrl: ownerzRpc() });
       account = await connectResilient(wallet, starknet, provider);
-      connectedAccount = account;
+      connectedAccount = account; window.__ownerzConnectedAccount = account;
     } else diag("already_connected", account.address);
     if (!account?.address) throw new Error("Wallet connected without an address. In Ready, allow this site and select an account, then retry.");
     diag("connected", account.address);
     if (!forceSign) {
       // Persistent session: same wallet + live cookie = no signature.
       const { response: sessResponse, data: sess } = await fetchJson("/api/session", {});
-      if (sessResponse.ok && sess.authenticated && sameWallet(sess.wallet_address, account.address)) {
+      if (sessResponse.ok && sess.authenticated && sameWallet(sess.wallet_address, account.address) && (sess.network||'starknet-sepolia')===ownerzNet()) {
         sessionActive = true; sessionWallet = sess.wallet_address;
         try { localStorage.setItem("ownerz_wallet_address", account.address); } catch {}
         diag("session_restored_no_sign");
@@ -675,25 +706,25 @@ async function verifyWalletFlow(options) {
         return;
       }
     }
-    setFlowStatus("chain_check", stepNo(2) + ": connected " + account.address.slice(0, 10) + "... Checking Starknet Sepolia...");
+    setFlowStatus("chain_check", stepNo(2) + ": connected " + account.address.slice(0, 10) + "... Checking " + ownerzChainName() + "...");
     try {
       const request = wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
       if (request) {
         let chainId = await withTimeout(request({ type: "wallet_requestChainId" }), 8000, "Wallet chain check timed out.");
         diag("chain", String(chainId));
-        const sepolia = "0x534e5f5345504f4c4941";
-        if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") {
-          setFlowStatus("chain_switch", stepNo(2) + ": approve switching Ready to Starknet Sepolia.");
-          await withTimeout(request({ type: "wallet_switchStarknetChain", params: { chainId: sepolia } }), 120000, "Network switch timed out. Switch Ready to Starknet Sepolia manually, then retry.");
+        const sepolia = ownerzChainHex();
+        if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== ownerzChainName()) {
+          setFlowStatus("chain_switch", stepNo(2) + ": approve switching Ready to " + ownerzChainName() + ".");
+          await withTimeout(request({ type: "wallet_switchStarknetChain", params: { chainId: sepolia } }), 120000, "Network switch timed out. Switch Ready to " + ownerzChainName() + " manually, then retry.");
           chainId = await request({ type: "wallet_requestChainId" });
-          if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") throw new Error("Ready is not on Starknet Sepolia. Switch network in Ready, then retry.");
+          if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== ownerzChainName()) throw new Error("Ready is not on " + ownerzChainName() + ". Switch network in Ready, then retry.");
         }
       }
-    } catch (error) { if (/not on Starknet Sepolia/.test(errorText(error))) throw error; diag("chain_check_skipped", errorText(error)); }
+    } catch (error) { if (/not on SN_/.test(errorText(error))) throw error; diag("chain_check_skipped", errorText(error)); }
     setFlowStatus("challenge", stepNo(3) + ": requesting a five-minute Ownerz challenge...");
     const { response: challengeResponse, data: challenge } = await fetchJson("/api/wallet/challenge", {
       method: "POST", headers: {"content-type":"application/json"},
-      body: JSON.stringify({ wallet_address: account.address, turnstile_token: token })
+      body: JSON.stringify({ wallet_address: account.address, network: ownerzNet(), turnstile_token: token })
     });
     if (!challengeResponse.ok) throw new Error(problem(challenge, "Challenge failed") + (captchaOn ? " Complete a fresh captcha and retry." : ""));
     diag("challenge_ready", challenge.challenge_id || "");
@@ -727,6 +758,7 @@ async function verifyWalletFlow(options) {
 }
 window.ownerzStepUp = () => verifyWalletFlow({ forceSign: true });
 button.addEventListener("click", () => verifyWalletFlow().catch(() => {}));
+window.addEventListener("ownerz:network", () => { connectedAccount = null; window.__ownerzConnectedAccount = null; refreshUsdcPreflight(); });
 document.querySelector("#copyDiagnostics")?.addEventListener("click", async () => { await navigator.clipboard.writeText(diagnostics.join("\\n")); status.textContent = "Diagnostics copied. They contain no seed, private key, signature, or API key."; });
 disconnectButton.addEventListener("click", async () => {
   try { await fetchJson("/api/session/logout", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch {}
@@ -760,13 +792,19 @@ function formatAtomic(amount, currency) {
 async function fetchTokenBalance(address, currency) {
   const config = TOKEN_CONFIG[currency];
   const account = String(address || "").trim();
-  if (!config || !/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,76})$/.test(account)) throw new Error("Could not read " + currency + " Sepolia balance. Reconnect your wallet and refresh.");
+  if (!config || !/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,76})$/.test(account)) throw new Error("Could not read " + currency + " balance on " + ownerzNetLabel() + ". Reconnect your wallet and refresh.");
+  // Token contract comes from the fresh quote for this network/currency.
+  // The TOKEN_CONFIG USDC literal is the Sepolia contract and must never
+  // be read on mainnet; STRK has the same address on both networks.
+  const tokenAddress = (currentQuote && currentQuote.currency === currency && currentQuote.token_address)
+    || (currency === "STRK" || ownerzNetView() === "sepolia" ? config.address : null);
+  if (!tokenAddress) throw new Error("No fresh " + currency + " quote for " + ownerzNetLabel() + " yet. Refresh and retry.");
   const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const response = await fetch("https://starknet-sepolia-rpc.publicnode.com", { method: "POST", headers: { "content-type": "application/json" }, signal: controller.signal, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_call", params: [{ contract_address: config.address, entry_point_selector: BALANCE_OF_SELECTOR, calldata: [account] }, "latest"] }) });
+    const response = await fetch(ownerzRpc(), { method: "POST", headers: { "content-type": "application/json" }, signal: controller.signal, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_call", params: [{ contract_address: tokenAddress, entry_point_selector: BALANCE_OF_SELECTOR, calldata: [account] }, "latest"] }) });
     const data = await response.json().catch(() => ({}));
-    const felt = (value) => { const text = String(value ?? ""); if (!/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,78})$/.test(text)) throw new Error("Could not read " + currency + " Sepolia balance. Check your connection and refresh."); return BigInt(text); };
-    if (!response.ok || data.error || !Array.isArray(data.result) || !data.result.length || data.result.length > 4) throw new Error("Could not read " + currency + " Sepolia balance. Check your connection and refresh.");
+    const felt = (value) => { const text = String(value ?? ""); if (!/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,78})$/.test(text)) throw new Error("Could not read " + currency + " balance on " + ownerzNetLabel() + ". Check your connection and refresh."); return BigInt(text); };
+    if (!response.ok || data.error || !Array.isArray(data.result) || !data.result.length || data.result.length > 4) throw new Error("Could not read " + currency + " balance on " + ownerzNetLabel() + ". Check your connection and refresh.");
     return felt(data.result[0]) + (felt(data.result[1] ?? "0x0") << 128n);
   } finally { clearTimeout(timer); }
 }
@@ -774,7 +812,7 @@ async function refreshQuote() {
   const currency = payCurrency(); const credits = packCredits();
   const label = document.querySelector("#quoteLabel");
   try {
-    const { response, data } = await fetchJson("/api/topup/quote?credits=" + credits + "&currency=" + currency);
+    const { response, data } = await fetchJson("/api/topup/quote?credits=" + credits + "&currency=" + currency + "&network=" + ownerzNet());
     if (!response.ok) throw new Error(problem(data, "Quote unavailable"));
     if (!data || typeof data.amount_display !== "string" || !data.amount_display || data.amount_display.length > 64 || !/^[0-9]{1,78}$/.test(String(data.amount_atomic ?? ""))) throw new Error("Quote unavailable");
     currentQuote = data;
@@ -799,7 +837,7 @@ async function refreshUsdcPreflight() {
   try {
     tokenBalanceAtomic = await fetchTokenBalance(address, currency);
     const needed = currentQuote ? BigInt(currentQuote.amount_atomic) : null;
-    if (label) label.textContent = "Wallet: " + formatAtomic(tokenBalanceAtomic, currency) + " " + currency + " Sepolia";
+    if (label) label.textContent = "Wallet: " + formatAtomic(tokenBalanceAtomic, currency) + " " + currency + " " + ownerzChainName();
     const insufficient = needed !== null && tokenBalanceAtomic < needed;
     if (pub) pub.disabled = insufficient || !currentQuote;
     if (warning) {
@@ -808,12 +846,13 @@ async function refreshUsdcPreflight() {
       if (insufficient) {
         const faucetLink = document.createElement("a");
         faucetLink.href = TOKEN_CONFIG[currency].faucet; faucetLink.target = "_blank"; faucetLink.rel = "noopener"; faucetLink.style.color = "var(--accent)"; faucetLink.textContent = TOKEN_CONFIG[currency].faucetLabel;
-        warning.append("Not enough " + currency + " Sepolia for this pack: you have " + formatAtomic(tokenBalanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Get test " + currency + " at the ", faucetLink, ", then Refresh balance. Private STRK20 uses your shielded balance instead.");
+        if (ownerzNetView() === "mainnet") warning.append("Not enough " + currency + " on Starknet mainnet for this pack: you have " + formatAtomic(tokenBalanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Add real " + currency + " on mainnet, then Refresh balance. Private STRK20 uses your shielded balance instead.");
+        else warning.append("Not enough " + currency + " Sepolia for this pack: you have " + formatAtomic(tokenBalanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Get test " + currency + " at the ", faucetLink, ", then Refresh balance. Private STRK20 uses your shielded balance instead.");
       }
     }
     diag("balance_preflight", formatAtomic(tokenBalanceAtomic, currency) + " " + currency);
     return tokenBalanceAtomic;
-  } catch (error) { if (label) label.textContent = currency + " Sepolia balance unavailable"; diag("balance_preflight_error", errorText(error)); return null; }
+  } catch (error) { if (label) label.textContent = currency + " balance unavailable on " + ownerzNetLabel(); diag("balance_preflight_error", errorText(error)); return null; }
 }
 function walletErrorCode(error) { return String(error?.code || error?.error?.code || error?.data?.code || "").slice(0, 128); }
 function walletErrorDetail(error) { const code = walletErrorCode(error); const data = error?.data || error?.error?.data; let detail = ""; try { detail = data ? " " + JSON.stringify(data).slice(0, 300) : ""; } catch { detail = ""; } return ((code ? code + " " : "") + errorText(error) + detail).slice(0, 1400); }
@@ -821,11 +860,13 @@ function canonicalFeltClient(value) { const text = String(value ?? "").trim(); i
 function boundedAtomicClient(value) { const text = String(value ?? "").trim(); if (!/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,78})$/.test(text)) throw new Error("Payment amount was malformed; nothing was submitted."); return BigInt(text); }
 function humanPayError(error) {
   const text = walletErrorDetail(error); const currency = payCurrency();
-  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Use Register in STRK20 pool and Check shielded balance above: you need the pack amount shielded plus 2 STRK shielded for the pool fee, on Starknet Sepolia, with Ready/Xverse or Bramble updated. Diagnostics below carry the wallet error code and data, safe to copy.";
-  if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded " + currency + " in the STRK20 pool for this pack. Shield " + currency + " Sepolia in Ready first, wait about 10 blocks for the note to mature, then click Pay private again. No funds moved.";
+  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Use Register in STRK20 pool and Check shielded balance above: you need the pack amount shielded plus 2 STRK shielded for the pool fee, on " + ownerzNetLabel() + ", with Ready/Xverse or Bramble updated. Diagnostics below carry the wallet error code and data, safe to copy.";
+  if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded " + currency + " in the STRK20 pool for this pack. Shield " + currency + " " + ownerzShieldPhrase() + " in Ready first, wait about 10 blocks for the note to mature, then click Pay private again. No funds moved.";
   if (/NOT_REGISTERED|not registered/i.test(text)) return "This wallet is not registered in the STRK20 pool yet. Click Pay private again and approve the registration request in Ready first. No funds moved.";
   if (/USER_REFUSED|user refused|rejected/i.test(text)) return "You rejected the request in the wallet. Nothing was submitted and no credits were charged.";
-  if (/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text)) return "Not enough " + currency + " Sepolia in this wallet for the selected pack. Get test " + currency + " at " + TOKEN_CONFIG[currency].faucet + ", refresh the balance, and click Pay again. No credits were charged.";
+  if (/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text)) return ownerzNetView() === "mainnet"
+    ? "Not enough " + currency + " on Starknet mainnet in this wallet for the selected pack. Add real " + currency + " on mainnet, refresh the balance, and click Pay again. No credits were charged."
+    : "Not enough " + currency + " Sepolia in this wallet for the selected pack. Get test " + currency + " at " + TOKEN_CONFIG[currency].faucet + ", refresh the balance, and click Pay again. No credits were charged.";
   return text;
 }
 // Shielded balances are consent-gated in the wallet and are never used as
@@ -833,11 +874,25 @@ function humanPayError(error) {
 // a coded error the caller must surface; proceeding blind after a failed
 // balance read is how a clear NOT_REGISTERED turned into an opaque
 // INVALID_REQUEST_PAYLOAD at invoke time.
-async function shieldedBalancesAtomic() {
+async function shieldedBalancesAtomic(intent) {
   const connectedWallet = window.__ownerzConnectedWallet;
   if (connectedWallet?.__ownerzMobile && !connectedWallet.__ownerzMobileInApp) throw new Error("STRK20_UNSUPPORTED: " + OWNERZ_READY_MOBILE_STRK20_LABEL);
   if (typeof connectedAccount?.strk20Balances !== "function") throw new Error("STRK20_UNSUPPORTED: this wallet does not expose strk20Balances. Update Ready/Xverse or Bramble and reconnect.");
-  const tokens = [canonicalFeltClient(TOKEN_CONFIG.USDC.address), canonicalFeltClient(TOKEN_CONFIG.STRK.address)];
+  // USDC contract is per network: take it from the intent when paying,
+  // else from a fresh USDC quote for the selected network. The
+  // TOKEN_CONFIG literal is Sepolia USDC and is only a Sepolia fallback.
+  let usdcToken = intent && intent.currency === "USDC" ? intent.token_address
+    : currentQuote && currentQuote.currency === "USDC" ? currentQuote.token_address : null;
+  if (!usdcToken && ownerzNetView() === "mainnet") {
+    const { response, data } = await fetchJson("/api/topup/quote?credits=100&currency=USDC&network=" + ownerzNet(), {});
+    if (response.ok && data && typeof data.token_address === "string") usdcToken = data.token_address;
+  }
+  if (!usdcToken) {
+    if (ownerzNetView() === "mainnet") throw new Error("Could not resolve the mainnet USDC token from a fresh quote. Refresh and retry; no funds moved.");
+    usdcToken = TOKEN_CONFIG.USDC.address;
+  }
+  const strkToken = intent && intent.currency === "STRK" && intent.token_address ? intent.token_address : TOKEN_CONFIG.STRK.address;
+  const tokens = [canonicalFeltClient(usdcToken), canonicalFeltClient(strkToken)];
   const entries = await withTimeout(connectedAccount.strk20Balances(tokens), 120000, "Shielded balance check timed out. Approve the balance read in your wallet, then retry.");
   const byToken = new Map((Array.isArray(entries) ? entries.slice(0, 16) : []).map((e) => [canonicalFeltClient(e?.token), boundedAtomicClient(e?.balance)]));
   return { USDC: byToken.get(tokens[0]) ?? 0n, STRK: byToken.get(tokens[1]) ?? 0n };
@@ -952,7 +1007,9 @@ async function payOneClick(mode) {
     const currency = payCurrency();
     const balanceAtomic = await refreshUsdcPreflight();
     if (!currentQuote) throw new Error("No fresh " + currency + " quote. Refresh and click Pay again; nothing was charged.");
-    if (mode === "public" && balanceAtomic !== null && balanceAtomic < BigInt(currentQuote.amount_atomic)) throw new Error("Not enough " + currency + " Sepolia: you have " + formatAtomic(balanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Get test " + currency + " at " + TOKEN_CONFIG[currency].faucet + ", then Refresh balance and click Pay again. No intent was charged.");
+    if (mode === "public" && balanceAtomic !== null && balanceAtomic < BigInt(currentQuote.amount_atomic)) throw new Error(ownerzNetView() === "mainnet"
+      ? "Not enough " + currency + " on Starknet mainnet: you have " + formatAtomic(balanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Add real " + currency + " on mainnet, then Refresh balance and click Pay again. No intent was charged."
+      : "Not enough " + currency + " Sepolia: you have " + formatAtomic(balanceAtomic, currency) + " " + currency + ", need " + currentQuote.amount_display + ". Get test " + currency + " at " + TOKEN_CONFIG[currency].faucet + ", then Refresh balance and click Pay again. No intent was charged.");
     payStepsRender(steps, 0);
     topupStatus.textContent = "Creating " + (mode === "private" ? "private STRK20" : "public") + " intent for " + credits + " credits...";
     const intentPath = mode === "private" ? "/api/topup/private" : "/api/topup";
@@ -978,7 +1035,7 @@ async function payOneClick(mode) {
       // STRK for the 2 STRK pool fee the wallet adds as its fee action.
       // A failed read stops here with the real code; never invoke blind.
       let shielded;
-      try { shielded = await shieldedBalancesAtomic(); }
+      try { shielded = await shieldedBalancesAtomic(intent); }
       catch (error) {
         diag("shielded_balance_error", walletErrorDetail(error));
         if (/NOT_REGISTERED|not registered/i.test(walletErrorDetail(error))) throw new Error("NOT_REGISTERED: this wallet is not registered in the STRK20 pool yet. Click Register in STRK20 pool above (or Enable private tokens inside Ready), shield the pack amount plus 2 STRK for the pool fee, wait about 10 blocks, then click Pay private again. No funds moved.");
@@ -986,11 +1043,11 @@ async function payOneClick(mode) {
       }
       diag("shielded_balance", formatAtomic(shielded[currency], currency) + " " + currency + ", " + formatAtomic(shielded.STRK, "STRK") + " STRK for pool fee");
       const requiredAtomic = boundedAtomicClient(intent.shielded_required_atomic || intent.amount_atomic);
-      if (shielded[currency] < requiredAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: shielded balance is " + formatAtomic(shielded[currency], currency) + " " + currency + ", need " + intent.amount_display + " plus 1 atomic unit of open-note dust. Shield " + currency + " Sepolia in Ready (Privacy / shield), wait about 10 blocks, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
+      if (shielded[currency] < requiredAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: shielded balance is " + formatAtomic(shielded[currency], currency) + " " + currency + ", need " + intent.amount_display + " plus 1 atomic unit of open-note dust. Shield " + currency + " " + ownerzShieldPhrase() + " in Ready (Privacy / shield), wait about 10 blocks, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
       const poolFeeAtomic = boundedAtomicClient(intent.pool_fee_strk_atomic || "2000000000000000000");
       const feeCoveredByPack = currency === "STRK" && shielded.STRK >= requiredAtomic + poolFeeAtomic;
-      if (currency !== "STRK" && shielded.STRK < poolFeeAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: the pool fee is 2 STRK from shielded STRK, and your shielded STRK is " + formatAtomic(shielded.STRK, "STRK") + ". Shield at least 2 STRK Sepolia in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
-      if (currency === "STRK" && !feeCoveredByPack) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: paying in STRK needs the pack amount plus the 2 STRK pool fee shielded. Shield more STRK Sepolia in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
+      if (currency !== "STRK" && shielded.STRK < poolFeeAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: the pool fee is 2 STRK from shielded STRK, and your shielded STRK is " + formatAtomic(shielded.STRK, "STRK") + ". Shield at least 2 STRK " + ownerzShieldPhrase() + " in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
+      if (currency === "STRK" && !feeCoveredByPack) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: paying in STRK needs the pack amount plus the 2 STRK pool fee shielded. Shield more STRK " + ownerzShieldPhrase() + " in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
       // Dry-run first: simulate catches payload-shape mistakes cheaply,
       // before proof generation, with the wallet error code surfaced.
       if (typeof connectedAccount.strk20PrepareInvoke === "function") {
@@ -1137,12 +1194,16 @@ tokens; nothing secret is pasted into config files.
 
 ## Wallet first, then trial
 
-Connect and verify a Starknet wallet first. Only that wallet-verified
-account can claim the one-time trial through get_trial_key or
-POST /api/trial-key. The trial adds 25 credits once per wallet account,
-with a 25-credit trial-key spending cap and 7-day trial-key expiry.
-Initial grants are explicit: 100 welcome credits on first wallet
-verification plus 25 trial credits on claim, maximum 125 credits.
+Connect and verify a Starknet wallet first (Sepolia testnet or
+mainnet via the network selector; the credential binds that network).
+Only that wallet-verified account can claim the one-time trial through
+get_trial_key or POST /api/trial-key. The trial adds 25 credits once
+per wallet account, with a 25-credit trial-key spending cap and 7-day
+trial-key expiry. Initial grants are explicit and Sepolia-only: 100
+welcome credits on first wallet verification plus 25 trial credits on
+claim, maximum 125 testnet credits. A mainnet balance starts at zero
+and is topped up (caps USD 10 per intent, USD 20 per account per day,
+USD 200 global per day; operated by Exponencial INC SAS).
 
 ## Fallback: legacy API key (scripts and CI)
 
@@ -1193,7 +1254,7 @@ description: Run private sensitive-file tools through Ownerz with quote-before-c
 5. Always send a unique idempotency_key for paid execution.
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
-8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom. Sepolia testnet top-ups are paid only to the Ownerz Checkout contract 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d in escrow, bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet payments are disabled pending explicit approval and legal review.
-Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, hosted image_resize, ocr_image, transcribe_video, website_screenshot and zor_proxy are metered-provider and Mainnet only: Sepolia quote/run reject with tool_unavailable_on_network and no charge, mainnet is not open yet (image_resize in the web app is local and free); pdf_to_markdown, markdown_to_pdf, and qr_generate are live. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
+8. Pricing: 100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01. pdf_to_text from $0.10, text_to_pdf $0.08, redact_pii $0.05, summarize $0.12, free tools $0. Packs 500/5 USDC, 1000/10, 5000/50, custom (mainnet per-intent cap USD 10). Top-ups are paid only to the Ownerz Checkout escrow contract on the intent's network (Sepolia checkout 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d; the mainnet intent carries the mainnet checkout, token and calldata), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet is open, operated by Exponencial INC SAS, caps USD 10 per intent / USD 20 per account per day / USD 200 global per day; private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper). Welcome/trial credits are Sepolia-only.
+Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, hosted image_resize, ocr_image, transcribe_video, website_screenshot and zor_proxy are metered-provider and Mainnet only, runnable with mainnet credits: Sepolia quote/run reject with tool_unavailable_on_network and no charge (image_resize in the web app is local and free); pdf_to_markdown, markdown_to_pdf, and qr_generate are live on Sepolia and mainnet. Ownerz-key Lumo (private_agent, proton_translate) is mainnet-only and live when configured; bring-your-own-key mode runs on either network. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;
