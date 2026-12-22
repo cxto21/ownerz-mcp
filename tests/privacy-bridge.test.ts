@@ -185,8 +185,8 @@ describe("privacy bridge live testnet", () => {
     expect(params.evm_address.showWhen).toEqual({ param: "direction", equals: "pool_to_evm" });
     expect(params.evm_address.label).toBe("Destination EVM address");
     expect(params.evm_chain.labelByValue?.labels).toEqual({
-      evm_to_pool: "Source EVM chain (testnet)",
-      pool_to_evm: "Destination EVM chain (testnet)",
+      evm_to_pool: "Source EVM chain",
+      pool_to_evm: "Destination EVM chain",
     });
     expect(params.amount_usd.labelByValue?.labels.pool_to_evm).toContain("unshield");
     const html = appPage("https://ownerz.naiamstudio.com");
