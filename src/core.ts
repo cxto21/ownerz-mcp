@@ -604,7 +604,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     // helper on-chain (set_helper). Detect completion live; never assume.
     let onchainHelper: string | null = null;
     try {
-      const { hash: starkHash } = await import("starknet");
+      const starkHash = await import("./starknet-hash");
       const rpcUrl = networkConfig.rpcUrl;
       if (rpcUrl && payments.checkoutContractAddress) {
         const res = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" },
