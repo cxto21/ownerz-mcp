@@ -393,7 +393,8 @@ ${SIGNING_SHEET_CSS}
   <section class="hero">
     <p class="tag">// Private tools · Mainnet + Sepolia</p>
     <h1>Private tools for agents.</h1>
-    <p>Run tools with a wallet, not an account. Free means free; paid tools quote exact credits before any charge, with a signed receipt after. <a href="#connect-agent">Connect your agent ↗</a></p>
+    <p>Wallet, not account. Exact price before every charge, signed receipt after.</p>
+    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="#walletPanel">Claim free trial · Sepolia</a><a class="secondary" href="/season-1">Season 1</a><a class="secondary" href="#connect-agent">Connect agent</a></div>
   </section>
   <section class="home-catalog" id="catalog" aria-label="Tool catalog">
     <div class="home-catalog-head">
