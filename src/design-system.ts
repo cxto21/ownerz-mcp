@@ -219,4 +219,37 @@ body::before{filter:blur(22px) saturate(1.3) brightness(1.02)}
 }
 `;
 
-export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS;
+// Collapsible desktop sidebar: wider, flush with the body, large
+// Ownerz logo inside it. Collapsing hides the sidebar entirely and
+// the logo returns to the top bar beside the hamburger. Tablet
+// keeps its icon rail; mobile keeps the drawer + bottom nav.
+export const OWNERZ_V5_CSS = `
+.ownerz-sidebar .side-logo{display:block;padding:2px 2px 16px;margin:0 0 16px;border-bottom:1px solid rgba(91,112,168,.25)}
+.ownerz-sidebar .side-logo img{width:218px;max-width:100%;height:auto;object-fit:contain;display:block}
+@media(min-width:1024px){
+ body{padding-left:272px;transition:padding-left .22s ease}
+ .ownerz-sidebar{top:0;width:272px;padding:20px 18px 30px;z-index:65;transition:transform .22s ease}
+ .ownerz-burger{display:block}
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto!important;grid-template-areas:"burger logo nav credits"!important}
+ header.brand .brand-logo{display:none}
+ main{padding:8px 10px 48px!important}
+ .ownerz-footer{margin-left:10px!important;margin-right:10px!important}
+ html.sidebar-collapsed body{padding-left:0}
+ html.sidebar-collapsed .ownerz-sidebar{transform:translateX(-105%)}
+ html.sidebar-collapsed header.brand .brand-logo{display:flex}
+}
+@media(min-width:1440px){
+ body{padding-left:288px}
+ .ownerz-sidebar{width:288px;padding:22px 20px 32px}
+ .ownerz-sidebar .side-logo img{width:232px}
+ html.sidebar-collapsed body{padding-left:0}
+}
+@media(max-width:1023px){
+ .ownerz-sidebar .side-logo img{width:196px}
+}
+@media(min-width:768px) and (max-width:1023px){
+ .ownerz-sidebar .side-logo{display:none}
+}
+`;
+
+export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS;
