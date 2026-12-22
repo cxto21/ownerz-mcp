@@ -159,13 +159,13 @@ describe("access/member token bounds and constant-time compares", () => {
       .rejects.toMatchObject({ code: "channel_config_tampered" });
   });
 
-  it("validates ciphertext and parent/thread ids before auth DB work, keeps the 12,000-char cap", async () => {
+  it("validates ciphertext and parent/thread ids before auth DB work, keeps the 16,000-char cap", async () => {
     const { env } = makeEnv();
     const { created, member } = await makeChannel(env);
     // Oversized ciphertext wins over a bad access token: bounds first.
     await expect(postChannelMessage(env, created.channel_id, {
       access_token: "wrong", member_id: "x", member_token: "y",
-      ciphertext: "A".repeat(12_001), iv: "AAAA",
+      ciphertext: "A".repeat(16_001), iv: "AAAA",
     })).rejects.toMatchObject({ code: "invalid_input" });
     await expect(postChannelMessage(env, created.channel_id, {
       ...member, ciphertext: "AAAA", iv: "AAAA", parent_message_id: "p".repeat(129),
@@ -173,10 +173,10 @@ describe("access/member token bounds and constant-time compares", () => {
     await expect(listChannelMessages(env, created.channel_id, {
       ...member, thread_parent_id: "p".repeat(129),
     }, "https://ownerz.example")).rejects.toMatchObject({ code: "invalid_input" });
-    // Boundary: exactly 12,000 ciphertext chars still posts, and
+    // Boundary: exactly 16,000 ciphertext chars still posts, and
     // non-finite cursors do not throw or bind NaN/Infinity.
     const posted = await postChannelMessage(env, created.channel_id, {
-      ...member, ciphertext: "A".repeat(12_000), iv: "AAAA",
+      ...member, ciphertext: "A".repeat(16_000), iv: "AAAA",
     }) as any;
     expect(posted.message_id).toBeTruthy();
     const listed = await listChannelMessages(env, created.channel_id, {
