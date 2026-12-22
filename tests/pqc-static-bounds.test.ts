@@ -63,7 +63,11 @@ describe("homePage static config fails closed", () => {
     expect(page).not.toContain("<svg onload");
     expect(page).toContain('id="topup" type="button" disabled');
     expect(page).toContain('id="privateTopup" class="secondary" type="button" disabled');
-    expect(page).toContain("top-ups are disabled");
+    // Malformed config never renders as a payable destination; the
+    // generic copy still names the escrow-only rule and open mainnet.
+    expect(page).not.toContain('0x123"><svg');
+    expect(page).toContain("never to a personal wallet");
+    expect(page).toContain("Mainnet is open");
   });
 });
 
