@@ -27,7 +27,7 @@ A private bearer username credential:
   single-use and expire in 5 minutes. The same proof can update
   display name / payout address.
 - Registration price by length (anti-squatting): 3 chars 5000 credits,
-  4: 2500, 5: 1000, 6-7: 500, 8+: 200 (100 credits = USD 1). Max 5
+  4: 2500, 5: 1000, 6-7: 500, 8+: 200 (100 credits ≈ ~USD 1 estimated reference). Max 5
   usernames per account in the lab. Idempotent registration; exactly
   one ledger debit.
 
