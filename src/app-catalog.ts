@@ -299,6 +299,15 @@ const ACCOUNT_TOOLS = [
     ] as WebParam[],
   },
   {
+    id: "secret_vault", family: "security", title: "Secret Vault",
+    description: "Store API keys and tokens encrypted on your device. PQC first (ML-KEM-768), hybrid for interop, classical only explicit labeled opt-in. Ciphertext only on Ownerz; agents unlock with owner-approved scoped grants. No seeds or wallet private keys.",
+    taskKeywords: ["secret", "vault", "api key", "token", "password", "pqc", "ml-kem", "agent credentials"],
+    baseCredits: 10, variableCredits: 5, variableUnit: "extra 30 days", priceLabel: "from 10 credits",
+    execution: "hosted", availability: "live", privacyLevel: "ciphertext_only",
+    provider: "ownerz", retention: "ciphertext_until_expiry", runMode: "panel", runLabel: "Open Secret Vault",
+    params: [] as WebParam[],
+  },
+  {
     id: "private_channels", family: "communications", title: "Private channels",
     description: "Generate a private group-chat link only invited holders can enter. Messages and files (up to 5 MB, encrypted chunks, filename included) are end-to-end encrypted in the browser (AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. The creator enables encrypted files and in-chat payments (public, private STRK20, or both) at creation, default off and immutable afterwards. AES-256-GCM with HKDF-SHA-512 symmetric derivation is post-quantum resistant at AES-256 strength; Falcon signs, it does not encrypt; ML-KEM adds nothing when the key travels in the same bearer link. Reply threads keep side conversations tidy, payment cards show who paid (private STRK20 payers stay hidden), and the creator can set ephemeral messages that auto-delete after 5 minutes or 1 hour, immutable after creation. Meet voice/video is gated on Cloudflare Realtime SFU. Optional shielded token gate (creator chooses STRK or USDC and the threshold; read+write or public-read/cleared-write, periodic recheck): clearance mobilises exactly the threshold in the chosen token through that token's gate anonymizer on your selected network and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK; bearer proof (borrowed capital and sequential reuse satisfy it), threshold and timing public, no viewing key ever requested, live on Sepolia when the anonymizer is configured. Anonymous by default; a member may optionally prove a registered @username by signature (dual ML-DSA-44 names get the butterfly PQC-signed badge, no wallet shown).",
     taskKeywords: ["private", "channel", "chat", "group", "e2e", "encrypted", "meet", "message", "invite"],

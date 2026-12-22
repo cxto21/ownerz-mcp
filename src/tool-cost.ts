@@ -131,6 +131,9 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
   hosted_memory: storage(
     "Storage priced by size x retention. Caps: 100,000 characters per memory, 5 MB and 500 memories per account, retention up to 365 days.",
   ),
+  secret_vault: storage(
+    "Ciphertext-only storage priced by retention. Caps: 100 secrets / 1 MB ciphertext per account, 64 KB per envelope, retention up to 365 days. PQC first; classical only explicit labeled opt-in.",
+  ),
   private_channels: storage(
     "Storage priced by channel lifetime; encrypted files priced by size x remaining lifetime. Caps: channel up to 7 days, files up to 5 MB each, 50 files / 25 MB per channel, ciphertext deleted at expiry.",
   ),

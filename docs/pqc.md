@@ -31,6 +31,7 @@ move to post-quantum cryptography.
 |---|---|---|
 | Visitor TLS | TLS 1.3; Cloudflare edge negotiates hybrid **X25519MLKEM768** when the client offers it | Live, client-dependent |
 | Workers Web Crypto | `webcrypto_modern_algorithms` flag | Live |
+| Secret Vault envelope | Client-encrypted, ciphertext-only; **PQC-first ML-KEM-768** + AES-256-GCM + HKDF-SHA-512 default, hybrid interop, classical explicit labeled opt-in, versioned alg ids, DEK rewrap migration, no silent downgrade | Live /vault + MCP |
 | Hosted-memory envelope | AES-256-GCM; DEK wrapped by **ML-KEM-768 + classical master via HKDF** (v2) | Live where runtime exposes ML-KEM; v1 fallback |
 | Results / mail pending / paid-file key escrow / private top-up secret | Same hybrid ML-KEM-768 envelope via `encryptResult` | Live v0.29; legacy AES-GCM records still decrypt |
 | Receipts | Ed25519 **plus ML-DSA-44 co-signature** | Live where ML-DSA exists |

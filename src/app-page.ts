@@ -581,6 +581,7 @@ function selectTool(id, open, push) {
   // Channel creation is the exception: ?create=1 keeps the quote-gated
   // creation form here.
   if (open && !SEASON_MODE && id === "private_agent") { window.location.href = "/agent"; return; }
+  if (open && !SEASON_MODE && id === "secret_vault") { window.location.href = "/vault"; return; }
   if (open && !SEASON_MODE && id === "private_channels"
       && new URLSearchParams(window.location.search).get("create") !== "1") {
     window.location.href = "/chats";

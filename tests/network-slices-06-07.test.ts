@@ -177,7 +177,7 @@ describe("slice 0.6 marginal-cost classification", () => {
       expect(built["io.ownerz.pricing"].networks).toEqual(tool.networks);
     }
     const web = webCatalog();
-    expect(web.length).toBe(43); // Season 1 is a launch subroute, not a tool
+    expect(web.length).toBe(44); // Season 1 is a launch subroute, not a tool
     for (const tool of web) {
       expect(tool.marginal_cost, tool.id).toBeTruthy();
       expect(tool.networks?.length, tool.id).toBeGreaterThan(0);

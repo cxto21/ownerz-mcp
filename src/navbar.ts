@@ -130,6 +130,7 @@ const SIDEBAR_LINKS = [
   ["/app", "Catalog"],
   ["/agent", "Private agent"],
   ["/chats", "Private chats"],
+  ["/vault", "Secret Vault"],
   ["/season-1", "Season 1"],
   ["/agents", "Agents · ERC-8004"],
   ["/tools", "Tools · ERC-8257"],

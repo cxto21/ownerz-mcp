@@ -69,6 +69,7 @@ for that job size.
 | ZOR extend +10 min | 12 credits | +40 fetches, +15 MB, max 6/session | <USD 0.0004 | >99.6% | counts as a pack |
 | Private Brain (7 tools) | Free, local | User-owned vault on user device | USD 0 to Ownerz | n/a | local |
 | hosted_memory (remember_hosted) | from 4 credits | 3 base + 1 per started 10 KB per started 30 days; retention 7/30/90/365 days, 100k chars max, 5 MB / 500 memories per account | <USD 0.0001 (100 KB x 365d D1) | >99.9% | 100 / 2,000 creates |
+| secret_vault (store_secret) | from 10 credits | 10 first 30 days, +5 per extra started 30 days; retention 30/90/365; caps 100 secrets / 1 MB ciphertext, 64 KB envelope | <USD 0.0001 | >99.9% | account caps |
 | extend_hosted_memory | from 4 credits | +30/90/365 days, same size x time formula | <USD 0.0001 | >99.9% | grace 7 days |
 | responsive_preview | Free, local | 5 fixed widths, direct iframes, no proxy | USD 0 to Ownerz | n/a | local |
 | mp4_to_mp3 | Free, local | 200 MB, 30 minutes, ffmpeg.wasm in tab only | USD 0 to Ownerz | n/a | local |

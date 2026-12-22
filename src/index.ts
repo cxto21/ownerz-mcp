@@ -39,6 +39,9 @@ import { robotsTxt, seoLandingPage, seoTools, sitemapXml } from "./seo-landings"
 import { externalToolDetail, listExternalTools } from "./external-tools";
 import { consumeToolPaymentAccess, createToolPaymentQuote, verifyToolPayment } from "./external-tool-payments";
 import { completeSignIntent, createSignIntent, getSignIntent, signIntentPage } from "./sign-intents";
+import { approveSecretGrant, cleanupSecretVault, deleteSecret, fetchGrantedSecret, fetchSecretEnvelope, listSecretGrants, listSecrets, quoteSecretVault, requestSecretGrant, revokeSecretGrant, secretVaultAudit, storeSecret } from "./secret-vault";
+import { secretVaultPage } from "./secret-vault-page";
+import { OWNERZ_SECRET_VAULT_JS_GZIP_BASE64 } from "./secret-vault-bundle";
 import { ownerzStarknetManifestConfig, starknetToolRegistryLinks } from "./starknet-tool-registry";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
 import { dispatchOpsAlert, operationalStatus, reconciliationReport, recordEscrowRelease, releaseOwedReport, type OpsEnv } from "./ops-guard";
@@ -47,7 +50,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha256Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.73";
+const VERSION = "0.32.74";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -321,6 +324,9 @@ app.get("/chats", (c) => c.html(chatsPage(new URL(c.req.url).origin)));
 app.get("/private-chats", (c) => c.redirect("/chats", 302));
 app.get("/channels", (c) => c.redirect("/chats", 302));
 app.get("/season-1", (c) => c.html(seasonPage(new URL(c.req.url).origin)));
+app.get("/vault", (c) => c.html(secretVaultPage(new URL(c.req.url).origin)));
+app.get("/secret-vault", (c) => c.redirect("/vault", 302));
+app.get("/assets/secret-vault.js", () => new Response(new Blob([fromBase64(OWNERZ_SECRET_VAULT_JS_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }));
 app.get("/season", (c) => c.redirect("/season-1", 302));
 app.get("/ownerz-season-1", (c) => c.redirect("/season-1", 302));
 app.get("/free-tools", (c) => c.redirect("/?filter=free#catalog", 301));
@@ -965,6 +971,63 @@ app.post("/api/hosted-memory/forget", async (c) => {
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await forgetHosted(c.env, auth, body));
   } catch (error) { return jsonError(error); }
+});
+
+
+app.post("/api/secret-vault/quote", async (c) => {
+  try { return c.json(quoteSecretVault(await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>)); }
+  catch (error) { return jsonError(error); }
+});
+app.post("/api/secret-vault", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await storeSecret(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/secret-vault", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await listSecrets(c.env, auth)); }
+  catch (error) { return jsonError(error); }
+});
+app.get("/api/secret-vault/grants", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await listSecretGrants(c.env, auth)); }
+  catch (error) { return jsonError(error); }
+});
+app.post("/api/secret-vault/grants", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await requestSecretGrant(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/secret-vault/grants/:id/approve", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await approveSecretGrant(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/secret-vault/grants/:id/revoke", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await revokeSecretGrant(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
+});
+app.post("/api/secret-vault/grants/:id/fetch", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await fetchGrantedSecret(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
+});
+app.get("/api/secret-vault/audit", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await secretVaultAudit(c.env, auth)); }
+  catch (error) { return jsonError(error); }
+});
+app.get("/api/secret-vault/:id", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await fetchSecretEnvelope(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
+});
+app.delete("/api/secret-vault/:id", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await deleteSecret(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
 });
 
 app.post("/api/zor/browse", async (c) => {
@@ -1938,6 +2001,37 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     async ({ sign_intent_id }) => textResult(await getSignIntent(env, requireAuth(auth), sign_intent_id, "https://ownerz.naiamstudio.com")),
   );
 
+  const vaultEnvelopeSchema = z.object({
+    v: z.literal(1), alg: z.string().max(128), alg_version: z.literal(1),
+    layer: z.enum(["pqc", "hybrid", "classical"]),
+    ciphertext: z.string().max(90000), iv: z.string().max(64),
+    wrapped_dek: z.string().max(256), wrap_iv: z.string().max(64),
+    kem_ciphertext: z.string().max(2000).optional(),
+    ephemeral_x25519_public_key: z.string().max(128).optional(),
+    salt: z.string().max(128), recipient_fingerprint: z.string().max(64),
+  });
+  server.registerTool("quote_secret_vault",
+    { description: "Quote Secret Vault storage. PQC first (ML-KEM-768), hybrid interop, classical only explicit labeled opt-in. Encrypt on the client; Ownerz stores ciphertext only. No seeds or wallet private keys.", inputSchema: { policy: z.enum(["pqc","hybrid","classical"]).default("pqc"), allow_classical_explicit: z.boolean().optional(), retention_days: z.number().int().default(30) } },
+    async (input) => textResult(quoteSecretVault(input)));
+  server.registerTool("store_secret",
+    { description: "Store a client-encrypted secret envelope (API key/token/password/note). Plaintext and private keys are refused; envelope alg must match policy, never silent downgrade. Quote first.", inputSchema: { display_name: z.string().max(80).optional(), secret_type: z.enum(["api_key","token","password","note"]).default("api_key"), retention_days: z.number().int().default(30), policy: z.enum(["pqc","hybrid","classical"]).default("pqc"), allow_classical_explicit: z.boolean().optional(), not_seed_or_wallet_key: z.literal(true), envelope: vaultEnvelopeSchema, idempotency_key: z.string().max(128).optional() } },
+    async (input) => textResult(await storeSecret(env, requireAuth(auth), input)));
+  server.registerTool("list_secrets",
+    { description: "List Secret Vault metadata and actual crypto layer badge. No plaintext exists server-side.", inputSchema: {} },
+    async () => textResult(await listSecrets(env, requireAuth(auth))));
+  server.registerTool("request_secret_unlock",
+    { description: "Request scoped agent unlock of a vault secret. Register the agent recipient public keys (generate the keypair locally, private key never leaves the agent); returns approve_url for the owner to approve in their browser by rewrapping the DEK. TTL and max uses bounded.", inputSchema: { secret_id: z.string().max(128), agent_label: z.string().max(80).optional(), policy: z.enum(["pqc","hybrid","classical"]).default("pqc"), allow_classical_explicit: z.boolean().optional(), allow_downgrade_explicit: z.boolean().optional(), recipient_public: z.object({ ml_kem_768_public_key: z.string().max(2000).optional(), x25519_public_key: z.string().max(128).optional() }), ttl_seconds: z.number().int().min(300).max(604800).default(3600), max_uses: z.number().int().min(1).max(100).default(1) } },
+    async (input) => textResult(await requestSecretGrant(env, requireAuth(auth), input, "https://ownerz.naiamstudio.com")));
+  server.registerTool("fetch_granted_secret",
+    { description: "Fetch the rewrapped envelope under an owner-approved grant. Decrypt locally with the agent recipient private key; use-counted and audited.", inputSchema: { grant_id: z.string().max(128) } },
+    async ({ grant_id }) => textResult(await fetchGrantedSecret(env, requireAuth(auth), grant_id)));
+  server.registerTool("revoke_secret_grant",
+    { description: "Revoke a pending or approved Secret Vault grant.", inputSchema: { grant_id: z.string().max(128) } },
+    async ({ grant_id }) => textResult(await revokeSecretGrant(env, requireAuth(auth), grant_id)));
+  server.registerTool("delete_secret",
+    { description: "Delete a vault secret ciphertext and revoke its grants.", inputSchema: { secret_id: z.string().max(128) } },
+    async ({ secret_id }) => textResult(await deleteSecret(env, requireAuth(auth), secret_id)));
+
   server.registerTool(
     "create_topup",
     {
@@ -2271,7 +2365,7 @@ export default {
   fetch: app.fetch,
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil((async () => {
-      await Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env), cleanupPrivateChannels(env), cleanupPaidFileUnlocks(env), cleanupOAuth(env)]);
+      await Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env), cleanupSecretVault(env), cleanupPrivateChannels(env), cleanupPaidFileUnlocks(env), cleanupOAuth(env)]);
       // Hardening P0 cron check: read-only reconciliation + alert hook.
       // Alerts are env-gated dry-run until a webhook is configured by
       // the operator; nothing external is sent by default.
