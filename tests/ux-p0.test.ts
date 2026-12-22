@@ -21,9 +21,9 @@ describe("quote-gated Run (P0-1)", () => {
   it("shows exact credits and USD on the enabled button, with balance after", () => {
     const gate = quoteGate({ runLabel: "Run tool", chargeable: true, quoteCredits: 12, balanceCredits: 125 });
     expect(gate.runEnabled).toBe(true);
-    expect(gate.runLabel).toBe("Run tool · 12 credits ($0.12)");
+    expect(gate.runLabel).toBe("Run tool · 12 credits (~$0.12)");
     expect(gate.note).toContain("Balance 125 → 113 credits");
-    expect(priceText(5, true)).toBe("up to 5 credits ($0.05)");
+    expect(priceText(5, true)).toBe("up to 5 credits (~$0.05)");
   });
 
   it("blocks insufficient balance with a top-up path, never a silent charge", () => {
@@ -34,10 +34,10 @@ describe("quote-gated Run (P0-1)", () => {
     expect(gate.note).toContain("Nothing was charged");
   });
 
-  it("free runs stay enabled and say Free ($0)", () => {
+  it("free runs stay enabled and say Free (~$0)", () => {
     const gate = quoteGate({ runLabel: "Run locally", chargeable: false });
     expect(gate.runEnabled).toBe(true);
-    expect(gate.runLabel).toContain("Free ($0)");
+    expect(gate.runLabel).toContain("Free (~$0)");
   });
 
   it("panel quotes are exact per formula", () => {
