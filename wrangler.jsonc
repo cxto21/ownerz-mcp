@@ -15,6 +15,19 @@
     "nodejs_compat",
     "webcrypto_modern_algorithms"
   ],
+  // Bundle-size aliases (Worker bundle only; tests/typecheck use the
+  // real packages). The MCP SDK namespace-imports zod/v4, which
+  // defeats tree-shaking and ships every zod locale (~267 KB);
+  // pdf-lib ships AFM metrics for all 14 standard fonts (~128 KB)
+  // although only Helvetica, Helvetica-Bold, and Courier are ever
+  // embedded. The shims in bundle/ keep the exact export surface
+  // minus the unused locales/fonts. Guarded by
+  // tests/bundle-slim.test.ts; see the shim headers before editing.
+  "alias": {
+    "zod/v4": "./bundle/zod-v4-slim.js",
+    "zod": "./bundle/zod-slim.js",
+    "@pdf-lib/standard-fonts": "./bundle/standard-fonts-slim.js"
+  },
   "vars": {
     "STARKNET_RPC_URL": "https://starknet-sepolia-rpc.publicnode.com",
     "STARKNET_CHAIN_ID": "SN_SEPOLIA",
