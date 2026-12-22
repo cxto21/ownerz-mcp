@@ -17,10 +17,10 @@ describe("mobile tool cards stay compact", () => {
     expect(html).toContain('$("#workspaceDescription").textContent = tool.description');
   });
 
-  it("clamps home river card descriptions to two lines on mobile", () => {
+  it("clamps home catalog card descriptions to two lines on mobile", () => {
     const html = homePage(origin);
-    expect(html).toContain(".rivers .track .tool{min-height:0");
-    expect(html).toContain(".rivers .tool-desc{font-size:12.5px;line-height:1.4;-webkit-line-clamp:2;line-clamp:2}");
+    expect(html).toContain(".home-grid{grid-template-columns:repeat(2,minmax(0,1fr))");
+    expect(html).toContain("-webkit-line-clamp:2;line-clamp:2");
     const descs = [...html.matchAll(/<span class="tool-desc">([^<]*)<\/span>/g)].map((m) => m[1]);
     expect(descs.length).toBeGreaterThan(10);
     for (const desc of descs) expect(desc.length).toBeLessThanOrEqual(81);
