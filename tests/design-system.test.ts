@@ -24,6 +24,14 @@ describe("original Ownerz design system", () => {
       expect(source).not.toContain("rgba(5,7,22,.92)");
     }
   });
+  it("v3: blurred ambient butterfly, sharp hero art, sidebar, catalog cards", () => {
+    expect(DESIGN_SYSTEM_CSS).toContain("filter:blur(34px)");
+    expect(DESIGN_SYSTEM_CSS).toContain(".hero::after");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-bottomnav");
+    expect(DESIGN_SYSTEM_CSS).toContain(".tool-card::before");
+    expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
+  });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
     expect(NAVBAR_CSS).toContain("header.brand{position:sticky;top:0");
