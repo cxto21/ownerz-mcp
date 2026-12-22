@@ -21,8 +21,11 @@ buttons lighting periwinkle on hover, one quiet glass card
 Network labels (TESTNET/MAINNET, trial testnet-only) stay dynamic
 from the selector; the design layer never hardcodes a network.
 
-Preview v3 integrated in v0.32.60 (owner-approved direction):
-catalog-first entry (search + featured tools in the hero), compact
+Preview v3 integrated in v0.32.60, home catalog in v0.32.61
+(owner-approved direction): the home is the full compact tool
+catalog under a wide full-width banner hero (never a small square),
+using the full desktop content width beside the sidebar with dense
+cards, search and filters; compact
 56px top bar, responsive sidebar (specific workspace/wallet/Season
 1/rails panel on desktop, drawer + bottom nav on mobile), and
 distinctive catalog cards (periwinkle segment, butterfly watermark,
