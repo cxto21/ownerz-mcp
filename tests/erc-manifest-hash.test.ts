@@ -58,7 +58,7 @@ describe("ERC-8257 served manifest previewHash", () => {
     );
     expect(registration.blockers).toEqual([]);
     expect((registration.starknetRegistries as ManifestObject).sepolia).toBe("0x075fb0f97793abcf96c5648286746ed0ac8bbe6fa6ec30e83ea288387b208683");
-    expect((registration.starknetRegistries as ManifestObject).mainnet).toBeNull();
+    expect((registration.starknetRegistries as ManifestObject).mainnet).toBe("0x074fea5914e720b1c58d1fdfdd3fea13b50e55cf7f7ac35453002a0346ec582d");
     expect(registration.previewHash).toMatch(/^0x[0-9a-f]{64}$/);
     expect(response.headers.get("x-ownerz-manifest-preview-hash")).toBe(
       registration.previewHash,
