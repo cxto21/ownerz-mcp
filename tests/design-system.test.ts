@@ -46,6 +46,16 @@ describe("original Ownerz design system", () => {
     expect(DESIGN_SYSTEM_CSS).toContain("nav a:nth-child(n+7){display:none}");
     expect(DESIGN_SYSTEM_CSS).toContain("content-visibility:auto");
   });
+  it("v5: wider collapsible desktop sidebar, large logo inside, logo by burger when collapsed", () => {
+    expect(DESIGN_SYSTEM_CSS).toContain("body{padding-left:272px");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar{top:0;width:272px");
+    expect(DESIGN_SYSTEM_CSS).toContain("html.sidebar-collapsed body{padding-left:0}");
+    expect(DESIGN_SYSTEM_CSS).toContain("html.sidebar-collapsed header.brand .brand-logo{display:flex}");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar .side-logo img{width:218px");
+    const navbar = readFileSync("src/navbar.ts", "utf8");
+    expect(navbar).toContain('class="side-logo"');
+    expect(navbar).toContain("ownerz_sidebar_collapsed");
+  });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
     expect(NAVBAR_CSS).toContain("header.brand{position:sticky;top:0");
