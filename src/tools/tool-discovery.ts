@@ -1,7 +1,7 @@
 // tool_discovery: ERC-8257-equivalent tool search as a catalog tool,
 // same engine as /tools and /api/tools. Free, read-only, bounded.
 // Ownerz tools are registered in the Ownerz Starknet Cairo registry
-// on Sepolia; mainnet registry deployment is deferred on budget.
+// on Starknet mainnet and Sepolia.
 import { searchToolManifests } from "../tool-discovery-core";
 import { listExternalTools } from "../external-tools";
 import type { ToolModule } from "./types";
@@ -9,7 +9,7 @@ import type { ToolModule } from "./types";
 export const toolDiscoveryTool: ToolModule = {
   manifest: {
     id: "tool_discovery", family: "agents", title: "Discover agent tools",
-    description: "Search agent tools: Ownerz tools ERC-8257-style (manifest, endpoint, price, privacy) and, with source=external, third-party tools from the live ERC-8257 EVM registry on Base/Ethereum, explicitly NOT verified by Ownerz, not STRK20 and not payable here or with Ownerz credits (discovery only). Ownerz tools registered on Starknet Sepolia Cairo registry; mainnet deferred on budget. Free with daily caps. Explorer: /tools.",
+    description: "Search agent tools: Ownerz tools ERC-8257-style (manifest, endpoint, price, privacy) and, with source=external, third-party tools from the live ERC-8257 EVM registry on Base/Ethereum, explicitly NOT verified by Ownerz, not STRK20 and not payable here or with Ownerz credits (discovery only). Ownerz tools registered on Starknet mainnet and Sepolia Cairo registry. Free with daily caps. Explorer: /tools.",
     taskKeywords: ["tool", "discovery", "erc-8257", "8257", "registry", "search", "manifest", "catalog", "explorer", "starknet"],
     baseCredits: 0, variableUnit: "call", variableCredits: 0,
     execution: "hosted", availability: "live",
@@ -27,7 +27,7 @@ export const toolDiscoveryTool: ToolModule = {
     output: {
       total: "Tools matching the search",
       tools: "Bounded page with manifestUrl, endpoint, priceLabel, access, registrationStatus",
-      registrationStatus: "registered_starknet_sepolia_mainnet_deferred_budget",
+      registrationStatus: "registered_starknet_mainnet_and_sepolia",
     },
   },
   async run(input) {
