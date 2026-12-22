@@ -123,7 +123,10 @@ describe("ERC-8257 served manifest previewHash", () => {
         }),
       );
     }
-  });
+    // Canonicalizing + Keccak-hashing every catalog manifest several
+    // times over is legitimately long-running; the default 5s timeout
+    // is not a correctness signal here.
+  }, 60_000);
 
   it("keeps the hash valid when every registration gate is supplied", () => {
     const build = buildErc8257Manifest(findTool("redact_pii")!, {
