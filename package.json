@@ -1,6 +1,6 @@
 {
   "name": "ownerz-mcp",
-  "version": "0.32.72",
+  "version": "0.32.73",
   "private": false,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Private tools for agents: source-available MCP server, HTTP API, and local Ownerz Private Brain agent for sensitive documents and user-owned Proton Drive vaults.",
@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
+    "@noble/post-quantum": "0.8.0",
     "@starknet-io/get-starknet-discovery": "6.1.4",
     "@starknet-io/get-starknet-wallet-standard": "6.1.4",
     "agents": "0.37.1",
