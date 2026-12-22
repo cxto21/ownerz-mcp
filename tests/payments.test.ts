@@ -705,7 +705,7 @@ describe("private STRK20 top-up intent flow (mock D1 + mock receipt)", () => {
 
 describe("STRK top-up currency", () => {
   it("prices STRK with disclosed 1% buffer, rounded up", () => {
-    // 100 credits = $1; at $0.05/STRK spot is 20 STRK, +1% = 20.2 STRK.
+    // 100 credits = ~$1; at ~$0.05/STRK spot is 20 STRK, +1% = 20.2 STRK.
     expect(amountAtomicForCredits(100, "STRK", 0.05)).toBe(20200000000000000000n);
     expect(amountAtomicForCredits(100, "USDC")).toBe(1000000n);
   });
