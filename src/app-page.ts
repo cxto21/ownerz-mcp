@@ -272,7 +272,7 @@ const PRIVACY_LABELS = { sandbox: "Hosted · ephemeral plaintext", local: "Local
 const PROVIDER_LABELS = { ownerz: "Ownerz Worker", "cloudflare-images": "Cloudflare Images", "ownerz-local-agent": "Your local agent", "your-browser": "Your browser", "proton-lumo": "Proton Lumo (your key, local agent)" };
 const RETENTION_LABELS = { encrypted_until_expiry: "Result encrypted · 1 hour", none: "None", user_owned: "User-owned vault", account_record: "Link record on your account", ciphertext_until_expiry: "Ciphertext only · until expiry" };
 let activeFilter = "all";
-let searchQuery = "";
+let searchQuery = new URLSearchParams(window.location.search).get("q") || "";
 let selectedId = null;
 const paramValues = {};
 const paramFiles = {};
@@ -337,6 +337,7 @@ function renderCatalog() {
   $("#catalogEmpty").hidden = visible.length > 0;
   $("#catalogCount").textContent = visible.length + " of " + TOOLS.length + " tools";
 }
+$("#toolSearch").value = searchQuery;
 $("#toolSearch").addEventListener("input", (event) => { searchQuery = event.target.value; renderCatalog(); });
 $("#toolFilters").addEventListener("click", (event) => {
   const button = event.target.closest("button[data-filter]");
