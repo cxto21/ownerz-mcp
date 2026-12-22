@@ -20,3 +20,14 @@ buttons lighting periwinkle on hover, one quiet glass card
 20px, Orbitron display / Inter body / IBM Plex Mono labels and data.
 Network labels (TESTNET/MAINNET, trial testnet-only) stay dynamic
 from the selector; the design layer never hardcodes a network.
+
+Preview v3 integrated in v0.32.60 (owner-approved direction):
+catalog-first entry (search + featured tools in the hero), compact
+56px top bar, responsive sidebar (specific workspace/wallet/Season
+1/rails panel on desktop, drawer + bottom nav on mobile), and
+distinctive catalog cards (periwinkle segment, butterfly watermark,
+mono price/terms at the decision point). The ambient background is
+the wide cosmic butterfly artwork scaled up and blurred; the
+hero/head keeps the same artwork sharp and clear on the right,
+masked so text never sits on the art. Orbitron/Inter/IBM Plex Mono
+are loaded in each page head and enforced by the shared layer.
