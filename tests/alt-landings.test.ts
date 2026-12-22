@@ -63,17 +63,17 @@ describe("landing alternatives", () => {
   });
 });
 
-describe("Family Rivers promoted to home", () => {
-  it("home shows every live tool in family rivers, wallet/trial/intro intact", () => {
+describe("Catalog promoted to home", () => {
+  it("home shows every live tool in compact catalog, wallet/trial/intro intact", () => {
     const catalog = webCatalog();
     const html = homePage(origin, "sitekey", {
       paymentsEnabled: true,
       checkoutContractAddress: "0x123",
       strk20HelperAddress: "0x456",
     });
-    expect(html).toContain("Family Rivers");
-    expect(html).toContain('class="river"');
-    expect(html).toContain("data-search-input");
+    expect(html).toContain("home-catalog");
+    expect(html).toContain("home-grid");
+    expect(html).toContain("homeToolSearch");
     for (const tool of catalog) expect(html).toContain(`/app?tool=${tool.id}`);
     // Wallet, trial, top-up and intro functionality stays on the home.
     for (const id of ["walletSelect", "connect", "trial", "topup", "privateTopup", "keyBox"]) {
