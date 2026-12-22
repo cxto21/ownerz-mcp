@@ -69,7 +69,7 @@ describe("Ownerz product pages", () => {
     expect(html).toContain("balances are separate and never convert");
     expect(html).not.toContain("not open yet");
     expect(html).not.toContain("read-only");
-    expect(html).toContain("Pre-registration");
+    expect(html).toContain("Registered; x402 not live");
     expect(html).toContain("not end-to-end encryption");
     expect(html).not.toContain("fully post-quantum security.</p>");
   });
@@ -100,7 +100,7 @@ describe("Ownerz product pages", () => {
     expect(html).toContain("quote_tool");
     expect(html).toContain("idempotency_key");
     expect(html).toContain("/api/tools/redact_pii");
-    expect(html).toContain("pre-registration");
+    expect(html).toContain("registered in the Starknet Cairo registry on mainnet and Sepolia");
     expect(html).toContain("Never request or transmit a user's STRK20 viewing key");
   });
 

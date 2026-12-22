@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { DESIGN_SYSTEM_CSS } from "../src/design-system";
 import { NAVBAR_CSS, navbarHtml } from "../src/navbar";
+import { appPage, seasonPage } from "../src/app-page";
+import { homePage } from "../src/web";
 
 describe("original Ownerz design system", () => {
   it("uses the sampled ownerz.pages.dev palette, no drift colours", () => {
@@ -90,9 +92,14 @@ describe("original Ownerz design system", () => {
     expect(html).toContain('id="giftBtn"');
     expect(html).toContain('id="giftDot"');
     expect(html).toContain('id="giftClaimItem"');
-    expect(html).toContain("<b>Claim free trial</b>");
+    expect(html).toContain('<b id="giftClaimTitle">Claim free trial</b>');
     expect(html).toContain('href="/season-1"');
     expect(html).toContain("25 credits · Sepolia testnet · once per wallet");
+    // Dynamic network labels: mainnet never shows a bare testnet claim.
+    expect(html).toContain("Trial lives on Sepolia");
+    expect(html).toContain("Switch to Sepolia to claim");
+    expect(html).toContain("__ownerzSetNetworkView('sepolia')");
+    expect(html).toContain("ownerz:network");
     expect(html).toContain("d.trial_claimed");
     expect(DESIGN_SYSTEM_CSS).toContain(".earn-cluster{grid-area:earn");
     expect(DESIGN_SYSTEM_CSS).toContain('grid-template-areas:"burger logo search nav earn credits"');
@@ -110,14 +117,39 @@ describe("original Ownerz design system", () => {
     const tools = readFileSync("src/tools-explorer.ts", "utf8");
     expect(home).toContain("// Private tools · Mainnet + Sepolia");
     expect(home).toContain("Wallet, not account. Exact price before every charge, signed receipt after.");
-    expect(home).toContain("Claim free trial · Sepolia");
+    // Trial entry lives in the gift menu only, not the hero.
+    expect(home).not.toContain("data-trial-cta");
+    expect(app).not.toContain("data-trial-cta");
+    expect(home).not.toContain("Claim free trial · Sepolia");
     expect(app).toContain("Free tools run free. Paid tools quote exact credits (~USD estimated) before you run.");
-    expect(app).toContain("<summary>Network &amp; caps</summary>");
+    expect(app).toContain("<summary>Network &amp; pricing</summary>");
     expect(app).not.toContain("no agent required");
     expect(tools).toContain("// Tool registry · Mainnet + Sepolia");
     expect(tools).toContain("33 Ownerz tools, registered on Starknet. Quote before charge.");
     expect(tools).toContain("<summary>Registry &amp; payments</summary>");
     expect(tools).not.toContain("ByteArray manifest URI/endpoint");
+  });
+  it("v12: verbosity ceilings, caps at payment decision, gift-only trial", () => {
+    const words = (html: string) => html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .split(/\s+/).filter(Boolean).length;
+    const origin = "https://ownerz.naiamstudio.com";
+    // Before this pass: home 2739, app 1387, season 1323 words.
+    expect(words(homePage(origin))).toBeLessThan(2300);
+    expect(words(appPage(origin))).toBeLessThan(1300);
+    expect(words(seasonPage(origin))).toBeLessThan(1250);
+    const home = homePage(origin);
+    const hero = home.slice(home.indexOf('<section class="hero">'), home.indexOf("</section>"));
+    expect(hero).not.toContain("Claim free trial");
+    expect(hero).not.toContain("USD 10 per intent");
+    // Caps + ~USD estimated survive where money is decided.
+    expect(home).toContain("Caps USD 10 per intent, USD 20 per account per day, USD 200 global per day");
+    expect(home).toContain("~USD 1.25 estimated");
+    expect(appPage(origin)).toContain("(~USD estimated)");
+    // The one trial entry is the gift menu in the shared navbar.
+    expect(navbarHtml("/")).toContain('id="giftClaimItem"');
   });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);

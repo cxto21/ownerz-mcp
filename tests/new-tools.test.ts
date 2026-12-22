@@ -90,7 +90,10 @@ describe("/app modal workspace", () => {
     expect(html).toContain('id="modalClose"');
     expect(html).toContain('role="dialog"');
     expect(html).toContain("openModal()");
-    expect(html).not.toContain("scrollIntoView");
+    // Modal opens without scroll jump; the only scrollIntoView is the gift
+    // trial handler scrolling to the wallet panel after a network switch.
+    expect(html.match(/scrollIntoView/g)?.length ?? 0).toBe(1);
+    expect(html).toContain("panel.scrollIntoView");
     expect(html).toContain('event.key === "Escape"');
     expect(html).toContain("popstate");
     expect(html).toContain("body.modal-open{overflow:hidden}");
@@ -106,7 +109,7 @@ describe("shared navbar and long-address overflow", () => {
       expect(html).toContain("ownerz_logotype");
       // v3 shell: top nav + sidebar (+ mobile bottom nav on its routes)
       // each mark the active route once.
-      const expectedCurrent = ({ "/": 1, "/app": 3, "/pricing": 3, "/developers": 2, "/status": 3, "/support": 2 } as Record<string, number>)[path] ?? 0;
+      const expectedCurrent = ({ "/": 1, "/app": 3, "/pricing": 3, "/developers": 2, "/status": 2, "/support": 2 } as Record<string, number>)[path] ?? 0;
       expect(html.match(/aria-current="page"/g)?.length ?? 0).toBe(expectedCurrent);
     }
   });

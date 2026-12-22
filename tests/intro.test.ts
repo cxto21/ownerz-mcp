@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homePage } from "../src/web";
+import { introHtml } from "../src/intro";
 
 describe("intro carousel", () => {
   const page = homePage("https://ownerz.naiamstudio.com");
@@ -10,7 +11,10 @@ describe("intro carousel", () => {
     expect(page).toContain("Private tools for agents.");
     expect(page.match(/data-intro-slide /g)).toHaveLength(4);
     expect(page).toContain("PQC-ready by layer");
-    expect(page).not.toContain("full PQC");
+    expect(page).toContain("Still-classical layers named honestly.");
+    expect(page).toContain("Your keys stay yours.");
+    // Scoped to the intro: the home page honestly says "not full PQC".
+    expect(introHtml()).not.toContain("full PQC");
   });
   it("is first-visit only with Skip always available", () => {
     expect(page).toContain("ownerz_intro_seen_v1");
