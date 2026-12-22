@@ -1,7 +1,7 @@
 # Payments: Ownerz Checkout escrow (Starknet Sepolia)
 
-Reference rate: **100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01**.
-Welcome 100 credits ($1.00) + trial 25 credits ($0.25) = 125 credits ($1.25).
+Reference rate: **100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01**.
+Welcome 100 credits (~$1.00) + trial 25 credits (~$0.25) = 125 credits (~$1.25).
 Top-up packs: 500 credits / 5 USDC, 1,000 / 10 USDC, 5,000 / 50 USDC, custom
 from 100 credits.
 
@@ -207,7 +207,7 @@ private checkout is proven.
 
 ## Currencies: USDC and STRK
 
-Credits stay pegged to USD (100 credits = USD 1). USDC intents are exact
+Credits stay pegged to USD (100 credits ≈ ~USD 1 estimated reference). USDC intents are exact
 (1 credit = 10,000 micro-USDC). STRK intents are priced at creation from a
 live STRK/USD spot quote: independent sources fetched in parallel
 (Coinbase Exchange, Kraken, OKX, Binance, the Pragma oracle read on
@@ -227,3 +227,5 @@ The checkout and STRK20 helper contracts are token-agnostic
 `privacy_invoke(commitment, token, amount)`), so STRK needs no contract
 change. Sepolia STRK: `0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d` (18 decimals).
 Quote preview: `GET /api/topup/quote?credits=100&currency=STRK`.
+
+Dollar figures marked with ~ are estimated reference values for Ownerz credits only. Credits are usable only inside Ownerz tools; they are not cash, fiat, a token, or an external market asset, and they are not redeemable, transferable, or convertible outside Ownerz. Actual top-up, payment-link, and paid-unlock amounts are shown separately as the exact token amount (for example USDC or STRK) before signing.
