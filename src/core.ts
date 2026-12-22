@@ -477,7 +477,7 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
   if (!payments.paymentsEnabled || !payments.checkoutContractAddress || !payments.beneficiaryAddress) {
     throw new OwnerzError(
       "topup_not_configured",
-      "Ownerz Checkout contract is pending deployment on Starknet Sepolia; payments are disabled and no wallet receives funds",
+      `Ownerz Checkout contract is pending deployment on ${NETWORKS[network].label}; payments are disabled and no wallet receives funds`,
       503,
       { payments_enabled: false, payment_status: payments.status },
     );
@@ -593,7 +593,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   if (!payments.paymentsEnabled || !payments.checkoutContractAddress || !payments.beneficiaryAddress || !helperAddress) {
     throw new OwnerzError(
       "private_topup_not_configured",
-      "Private STRK20 top-up is not configured on Starknet Sepolia; no funds should be sent",
+      `Private STRK20 top-up is not configured on ${NETWORKS[network].label}; no funds should be sent`,
       503,
       { payments_enabled: false, payment_status: payments.status },
     );
@@ -628,6 +628,44 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   }
   const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, network, credits, currencyInput, opts.fixedAmountAtomic);
   const poolAddress = normalizeStarknetAddressOrNull(networkConfig.strk20PoolAddress);
+  // Reuse an unpaid pending private intent for the same account/pack:
+  // repeated clicks while the wallet prompt is hidden behind the browser
+  // must not pile up intents (observed live: 4 pending, none paid).
+  if (!opts.paymentLinkId && !opts.fixedAmountAtomic) {
+    const existing = await env.DB.prepare(
+      `SELECT id, intent_commitment, expires_at FROM payment_intents
+        WHERE account_id = ? AND network = ? AND payment_mode = 'private_strk20'
+          AND status = 'pending' AND tx_hash IS NULL AND credits = ? AND currency = ?
+          AND amount_atomic = ? AND expires_at > ?
+        ORDER BY created_at DESC LIMIT 1`,
+    ).bind(auth.accountId, network, credits, currency, amountAtomic.toString(), now() + 600)
+      .first<{ id: string; intent_commitment: string; expires_at: number }>().catch(() => null);
+    if (existing?.id && existing.intent_commitment) {
+      const amountFelt = `0x${amountAtomic.toString(16)}`;
+      return {
+        intent_id: existing.id, reused_pending_intent: true,
+        network_id: network, payment_mode: "private_strk20",
+        intent_commitment: existing.intent_commitment, commitment: existing.intent_commitment,
+        ...topupQuoteFields(currency, amountAtomic, rate),
+        chain_id: payments.network, network: NETWORKS[network].label,
+        token_address: tokenAddress, checkout_contract_address: payments.checkoutContractAddress,
+        helper_address: helperAddress, pool_address: poolAddress, expected_payer: helperAddress,
+        amount_micro_usdc: amountMicroUsdcForCredits(credits),
+        amount_usdc: (amountMicroUsdcForCredits(credits) / 1_000_000).toFixed(6),
+        credits, expires_at: existing.expires_at,
+        helper_escrow_window_seconds: PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS,
+        open_note_dust_atomic: OPEN_NOTE_DUST_ATOMIC.toString(),
+        shielded_required_atomic: (amountAtomic + OPEN_NOTE_DUST_ATOMIC).toString(),
+        pool_fee_strk_atomic: STRK20_POOL_FEE_STRK_ATOMIC.toString(),
+        wallet_api_actions: [
+          { type: "withdraw", token: canonicalFelt(tokenAddress), amount: canonicalFelt(`0x${(amountAtomic + OPEN_NOTE_DUST_ATOMIC).toString(16)}`), recipient: canonicalFelt(helperAddress) },
+          { type: "transfer", token: canonicalFelt(tokenAddress), amount: "OPEN", recipient: canonicalFelt(accountWallet) },
+          { type: "invoke", contract: canonicalFelt(helperAddress), calldata: [canonicalFelt(existing.intent_commitment), canonicalFelt(tokenAddress), amountFelt, "${openNoteIds[0]}"] },
+        ],
+        next_step: "Reused your existing unpaid private intent instead of creating another. Pay privately through the STRK20 Wallet API actions before expiry, then submit only the transaction hash to /api/topup/verify.",
+      };
+    }
+  }
   const intentId = id("pay");
   const amountMicro = amountMicroUsdcForCredits(credits);
   const createdAt = now();
@@ -703,9 +741,9 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
       { type: "invoke", contract: canonicalFelt(helperAddress), calldata: [canonicalFelt(intentCommitment), canonicalFelt(tokenAddress), amountFelt, "${openNoteIds[0]}"] },
     ],
     wallet_instructions: [
-      "Use Ready or Xverse on Starknet Sepolia with STRK20 Wallet API support. Never share a viewing key.",
+      `Use Ready or Xverse on ${NETWORKS[network].label} with STRK20 Wallet API support. Never share a viewing key.`,
       "Register in the STRK20 pool if the wallet prompts (register must be its own request).",
-      `Shield at least ${formatAtomicAmount(amountAtomic, currency)} Sepolia ${currency} plus 2 STRK for the pool fee, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
+      `Shield at least ${formatAtomicAmount(amountAtomic, currency)} ${currency} on ${NETWORKS[network].label} plus 2 STRK for the pool fee, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
       "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw amount + 1 atomic unit to the Ownerz helper, open a note, then invoke the helper with [intent_commitment, token, amount, openNoteId]. The extra atomic unit returns to your shielded balance as open-note dust; the pool rejects zero-amount open-note deposits.",
       "Share only the transaction hash, then verify this intent through POST /api/topup/verify or MCP verify_topup. Do not pay again if status is unknown; verification recovers from the receipt.",
     ],
