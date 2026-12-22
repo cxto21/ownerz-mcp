@@ -45,6 +45,7 @@ h3{font-size:13px;letter-spacing:.04em;margin:0 0 8px}
 .hero h1{font-size:clamp(28px,5vw,42px);margin:4px 0 6px}
 .hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}.hero-cta a{display:inline-flex;align-items:center;min-height:48px;padding:12px 20px;border-radius:2px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;text-decoration:none;background:#eef3ff;color:#050812}
 .hero-cta a.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.hero-details{margin-top:8px;color:#a9b6d9;font-size:13px}.hero-details summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#99b0ff}.hero-details p{max-width:64ch}
 #workspaceActions{position:sticky;bottom:0;z-index:3;margin:18px -22px -22px;padding:14px 22px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(2,4,10,.72),rgba(2,4,10,.94));backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid rgba(112,145,255,.35);border-radius:0 0 18px 18px}
 @media(max-width:640px){#workspaceActions{margin:18px -16px -40px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-radius:0}}
 #quoteNote{margin:14px 0 0;font-size:14px;line-height:1.55;color:#d2ddf7}
@@ -171,15 +172,16 @@ ${SIGNING_SHEET_CSS}
 <main>
   ${navbarHtml(seasonMode ? "/season-1" : "/app")}
   ${seasonMode ? `<section class="hero">
-    <p class="tag">// Ownerz launch program · Starknet Sepolia testnet</p>
+    <p class="tag">// Season 1 · Sepolia</p>
     <h1>Season 1 points.</h1>
-    <p>Points for real use, verified sharing, referrals who actually use tools, and community missions with caps. Loyalty and reputation inside Ownerz only: no token, conversion, airdrop, payment, or profit is promised.</p>
+    <p>Points for real use. Loyalty only, no token promise.</p>
     <div class="hero-cta"><a href="#workspace">Open missions</a><a class="secondary" href="/app">Browse tools</a></div>
   </section>` : `<section class="hero">
-    <p class="tag">// Web app · Starknet mainnet + Sepolia testnet · no agent required</p>
+    <p class="tag">// Private tools · Mainnet + Sepolia</p>
     <h1>Run the tools yourself.</h1>
-    <p>Free tools run with no payment. Paid tools show the exact credits and USD on the Run button before anything is charged. Use the network selector to switch between Sepolia testnet (welcome/trial credits) and mainnet (real money, topped-up credits; caps USD 10 per intent, USD 20 per account per day, USD 200 global per day).</p>
-    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="/?filter=free#catalog">Free tools</a><a class="secondary" href="#connect-agent-app">Connect your agent</a></div>
+    <p>Free tools run free. Paid tools quote exact credits (~USD estimated) before you run.</p>
+    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="/?filter=free#catalog">Free tools</a><a class="secondary" href="/#walletPanel">Claim free trial · Sepolia</a><a class="secondary" href="#connect-agent-app">Connect agent</a></div>
+    <details class="hero-details"><summary>Network &amp; caps</summary><p class="small">Sepolia is testnet with welcome/trial credits. Mainnet is real money with topped-up credits; caps USD 10 per intent, USD 20 per account per day, USD 200 global per day. Dollar figures with ~ are estimated reference values for Ownerz credits only; exact token amounts show before signing. See <a href="/pricing">Pricing</a>.</p></details>
   </section>`}
 
   <section class="card" aria-label="Tool catalog" id="catalog"${seasonMode ? " hidden" : ""}>
