@@ -160,9 +160,15 @@ Escrow release is operator-executed, not automatic yet.
 /.well-known/ai-tool/<slug>.json (pre-registration; x402 not live).
 
 ## Privacy, honestly
-PQC-ready by layer, not full PQC: TLS 1.3 hybrid X25519MLKEM768 when
-the client offers it, ML-KEM-768 hybrid hosted-memory envelope,
-ML-DSA-44 + Ed25519 receipts. Hosted tools see plaintext ephemerally
+PQC-ready by layer, not full PQC. Criterion: PQC-first, never the
+bottleneck — whenever the client and the underlying technology support
+post-quantum cryptography, Ownerz uses it; hybrid classical+PQC is a
+transition mode, and classical-only is an explicit, labeled fallback
+for usability when PQC is unavailable, never a silent downgrade.
+Versioned algorithm identifiers and re-wrap / re-sign migration paths
+keep the PQC transition from ever requiring a reimplementation.
+Today: TLS 1.3 hybrid X25519MLKEM768 when the client offers it,
+ML-KEM-768 hybrid hosted-memory envelope, ML-DSA-44 + Ed25519 receipts. Hosted tools see plaintext ephemerally
 in Worker memory and are NOT end-to-end encrypted. Private channels
 are E2E ciphertext-only. Paid file unlock escrows the wrapped key
 (declared, not E2E against Ownerz). Starknet/STRK20 and Proton Drive
