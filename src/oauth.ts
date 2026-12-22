@@ -697,7 +697,7 @@ export async function authorizePage(
   const capChoices = OAUTH_CAP_CHOICES.filter((cap) => cap <= auth.spendingCapCredits);
   const defaultCap = capChoices.includes(1000) ? 1000 : capChoices[capChoices.length - 1];
   const capOptions = capChoices.map((cap) =>
-    `<option value="${cap}" ${cap === defaultCap ? "selected" : ""}>${cap.toLocaleString("en-US")} credits ($${(cap / 100).toFixed(2)} reference)</option>`).join("");
+    `<option value="${cap}" ${cap === defaultCap ? "selected" : ""}>${cap.toLocaleString("en-US")} credits (~$${(cap / 100).toFixed(2)} reference)</option>`).join("");
   return oauthPage(origin, "Connect agent", `
     <p class="tag">// OAuth 2.1 · MCP</p>
     <h1>Connect ${clientName}</h1>
