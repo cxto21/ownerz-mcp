@@ -71,7 +71,7 @@ export function rpcRegistryReader(env: Env, network: "starknet-sepolia" | "stark
     ? STARKNET_TOOL_REGISTRY.mainnet.address : STARKNET_TOOL_REGISTRY.sepolia.address;
   const call = async (entrypoint: string, toolId: number): Promise<string[]> => {
     if (!rpcUrl) throw new OwnerzError("registry_rpc_unavailable", `Starknet RPC is not configured for ${network}`, 503);
-    const { hash } = await import("starknet");
+    const hash = await import("./starknet-hash");
     const res = await fetch(rpcUrl, {
       method: "POST", headers: { "content-type": "application/json" },
       signal: AbortSignal.timeout(8000),
