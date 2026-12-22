@@ -32,7 +32,7 @@ export function assertPricedCredits(credits: number): number {
 
 export const creditsToUsd = (credits: number) =>
   Number((assertPricedCredits(credits) * USD_PER_CREDIT).toFixed(2));
-export const formatUsd = (credits: number) => `$${creditsToUsd(credits).toFixed(2)}`;
+export const formatUsd = (credits: number) => `~$${creditsToUsd(credits).toFixed(2)}`;
 
 // ---------------------------------------------------------------------------
 // STRK/USD rate guards (pure)
@@ -138,7 +138,7 @@ export function pricingEquivalence() {
   return {
     creditsPerUsdc: 100,
     usdPerCredit: 0.01,
-    reference: "100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01",
+    reference: "100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01",
     welcomeCredits: 100,
     welcomeUsdReference: 1,
     trialCredits: 25,
@@ -148,6 +148,7 @@ export function pricingEquivalence() {
     initialGrantUsdReference: 1.25,
     topupPacks: TOPUP_PACKS,
     customTopup: { minCredits: 100, creditsPerUsdc: 100 },
+    estimatedUsdNote: "Dollar figures marked with ~ are estimated reference values for Ownerz credits only. Credits are usable only inside Ownerz tools; they are not cash, fiat, a token, or an external market asset, and they are not redeemable, transferable, or convertible outside Ownerz. Actual top-up, payment-link, and paid-unlock amounts are shown separately as the exact token amount (for example USDC or STRK) before signing.",
   };
 }
 /**
