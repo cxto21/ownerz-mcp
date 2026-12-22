@@ -1,8 +1,11 @@
 # Registered-tool payments (STRK20 layer)
 
-Status: mainnet public + Sepolia public/private implemented in the
-Worker (Ethan approved both tracks 2026-12-22: mainnet public first,
-helper v3 for private mainnet). Migration
+Status: mainnet public/private + Sepolia public/private implemented in
+the Worker. Helper v3 deployed on Starknet mainnet 2026-12-22 at
+`0x03bc7606c9008de5bfe1abcc5a03242de3176fb3556ab8c373e87bbe53ecf056`
+(class `0x2fa89bac2185a24862be314d8ab81d9ab16bf65381399479a8d937dbb7645b8`);
+mainnet private opens once the escrow owner signs `set_helper(v3)`,
+detected live, never assumed. Migration
 `0039_external_tool_payments.sql` applied with the enabling deploy.
 No new smart contract was deployed for the public track.
 
@@ -30,8 +33,8 @@ No for mainnet public payment or the Sepolia private pilot:
    network and `POST /api/tool-payments/quotes` with
    `registry_tool_id`, `amount_usd` (exact, max ~USD 10 cap),
    `endpoint` (public https), optional `manifest_uri`, and `mode`.
-   Mainnet accepts `mode: "public"` only (server-enforced); Sepolia
-   accepts public/private/both. The server reads `creator_of` and
+   Mainnet and Sepolia accept public/private/both; mainnet private
+   is gated live on the owner `set_helper(v3)` authorization. The server reads `creator_of` and
    `is_active` from that network's registry and rejects anyone else.
 2. Payer opens the returned `pay_url` and pays the escrow (mainnet
    public; Sepolia public or private STRK20). Funds never go to a personal wallet and never
@@ -58,11 +61,17 @@ No for mainnet public payment or the Sepolia private pilot:
 
 ## Helper v3 (private mainnet)
 
-Ethan approved both tracks 2026-12-22. Mainnet public is live first
-under existing caps. Private mainnet has one gap: helper v2 requires
-the helper owner to call `register_beneficiary(intent_commitment,
-creator)` before each private payment, an operator transaction per
-quote. Helper v3 design/tests and a mainnet gas estimate are prepared
-separately; no mainnet helper deploy spend happens before Ethan sees
-that estimate. Until then private external-tool payment is Sepolia
-only and mainnet quotes reject private/both server-side.
+Helper v2 required an operator `register_beneficiary` transaction per
+private quote. Helper v3 removes it: commitment =
+`poseidon('OWNERZ_INTENT_V3', secret, beneficiary, token, amount)`,
+invoke calldata `[secret, beneficiary, token, amount, openNoteId]`.
+Deployed mainnet 2026-12-22 (declare tx
+`0x3dfa65dfdd5b914ddc105ee5e7794b1b200b0bb7e5cdf22f7e33d30ea861532`,
+deploy tx
+`0xfb7e79963c1280c05d9e7b5b683551b4c4296b8dede67d5af71260259f6aa8`,
+total actual fee ~6.81 STRK; operator balance after ~10.08 STRK).
+The secret is single-use payer-session material revealed in settled
+calldata; it is never an authorization credential and never appears
+in a shareable pay URL. Switching `set_helper` from v2 to v3 orphans
+unpaid v2 private intents (4 pending mainnet, none with a tx, checked
+2026-12-22); they cannot move funds and are superseded by v3 intents.

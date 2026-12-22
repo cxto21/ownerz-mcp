@@ -15,6 +15,7 @@ import {
 } from "./network";
 import {
   computePrivateIntentCommitment,
+  computePrivateIntentCommitmentV3,
   computeTopupIntentHash,
   normalizeIntentHash,
   normalizeStarknetAddressOrNull,
@@ -420,7 +421,11 @@ export async function verifyTopup(
         || !timingSafeEqual(await sha256Hex(decrypted.secret), intent.secret_hash)) {
       throw new OwnerzError("private_secret_mismatch", "Private intent secret does not match its stored hash", 409);
     }
-    if (!timingSafeEqual(computePrivateIntentCommitment(decrypted.secret), intentCommitment)) {
+    const beneficiaryForCommitment = normalizeStarknetAddressOrNull(storedField(intent.beneficiary_address)) ?? resolvePaymentConfig(env, network).beneficiaryAddress;
+    const recomputedCommitment = network === "starknet-mainnet" && beneficiaryForCommitment
+      ? computePrivateIntentCommitmentV3(decrypted.secret, beneficiaryForCommitment, tokenAddress, BigInt(amountAtomic))
+      : computePrivateIntentCommitment(decrypted.secret);
+    if (!timingSafeEqual(recomputedCommitment, intentCommitment)) {
       throw new OwnerzError("intent_commitment_mismatch", "Stored private intent does not match its commitment", 409);
     }
     const beneficiaryAddress =

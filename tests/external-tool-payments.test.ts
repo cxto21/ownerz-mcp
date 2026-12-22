@@ -29,14 +29,14 @@ describe("tool payment quote validation", () => {
       registry_tool_id: 7, amount_usd: "1.00", endpoint: "https://127.0.0.1/run",
     })).toThrow();
   });
-  it("rejects private mode on mainnet before registry reads", async () => {
+  it("mainnet private mode proceeds to registry creator check (helper v3)", async () => {
     const auth = { accountId: "acct_x", apiKeyId: "k", walletAddress: CREATOR,
       network: "starknet-mainnet", scopes: ["topup:create"], spendingCapCredits: 0 } as AuthContext;
     await expect(createToolPaymentQuote({} as Env, auth, {
       registry_tool_id: 7, amount_usd: "1.00", endpoint: "https://tools.example/run", mode: "both",
     }, "https://ownerz.example", {
-      creatorOf: async () => { throw new Error("must not read"); }, isActive: async () => true,
-    })).rejects.toThrow(/public-only/);
+      creatorOf: async () => OTHER, isActive: async () => true,
+    })).rejects.toThrow(/Only the registry creator/);
   });
   it("mainnet public quote still requires registry creator", async () => {
     const auth = { accountId: "acct_x", apiKeyId: "k", walletAddress: OTHER,

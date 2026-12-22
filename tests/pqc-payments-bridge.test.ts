@@ -4,6 +4,7 @@ import {
   amountMicroUsdcForCredits,
   canonicalFelt,
   computePrivateIntentCommitment,
+  computePrivateIntentCommitmentV3,
   computeTopupIntentHash,
   formatAtomicAmount,
   getStrkRateQuote,
@@ -67,6 +68,17 @@ describe("payments bounded inputs", () => {
     expect(computePrivateIntentCommitment(`0x${"11".repeat(31)}`)).toMatch(/^0x[0-9a-f]{64}$/);
     expect(() => computePrivateIntentCommitment(`0x${"ff".repeat(32)}`)).toThrowError(/felt252/);
     expect(() => computePrivateIntentCommitment("0x0")).toThrowError();
+  });
+
+  it("helper v3 commitment matches the on-chain derive_commitment vector", () => {
+    // Verified 2026-12-22 against mainnet helper v3 derive_commitment.
+    expect(computePrivateIntentCommitmentV3(
+      `0x${"11".repeat(31)}`,
+      "0x05899825bd110a0a1ca7b64410b04d83209202fda54a406fbad0d9e115f1930a",
+      "0x033068f6539f8e6e6b131e6b2b814e6c34a5224bc66947c47dab9dfee93b35fb",
+      1_000_000n,
+    )).toBe("0x02a635fcb3e32d9b9963ac072dafb38847454160e44d641dd6cc7ed4b62eea05");
+    expect(() => computePrivateIntentCommitmentV3("0x0", "0x1", "0x2", 1n)).toThrowError();
   });
 });
 

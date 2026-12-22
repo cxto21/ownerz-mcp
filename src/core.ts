@@ -12,6 +12,7 @@ import {
   type TopupCurrency,
   canonicalFelt,
   computePrivateIntentCommitment,
+  computePrivateIntentCommitmentV3,
   computeTopupIntentHash,
   normalizeStarknetAddressOrNull,
   OPEN_NOTE_DUST_ATOMIC,
@@ -628,20 +629,30 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   }
   const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, network, credits, currencyInput, opts.fixedAmountAtomic);
   const poolAddress = normalizeStarknetAddressOrNull(networkConfig.strk20PoolAddress);
+  const beneficiaryAddress = normalizeStarknetAddressOrNull(opts.beneficiaryAddress) ?? payments.beneficiaryAddress;
+  // Mainnet helper v3 binds beneficiary/token/amount in the commitment
+  // preimage; Sepolia keeps the v1 helper shape.
+  const isV3 = network === "starknet-mainnet";
   // Reuse an unpaid pending private intent for the same account/pack:
   // repeated clicks while the wallet prompt is hidden behind the browser
   // must not pile up intents (observed live: 4 pending, none paid).
   if (!opts.paymentLinkId && !opts.fixedAmountAtomic) {
     const existing = await env.DB.prepare(
-      `SELECT id, intent_commitment, expires_at FROM payment_intents
+      `SELECT id, intent_commitment, expires_at, secret_ciphertext, secret_iv, beneficiary_address FROM payment_intents
         WHERE account_id = ? AND network = ? AND payment_mode = 'private_strk20'
           AND status = 'pending' AND tx_hash IS NULL AND credits = ? AND currency = ?
-          AND amount_atomic = ? AND expires_at > ?
+          AND amount_atomic = ? AND expires_at > ? AND helper_address = ?
         ORDER BY created_at DESC LIMIT 1`,
-    ).bind(auth.accountId, network, credits, currency, amountAtomic.toString(), now() + 600)
-      .first<{ id: string; intent_commitment: string; expires_at: number }>().catch(() => null);
+    ).bind(auth.accountId, network, credits, currency, amountAtomic.toString(), now() + 600, helperAddress)
+      .first<{ id: string; intent_commitment: string; expires_at: number; secret_ciphertext: string; secret_iv: string; beneficiary_address: string }>().catch(() => null);
     if (existing?.id && existing.intent_commitment) {
       const amountFelt = `0x${amountAtomic.toString(16)}`;
+      let invokeCalldata = [canonicalFelt(existing.intent_commitment), canonicalFelt(tokenAddress), amountFelt, "${openNoteIds[0]}"];
+      if (isV3) {
+        const dec = await decryptResult(env, existing.secret_ciphertext, existing.secret_iv) as { secret?: string };
+        if (!dec?.secret) throw new OwnerzError("private_secret_missing", "Private intent secret material is missing", 409);
+        invokeCalldata = [canonicalFelt(dec.secret), canonicalFelt(existing.beneficiary_address), canonicalFelt(tokenAddress), amountFelt, "${openNoteIds[0]}"];
+      }
       return {
         intent_id: existing.id, reused_pending_intent: true,
         network_id: network, payment_mode: "private_strk20",
@@ -660,7 +671,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
         wallet_api_actions: [
           { type: "withdraw", token: canonicalFelt(tokenAddress), amount: canonicalFelt(`0x${(amountAtomic + OPEN_NOTE_DUST_ATOMIC).toString(16)}`), recipient: canonicalFelt(helperAddress) },
           { type: "transfer", token: canonicalFelt(tokenAddress), amount: "OPEN", recipient: canonicalFelt(accountWallet) },
-          { type: "invoke", contract: canonicalFelt(helperAddress), calldata: [canonicalFelt(existing.intent_commitment), canonicalFelt(tokenAddress), amountFelt, "${openNoteIds[0]}"] },
+          { type: "invoke", contract: canonicalFelt(helperAddress), calldata: invokeCalldata },
         ],
         next_step: "Reused your existing unpaid private intent instead of creating another. Pay privately through the STRK20 Wallet API actions before expiry, then submit only the transaction hash to /api/topup/verify.",
       };
@@ -677,7 +688,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   // lookup, so it intentionally stays SHA-256).
   const secretBytes = crypto.getRandomValues(new Uint8Array(31));
   const secret = `0x${[...secretBytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
-  const intentCommitment = computePrivateIntentCommitment(secret);
+  const intentCommitment = isV3 ? computePrivateIntentCommitmentV3(secret, beneficiaryAddress, tokenAddress, amountAtomic) : computePrivateIntentCommitment(secret);
   const encryptedSecret = await encryptResult(env, {
     schema_version: "ownerz.private-intent-secret.v1",
     intent_id: intentId,
@@ -693,7 +704,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, 'private_strk20', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     intentId, auth.accountId, credits, amountMicro, payments.checkoutContractAddress,
-    normalizeStarknetAddressOrNull(opts.beneficiaryAddress) ?? payments.beneficiaryAddress, accountWallet, intentCommitment, tokenAddress,
+    beneficiaryAddress, accountWallet, intentCommitment, tokenAddress,
     payments.network, expiresAt, createdAt, helperAddress, intentCommitment,
     encryptedSecret.ciphertext, encryptedSecret.iv, secretHash,
     currency, amountAtomic.toString(), rate ? String(rate.rateUsd) : null,
@@ -738,13 +749,13 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     wallet_api_actions: [
       { type: "withdraw", token: canonicalFelt(tokenAddress), amount: canonicalFelt(`0x${(amountAtomic + OPEN_NOTE_DUST_ATOMIC).toString(16)}`), recipient: canonicalFelt(helperAddress) },
       { type: "transfer", token: canonicalFelt(tokenAddress), amount: "OPEN", recipient: canonicalFelt(accountWallet) },
-      { type: "invoke", contract: canonicalFelt(helperAddress), calldata: [canonicalFelt(intentCommitment), canonicalFelt(tokenAddress), amountFelt, "${openNoteIds[0]}"] },
+      { type: "invoke", contract: canonicalFelt(helperAddress), calldata: isV3 ? [canonicalFelt(secret), canonicalFelt(beneficiaryAddress), canonicalFelt(tokenAddress), amountFelt, "${openNoteIds[0]}"] : [canonicalFelt(intentCommitment), canonicalFelt(tokenAddress), amountFelt, "${openNoteIds[0]}"] },
     ],
     wallet_instructions: [
       `Use Ready or Xverse on ${NETWORKS[network].label} with STRK20 Wallet API support. Never share a viewing key.`,
       "Register in the STRK20 pool if the wallet prompts (register must be its own request).",
       `Shield at least ${formatAtomicAmount(amountAtomic, currency)} ${currency} on ${NETWORKS[network].label} plus 2 STRK for the pool fee, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
-      "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw amount + 1 atomic unit to the Ownerz helper, open a note, then invoke the helper with [intent_commitment, token, amount, openNoteId]. The extra atomic unit returns to your shielded balance as open-note dust; the pool rejects zero-amount open-note deposits.",
+      "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw amount + 1 atomic unit to the Ownerz helper, open a note, then invoke the helper with the returned calldata (mainnet v3: [secret, beneficiary, token, amount, openNoteId]; the secret is single-use payer-session material, never share it). The extra atomic unit returns to your shielded balance as open-note dust; the pool rejects zero-amount open-note deposits.",
       "Share only the transaction hash, then verify this intent through POST /api/topup/verify or MCP verify_topup. Do not pay again if status is unknown; verification recovers from the receipt.",
     ],
     privacy_boundary:

@@ -989,6 +989,25 @@ export const PRIVATE_INTENT_TAG_FELT = "0x4f574e45525a5f494e54454e545f5631" as c
 export const PRIVATE_HELPER_EXPIRY_WINDOW_SECONDS = 7 * 24 * 3600;
 export const PRIVATE_INTENT_TTL_SECONDS = 7 * 24 * 3600;
 
+export const PRIVATE_INTENT_V3_TAG = "OWNERZ_INTENT_V3" as const;
+export const PRIVATE_INTENT_V3_TAG_FELT = "0x4f574e45525a5f494e54454e545f5633" as const;
+
+/** Helper v3 commitment: poseidon(tag, secret, beneficiary, token, amount). */
+export function computePrivateIntentCommitmentV3(
+  secretFelt: string, beneficiary: string, token: string, amountAtomic: bigint,
+): string {
+  const secret = normalizeIntentHash(secretFelt);
+  const ben = normalizeStarknetAddressOrNull(beneficiary);
+  const tok = normalizeStarknetAddressOrNull(token);
+  if (!secret || BigInt(secret) >= FELT252_PRIME || !ben || !tok
+      || amountAtomic <= 0n || amountAtomic >= (1n << 128n)) {
+    throw new Error("private intent v3 commitment requires felt252 secret, beneficiary, token and u128 amount");
+  }
+  return normalizeIntentHash(hash.computePoseidonHashOnElements([
+    PRIVATE_INTENT_V3_TAG_FELT, secret, ben, tok, `0x${amountAtomic.toString(16)}`,
+  ]))!;
+}
+
 export function computePrivateIntentCommitment(secretFelt: string): string {
   const secret = normalizeIntentHash(secretFelt);
   // Poseidon inputs are felt252: a secret at or above the field prime is

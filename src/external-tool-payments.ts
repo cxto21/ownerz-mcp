@@ -104,10 +104,8 @@ export async function createToolPaymentQuote(
   const creator = normalizeStarknetAddressOrNull(auth.walletAddress);
   if (!creator) throw new OwnerzError("wallet_required", "A verified Starknet wallet is required", 403);
   const quote = validateToolPaymentQuoteInput(input);
-  if (network === "starknet-mainnet" && quote.mode !== "public") {
-    throw new OwnerzError("mainnet_public_only",
-      "External registered-tool payments on mainnet are public-only until helper v3 binds the beneficiary without operator pre-registration. Use mode public on mainnet, or private/both on Sepolia. No funds were moved.", 403);
-  }
+  // Mainnet private/both opens through helper v3 once the escrow owner
+  // authorizes it on-chain; createPrivateTopup enforces that live.
   const [onchainCreator, active] = await Promise.all([
     reader.creatorOf(quote.toolId), reader.isActive(quote.toolId),
   ]);
@@ -148,7 +146,7 @@ export async function createToolPaymentQuote(
     payment_link_id: link.payment_link_id,
     expires_at: link.expires_at,
     escrow: "existing Ownerz Checkout escrow via single-use payment link; payout owed to creator, operator release",
-    next_step: network === "starknet-mainnet" ? "Payer opens pay_url and pays public escrow on Starknet mainnet, then POST /api/tool-payments/:quote_id/verify with intent_id and tx_hash to receive the one-time invocation access token." : "Payer opens pay_url, pays public or private STRK20, then POST /api/tool-payments/:quote_id/verify with intent_id and tx_hash to receive the one-time invocation access token.",
+    next_step: "Payer opens pay_url, pays public escrow or private STRK20 (mainnet private via helper v3 after owner set_helper), then POST /api/tool-payments/:quote_id/verify with intent_id and tx_hash to receive the one-time invocation access token.",
   };
 }
 
