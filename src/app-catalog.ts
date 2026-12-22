@@ -207,7 +207,7 @@ const WEB_ONLY_TOOLS = [
 const ACCOUNT_TOOLS = [
   {
     id: "payment_links", family: "payments", title: "Payment links",
-    description: "Request a payment: set an amount, choose public, private STRK20, or both, and share the link or QR. The payout goes to your wallet address via escrow; no credits are issued. Sepolia testnet.",
+    description: "Request a payment: set an amount, choose public, private STRK20, or both, and share the link or QR. The payout goes to your wallet address via escrow; no credits are issued. Created on your selected network: Sepolia testnet or mainnet.",
     taskKeywords: ["payment", "link", "pay", "collect", "charge", "invoice", "qr", "strk20", "private"],
     baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
     execution: "hosted", availability: "live", privacyLevel: "account",
@@ -227,7 +227,7 @@ const ACCOUNT_TOOLS = [
 
   {
     id: "paid_file_unlock", family: "payments", title: "Paid file unlock",
-    description: "Sell a file download: set your price and payment mode (public, private STRK20, or both), share the unlock link, and the buyer gets the file only after verified payment. The file is encrypted in this tab (AES-256-GCM chunks, filename included); plaintext never uploads. Ownerz escrows the decryption key wrapped by its master key and releases it to the buyer after payment, so this is key escrow, not end-to-end encryption against Ownerz. Payout goes to your wallet address via escrow; no credits are issued for the sale. You pay a small storage listing fee in credits. Sepolia testnet.",
+    description: "Sell a file download: set your price and payment mode (public, private STRK20, or both), share the unlock link, and the buyer gets the file only after verified payment. The file is encrypted in this tab (AES-256-GCM chunks, filename included); plaintext never uploads. Ownerz escrows the decryption key wrapped by its master key and releases it to the buyer after payment, so this is key escrow, not end-to-end encryption against Ownerz. Payout goes to your wallet address via escrow; no credits are issued for the sale. You pay a small storage listing fee in credits. Created on your selected network: Sepolia testnet or mainnet.",
     taskKeywords: ["sell", "file", "paid", "unlock", "download", "paywall", "store", "digital"],
     baseCredits: 3, variableCredits: 1, variableUnit: "MiB / day listed", priceLabel: "from 3 credits listing",
     execution: "hosted", availability: "live", privacyLevel: "account",
@@ -251,7 +251,7 @@ const ACCOUNT_TOOLS = [
   },
   {
     id: "soulbound_badges", family: "credentials", title: "Soulbound badges",
-    description: "Create a claimable soulbound badge for event attendance or credentials. Share the claim link or QR; each wallet mints one non-transferable token. Public on-chain. Sepolia testnet.",
+    description: "Create a claimable soulbound badge for event attendance or credentials. Share the claim link or QR; each wallet mints one non-transferable token. Public on-chain. Created on your selected network: Sepolia testnet or mainnet.",
     taskKeywords: ["soulbound", "badge", "event", "attendance", "credential", "claim", "nft", "proof"],
     baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
     execution: "hosted", availability: "live", privacyLevel: "account",
@@ -300,7 +300,7 @@ const ACCOUNT_TOOLS = [
   },
   {
     id: "private_channels", family: "communications", title: "Private channels",
-    description: "Generate a private group-chat link only invited holders can enter. Messages and files (up to 5 MB, encrypted chunks, filename included) are end-to-end encrypted in the browser (AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. The creator enables encrypted files and in-chat payments (public, private STRK20, or both) at creation, default off and immutable afterwards. AES-256-GCM with HKDF-SHA-512 symmetric derivation is post-quantum resistant at AES-256 strength; Falcon signs, it does not encrypt; ML-KEM adds nothing when the key travels in the same bearer link. Reply threads keep side conversations tidy, payment cards show who paid (private STRK20 payers stay hidden), and the creator can set ephemeral messages that auto-delete after 5 minutes or 1 hour, immutable after creation. Meet voice/video is gated on Cloudflare Realtime SFU. Optional shielded token gate (creator chooses STRK or USDC and the threshold; read+write or public-read/cleared-write, periodic recheck): clearance mobilises exactly the threshold in the chosen token through that token's Sepolia gate anonymizer and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK; bearer proof (borrowed capital and sequential reuse satisfy it), threshold and timing public, no viewing key ever requested, live on Sepolia when the anonymizer is configured. Anonymous by default; a member may optionally prove a registered @username by signature (dual ML-DSA-44 names get the butterfly PQC-signed badge, no wallet shown).",
+    description: "Generate a private group-chat link only invited holders can enter. Messages and files (up to 5 MB, encrypted chunks, filename included) are end-to-end encrypted in the browser (AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. The creator enables encrypted files and in-chat payments (public, private STRK20, or both) at creation, default off and immutable afterwards. AES-256-GCM with HKDF-SHA-512 symmetric derivation is post-quantum resistant at AES-256 strength; Falcon signs, it does not encrypt; ML-KEM adds nothing when the key travels in the same bearer link. Reply threads keep side conversations tidy, payment cards show who paid (private STRK20 payers stay hidden), and the creator can set ephemeral messages that auto-delete after 5 minutes or 1 hour, immutable after creation. Meet voice/video is gated on Cloudflare Realtime SFU. Optional shielded token gate (creator chooses STRK or USDC and the threshold; read+write or public-read/cleared-write, periodic recheck): clearance mobilises exactly the threshold in the chosen token through that token's gate anonymizer on your selected network and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK; bearer proof (borrowed capital and sequential reuse satisfy it), threshold and timing public, no viewing key ever requested, live on Sepolia when the anonymizer is configured. Anonymous by default; a member may optionally prove a registered @username by signature (dual ML-DSA-44 names get the butterfly PQC-signed badge, no wallet shown).",
     taskKeywords: ["private", "channel", "chat", "group", "e2e", "encrypted", "meet", "message", "invite"],
     baseCredits: 2, variableCredits: 0, variableUnit: "channel", priceLabel: "from 2 credits",
     execution: "hosted", availability: "live", privacyLevel: "account",
@@ -327,7 +327,7 @@ const ACCOUNT_TOOLS = [
         { value: "off", label: "Off (default)" },
         { value: "read_write", label: "Clearance to read + write" },
         { value: "public_read_write", label: "Link holders read, cleared write" }],
-        hint: "Immutable. The creator chooses the gate token (STRK or USDC) and threshold below. Clearance mobilises exactly the threshold in shielded gate token through that token's Sepolia gate anonymizer and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee shielded. Bearer proof: borrowed capital and sequential reuse satisfy it; threshold and timing are public; Ownerz never asks for a viewing key." },
+        hint: "Immutable. The creator chooses the gate token (STRK or USDC) and threshold below. Clearance mobilises exactly the threshold in shielded gate token through that token's gate anonymizer on your selected network and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee shielded. Bearer proof: borrowed capital and sequential reuse satisfy it; threshold and timing are public; Ownerz never asks for a viewing key." },
       { name: "token_gate_token", advanced: true, type: "select", label: "Gate token", defaultValue: "STRK", showWhen: { param: "token_gate_mode", notEquals: "off" }, options: [
         { value: "STRK", label: "STRK (shielded)" },
         { value: "USDC", label: "USDC (shielded)" }],
@@ -365,17 +365,19 @@ const ACCOUNT_TOOLS = [
     id: "privacy_bridge", family: "payments", title: "Privacy Bridge",
     description: "Move USDC between an EVM wallet and the STRK20 privacy pool over Circle CCTP V2, so EVM funds can become a shielded balance and later fund Ownerz credits privately, or exit back to EVM. Live on testnet (Base/Ethereum Sepolia <-> Starknet Sepolia) and mainnet (Base/Ethereum <-> Starknet mainnet, real USDC, low caps). Execution signs in your own EVM and Starknet wallets in this popup (burn, Circle attestation, claim, shield/unshield), Ownerz never asks for a private key or viewing key, and a recovery intent tracks the burn so a stalled transfer resumes without re-paying. Honest limit: the upstream anonymizer engine (pinned starkware-libs/privacy-bridge bridge-core 0.1.24, Apache-2.0) is gated on GitHub Packages/prover/paymaster access, so these wallet legs are publicly linked and only the pool note is private; STRK20 signatures remain classical, not PQC.",
     taskKeywords: ["privacy bridge", "cctp", "evm", "base", "usdc", "bridge", "strk20", "shield"],
-    baseCredits: 0, variableCredits: 0, variableUnit: "plan", priceLabel: "Free (testnet)",
+    baseCredits: 0, variableCredits: 0, variableUnit: "plan", priceLabel: "Free",
     execution: "hosted", availability: "live", privacyLevel: "account",
-    provider: "starkware-libs/privacy-bridge + Circle CCTP", retention: "intent until account deletion", runMode: "panel", runLabel: "Start testnet bridge",
+    provider: "starkware-libs/privacy-bridge + Circle CCTP", retention: "intent until account deletion", runMode: "panel", runLabel: "Start bridge",
     params: [
       { name: "direction", type: "select", label: "Direction", defaultValue: "evm_to_pool", options: [
         { value: "evm_to_pool", label: "EVM USDC to STRK20 pool" },
         { value: "pool_to_evm", label: "STRK20 pool to EVM USDC" }] },
-      { name: "evm_chain", type: "select", label: "Source EVM chain (testnet)", labelByValue: { param: "direction", labels: { evm_to_pool: "Source EVM chain (testnet)", pool_to_evm: "Destination EVM chain (testnet)" } }, defaultValue: "base_sepolia", options: [
-        { value: "base_sepolia", label: "Base Sepolia" },
-        { value: "ethereum_sepolia", label: "Ethereum Sepolia" }],
-        hint: "Mainnet chains are blocked until explicit approval and legal review." },
+      { name: "evm_chain", type: "select", label: "Source EVM chain", labelByValue: { param: "direction", labels: { evm_to_pool: "Source EVM chain", pool_to_evm: "Destination EVM chain" } }, defaultValue: "base_sepolia", options: [
+        { value: "base_sepolia", label: "Base Sepolia (testnet)" },
+        { value: "ethereum_sepolia", label: "Ethereum Sepolia (testnet)" },
+        { value: "base", label: "Base (mainnet, real USDC)" },
+        { value: "ethereum", label: "Ethereum (mainnet, real USDC)" }],
+        hint: "Match the EVM chain to your selected Starknet network: Sepolia chains for testnet, Base/Ethereum for mainnet (real USDC, low caps)." },
       { name: "amount_usd", type: "number", label: "Amount to shield (USD, 1 to 1000)", labelByValue: { param: "direction", labels: { evm_to_pool: "Amount to shield (USD, 1 to 1000)", pool_to_evm: "Amount to unshield (USD, 1 to 1000)" } }, defaultValue: "25", min: 1, max: 1000, step: 0.01 },
       { name: "evm_address", type: "input", label: "Destination EVM address", optional: true,
         showWhen: { param: "direction", equals: "pool_to_evm" },
