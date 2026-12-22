@@ -70,14 +70,19 @@ describe("static surface bounds", () => {
     });
     expect(bad).not.toContain("onclick");
     expect(bad).not.toContain("not-an-address");
-    expect(bad).toContain("Checkout contract pending deployment");
-    expect(bad).toContain("Helper pending configuration");
+    // Fail closed: a malformed checkout is not published as payable;
+    // each intent carries its own network's contract instead.
+    expect(bad).toContain("The Sepolia checkout address is not published on this page right now");
+    expect(bad).toContain("no personal treasury address is ever published");
+    expect(bad).toContain("Mainnet is open");
+    expect(bad).toContain("Sepolia helper pending configuration");
 
     const oversized = pricingPage({
       checkoutContractAddress: `0x${"a".repeat(65)}`,
       paymentsEnabled: true,
     });
-    expect(oversized).toContain("Checkout contract pending deployment");
+    expect(oversized).not.toContain(`0x${"a".repeat(65)}`);
+    expect(oversized).toContain("The Sepolia checkout address is not published on this page right now");
   });
 
   it("pages keep a valid checkout address copyable and enabled", () => {
