@@ -609,7 +609,7 @@ export function badgesPage(): string {
     <p class="small">For event attendance or credentials: define the badge, share the claim link or QR, and each attendee mints one non-transferable token to their wallet. The badge is created on the network of your signed-in session (Sepolia testnet or Starknet mainnet, both open); mainnet claimers pay real mainnet gas. Terms are hashed on-chain and cannot be altered; you can revoke a token or the whole badge as issuer. Public badge: claiming links wallet and event on-chain permanently.</p>
     <form id="createForm">
       <label>Badge name<input id="name" maxlength="80" placeholder="Attended the launch" required></label>
-      <label>Event (optional)<input id="eventName" maxlength="120" placeholder="Ownerz launch, Rio Ceballos"></label>
+      <label>Event (optional)<input id="eventName" maxlength="120" placeholder="Ownerz launch night"></label>
       <label>Description (optional)<input id="description" maxlength="500"></label>
       <label>Image URL (optional, https)<input id="imageUrl" type="url" placeholder="https://..."></label>
       <label>Max claims<input id="maxClaims" type="number" min="1" max="10000" value="100" required></label>

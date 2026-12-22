@@ -24,7 +24,7 @@ describe("wikipedia_search", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("validates query and language against bounds and allowlist", () => {
-    expect(normalizeWikipediaQuery("  Río   Ceballos ")).toBe("Río Ceballos");
+    expect(normalizeWikipediaQuery("  Ada   Lovelace ")).toBe("Ada Lovelace");
     expect(() => normalizeWikipediaQuery("")).toThrow();
     expect(() => normalizeWikipediaQuery("x".repeat(201))).toThrow();
     expect(normalizeWikipediaLanguage("ES")).toBe("es");
@@ -42,7 +42,9 @@ describe("wikipedia_search", () => {
     expect(url.pathname).toBe("/w/api.php");
     expect(url.searchParams.get("generator")).toBe("search");
     expect(url.searchParams.get("gsrlimit")).toBe("5");
-    expect(url.searchParams.get("maxlag")).toBe("5");
+    expect(url.searchParams.get("exlimit")).toBe("5");
+    // Interactive search: no maxlag, which made every query fail on lag.
+    expect(url.searchParams.has("maxlag")).toBe(false);
   });
 
   it("ranks results, keeps only Wikipedia links, and carries CC BY-SA attribution", () => {
@@ -95,6 +97,57 @@ describe("wikipedia_search", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("slow down", { status: 429 })));
     await expect(wikipediaSearchTool.run!({ query: "Starknet" }, {} as never))
       .rejects.toThrow(/rate limit.*No credits were charged/);
+  });
+
+  it("retries once on a maxlag API error payload and then succeeds", async () => {
+    let calls = 0;
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      calls += 1;
+      return calls === 1
+        ? new Response(JSON.stringify({ error: { code: "maxlag", info: "lagged" } }), { status: 200 })
+        : new Response(JSON.stringify(payload), { status: 200 });
+    }));
+    const out = await wikipediaSearchTool.run!({ query: "black holes" }, {} as never) as { returned: number };
+    expect(out.returned).toBe(3);
+    expect(calls).toBe(2);
+  });
+
+  it("falls back to list=search when the generator request errors", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      urls.push(url);
+      if (url.includes("generator=search")) {
+        return new Response(JSON.stringify({ error: { code: "internal_api_error" } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        query: { search: [
+          { pageid: 7, title: "Fotosíntesis", snippet: "Proceso <span class=\"searchmatch\">biológico</span> clave." },
+        ] },
+      }), { status: 200 });
+    }));
+    const out = await wikipediaSearchTool.run!(
+      { query: "fotosíntesis", language: "es", limit: 3 },
+      {} as never,
+    ) as { returned: number; results: Array<{ title: string; extract: string; url: string }> };
+    expect(urls[1]).toContain("list=search");
+    expect(urls[1]).toContain("https://es.wikipedia.org/w/api.php");
+    expect(out.returned).toBe(1);
+    expect(out.results[0].extract).toBe("Proceso biológico clave.");
+    expect(out.results[0].url).toContain("https://es.wikipedia.org/wiki/");
+  });
+
+  it("runs multiple queries and languages at zero credits", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      new Response(JSON.stringify(payload), { status: 200 })));
+    for (const input of [
+      { query: "Starknet", language: "en" },
+      { query: "agujeros negros", language: "es" },
+      { query: "Ada Lovelace", language: "simple", limit: 1 },
+    ]) {
+      const out = await wikipediaSearchTool.run!(input, {} as never) as { returned: number };
+      expect(out.returned).toBeGreaterThan(0);
+      expect(quoteCredits(findTool("wikipedia_search")!, input)).toBe(0);
+    }
   });
 
   it("appears in /app with query, language, and limit parameters", () => {
