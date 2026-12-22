@@ -117,6 +117,24 @@ a{color:var(--accent)}
 .rp-viewport iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}
 .rp-blocked{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;text-align:center;padding:22px;background:#0c1220;color:var(--ink);font-size:14px;line-height:1.55}
 
+.wiki-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:12px 0}
+.wiki-toolbar .wiki-actions,.wiki-view-toggle{display:flex;flex-wrap:wrap;gap:8px}
+.wiki-toolbar button,.wiki-card-actions button,.wiki-card-actions a{min-height:44px;padding:10px 14px}
+.wiki-view-toggle button[aria-pressed="true"]{background:#eef3ff;color:#050812;border-color:#eef3ff}
+.wiki-meta{font-size:14px;color:var(--muted);line-height:1.55;margin:8px 0 14px}
+.wiki-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.wiki-grid{grid-template-columns:1fr}}
+.wiki-card{border:1px solid var(--line);border-radius:2px;padding:18px;background:rgba(5,8,18,.58);display:flex;flex-direction:column;gap:10px;min-width:0}
+.wiki-card.read{grid-column:1/-1;padding:22px}
+.wiki-rank{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.wiki-title{font-family:Orbitron,Inter,sans-serif;font-size:20px;line-height:1.3;margin:0;text-transform:none;overflow-wrap:anywhere}
+.wiki-title a{color:var(--ink);text-decoration:none}.wiki-title a:hover{text-decoration:underline}
+.wiki-extract{font-size:15px;line-height:1.65;color:#d2ddf7;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.wiki-url{font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.wiki-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.wiki-card-actions a{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:2px;text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.wiki-attribution{border-top:1px solid rgba(112,145,255,.35);margin-top:16px;padding-top:12px;font-size:13px;line-height:1.6;color:var(--muted)}
+
 /* Glass navbar + components (Ownerz original site language) */
 body{background:linear-gradient(90deg,rgba(3,5,20,.82) 0%,rgba(5,10,42,.55) 46%,rgba(5,7,22,.16) 100%),linear-gradient(180deg,rgba(5,7,22,.10),rgba(5,7,22,.72) 82%,#02040a),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #02040a}
 header.brand{position:sticky;top:10px;z-index:60;padding:10px 16px;border:1px solid rgba(112,145,255,.38);border-radius:2px;background:linear-gradient(145deg,rgba(5,8,18,.52),rgba(2,4,10,.42));backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(238,243,255,.16)}
@@ -253,6 +271,19 @@ ${SIGNING_SHEET_CSS}
       <img class="result-preview" id="resultPreview" alt="Result preview" hidden>
       <div class="rp-stage" id="rpStage" hidden></div>
       <div id="panelQr" hidden style="background:#fff;border-radius:2px;padding:12px;width:fit-content;margin:12px auto"></div>
+      <div id="wikipediaResult" hidden>
+        <div class="wiki-toolbar">
+          <div class="wiki-actions">
+            <button id="wikipediaBack" class="secondary" type="button" hidden>← Back</button>
+            <button id="wikipediaRefine" class="secondary" type="button">Refine search</button>
+          </div>
+          <div class="wiki-view-toggle" role="group" aria-label="Wikipedia result view">
+            <button id="wikipediaHumanView" class="secondary" type="button" aria-pressed="true">Human</button>
+            <button id="wikipediaJsonView" class="secondary" type="button" aria-pressed="false">JSON · agents</button>
+          </div>
+        </div>
+        <div id="wikipediaHuman"></div>
+      </div>
       <pre id="resultText"></pre>
       <div class="actions">
         <button id="downloadButton" type="button" hidden>Download result</button>
@@ -496,6 +527,10 @@ function resetResult() {
   $("#rpStage").innerHTML = "";
   $("#panelQr").hidden = true;
   $("#panelQr").innerHTML = "";
+  $("#wikipediaResult").hidden = true;
+  $("#wikipediaHuman").innerHTML = "";
+  wikipediaHistory = [];
+  wikipediaCurrent = null;
   rpCurrentUrl = "";
 }
 let modalOpen = false;
@@ -753,10 +788,165 @@ async function buildInput(tool) {
   }
   return input;
 }
+
+let wikipediaHistory = [];
+let wikipediaCurrent = null;
+let wikipediaView = "human";
+function wikipediaSafeUrl(value, language) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "https:" && url.hostname === language + ".wikipedia.org" ? url.href : "";
+  } catch { return ""; }
+}
+function setWikipediaView(view) {
+  wikipediaView = view === "json" ? "json" : "human";
+  $("#wikipediaHuman").hidden = wikipediaView !== "human";
+  $("#resultText").hidden = wikipediaView !== "json";
+  $("#wikipediaHumanView").setAttribute("aria-pressed", wikipediaView === "human" ? "true" : "false");
+  $("#wikipediaJsonView").setAttribute("aria-pressed", wikipediaView === "json" ? "true" : "false");
+  $("#copyButton").textContent = wikipediaView === "json" ? "Copy JSON" : "Copy summary";
+}
+function wikipediaSummaryText(result) {
+  const rows = Array.isArray(result.results) ? result.results : [];
+  const nl = String.fromCharCode(10);
+  return rows.map((item, index) => (index + 1) + ". " + item.title + nl + (item.extract || "") + nl + item.url).join(nl + nl) + nl + nl + (result.attribution || "");
+}
+function renderWikipediaResult(result, scope, pushHistory) {
+  if (!isCurrentScope(scope)) return;
+  if (pushHistory && wikipediaCurrent) wikipediaHistory.push(wikipediaCurrent);
+  wikipediaCurrent = result;
+  const host = $("#wikipediaHuman");
+  host.innerHTML = "";
+  const language = String(result.language || "en");
+  const mode = result.mode === "read" ? "read" : "search";
+  const meta = document.createElement("p");
+  meta.className = "wiki-meta";
+  meta.textContent = (mode === "read" ? "Article" : result.returned + " result" + (result.returned === 1 ? "" : "s"))
+    + " for “" + result.query + "” · " + language + " Wikipedia"
+    + (result.cached ? " · cached" : "") + " · free, no credits charged";
+  host.append(meta);
+  const grid = document.createElement("div");
+  grid.className = "wiki-grid";
+  const rows = Array.isArray(result.results) ? result.results : [];
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "wiki-meta";
+    empty.textContent = mode === "read" ? "No article with that exact title. Go back or refine the search." : "No articles matched. Refine the search and try again.";
+    grid.append(empty);
+  }
+  rows.forEach((item, index) => {
+    const card = document.createElement("article");
+    card.className = "wiki-card" + (mode === "read" ? " read" : "");
+    const rank = document.createElement("div");
+    rank.className = "wiki-rank";
+    rank.textContent = mode === "read" ? "// Article" : "// Result " + (index + 1);
+    const title = document.createElement("h4");
+    title.className = "wiki-title";
+    const safeUrl = wikipediaSafeUrl(item.url, language);
+    if (safeUrl) {
+      const link = document.createElement("a");
+      link.href = safeUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
+      link.textContent = item.title;
+      title.append(link);
+    } else title.textContent = item.title;
+    const extract = document.createElement("p");
+    extract.className = "wiki-extract";
+    extract.textContent = item.extract || "No extract returned for this article.";
+    card.append(rank, title, extract);
+    if (safeUrl) {
+      const url = document.createElement("a");
+      url.className = "wiki-url"; url.href = safeUrl; url.target = "_blank"; url.rel = "noopener noreferrer";
+      url.textContent = safeUrl;
+      card.append(url);
+    }
+    const actions = document.createElement("div");
+    actions.className = "wiki-card-actions";
+    if (mode !== "read") {
+      const read = document.createElement("button");
+      read.type = "button"; read.textContent = "Read article";
+      read.addEventListener("click", () => runWikipediaNext({ query: item.title, mode: "read", language, limit: 1 }, scope));
+      actions.append(read);
+    }
+    const search = document.createElement("button");
+    search.type = "button"; search.className = "secondary"; search.textContent = "Search this title";
+    search.addEventListener("click", () => runWikipediaNext({ query: item.title, mode: "search", language, limit: Number(paramValue("limit", "wikipedia_search") || 5) }, scope));
+    actions.append(search);
+    if (safeUrl) {
+      const open = document.createElement("a");
+      open.href = safeUrl; open.target = "_blank"; open.rel = "noopener noreferrer"; open.textContent = "Open Wikipedia ↗";
+      actions.append(open);
+    }
+    card.append(actions);
+    grid.append(card);
+  });
+  host.append(grid);
+  const attribution = document.createElement("p");
+  attribution.className = "wiki-attribution";
+  attribution.append(document.createTextNode((result.attribution || "Article text from Wikipedia contributors.") + " "));
+  const sourceUrl = wikipediaSafeUrl(result.source_url, language);
+  if (sourceUrl) {
+    const source = document.createElement("a");
+    source.href = sourceUrl; source.target = "_blank"; source.rel = "noopener noreferrer"; source.textContent = "Source search";
+    attribution.append(source, document.createTextNode(" · "));
+  }
+  if (result.license_url === "https://creativecommons.org/licenses/by-sa/4.0/") {
+    const license = document.createElement("a");
+    license.href = result.license_url; license.target = "_blank"; license.rel = "noopener noreferrer";
+    license.textContent = result.license || "CC BY-SA 4.0";
+    attribution.append(license);
+  }
+  host.append(attribution);
+  $("#wikipediaBack").hidden = wikipediaHistory.length === 0;
+  $("#wikipediaResult").hidden = false;
+  copyOverride = wikipediaSummaryText(result);
+  setWikipediaView("human");
+}
+async function runWikipediaNext(input, scope) {
+  if (!isCurrentScope(scope)) return;
+  const queryField = $("#param-query");
+  const languageField = $("#param-language");
+  if (queryField) queryField.value = input.query;
+  if (languageField) languageField.value = input.language;
+  saveParamValues();
+  setStatus(input.mode === "read" ? "Reading article through Ownerz…" : "Searching Wikipedia through Ownerz…", scope);
+  try {
+    const data = await fetchJson("/api/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tool_id: "wikipedia_search", input, idempotency_key: "web-" + crypto.randomUUID() }),
+    });
+    const result = data.result || {};
+    const text = JSON.stringify(result, null, 2);
+    showResult(text, { name: "ownerz-wikipedia.json", text, type: "application/json" }, data.receipt,
+      "Charged " + (data.credits ?? data.quote_credits ?? 0) + " credits.", null, scope);
+    renderWikipediaResult(result, scope, true);
+    setStatus("Done. Human view first; JSON stays available for agents.", scope);
+    $("#workspace").scrollTop = $("#resultSection").offsetTop;
+  } catch (error) {
+    setStatus(error.message, scope);
+  }
+}
+$("#wikipediaHumanView").addEventListener("click", () => setWikipediaView("human"));
+$("#wikipediaJsonView").addEventListener("click", () => setWikipediaView("json"));
+$("#wikipediaBack").addEventListener("click", () => {
+  const previous = wikipediaHistory.pop();
+  if (!previous) return;
+  const scope = captureScope("wikipedia_search");
+  const text = JSON.stringify(previous, null, 2);
+  showResult(text, { name: "ownerz-wikipedia.json", text, type: "application/json" }, null,
+    "Back to the previous Wikipedia result. No new query was sent.", null, scope);
+  renderWikipediaResult(previous, scope, false);
+});
+$("#wikipediaRefine").addEventListener("click", () => {
+  const field = $("#param-query");
+  if (wikipediaCurrent && field) field.value = wikipediaCurrent.query || field.value;
+  if (field) { field.focus(); field.select(); $("#workspace").scrollTop = Math.max(0, field.offsetTop - 120); }
+});
 function showResult(text, downloadSpec, receipt, balanceNote, copyText, scope) {
   if (!isCurrentScope(scope)) return;
   $("#resultEmpty").hidden = true;
   $("#resultBox").hidden = false;
+  $("#wikipediaResult").hidden = true;
   $("#swatches").hidden = true;
   $("#swatches").innerHTML = "";
   const preview = $("#resultPreview");
@@ -790,10 +980,11 @@ $("#downloadButton").addEventListener("click", () => {
 });
 $("#copyButton").addEventListener("click", async () => {
   const scope = captureScope();
-  const text = copyOverride || $("#resultText").textContent;
-  const wasLink = Boolean(copyOverride);
+  const isWikipedia = currentTool() && currentTool().id === "wikipedia_search" && wikipediaCurrent;
+  const text = isWikipedia && wikipediaView === "json" ? $("#resultText").textContent : (copyOverride || $("#resultText").textContent);
+  const wasLink = Boolean(copyOverride) && !isWikipedia;
   await navigator.clipboard.writeText(text);
-  setStatus(wasLink ? "Link copied." : "Result copied.", scope);
+  setStatus(wasLink ? "Link copied." : isWikipedia ? (wikipediaView === "json" ? "JSON copied." : "Summary copied.") : "Result copied.", scope);
 });
 // Quote-gated Run (P0): a chargeable run stays disabled until an exact
 // quote for the current input is on the button (credits + USD, 100 = ~$1).
@@ -1155,6 +1346,7 @@ async function runHosted(tool, scope) {
   const key = apiKey();
   if (!key && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key. Local free tools need no account.");
   setStatus("Running...", scope);
+  if (tool.id === "wikipedia_search") { wikipediaHistory = []; wikipediaCurrent = null; }
   if (isCurrentScope(scope)) $("#swatches").hidden = true;
   const input = await buildInput(tool);
   const data = await fetchJson("/api/run", {
@@ -1180,10 +1372,13 @@ async function runHosted(tool, scope) {
   } else if (text === null) {
     text = JSON.stringify(result, (k, v) => k.endsWith("_base64") ? "[binary, use Download]" : v, 2);
   }
-  if (!spec && text) spec = { name: "ownerz-result.txt", text, type: "text/plain" };
+  if (!spec && text) spec = tool.id === "wikipedia_search"
+    ? { name: "ownerz-wikipedia.json", text, type: "application/json" }
+    : { name: "ownerz-result.txt", text, type: "text/plain" };
   const balance = await fetchJson("/api/balance", {}).catch(() => null);
   showResult(text, spec, data.receipt,
     "Charged " + (data.credits ?? data.quote_credits ?? "?") + " credits." + (balance ? " Balance now: " + balance.available_credits + " credits." : ""), null, scope);
+  if (tool.id === "wikipedia_search") renderWikipediaResult(result, scope, false);
   if (Array.isArray(result.palette)) renderSwatches(result.palette, scope);
   setStatus("Done. Receipt signed; result available for one hour.", scope);
   refreshBalance();
