@@ -1,7 +1,7 @@
 import { randomToken, sha512Hex, timingSafeEqual } from "./crypto";
 import { availableCredits, debitCredits, refundCredits } from "./core";
 import { authNetwork } from "./network";
-import { VAULT_ALGORITHMS, vaultPolicyForAlg, type VaultEnvelope, type VaultPolicy } from "./secret-vault-crypto";
+import { VAULT_ALGORITHMS, vaultPolicyForAlg, type VaultEnvelope, type VaultPolicy } from "./secret-vault-algs";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 // Secret Vault: API keys/tokens encrypted on the client, ciphertext
