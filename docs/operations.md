@@ -95,7 +95,9 @@ and booleans only, never secret values):
 | `version` | Worker version string |
 | `database` | `ready` / `unavailable` |
 | `configuration` | `ready` / `attention_required` (omitted when DB is down) |
-| `topups` | `configured` / `checkout_pending` / `beneficiary_pending` / `mainnet_disabled` |
+| `topups` | `configured` / `checkout_pending` / `beneficiary_pending` |
+| `mainnet_enabled` | `true` (mainnet open under low caps; see `mainnet_rails`, `rails`, `value_caps`) |
+| `operator_entity` | `Exponencial INC SAS` |
 | `distribution` | `pre-registration` |
 
 `GET /status` is the human page over the same database readiness signal and
@@ -191,8 +193,8 @@ visible in the operations log — never silently swallowed.
   topup_private, payment_link, paid_file_unlock, soulbound_badge,
   channel_payment, private_channel, token_gate, privacy_bridge, trial_key).
   Legacy operation flags (`topup`, `tool_execution`, ...) keep working.
-  `OWNERZ_KILL_SWITCH=true` blocks everything. Clearing a block can never
-  enable mainnet; mainnet is hard-disabled in code.
+  `OWNERZ_KILL_SWITCH=true` blocks everything. Mainnet is open;
+  clearing a block reopens only that rail/network, under the caps.
 - **Visibility**: `/health` reports `operational_blocks`, `kill_switch`,
   per-network `rails`, `value_caps`, `alerts`, and a reconciliation summary;
   `/status` shows active blocks and the reconciliation alert state.
@@ -203,8 +205,8 @@ visible in the operations log — never silently swallowed.
   (Worker secret; while unset the operator endpoints return 503).
 - **Value caps**: per account/day, global/day, and per intent, in credits.
   Sepolia defaults are far above current testnet use; mainnet defaults are
-  very low (1,000 account/day, 10,000 global/day, 1,000 per intent) and
-  mainnet is disabled anyway. Overrides:
+  very low: 2,000 credits account/day (USD 20), 20,000 global/day
+  (USD 200), 1,000 per intent (USD 10). Overrides:
   `OWNERZ_CAP_<SEPOLIA|MAINNET>_<ACCOUNT|GLOBAL|INTENT>_DAY_CREDITS`
   (intent cap uses `..._INTENT_CREDITS`).
 - **Reconciliation** (read-only): ledger vs balances vs intents invariant
@@ -220,17 +222,19 @@ visible in the operations log — never silently swallowed.
   via the operator endpoint dry-run (when `OWNERZ_OPERATOR_TOKEN` is set)
   before releasing, then records `released_at`/`release_tx_hash` so
   payment-link lists show "released". A beneficiary mismatch refuses.
-- **Phase 1 selector**: Sepolia/Mainnet view selector in the navbar wallet
-  pill/modal on every route. Mainnet is a read-only view (balance 0, no
-  top-up/execution/spend); the session stays on Sepolia and a future wallet
-  chain switch requires a fresh signature. Ethan's phone visual verdict is
-  the gate for keeping this direction.
+- **Network selector**: functional Sepolia/Mainnet selector in the navbar
+  wallet pill/modal on every route. Switching network rebinds the session
+  to that network (fresh wallet signature, chain switch SN_SEPOLIA /
+  SN_MAIN `0x534e5f4d41494e`, per-network RPC); balances are separate and
+  never convert, welcome/trial credits are Sepolia-only, and mainnet
+  top-up/execution/spend run under the caps above. Ethan's phone visual
+  verdict gates visual changes to this surface.
 
 ## dApp UX P0 (v0.32.49)
 
 Quote-gated Run in /app (exact credits/USD on the button, auto-quote on
 input change, insufficient known balance blocks with inline top-up),
-always-visible TESTNET pill with the 125 free-credit hook logged out and
+always-visible network pill with the 125 free Sepolia-credit hook logged out and
 available/reserved/spent in the wallet modal, first-screen diet on home
 and /app, channel progressive disclosure with threshold default 10 and
 immutable summary-confirm, /free-tools truth split (only truly free
@@ -239,7 +243,7 @@ Run bar in the tool popup, private-payment preflight ladder with live
 pool-fee display (`GET /api/pool-fee`, RPC `get_fee_amount`, labeled
 last-verified fallback), and plain-language signing sheets. Rules live
 in `src/ux-p0.ts` with tests in `tests/ux-p0.test.ts`. Ethan's phone
-visual verdict is the acceptance gate; mainnet stays disabled.
+visual verdict is the acceptance gate for visual changes.
 
 ## Season 1 points (v0.32.50)
 
@@ -254,26 +258,27 @@ referrals with anti-sybil caps. Telegram is gated: the webhook returns
 `POST /api/telegram/setup-webhook` (no input; hardcoded URL, env secrets only). Full runbook and limits:
 `docs/season-1.md`. Points promise no token, conversion, or profit.
 
-## Mainnet rail preparation + ops rehearsals (v0.32.51)
+## Mainnet open + ops rehearsals (v0.32.51 preparation, since opened)
 
-- **Rails prepared, disabled** (`src/mainnet-rails.ts`,
-  `docs/mainnet-rails-checklist.md`): top-up public, STRK20 private,
-  payment links/paid unlock, badges/token gate, and Privacy Bridge
-  each have a disabled structure, named empty slots, kill-switch
-  keys, very low mainnet caps (1,000/10,000/1,000 credits), and a
-  per-rail Ethan gate. `/health` reports `mainnet_rails` (slot
-  names + configured counts only, never values). Filling a slot
-  enables nothing; mainnet stays hard-disabled.
-- **Escrow v2 rehearsed, not deployed**
-  (`contracts/ownerz-checkout/src/checkout_v2.cairo`): beneficiary
-  bound on-chain at pay time, operator `authorize_release`, then
-  permissionless `execute_release` to the bound beneficiary only.
-  snforge suite 39/39 (7 new v2 tests). Deploy simulation:
-  `node scripts/mainnet-escrow-dry-run.mjs --network mainnet-plan
-  --owner 0x... --operator 0x...` prints the sequence, sends
-  nothing, and refuses `--network mainnet`. Signer boundary: the
-  Worker never holds a fund-moving key; execution automation is
-  beneficiary/keeper/capped relayer.
+- **Rails open under low caps** (`src/mainnet-rails.ts`,
+  `docs/mainnet-rails-checklist.md`): public top-up, credit spend,
+  payment links and paid file unlock are open on mainnet, operated
+  by Exponencial INC SAS, with per-rail kill-switch keys and caps of
+  USD 10 per intent / USD 20 per account per day / USD 200 global
+  per day (1,000 / 2,000 / 20,000 credits). Private STRK20 on
+  mainnet opens after the escrow owner authorizes the helper
+  on-chain (`set_helper`); until then private intents fail closed
+  with `owner_action_required` and no funds move. Soulbound badges,
+  token-gate clearance, the Privacy Bridge and Season 1 remain
+  Sepolia testnet rails. `/health` reports `mainnet_enabled: true`,
+  `operator_entity`, `mainnet_rails` (slot names + configured counts
+  only, never values), per-network `rails` and `value_caps`.
+- **Escrow v2**: beneficiary bound on-chain at pay time, operator
+  `authorize_release`, then permissionless `execute_release` to the
+  bound beneficiary only (snforge suite 39/39 at rehearsal). Signer
+  boundary: the Worker never holds a fund-moving key; execution
+  automation is beneficiary/keeper/capped relayer, and release
+  remains operator-executed, not automatic.
 - **Release automation list**: `GET /api/operator/release-owed`
   (operator token required) and `operator.mjs release-owed` list
   credited unreleased intents oldest first (bounded 50) for the
@@ -306,5 +311,5 @@ referrals with anti-sybil caps. Telegram is gated: the webhook returns
   this path: 279.5s total (279.4s export through the paged API,
   0.08s local restore; 2,080,768-byte restored file). That export
   path is a rehearsal route, not a backup cadence: a recurring
-  encrypted backup with a dead man's switch is still an Ethan
-  decision before mainnet.
+  encrypted backup with a dead man's switch is still an open
+  operator decision now that mainnet is live under low caps.
