@@ -71,6 +71,16 @@ describe("original Ownerz design system", () => {
     expect(navbar).toContain('class="side-logo"');
     expect(navbar).toContain("ownerz_sidebar_collapsed");
   });
+  it("v9: medium screens get the mobile pattern, no dead zone", () => {
+    // 641-1023px: hamburger visible, drawer with full labels,
+    // bottom nav back; the old icon rail hid every section.
+    expect(DESIGN_SYSTEM_CSS).toContain("@media(min-width:641px) and (max-width:1023px)");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-burger{display:block!important;grid-area:burger}");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar.open{transform:none!important");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar .side-sec{display:block!important");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-bottomnav{display:flex!important;position:fixed");
+    expect(DESIGN_SYSTEM_CSS).toContain("body{padding-left:0!important;padding-bottom:74px}");
+  });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
     expect(NAVBAR_CSS).toContain("header.brand{position:sticky;top:0");

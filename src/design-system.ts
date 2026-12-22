@@ -357,4 +357,36 @@ header.brand .credits-pill{z-index:1}
  header.brand .credits-pill{padding:6px 7px!important;gap:4px!important}
 }
 `;
-export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS + OWNERZ_V8_CSS;
+// Medium screens behave like mobile (owner correction): the tablet
+// icon rail was a dead zone — burger and bottom nav hidden, top nav
+// hidden, and its section selector hid every sidebar section because
+// the side logo is the aside's first child. 641-1023px now gets the
+// mobile pattern: visible hamburger, slide-in drawer with full
+// labels, bottom nav, logo and wallet pill always reachable.
+export const OWNERZ_V9_CSS = `
+@media(min-width:641px) and (max-width:1023px){
+ body{padding-left:0!important;padding-bottom:74px}
+ .ownerz-burger{display:block!important;grid-area:burger}
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto!important;grid-template-areas:"burger logo nav credits"!important;justify-content:space-between!important}
+ header.brand nav.nav{display:none!important}
+ header.brand .brand-logo{display:flex!important}
+ .ownerz-sidebar{top:0!important;width:min(320px,86vw)!important;transform:translateX(-105%)!important;transition:transform .2s;z-index:95;background:#050812;padding:20px 16px 30px!important}
+ .ownerz-sidebar.open{transform:none!important;box-shadow:24px 0 60px rgba(0,0,0,.55)}
+ .ownerz-sidebar .side-logo{display:block!important}
+ .ownerz-sidebar .side-sec{display:block!important;border-bottom:1px solid rgba(91,112,168,.2);padding:0 0 16px;margin:0 0 16px}
+ .ownerz-sidebar .side-kick{display:block!important}
+ .ownerz-sidebar nav a{display:block!important;font-size:13px!important;text-align:left;padding:10px;letter-spacing:.12em}
+ .ownerz-sidebar nav a::first-letter{font-size:13px}
+ .ownerz-bottomnav{display:flex!important;position:fixed;left:0;right:0;bottom:0;z-index:70;background:rgba(5,8,18,.97);backdrop-filter:blur(16px);border-top:1px solid rgba(91,112,168,.32);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .ownerz-bottomnav a,.ownerz-bottomnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:rgba(210,221,247,.72);text-decoration:none;background:none;border:0;font-size:16px;cursor:pointer;padding:4px 0;font-family:var(--font-mono)}
+ .ownerz-bottomnav span{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+ .ownerz-bottomnav a[aria-current="page"]{color:#fff}
+ main{padding:10px 14px 64px!important}
+}
+@media(min-width:1024px) and (max-width:1280px){
+ .ownerz-burger{display:block!important}
+ header.brand .brand-logo{display:flex}
+ html:not(.sidebar-collapsed) header.brand .brand-logo{display:none}
+}
+`;
+export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS + OWNERZ_V8_CSS + OWNERZ_V9_CSS;

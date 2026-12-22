@@ -5,6 +5,15 @@ version (`npm run check:version`). See `docs/devops.md`.
 
 ## Unreleased
 
+## v0.32.68 - 2026-12-22
+- Added: external registered-tool payments on Starknet mainnet, public mode only server-enforced (creator-issued quote verified against mainnet registry, escrow v2 payment link, one-time invocation token hash-only, payout to creator, never Ownerz credits; ~USD 10/invocation plus mainnet caps). Sepolia keeps public/private STRK20. Private mainnet awaits helper v3 estimate/approval.
+- Migrations: `0039_external_tool_payments.sql` applied with this deploy.
+
+## v0.32.67 - 2026-12-22
+- Fixed: medium screens (641-1023px) no longer lose navigation. The tablet icon rail hid the hamburger, bottom nav and every sidebar section; medium widths now use the mobile pattern (visible hamburger, slide-in drawer with full labels, bottom nav, logo and wallet pill reachable).
+- Added: external registered-tool payments Sepolia pilot (creator-signed quote, escrow payment link public/private STRK20, one-time invocation token hash-only, payout to creator, never Ownerz credits).
+- Migrations: `0039_external_tool_payments.sql`.
+
 ## v0.32.66 - 2026-12-22
 - Added: Wikipedia human result view in the web popup (article cards, attribution, back/refine, read/search-this-title through the same endpoint) with JSON for agents one toggle away; `wikipedia_search` gains optional `mode: "read"` for one article by exact title. API/MCP JSON contract preserved.
 - Migrations: none.

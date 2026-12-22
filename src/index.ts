@@ -36,6 +36,7 @@ import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, o
 import { listTools, toolDetail, toolsPage } from "./tools-explorer";
 import { robotsTxt, seoLandingPage, seoTools, sitemapXml } from "./seo-landings";
 import { externalToolDetail, listExternalTools } from "./external-tools";
+import { consumeToolPaymentAccess, createToolPaymentQuote, verifyToolPayment } from "./external-tool-payments";
 import { ownerzStarknetManifestConfig, starknetToolRegistryLinks } from "./starknet-tool-registry";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
 import { dispatchOpsAlert, operationalStatus, reconciliationReport, recordEscrowRelease, releaseOwedReport, type OpsEnv } from "./ops-guard";
@@ -44,7 +45,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha256Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.66";
+const VERSION = "0.32.68";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -564,6 +565,31 @@ app.post("/api/pay/:id/verify", async (c) => {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await verifyPaymentLink(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+
+// Registered-tool payments (mainnet public; Sepolia public/private STRK20): creator quote ->
+// existing escrow payment link -> one-time invocation access token.
+app.post("/api/tool-payments/quotes", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "topup", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await createToolPaymentQuote(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/tool-payments/access/consume", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await consumeToolPaymentAccess(c.env, body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/tool-payments/:id/verify", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await verifyToolPayment(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 
