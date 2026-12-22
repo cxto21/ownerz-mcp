@@ -107,7 +107,7 @@ redact_pii, summarize, remove_background, image_resize, ocr_image, transcribe_vi
 website_screenshot, zor_proxy.
 Free (size/rate limited): verify_receipt, clean_metadata, secret_scan,
 detect_pii, json_validate_repair, extract_palette, qr_generate,
-cert_search (crt.sh via Ownerz proxy), wikipedia_search (Wikipedia via Ownerz proxy, official Wikimedia API, CC BY-SA 4.0 attribution), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz tools registered in the Ownerz Starknet Cairo registry on Sepolia, ERC-8257 semantics mapped to Cairo, mainnet deferred on budget; plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits), get_balance.
+cert_search (crt.sh via Ownerz proxy), wikipedia_search (Wikipedia via Ownerz proxy, official Wikimedia API, CC BY-SA 4.0 attribution), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz tools registered in the Ownerz Starknet Cairo registry on mainnet and Sepolia, ERC-8257 semantics mapped to Cairo; plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits), get_balance.
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
@@ -163,7 +163,7 @@ Escrow release is operator-executed, not automatic yet.
 /.well-known/ownerz.json, /.well-known/agent-skills/index.json,
 /skills/ownerz/SKILL.md, /api/openapi.json, /api/catalog, /developers,
 /pricing, /status, /health, ERC-8257-style manifests at
-/.well-known/ai-tool/<slug>.json (Starknet Sepolia Cairo registry; mainnet deferred on budget; x402 not live).
+/.well-known/ai-tool/<slug>.json (Starknet mainnet and Sepolia Cairo registry; x402 not live).
 Agent identity/discovery: ERC-8004 registration file at
 /.well-known/agent-registration.json (Starknet Cairo registry, mainnet #8 and Sepolia #209, payment mode both: credits bought publicly or privately via STRK20; not x402),
 A2A agent card at /.well-known/agent-card.json, A2A JSON-RPC
@@ -177,10 +177,10 @@ JSON at /api/tools and
 /api/tools?source=external&chain=base, Ownerz manifests at
 /.well-known/ai-tool/<slug>.json. No pre-existing Starknet Cairo
 ERC-8257 registry was found as of 2026-12-22; Ownerz deployed its own
-Cairo registry on Sepolia
+Cairo registry on mainnet
+(0x074fea5914e720b1c58d1fdfdd3fea13b50e55cf7f7ac35453002a0346ec582d, 33 tools registered) and Sepolia
 (0x075fb0f97793abcf96c5648286746ed0ac8bbe6fa6ec30e83ea288387b208683,
-33 tools registered) and mainnet deployment is deferred on budget
-(declare estimate ~11.22 STRK). x402 settlement is not live.
+33 tools registered). x402 settlement is not live.
 
 ## Privacy, honestly
 PQC-ready by layer, not full PQC: TLS 1.3 hybrid X25519MLKEM768 when
