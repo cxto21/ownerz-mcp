@@ -1,4 +1,4 @@
-import { hash } from "starknet";
+import * as hash from "./starknet-hash";
 import { sha256Hex } from "./crypto";
 import { medianStrkRateUsd, validateStrkRateUsd } from "./pricing";
 import { DEFAULT_NETWORK, isNetworkEnabled, NETWORKS, type Network } from "./network";
