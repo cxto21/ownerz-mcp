@@ -35,7 +35,7 @@ move to post-quantum cryptography.
 | Hosted-memory envelope | AES-256-GCM; DEK wrapped by **ML-KEM-768 + classical master via HKDF** (v2) | Live where runtime exposes ML-KEM; v1 fallback |
 | Results / mail pending / paid-file key escrow / private top-up secret | Same hybrid ML-KEM-768 envelope via `encryptResult` | Live v0.29; legacy AES-GCM records still decrypt |
 | Receipts | Ed25519 **plus ML-DSA-44 co-signature** | Live where ML-DSA exists |
-| Private channels | AES-256-GCM + **HKDF-SHA-512** (v2), ciphertext-only server | Symmetric bearer secret in fragment: AES-256 is PQ-resistant (Grover ~2^128). ML-KEM adds nothing when its private key would travel in the same link; KEM establishment only helps with separate recipient keys. Legacy v1 channels still join |
+| Private channels / trade chat | **ML-KEM-768 envelope v3** + AES-256-GCM + HKDF-SHA-512, ciphertext-only server | PQC-first in browser above TLS; recipient derived locally from fragment secret, lazy ~32 KB module. Hybrid explicit interop, classical explicit opt-in, legacy v1/v2 readable until expiry. Bearer-link root: anyone with full link can read |
 | Paid file unlock | File AES-256-GCM in browser; key escrowed in hybrid ML-KEM envelope | Declared not E2E against Ownerz |
 | Username credential | ECDSA P-256 **plus optional ML-DSA-44** dual signature when browser/agent supplies it | Both required when registered; classical-only legacy names still verify |
 | Sessions / API keys / ZOR / claim tokens | **SHA-512** token hashes for new tokens | Legacy SHA-256 hashes accepted on lookup, never newly issued |

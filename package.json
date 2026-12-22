@@ -26,11 +26,13 @@
     "check:supply-chain": "node scripts/supply-chain-check.mjs",
     "check:privacy-preflight": "node scripts/privacy-preflight.mjs",
     "check:version": "node scripts/check-version.mjs",
-    "deploy:preview": "wrangler deploy --env preview"
+    "deploy:preview": "wrangler deploy --env preview",
+    "build:vault": "esbuild src/browser/secret-vault-entry.ts --bundle --minify --format=iife --platform=browser --target=es2022 --outfile=/tmp/ownerz-secret-vault.js && python3 scripts/embed-secret-vault-bundle.py"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
     "@noble/post-quantum": "0.8.0",
+    "@scure/starknet": "2.4.0",
     "@starknet-io/get-starknet-discovery": "6.1.4",
     "@starknet-io/get-starknet-wallet-standard": "6.1.4",
     "agents": "0.37.1",
