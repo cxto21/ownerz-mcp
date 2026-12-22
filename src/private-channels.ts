@@ -2,7 +2,7 @@ import { sha256Hex, timingSafeEqual } from "./crypto";
 import { consumeRateLimit } from "./security";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { availableCredits, debitCredits, refundCredits } from "./core";
-import { assertObjectNetwork, assertSameObjectNetwork, authNetwork, creationNetwork, objectNetwork } from "./network";
+import { assertObjectNetwork, assertSameObjectNetwork, authNetwork, creationNetwork, objectNetwork, type Network } from "./network";
 import { createPaymentLink, getPublicPaymentLink } from "./payment-links";
 import { assertRailEnabled } from "./ops-guard";
 import {
@@ -85,8 +85,9 @@ export const PRIVATE_CHANNEL = {
   maxFilesPerChannel: 50,
   maxFileBytesPerChannel: 25 * 1024 * 1024,
   // Token gate: creator-chosen gate token (STRK or USDC) and shielded
-  // threshold amount, cleared on Sepolia through the per-token Ownerz
-  // gate anonymizer when configured. The token is a parameter, never
+  // threshold amount, cleared on the channel's network (Starknet
+  // Sepolia or Starknet mainnet, both open) through that network's
+  // per-token Ownerz gate anonymizer. The token is a parameter, never
   // hardcoded: each anonymizer instance pins exactly one token.
   // Recheck is periodic, never per message: each clearance is an
   // on-chain pool transaction with a flat pool fee, so per-message
@@ -156,20 +157,154 @@ export function rowGate(row: Record<string, unknown>) {
 }
 export type ChannelGateMode = typeof PRIVATE_CHANNEL.gateModes[number];
 export const CHANNEL_GATE_NOTE =
-  "Token gate (Starknet Sepolia): clearance mobilises exactly the threshold in the creator-chosen shielded gate token (STRK or USDC) through that token's Ownerz gate anonymizer and returns it to a shielded note in the same transaction, plus the 2 STRK STRK20 pool fee paid from shielded STRK. It is a bearer proof of mobilised capital, not proof of ownership or of a total balance: borrowed capital satisfies it and, because the threshold returns immediately, the same capital can clear seats sequentially. The threshold and timing are public; your total shielded balance, notes and wallet are not shown to channel members, and Ownerz never asks for a viewing key. Recheck is periodic (1h/24h/7d), never per message, because each clearance is a paid pool transaction. Clearance is live on Sepolia when that token's gate anonymizer is configured; until then gated channels enforce the rule but no clearance can be issued.";
-type GateEnv = Pick<Env, "TOKEN_GATE_ANONYMIZER_ADDRESS" | "TOKEN_GATE_ANONYMIZER_STRK_ADDRESS" | "TOKEN_GATE_ANONYMIZER_USDC_ADDRESS">;
-/** Configured gate anonymizer for one gate token, or null when gated.
- *  The legacy single address is the STRK instance. */
-export function tokenGateAnonymizerAddress(env?: GateEnv | null, token: GateToken = "STRK"): string | null {
-  const configured = token === "USDC"
-    ? env?.TOKEN_GATE_ANONYMIZER_USDC_ADDRESS
-    : env?.TOKEN_GATE_ANONYMIZER_STRK_ADDRESS ?? env?.TOKEN_GATE_ANONYMIZER_ADDRESS;
+  "Token gate (Starknet Sepolia and Starknet mainnet, both open; the channel's network decides): clearance mobilises exactly the threshold in the creator-chosen shielded gate token (STRK or USDC) through that token's Ownerz gate anonymizer on the channel network and returns it to a shielded note in the same transaction, plus the STRK20 pool fee paid from shielded STRK. The pool fee is read live from the pool for the channel network before signing (about 2 STRK on Sepolia and about 4.5 STRK on mainnet at last verification; the wallet re-checks the exact fee). It is a bearer proof of mobilised capital, not proof of ownership or of a total balance: borrowed capital satisfies it and, because the threshold returns immediately, the same capital can clear seats sequentially. The threshold and timing are public; your total shielded balance, notes and wallet are not shown to channel members, and Ownerz never asks for a viewing key. Recheck is periodic (1h/24h/7d), never per message, because each clearance is a paid pool transaction.";
+export function channelGateNote(network: Network): string {
+  const label = network === "starknet-mainnet" ? "Starknet mainnet" : "Starknet Sepolia testnet";
+  return CHANNEL_GATE_NOTE.replace(
+    "Token gate (Starknet Sepolia and Starknet mainnet, both open; the channel's network decides):",
+    `Token gate (${label}):`);
+}
+type GateEnv = Pick<Env,
+  | "TOKEN_GATE_ANONYMIZER_ADDRESS" | "TOKEN_GATE_ANONYMIZER_STRK_ADDRESS"
+  | "TOKEN_GATE_ANONYMIZER_USDC_ADDRESS"
+  | "MAINNET_TOKEN_GATE_ANONYMIZER_STRK_ADDRESS"
+  | "MAINNET_TOKEN_GATE_ANONYMIZER_USDC_ADDRESS"
+  | "MAINNET_STRK_ADDRESS" | "MAINNET_USDC_ADDRESS"
+  | "STARKNET_RPC_URL" | "STARKNET_MAINNET_RPC_URL"
+  | "STRK20_POOL_ADDRESS" | "MAINNET_STRK20_POOL_ADDRESS">;
+/** Deployed mainnet gate anonymizers + pool (docs/evidence-and-truth-sheet.md);
+ *  the MAINNET_* Worker vars override them when set. */
+export const TOKEN_GATE_MAINNET = {
+  strkAnonymizer: "0x06816838a822a895ef1410d027b57bff3530dfeeb17cac0571ba89ad0d3c7f82",
+  usdcAnonymizer: "0x05e13d3a763752077eec13bd1baf924dd982f8670530a40c47f78cbab1636c41",
+  pool: "0x040337b1af3c663e86e333bab5a4b28da8d4652a15a69beee2b677776ffe812a",
+} as const;
+/** Last-verified pool fees, fallback only: the challenge reads
+ *  get_fee_amount() live from the channel network's pool. */
+export const GATE_POOL_FEE_FALLBACK_ATOMIC: Record<Network, bigint> = {
+  "starknet-sepolia": STRK20_POOL_FEE_STRK_ATOMIC,
+  "starknet-mainnet": 4_500_000_000_000_000_000n,
+};
+// hash.getSelectorFromName("get_fee_amount")
+const GET_FEE_AMOUNT_SELECTOR =
+  "0x3d323cd692ad43935b81ce230c47bfc57f69656249c5a33fe5223c17dd32ed2";
+
+export interface GateNetworkConfig {
+  network: Network;
+  label: string;
+  chainId: string;
+  chainIdFelt: string;
+  rpcUrl: string;
+  poolAddress: string | null;
+}
+export function gateNetworkConfig(env: GateEnv | null | undefined, network: Network): GateNetworkConfig {
+  if (network === "starknet-mainnet") {
+    return {
+      network, label: "Starknet mainnet", chainId: "SN_MAIN",
+      chainIdFelt: "0x534e5f4d41494e",
+      rpcUrl: (env?.STARKNET_MAINNET_RPC_URL ?? "").trim() || "https://starknet-rpc.publicnode.com",
+      poolAddress: normalizeStarknetAddressOrNull(
+        env?.MAINNET_STRK20_POOL_ADDRESS ?? TOKEN_GATE_MAINNET.pool),
+    };
+  }
+  return {
+    network, label: "Starknet Sepolia testnet", chainId: "SN_SEPOLIA",
+    chainIdFelt: "0x534e5f5345504f4c4941",
+    rpcUrl: (env?.STARKNET_RPC_URL ?? "").trim() || "https://starknet-sepolia-rpc.publicnode.com",
+    poolAddress: normalizeStarknetAddressOrNull(env?.STRK20_POOL_ADDRESS),
+  };
+}
+/** Gate token contract on one network. Mainnet STRK/USDC come from the
+ *  MAINNET_STRK_ADDRESS / MAINNET_USDC_ADDRESS Worker vars (never
+ *  invented here); unset means that token's mainnet clearance is gated. */
+export function gateTokenAddress(
+  env: GateEnv | null | undefined, token: GateToken, network: Network,
+): string | null {
+  if (network === "starknet-sepolia") return GATE_TOKENS[token].address;
+  return normalizeStarknetAddressOrNull(
+    token === "USDC" ? env?.MAINNET_USDC_ADDRESS : env?.MAINNET_STRK_ADDRESS);
+}
+/** Configured gate anonymizer for one gate token on one network, or
+ *  null when gated. The legacy single Sepolia address is the STRK one. */
+export function tokenGateAnonymizerAddress(
+  env?: GateEnv | null, token: GateToken = "STRK", network: Network = "starknet-sepolia",
+): string | null {
+  const configured = network === "starknet-mainnet"
+    ? token === "USDC"
+      ? env?.MAINNET_TOKEN_GATE_ANONYMIZER_USDC_ADDRESS ?? TOKEN_GATE_MAINNET.usdcAnonymizer
+      : env?.MAINNET_TOKEN_GATE_ANONYMIZER_STRK_ADDRESS ?? TOKEN_GATE_MAINNET.strkAnonymizer
+    : token === "USDC"
+      ? env?.TOKEN_GATE_ANONYMIZER_USDC_ADDRESS
+      : env?.TOKEN_GATE_ANONYMIZER_STRK_ADDRESS ?? env?.TOKEN_GATE_ANONYMIZER_ADDRESS;
   return normalizeStarknetAddressOrNull(configured);
 }
-export function tokenGateStatus(env?: GateEnv | null, token?: GateToken): "live_sepolia" | "gated_anonymizer_not_configured" {
-  if (token) return tokenGateAnonymizerAddress(env, token) ? "live_sepolia" : "gated_anonymizer_not_configured";
-  return (Object.keys(GATE_TOKENS) as GateToken[]).some((t) => tokenGateAnonymizerAddress(env, t))
-    ? "live_sepolia" : "gated_anonymizer_not_configured";
+export type TokenGateStatus =
+  | "live_sepolia" | "live_mainnet" | "gated_anonymizer_not_configured";
+export function tokenGateStatus(
+  env?: GateEnv | null, token?: GateToken, network?: Network,
+): TokenGateStatus {
+  const liveOn = (net: Network, tok: GateToken): boolean =>
+    tokenGateAnonymizerAddress(env, tok, net) !== null
+    && gateTokenAddress(env, tok, net) !== null
+    && gateTokenAddress(env, "STRK", net) !== null;
+  if (network) {
+    const tokens = token ? [token] : (Object.keys(GATE_TOKENS) as GateToken[]);
+    return tokens.some((t) => liveOn(network, t))
+      ? network === "starknet-mainnet" ? "live_mainnet" : "live_sepolia"
+      : "gated_anonymizer_not_configured";
+  }
+  // No network named (health/catalog): report the first live network.
+  if (tokenGateStatus(env, token, "starknet-sepolia") === "live_sepolia") return "live_sepolia";
+  return tokenGateStatus(env, token, "starknet-mainnet");
+}
+export function formatStrkAtomic(atomic: bigint): string {
+  const whole = atomic / 10n ** 18n;
+  const frac = String(atomic % 10n ** 18n).padStart(18, "0").replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : String(whole);
+}
+/** Live STRK20 pool fee for one network: get_fee_amount() on that
+ *  network's pool, bounded and fail-soft to the last-verified value
+ *  (labeled, never presented as live). The wallet re-checks at signing. */
+export async function readGatePoolFee(
+  env: GateEnv | null | undefined, network: Network,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ atomic: bigint; display: string; source: "live_rpc" | "last_verified" }> {
+  const fallback = GATE_POOL_FEE_FALLBACK_ATOMIC[network];
+  const config = gateNetworkConfig(env, network);
+  if (!config.poolAddress || !/^https:\/\//.test(config.rpcUrl) || config.rpcUrl.length > 2048) {
+    return { atomic: fallback, display: formatStrkAtomic(fallback), source: "last_verified" };
+  }
+  try {
+    const res = await fetchFn(config.rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: AbortSignal.timeout(4000),
+      body: JSON.stringify({
+        jsonrpc: "2.0", id: 1, method: "starknet_call",
+        params: {
+          request: {
+            contract_address: config.poolAddress,
+            entry_point_selector: GET_FEE_AMOUNT_SELECTOR,
+            calldata: [],
+          },
+          block_id: "latest",
+        },
+      }),
+    });
+    if (!res.ok) throw new Error(`pool fee rpc ${res.status}`);
+    const data = await res.json() as { result?: unknown };
+    const result = Array.isArray(data.result) ? data.result : [];
+    if (result.length < 1 || result.length > 2
+      || !result.every((v) => typeof v === "string" && /^0x[0-9a-fA-F]{1,64}$/.test(v))) {
+      throw new Error("pool fee result is not a bounded u256");
+    }
+    const atomic = BigInt(result[0] as string)
+      + (result[1] ? BigInt(result[1] as string) << 128n : 0n);
+    if (atomic <= 0n || atomic > 1000n * 10n ** 18n) throw new Error("pool fee out of range");
+    return { atomic, display: formatStrkAtomic(atomic), source: "live_rpc" };
+  } catch {
+    return { atomic: fallback, display: formatStrkAtomic(fallback), source: "last_verified" };
+  }
 }
 export function parseChannelGate(input: Record<string, unknown>) {
   const mode = (typeof input.token_gate_mode === "string" && input.token_gate_mode.length <= 32
@@ -201,16 +336,28 @@ export function parseChannelGate(input: Record<string, unknown>) {
 export function gateView(row: Record<string, unknown>, env?: GateEnv | null) {
   const mode = String(row.gate_mode ?? "off");
   const gate = rowGate(row);
+  const network: Network = row.network === undefined
+    ? "starknet-sepolia" : objectNetwork(row);
+  const config = gateNetworkConfig(env, network);
   return { mode, token: gate.token, threshold: gate.threshold,
     threshold_atomic: gate.thresholdAtomic.toString(),
-    token_address: GATE_TOKENS[gate.token].address,
+    network: config.label, network_id: network,
+    chain_id: config.chainId, chain_id_felt: config.chainIdFelt,
+    rpc_url: config.rpcUrl, pool_address: config.poolAddress,
+    token_address: gateTokenAddress(env, gate.token, network),
+    strk_token_address: gateTokenAddress(env, "STRK", network),
     decimals: GATE_TOKENS[gate.token].decimals,
+    // Exact fee is read live in the challenge; this is the labeled
+    // last-verified value for display before that.
+    pool_fee_strk: formatStrkAtomic(GATE_POOL_FEE_FALLBACK_ATOMIC[network]),
+    pool_fee_strk_atomic: GATE_POOL_FEE_FALLBACK_ATOMIC[network].toString(),
+    pool_fee_source: "last_verified",
     // Legacy mirror for older clients; 0 unless the gate token is STRK.
     threshold_strk: gate.token === "STRK" ? Number(gate.threshold) : 0,
     recheck_seconds: Number(row.gate_recheck_seconds ?? 0),
-    status: mode === "off" ? "off" : tokenGateStatus(env, gate.token),
-    anonymizer_address: mode === "off" ? null : tokenGateAnonymizerAddress(env, gate.token),
-    note: mode === "off" ? null : CHANNEL_GATE_NOTE };
+    status: mode === "off" ? "off" : tokenGateStatus(env, gate.token, network),
+    anonymizer_address: mode === "off" ? null : tokenGateAnonymizerAddress(env, gate.token, network),
+    note: mode === "off" ? null : channelGateNote(network) };
 }
 function requireGateClearance(row: Record<string, unknown>, member: Record<string, unknown> | null, action: "read" | "write", env?: Env) {
   const mode = String(row.gate_mode ?? "off");
@@ -219,9 +366,12 @@ function requireGateClearance(row: Record<string, unknown>, member: Record<strin
   const until = Number(member?.gate_cleared_until ?? 0);
   if (!member || until <= now()) {
     const gate = rowGate(row);
-    const live = tokenGateStatus(env, gate.token) === "live_sepolia";
+    const network: Network = row.network === undefined
+      ? "starknet-sepolia" : objectNetwork(row);
+    const config = gateNetworkConfig(env, network);
+    const live = tokenGateStatus(env, gate.token, network).startsWith("live_");
     throw new OwnerzError("token_gate_clearance_required",
-      `This channel requires mobilising exactly ${gate.threshold} shielded ${gate.token} through the ${gate.token} gate anonymizer (it returns to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK) to ${action}. Clearance is a bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially. The threshold and timing are public, recheck is periodic (every ${Number(row.gate_recheck_seconds)}s), and Ownerz never asks for your viewing key.${live ? " Clear it from the token-gate section on the channel page." : " Clearance is gated until the Ownerz Sepolia gate anonymizer for this token is configured."}`,
+      `This channel requires mobilising exactly ${gate.threshold} shielded ${gate.token} through the ${gate.token} gate anonymizer on ${config.label} (it returns to a shielded note in the same transaction, plus the STRK20 pool fee from shielded STRK, read live for that network) to ${action}. Clearance is a bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially. The threshold and timing are public, recheck is periodic (every ${Number(row.gate_recheck_seconds)}s), and Ownerz never asks for your viewing key.${live ? " Clear it from the token-gate section on the channel page." : ` Clearance is gated until the Ownerz ${config.label} gate anonymizer and token addresses for this token are configured.`}`,
       403, { token_gate: gateView(row, env), cleared_until: until || null });
   }
 }
@@ -1720,17 +1870,26 @@ async function clearIdentity(){
   } catch (error) { showNotice("Could not clear identity: " + error.message); }
 }
 
-// Token-gate clearing (Sepolia). Anonymous stays the default: connecting
-// a wallet here only mobilises the threshold through the anonymizer and
-// returns it to a shielded note in the same transaction (bearer proof,
-// +2 STRK pool fee shielded, borrowed/sequential reuse possible,
-// threshold and timing public). The wallet address is sent only to fill
-// the open-note recipient in the challenge actions; it is not stored,
-// never shown to members, and no viewing key is ever requested.
-const GATE_STRK_TOKEN = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
-let gateInfo = null, gateClearedUntil = 0, gateAccount = null;
+// Token-gate clearing on the channel's network (Starknet Sepolia or
+// Starknet mainnet, both open; gateInfo carries network, chain, RPC,
+// token addresses, and the labeled pool fee from the server, and the
+// challenge re-reads the pool fee live). Anonymous stays the default:
+// connecting a wallet here only mobilises the threshold through the
+// anonymizer and returns it to a shielded note in the same transaction
+// (bearer proof, pool fee shielded, borrowed/sequential reuse
+// possible, threshold and timing public). The wallet address is sent
+// only to fill the open-note recipient in the challenge actions; it is
+// not stored, never shown to members, and no viewing key is requested.
+let gateInfo = null, gateClearedUntil = 0, gateAccount = null, gateChallenge = null;
 function gateSay(text){ $("#gateStatus").textContent = text; }
 function gateCanonFelt(v){ return "0x" + BigInt(v).toString(16); }
+function gateNetLabel(){ return (gateInfo && gateInfo.network) || "Starknet Sepolia testnet"; }
+function gateFeeText(){
+  const fee = (gateChallenge && gateChallenge.pool_fee_strk)
+    || (gateInfo && gateInfo.pool_fee_strk) || null;
+  return fee ? fee + " STRK pool fee" : "the STRK20 pool fee for " + gateNetLabel();
+}
+function gateLive(status){ return typeof status === "string" && status.indexOf("live_") === 0; }
 function applyGateConfig(data){
   if (data && data.token_gate) gateInfo = data.token_gate;
   if (data && data.token_gate_clearance && data.token_gate_clearance.cleared_until) {
@@ -1740,11 +1899,11 @@ function applyGateConfig(data){
   $("#gateSection").hidden = !required;
   if (!required) return;
   const cleared = gateClearedUntil > Date.now() / 1000;
-  $("#gateNote").textContent = "Token gate ("
+  $("#gateNote").textContent = "Token gate on " + gateNetLabel() + " ("
     + (gateInfo.mode === "public_read_write" ? "link holders read, cleared members write" : "clearance required to read and write")
-    + "): mobilise exactly " + gateInfo.threshold + " shielded " + gateInfo.token + " through the " + gateInfo.token + " gate anonymizer on Starknet Sepolia; it returns to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK. Bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially. Threshold and timing are public; your total shielded balance, notes and wallet are not shown to members, Ownerz never asks for a viewing key, and you stay anonymous by default. Recheck every "
+    + "): mobilise exactly " + gateInfo.threshold + " shielded " + gateInfo.token + " through the " + gateInfo.token + " gate anonymizer on " + gateNetLabel() + "; it returns to a shielded note in the same transaction, plus " + gateFeeText() + " from shielded STRK (read live from the pool before signing; about 2 STRK on Sepolia, about 4.5 STRK on mainnet at last verification). Bearer proof: borrowed capital satisfies it and the same capital can clear seats sequentially. Threshold and timing are public; your total shielded balance, notes and wallet are not shown to members, Ownerz never asks for a viewing key, and you stay anonymous by default. Recheck every "
     + Math.round(gateInfo.recheck_seconds / 3600) + "h, never per message."
-    + (gateInfo.status === "live_sepolia" ? "" : " Clearance is gated until the Sepolia gate anonymizer for this token is configured.")
+    + (gateLive(gateInfo.status) ? "" : " Clearance is gated until the " + gateNetLabel() + " gate anonymizer and token addresses for this token are configured.")
     + (cleared ? " You are cleared until " + new Date(gateClearedUntil * 1000).toLocaleString() + "." : "");
   $("#clearGate").textContent = cleared ? "Clear token gate again (recheck)" : "Clear token gate";
 }
@@ -1755,10 +1914,10 @@ function gateErrText(e){
 }
 function humanGateError(e){
   const text = gateErrText(e);
-  const need = gateInfo ? gateInfo.threshold + " " + gateInfo.token + " plus 2 STRK pool fee" : "the threshold plus 2 STRK pool fee";
-  if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded balance: clearance needs " + need + ", shielded. Shield the gate token and STRK Sepolia in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.";
+  const need = gateInfo ? gateInfo.threshold + " " + gateInfo.token + " plus " + gateFeeText() : "the threshold plus the pool fee";
+  if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded balance: clearance needs " + need + ", shielded. Shield the gate token and STRK on " + gateNetLabel() + " in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.";
   if (/NOT_REGISTERED|not registered/i.test(text)) return "This wallet is not registered in the STRK20 pool yet. Enable private tokens inside Ready, shield " + need + ", wait about 10 blocks, then clear again. No funds moved.";
-  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved. Check Starknet Sepolia with Ready/Xverse or Bramble updated and " + need + " shielded, then clear again.";
+  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved. Check " + gateNetLabel() + " with Ready/Xverse or Bramble updated and " + need + " shielded, then clear again.";
   if (/USER_REFUSED|user refused|rejected/i.test(text)) return "You rejected the request in the wallet. Nothing was submitted and no funds moved.";
   return text;
 }
@@ -1775,30 +1934,42 @@ async function connectGateWallet(){
   wallets = ownerzMergeBramble(mod, wallets);
   const wallet = wallets[0];
   if (!wallet) throw new Error("No Starknet wallet detected. Unlock Ready, Bramble (desktop), or Xverse, allow this site, then retry.");
-  const provider = new mod.RpcProvider({ nodeUrl: "https://starknet-sepolia-rpc.publicnode.com" });
-  gateSay("Approve the connection in " + (wallet.name || "your wallet") + ". This only connects the site; your wallet is not shown to members.");
+  const rpcUrl = (gateInfo && gateInfo.rpc_url) || "https://starknet-sepolia-rpc.publicnode.com";
+  const provider = new mod.RpcProvider({ nodeUrl: rpcUrl });
+  gateSay("Approve the connection in " + (wallet.name || "your wallet") + " on " + gateNetLabel() + ". This only connects the site; your wallet is not shown to members.");
   gateAccount = await mod.WalletAccountV6.connect(provider, wallet);
   if (!gateAccount || !gateAccount.address) throw new Error("Wallet connected without an address.");
   try {
     const feature = wallet.features && wallet.features["starknet:walletApi"];
     const request = feature && feature.request && feature.request.bind(feature);
     if (request) {
-      const chainId = await request({ type: "wallet_requestChainId" });
-      const sepolia = "0x534e5f5345504f4c4941";
-      if (String(chainId).toLowerCase() !== sepolia && String(chainId) !== "SN_SEPOLIA") {
-        gateSay("Approve switching to Starknet Sepolia...");
-        await request({ type: "wallet_switchStarknetChain", params: { chainId: sepolia } });
+      const wantedFelt = (gateInfo && gateInfo.chain_id_felt) || "0x534e5f5345504f4c4941";
+      const wantedName = (gateInfo && gateInfo.chain_id) || "SN_SEPOLIA";
+      const onChain = (v) => String(v).toLowerCase() === wantedFelt || String(v) === wantedName;
+      let chainId = await request({ type: "wallet_requestChainId" });
+      if (!onChain(chainId)) {
+        gateSay("Approve switching to " + gateNetLabel() + "...");
+        await request({ type: "wallet_switchStarknetChain", params: { chainId: wantedFelt } });
+        chainId = await request({ type: "wallet_requestChainId" });
+        if (!onChain(chainId)) {
+          throw new Error("Wallet is not on " + gateNetLabel() + ". Switch network in your wallet, then retry. No funds moved.");
+        }
       }
     }
-  } catch (e) { if (/Sepolia/.test(String((e && e.message) || e))) throw e; }
-  gateSay("Wallet connected (not shown to members).");
+  } catch (e) { if (/Wallet is not on/.test(String((e && e.message) || e))) throw e; }
+  gateSay("Wallet connected on " + gateNetLabel() + " (not shown to members).");
   return gateAccount;
 }
-async function preflightGate(acct){
-  const gateToken = GATE_TOKENS[gateInfo.token] || GATE_TOKENS.STRK;
+async function preflightGate(acct, challenge){
+  const gateTokenAddress = challenge.token_address || gateInfo.token_address;
+  const strkTokenAddress = challenge.strk_token_address || gateInfo.strk_token_address;
+  const decimals = Number(gateInfo.decimals || (gateInfo.token === "USDC" ? 6 : 18));
   const thresholdAtomic = BigInt(gateInfo.threshold_atomic);
-  const feeAtomic = 2n * 10n ** 18n;
-  const needText = gateInfo.threshold + " " + gateInfo.token + " plus 2 STRK pool fee";
+  const feeAtomic = BigInt(challenge.pool_fee_strk_atomic || gateInfo.pool_fee_strk_atomic || "0");
+  const needText = gateInfo.threshold + " " + gateInfo.token + " plus " + gateFeeText();
+  if (!gateTokenAddress || !strkTokenAddress) {
+    throw new Error("Gate token addresses are not configured for " + gateNetLabel() + " yet. No funds moved.");
+  }
   if (typeof acct.strk20Balances !== "function") {
     gateSay("This wallet does not expose the shielded-balance read, so no preflight: clearance needs " + needText + ", shielded. The wallet will check before submitting.");
     return;
@@ -1807,7 +1978,7 @@ async function preflightGate(acct){
   let entries;
   try {
     entries = await Promise.race([
-      acct.strk20Balances([gateCanonFelt(gateToken.address), gateCanonFelt(GATE_TOKENS.STRK.address)]),
+      acct.strk20Balances([gateCanonFelt(gateTokenAddress), gateCanonFelt(strkTokenAddress)]),
       new Promise((_, rej) => setTimeout(() => rej(new Error("Shielded balance check timed out. Approve the balance read in your wallet, then clear again. No funds moved.")), 120000)),
     ]);
   } catch (e) {
@@ -1815,21 +1986,21 @@ async function preflightGate(acct){
     throw new Error(humanGateError(e));
   }
   const byToken = new Map((entries || []).map((en) => [gateCanonFelt(en.token), BigInt(en.balance)]));
-  const shieldedGate = byToken.get(gateCanonFelt(gateToken.address)) || 0n;
-  const shieldedStrk = byToken.get(gateCanonFelt(GATE_TOKENS.STRK.address)) || 0n;
-  const fmt = (atomic, decimals) => {
-    const base = 10n ** BigInt(decimals);
-    const frac = String(atomic % base).padStart(decimals, "0").replace(/0+$/, "").slice(0, 6);
+  const shieldedGate = byToken.get(gateCanonFelt(gateTokenAddress)) || 0n;
+  const shieldedStrk = byToken.get(gateCanonFelt(strkTokenAddress)) || 0n;
+  const fmt = (atomic, dec) => {
+    const base = 10n ** BigInt(dec);
+    const frac = String(atomic % base).padStart(dec, "0").replace(/0+$/, "").slice(0, 6);
     return frac ? (atomic / base) + "." + frac : String(atomic / base);
   };
   if (gateInfo.token === "STRK" && shieldedStrk < thresholdAtomic + feeAtomic) {
-    throw new Error("Not enough shielded STRK: you have " + fmt(shieldedStrk, 18) + " STRK shielded, need " + needText + ". Shield STRK Sepolia in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.");
+    throw new Error("Not enough shielded STRK: you have " + fmt(shieldedStrk, 18) + " STRK shielded, need " + needText + ". Shield STRK on " + gateNetLabel() + " in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.");
   }
   if (gateInfo.token !== "STRK" && shieldedGate < thresholdAtomic) {
-    throw new Error("Not enough shielded " + gateInfo.token + ": you have " + fmt(shieldedGate, gateToken.decimals) + " " + gateInfo.token + " shielded, need " + gateInfo.threshold + " " + gateInfo.token + " plus 2 STRK pool fee shielded. Shield " + gateInfo.token + " Sepolia in Ready (Privacy / shield), wait about 10 blocks, then clear again. Public balance does not count. No funds moved.");
+    throw new Error("Not enough shielded " + gateInfo.token + ": you have " + fmt(shieldedGate, decimals) + " " + gateInfo.token + " shielded, need " + gateInfo.threshold + " " + gateInfo.token + " plus " + gateFeeText() + " shielded. Shield " + gateInfo.token + " on " + gateNetLabel() + " in Ready (Privacy / shield), wait about 10 blocks, then clear again. Public balance does not count. No funds moved.");
   }
   if (gateInfo.token !== "STRK" && shieldedStrk < feeAtomic) {
-    throw new Error("Not enough shielded STRK for the pool fee: you have " + fmt(shieldedStrk, 18) + " STRK shielded, need 2 STRK shielded for the pool fee on top of the " + gateInfo.threshold + " " + gateInfo.token + " threshold. Shield STRK Sepolia in Ready, wait about 10 blocks, then clear again. No funds moved.");
+    throw new Error("Not enough shielded STRK for the pool fee: you have " + fmt(shieldedStrk, 18) + " STRK shielded, need " + gateFeeText() + " shielded on top of the " + gateInfo.threshold + " " + gateInfo.token + " threshold. Shield STRK on " + gateNetLabel() + " in Ready, wait about 10 blocks, then clear again. No funds moved.");
   }
   gateSay("Shielded " + gateInfo.token + " and STRK pool fee OK.");
 }
@@ -1837,21 +2008,22 @@ async function clearGate(){
   $("#clearGate").disabled = true;
   try {
     if (!gateInfo || gateInfo.mode === "off") throw new Error("This channel has no token gate.");
-    if (gateInfo.status !== "live_sepolia") {
-      throw new Error("Clearance is gated until the Ownerz Sepolia gate anonymizer for this token is configured; the channel rule is enforced but no clearance can be issued yet. Ownerz never asks for a viewing key.");
+    if (!gateLive(gateInfo.status)) {
+      throw new Error("Clearance is gated until the Ownerz " + gateNetLabel() + " gate anonymizer and token addresses for this token are configured; the channel rule is enforced but no clearance can be issued yet. Ownerz never asks for a viewing key.");
     }
     const acct = await connectGateWallet();
-    await preflightGate(acct);
-    gateSay("Requesting a clearance challenge...");
+    gateSay("Requesting a clearance challenge (pool fee read live for " + gateNetLabel() + ")...");
     const challenge = await api("/api/channels/" + CHANNEL_ID + "/gate/challenge",
       memberBody({ wallet_address: acct.address }));
-    if (challenge.status !== "live_sepolia" || challenge.wallet_api_actions_template) {
+    gateChallenge = challenge;
+    if (!gateLive(challenge.status) || challenge.wallet_api_actions_template) {
       throw new Error("Clearance is not live yet (status: " + (challenge.status || "unknown") + "). No funds moved.");
     }
+    await preflightGate(acct, challenge);
     if (typeof acct.strk20InvokeTransaction !== "function") {
       throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse or Bramble and reconnect. No funds were sent.");
     }
-    gateSay("Approve the token-gate clearance in your wallet: exactly " + gateInfo.threshold + " shielded " + gateInfo.token + " mobilises through the anonymizer and returns to a shielded note in the same transaction, plus the 2 STRK pool fee. Proving can take a while.");
+    gateSay("Approve the token-gate clearance in your wallet on " + gateNetLabel() + ": exactly " + gateInfo.threshold + " shielded " + gateInfo.token + " mobilises through the anonymizer and returns to a shielded note in the same transaction, plus " + gateFeeText() + ". Proving can take a while.");
     let submitted;
     try {
       submitted = await acct.strk20InvokeTransaction(challenge.wallet_api_actions);
@@ -1934,9 +2106,11 @@ $("#text").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); }
 }
 
 // Token-gate clearance challenge/verify. The challenge binds channel +
-// member seat + threshold + nonce for 15 minutes. Clearance is live on
-// Sepolia when that token's gate anonymizer is configured; until then
-// verify stays gated (501) and no clearance is issued. No viewing key
+// member seat + threshold + nonce for 15 minutes, on the channel's
+// network (Sepolia or mainnet, both open). Clearance is live when that
+// network's gate anonymizer and token addresses are configured; until
+// then verify stays gated (501) and no clearance is issued. The pool
+// fee is read live from that network's pool in the challenge. No viewing key
 // is ever requested and no balance is ever read by Ownerz: the member's
 // wallet mobilises exactly the threshold through the anonymizer and it
 // returns to a shielded note in the same transaction (bearer proof;
@@ -1951,7 +2125,9 @@ $("#text").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); }
 // same atomic transaction. One tx clears one challenge exactly once.
 export async function channelGateChallenge(env: Env, channelId: string, input: Record<string, unknown>) {
   const { row, memberId } = await requireChannelMember(env, channelId, input);
-  await assertRailEnabled(env, "token_gate", assertObjectNetwork(row));
+  const network = assertObjectNetwork(row);
+  await assertRailEnabled(env, "token_gate", network);
+  const config = gateNetworkConfig(env, network);
   if (String(row.gate_mode ?? "off") === "off") {
     throw new OwnerzError("token_gate_off", "This channel has no token gate", 409);
   }
@@ -1960,10 +2136,12 @@ export async function channelGateChallenge(env: Env, channelId: string, input: R
   const walletAddress = walletRaw ? normalizeStarknetAddressOrNull(walletRaw.trim()) : null;
   if (walletRaw === null || (walletRaw.trim() && !walletAddress)) {
     throw new OwnerzError("invalid_input",
-      "wallet_address must be a Starknet Sepolia address (it only fills the open-note recipient in wallet_api_actions; it is not stored or shown to members)");
+      `wallet_address must be a ${config.label} address (it only fills the open-note recipient in wallet_api_actions; it is not stored or shown to members)`);
   }
   const gate = rowGate(row);
-  const anonymizerAddress = tokenGateAnonymizerAddress(env, gate.token);
+  const anonymizerAddress = tokenGateAnonymizerAddress(env, gate.token, network);
+  const tokenAddress = gateTokenAddress(env, gate.token, network);
+  const strkTokenAddress = gateTokenAddress(env, "STRK", network);
   await consumeChallengeRateLimit(env, "hourly:channel_gate_challenge", channelId, memberId);
   const ts = now();
   // Expired challenges for this seat never accumulate.
@@ -1996,31 +2174,37 @@ export async function channelGateChallenge(env: Env, channelId: string, input: R
       : `OWNERZ_GATE_V2:${channelId}:${memberId}:${gate.token}:${gate.thresholdAtomic}:${nonce}`)).slice(0, 62));
   const thresholdAtomic = gate.thresholdAtomic;
   const amountFelt = `0x${thresholdAtomic.toString(16)}`;
-  const token = canonicalFelt(GATE_TOKENS[gate.token].address);
+  const token = tokenAddress ? canonicalFelt(tokenAddress) : "${tokenAddress}";
+  const poolFee = await readGatePoolFee(env, network);
   // Placeholders keep the template shape explicit when a value is not
   // known yet: no wallet_address means the open-note recipient must be
   // filled with the clearing wallet, and no configured anonymizer
   // means clearance is not executable at all yet.
   const anonymizer = anonymizerAddress ? canonicalFelt(anonymizerAddress) : "${anonymizerAddress}";
   const recipient = walletAddress ? canonicalFelt(walletAddress) : "${walletAddress}";
-  const isTemplate = !walletAddress || !anonymizerAddress;
+  const isTemplate = !walletAddress || !anonymizerAddress || !tokenAddress || !strkTokenAddress;
   return {
     challenge_id: challengeId, challenge_felt: challengeFelt,
     token_gate: gateView(row, env), expires_at: ts + 900,
-    status: tokenGateStatus(env, gate.token),
-    network: "Starknet Sepolia testnet", chain_id: "SN_SEPOLIA",
+    status: tokenGateStatus(env, gate.token, network),
+    network: config.label, network_id: network,
+    chain_id: config.chainId, chain_id_felt: config.chainIdFelt,
+    rpc_url: config.rpcUrl, pool_address: config.poolAddress,
     anonymizer_address: anonymizerAddress,
     token: gate.token, threshold: gate.threshold,
-    token_address: GATE_TOKENS[gate.token].address,
+    token_address: tokenAddress,
+    strk_token_address: strkTokenAddress,
     threshold_atomic: thresholdAtomic.toString(),
-    pool_fee: STRK20_POOL_FEE_STRK_ATOMIC.toString(),
-    pool_fee_strk_atomic: STRK20_POOL_FEE_STRK_ATOMIC.toString(),
+    pool_fee: poolFee.atomic.toString(),
+    pool_fee_strk_atomic: poolFee.atomic.toString(),
+    pool_fee_strk: poolFee.display,
+    pool_fee_source: poolFee.source,
     // Pool fee is always shielded STRK, separate from a USDC threshold.
     shielded_required_atomic: gate.token === "STRK"
-      ? (thresholdAtomic + STRK20_POOL_FEE_STRK_ATOMIC).toString()
+      ? (thresholdAtomic + poolFee.atomic).toString()
       : thresholdAtomic.toString(),
     shielded_required: { token: gate.token, threshold_atomic: thresholdAtomic.toString(),
-      pool_fee_token: "STRK", pool_fee_atomic: STRK20_POOL_FEE_STRK_ATOMIC.toString() },
+      pool_fee_token: "STRK", pool_fee_atomic: poolFee.atomic.toString() },
     wallet_address: walletAddress,
     wallet_api_actions_template: isTemplate,
     // Classic three-action STRK20 shape (same as private top-ups):
@@ -2033,24 +2217,29 @@ export async function channelGateChallenge(env: Env, channelId: string, input: R
       { type: "invoke", contract: anonymizer, calldata: [challengeFelt, token, amountFelt, "${openNoteIds[0]}"] },
     ],
     wallet_instructions: [
-      "Use Ready or Xverse on Starknet Sepolia with STRK20 Wallet API support. Never share a viewing key; your wallet is not shown to channel members and you stay anonymous by default.",
-      `Shield at least ${gate.threshold} ${gate.token} plus 2 STRK for the pool fee (both shielded), then wait for note maturity (about 10 blocks) if the wallet requires it.`,
-      "Register in the STRK20 pool if the wallet prompts (register must be its own request), then approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw exactly the threshold to the gate anonymizer, open a note to your wallet, then invoke the anonymizer with [challenge_felt, token, amount, openNoteId]. The threshold returns to your shielded note in the same transaction; only the 2 STRK pool fee is spent.",
+      `Use Ready or Xverse on ${config.label} (${config.chainId}) with STRK20 Wallet API support. Never share a viewing key; your wallet is not shown to channel members and you stay anonymous by default.`,
+      `Shield at least ${gate.threshold} ${gate.token} plus ${poolFee.display} STRK for the pool fee (both shielded; fee ${poolFee.source === "live_rpc" ? "read live from the pool" : "last-verified value, live read unavailable"} for ${config.label}, wallet re-checks before signing), then wait for note maturity (about 10 blocks) if the wallet requires it.`,
+      `Register in the STRK20 pool if the wallet prompts (register must be its own request), then approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw exactly the threshold to the gate anonymizer, open a note to your wallet, then invoke the anonymizer with [challenge_felt, token, amount, openNoteId]. The threshold returns to your shielded note in the same transaction; only the ${poolFee.display} STRK pool fee is spent.`,
       ...(walletAddress ? [] : ["Template only: wallet_api_actions contains the literal placeholder ${walletAddress} as the open-note recipient. Re-request the challenge with wallet_address set to your clearing wallet (or substitute it locally) before submitting; never submit the placeholder."]),
-      ...(anonymizerAddress ? [] : ["Not executable yet: wallet_api_actions contains the literal placeholder ${anonymizerAddress} because no Sepolia gate anonymizer is configured for this token. The channel rule is enforced, but clearance cannot be issued until it is."]),
+      ...(anonymizerAddress ? [] : [`Not executable yet: wallet_api_actions contains the literal placeholder \${anonymizerAddress} because no ${config.label} gate anonymizer is configured for this token. The channel rule is enforced, but clearance cannot be issued until it is.`]),
+      ...(tokenAddress && strkTokenAddress ? [] : [`Not executable yet: the ${config.label} ${gate.token}/STRK token addresses are not configured in the Worker (MAINNET_USDC_ADDRESS / MAINNET_STRK_ADDRESS). The channel rule is enforced, but clearance cannot be issued until they are.`]),
       "Submit only the transaction hash to the gate verify endpoint before challenge expiry. One transaction clears one challenge exactly once; recheck is periodic, never per message.",
     ],
-    note: CHANNEL_GATE_NOTE,
+    note: channelGateNote(network),
   };
 }
 
 export async function verifyChannelGate(env: Env, channelId: string, input: Record<string, unknown>) {
   const { row, memberId } = await requireChannelMember(env, channelId, input);
+  const network = assertObjectNetwork(row);
+  await assertRailEnabled(env, "token_gate", network);
+  const config = gateNetworkConfig(env, network);
   const gate = rowGate(row);
-  const anonymizerAddress = tokenGateAnonymizerAddress(env, gate.token);
-  if (!anonymizerAddress) {
+  const anonymizerAddress = tokenGateAnonymizerAddress(env, gate.token, network);
+  if (!anonymizerAddress || !gateTokenAddress(env, gate.token, network)
+    || !gateTokenAddress(env, "STRK", network)) {
     throw new OwnerzError("token_gate_not_configured",
-      `Token-gate clearance is gated: no Ownerz Sepolia ${gate.token} gate anonymizer is deployed/configured, browser wallets cannot prove a shielded balance, and Ownerz never asks for a viewing key. The channel rule is enforced; clearance cannot be issued yet.`,
+      `Token-gate clearance is gated: no Ownerz ${config.label} ${gate.token} gate anonymizer/token addresses are configured, browser wallets cannot prove a shielded balance, and Ownerz never asks for a viewing key. The channel rule is enforced; clearance cannot be issued yet.`,
       501, { token_gate: gateView(row, env) });
   }
   // Bounds before DB/RPC work: ids are generated (<48 chars) and a
@@ -2072,14 +2261,14 @@ export async function verifyChannelGate(env: Env, channelId: string, input: Reco
     "SELECT id FROM private_channel_gate_challenges WHERE tx_hash = ?",
   ).bind(txHash).first<Record<string, unknown>>();
   if (reused) throw new OwnerzError("gate_tx_reused", "This clearance transaction already cleared a challenge", 409);
-  const rpc = await fetch(env.STARKNET_RPC_URL, {
+  const rpc = await fetch(config.rpcUrl, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_getTransactionReceipt", params: { transaction_hash: txHash } }),
   });
   const payload = await rpc.json() as any;
   const receipt = payload?.result;
   if (!receipt || receipt.execution_status !== "SUCCEEDED") {
-    throw new OwnerzError("gate_tx_not_succeeded", "Clearance transaction not found or not succeeded on Sepolia", 409);
+    throw new OwnerzError("gate_tx_not_succeeded", `Clearance transaction not found or not succeeded on ${config.label}`, 409);
   }
   // The challenge row pins token + atomic threshold at issue time; a
   // mismatch with the channel gate can never clear.
@@ -2126,5 +2315,6 @@ export async function verifyChannelGate(env: Env, channelId: string, input: Reco
   await env.DB.prepare("UPDATE private_channel_members SET gate_cleared_until = ?, gate_subject_hash = ? WHERE id = ? AND channel_id = ?")
     .bind(clearedUntil, await sha512Hex(String(event.data[2])), memberId, channelId).run();
   return { cleared: true, cleared_until: clearedUntil, token_gate: gateView(row, env),
-    note: "Clearance is a bearer proof that exactly the threshold was mobilised and returned to a shielded note in the same transaction (plus the 2 STRK pool fee); borrowed capital and sequential reuse satisfy it. The threshold and timing are public; total shielded balance, notes and wallet were not shown to channel members, and no viewing key was requested. Recheck is required after cleared_until." };
+    network: config.label, network_id: network, chain_id: config.chainId,
+    note: `Clearance on ${config.label} is a bearer proof that exactly the threshold was mobilised and returned to a shielded note in the same transaction (plus the STRK20 pool fee for that network); borrowed capital and sequential reuse satisfy it. The threshold and timing are public; total shielded balance, notes and wallet were not shown to channel members, and no viewing key was requested. Recheck is required after cleared_until.` };
 }
