@@ -1,10 +1,17 @@
 # Paid file unlock
 
-Sell a file download gated by payment (Starknet Sepolia testnet,
-mainnet disabled). The seller sets the price and the payment mode
-(public, private STRK20, or both — buyer chooses), shares the
-`/unlock/<id>` link or QR, and the buyer gets the file only after
-verified payment.
+Sell a file download gated by payment on Starknet Sepolia testnet
+or mainnet: each listing binds the network it was created on (the
+seller's session/credential network) and can only be paid on that
+network; the unlock page switches the buyer wallet to it (SN_MAIN
+`0x534e5f4d41494e` with mainnet RPC, or SN_SEPOLIA). The seller sets
+the price and the payment mode (public, private STRK20, or both —
+buyer chooses), shares the `/unlock/<id>` link or QR, and the buyer
+gets the file only after verified payment. Mainnet is open,
+operated by Exponencial INC SAS, with caps of USD 10 per intent,
+USD 20 per account per day and USD 200 global per day; private
+STRK20 on mainnet opens after the escrow owner authorizes the
+helper on-chain (`set_helper`), public payment is open.
 
 ## Honest crypto design
 
@@ -30,8 +37,10 @@ This is **key escrow, not end-to-end encryption against Ownerz**.
 
 ## Money flow
 
-- Buyer pays the Ownerz Checkout escrow (public approve+pay multicall,
-  or private STRK20 via the helper), never the seller wallet directly.
+- Buyer pays the Ownerz Checkout escrow on the listing's network
+  (public approve+pay multicall with the intent's token/checkout/
+  calldata, or private STRK20 via the helper), never the seller
+  wallet directly.
 - On verified payment the payout is owed to the seller address and
   released from escrow (operator-executed, not automatic yet).
 - **No Ownerz credits are issued for the sale.** The seller only pays
