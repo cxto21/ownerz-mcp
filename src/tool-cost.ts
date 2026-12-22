@@ -117,9 +117,9 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
   usernames: none(),
   privacy_bridge: {
     marginal_cost: "none",
-    networks: [...SEPOLIA_ONLY],
+    networks: [...BOTH],
     cost_note:
-      "Testnet only: Base/Ethereum Sepolia to Starknet Sepolia. This bridge rail does not run on mainnet; use Sepolia chains.",
+      "Live on Sepolia (Base/Ethereum Sepolia to Starknet Sepolia) and mainnet (Base/Ethereum to Starknet mainnet, real USDC, low caps). Wallet signatures happen in the user's own EVM and Starknet wallets; Ownerz is non-custodial.",
   },
   // Free external APIs behind hard caps + caching.
   cert_search: externalFree("Free crt.sh lookups, cached 1 hour, daily caps; runs on Sepolia and mainnet while the provider cost is negligible."),

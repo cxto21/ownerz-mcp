@@ -31,6 +31,11 @@ describe("agents explorer", () => {
     expect(html).toContain("&lt;b&gt;X&lt;/b&gt;");
     expect(html).toContain("208");
     expect(html).toContain("/agents?network=mainnet");
+    expect(html).toContain("<summary>Registry contracts · Voyager / Starkscan</summary>");
+    expect(html).toContain("<summary>Verify · services · files</summary>");
+    expect(html).toContain("Ownerz Butterfly");
+    expect(html).toContain("ERC-8004 defines identity, not payments.");
+    expect(html).not.toContain("Yes, agents here are registered onchain");
   });
   it("resolves data: registration files and names honest failure states", async () => {
     const data = await registrationFile('data:application/json,{"name":"BitsageAgent","description":"Autonomous prediction agent"}');
