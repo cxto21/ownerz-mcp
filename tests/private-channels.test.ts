@@ -423,10 +423,9 @@ describe("private E2E channels", () => {
     expect(created.crypto_version).toBe(2);
     expect(created.config_hash).toMatch(/^[0-9a-f]{128}$/);
     expect(created.crypto).toContain("HKDF-SHA-512");
-    expect(created.crypto).toContain("post-quantum resistant at AES-256 strength");
-    expect(created.crypto).toContain("not full post-quantum security");
-    expect(created.crypto).toContain("ML-KEM private key in the same link would add nothing");
-    expect(created.crypto).toContain("separate recipient keys");
+    expect(created.crypto).toContain("ML-KEM-768 wrap");
+    expect(created.crypto).toContain("Bearer-link root");
+    expect(created.crypto).toContain("Hybrid explicit interop only");
     expect(created.crypto).not.toContain("ML-KEM key establishment is the PQC-ready migration path");
     const channelId = created.channel_id;
     // A legacy v1 token for the same secret does not open a v2 channel.
@@ -519,7 +518,7 @@ describe("private E2E channels", () => {
       .rejects.toMatchObject({ code: "channel_config_tampered" });
   });
 
-  it("channel page tries v2 then v1 and states the bearer-link ML-KEM limit", () => {
+  it("channel page tries v2 then v1 and states the PQC-first bearer-link layer honestly", () => {
     const page = channelPage("chan_abc123");
     expect(page).toContain('sha512Hex("ownerz-channel-access-v2:" + secret)');
     expect(page).toContain('hash: "SHA-512"');
@@ -532,10 +531,9 @@ describe("private E2E channels", () => {
     expect(page.indexOf("await derive(2)")).toBeLessThan(page.indexOf("await derive(1)"));
     expect(page).toContain('error.code !== "channel_access_denied"');
     expect(page).toContain("joined.crypto_version");
-    expect(page).toContain("post-quantum resistant at AES-256 strength");
-    expect(page).toContain("not full post-quantum security");
-    expect(page).toContain("ML-KEM private key carried in the same link would add nothing");
-    expect(page).toContain("separate recipient keys");
+    expect(page).toContain("PQC · ML-KEM-768");
+    expect(page).toContain("never a silent downgrade");
+    expect(page).toContain("Anyone with the full link can read");
     expect(page).not.toContain("ML-KEM + X25519 wrap");
   });
 

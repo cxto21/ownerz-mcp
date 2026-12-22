@@ -41,6 +41,8 @@ import { consumeToolPaymentAccess, createToolPaymentQuote, verifyToolPayment } f
 import { completeSignIntent, createSignIntent, getSignIntent, signIntentPage } from "./sign-intents";
 import { approveSecretGrant, cleanupSecretVault, deleteSecret, fetchGrantedSecret, fetchSecretEnvelope, listSecretGrants, listSecrets, quoteSecretVault, requestSecretGrant, revokeSecretGrant, secretVaultAudit, storeSecret } from "./secret-vault";
 import { secretVaultPage } from "./secret-vault-page";
+import { acceptTradeRoom, addTradePortion, cancelTradeRoom, confirmTradeRoom, createTradeRoom, getTradeRoom, listTradeChatMessages, postTradeChatMessage, removeTradePortion, updateTradePortion } from "./trade-room";
+import { tradeRoomPage } from "./trade-room-page";
 import { OWNERZ_SECRET_VAULT_JS_GZIP_BASE64 } from "./secret-vault-bundle";
 import { ownerzStarknetManifestConfig, starknetToolRegistryLinks } from "./starknet-tool-registry";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
@@ -313,6 +315,9 @@ app.get("/app", (c) => {
     const session = url.searchParams.get("s");
     return c.redirect(session ? `/agent?s=${encodeURIComponent(session)}` : "/agent", 302);
   }
+  if (url.searchParams.get("tool") === "trade_room") {
+    return c.redirect("/trade", 302);
+  }
   if (url.searchParams.get("tool") === "private_channels" && url.searchParams.get("create") !== "1") {
     return c.redirect("/chats", 302);
   }
@@ -325,6 +330,8 @@ app.get("/private-chats", (c) => c.redirect("/chats", 302));
 app.get("/channels", (c) => c.redirect("/chats", 302));
 app.get("/season-1", (c) => c.html(seasonPage(new URL(c.req.url).origin)));
 app.get("/vault", (c) => c.html(secretVaultPage(new URL(c.req.url).origin)));
+app.get("/trade", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin)));
+app.get("/trade/:id", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin, c.req.param("id"))));
 app.get("/secret-vault", (c) => c.redirect("/vault", 302));
 app.get("/assets/secret-vault.js", () => new Response(new Blob([fromBase64(OWNERZ_SECRET_VAULT_JS_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }));
 app.get("/season", (c) => c.redirect("/season-1", 302));
@@ -1030,6 +1037,93 @@ app.delete("/api/secret-vault/:id", async (c) => {
   catch (error) { return jsonError(error); }
 });
 
+// Trade rooms (Starknet Sepolia only pilot): two sides, signers and
+// portions per side, accept locks the terms hash, confirm only after
+// locked. Participant-only; chat is ciphertext only. See
+// docs/trade-room.md. Signing links come from /api/sign-intents
+// (trade_lock / trade_confirm); accept/confirm settle nothing alone.
+app.post("/api/trade-rooms", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await createTradeRoom(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/trade-rooms/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await getTradeRoom(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/trade-rooms/:id/portions", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await addTradePortion(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+const updatePortionRoute = async (c: any) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await updateTradePortion(c.env, auth, c.req.param("id"), c.req.param("portionId"), body));
+  } catch (error) { return jsonError(error); }
+};
+app.put("/api/trade-rooms/:id/portions/:portionId", updatePortionRoute);
+app.patch("/api/trade-rooms/:id/portions/:portionId", updatePortionRoute);
+app.delete("/api/trade-rooms/:id/portions/:portionId", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await removeTradePortion(c.env, auth, c.req.param("id"), c.req.param("portionId"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/trade-rooms/:id/accept", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await acceptTradeRoom(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/trade-rooms/:id/confirm", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await confirmTradeRoom(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/trade-rooms/:id/cancel", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
+    return c.json(await cancelTradeRoom(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/trade-rooms/:id/messages", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listTradeChatMessages(c.env, auth, c.req.param("id"), {
+      after_id: c.req.query("after_id") ?? c.req.query("after"),
+      limit: c.req.query("limit"),
+    }));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/trade-rooms/:id/messages", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await postTradeChatMessage(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+
 app.post("/api/zor/browse", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
@@ -1130,7 +1224,7 @@ app.get("/api/mainnet/owner-action", async (c) => {
   const owner = (c.env.MAINNET_ESCROW_OWNER_ADDRESS ?? "").toLowerCase();
   let onchainHelper: string | null = null;
   try {
-    const { hash } = await import("starknet");
+    const hash = await import("./starknet-hash");
     const rpcUrl = c.env.STARKNET_MAINNET_RPC_URL ?? "";
     if (rpcUrl && escrow) {
       const res = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" },
@@ -2228,7 +2322,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
         token_gate_threshold: z.union([z.string(), z.number()]).default("0").describe("Exact decimal threshold in the chosen shielded gate token, e.g. 200000 STRK or 1000 USDC. Required when token_gate_mode is not off. The 2 STRK pool fee is always paid from shielded STRK on top."),
         token_gate_threshold_strk: z.number().int().min(0).max(10000000).default(0).describe("Legacy STRK-only threshold alias; prefer token_gate_token + token_gate_threshold."),
         token_gate_recheck_seconds: z.union([z.literal(3600), z.literal(86400), z.literal(604800)]).default(86400).describe("Periodic clearance recheck. Per-message re-proof is not offered: each clearance is a paid pool transaction."),
-        name_ciphertext: z.string().max(2000).optional(),
+        name_ciphertext: z.string().max(8000).optional(),
         name_iv: z.string().max(64).optional(),
         idempotency_key: z.string().max(128).optional(),
       },
@@ -2255,7 +2349,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
         mode: z.enum(["public", "private", "both"]).default("both"),
         expires_in_seconds: z.union([z.literal(86400), z.literal(604800), z.literal(2592000)]).default(604800),
         plaintext_size: z.number().int().min(1).max(5 * 1024 * 1024),
-        metadata_ciphertext: z.string().max(4000),
+        metadata_ciphertext: z.string().max(8000),
         metadata_iv: z.string().max(64),
         file_key_base64: z.string().max(64),
         chunks: z.array(z.object({ ciphertext: z.string().max(360000), iv: z.string().max(64) })).min(1).max(20),
