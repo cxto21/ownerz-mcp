@@ -13,7 +13,8 @@ import {
 } from "./network";
 
 /**
- * Payment links (Starknet Sepolia only, mainnet disabled).
+ * Payment links (Starknet Sepolia and mainnet; each link binds the
+ * network it was created on and can only be paid on that network).
  *
  * A creator sets an amount and the allowed payment mode: "public",
  * "private" (STRK20), or "both" (payer chooses). The pay page only shows
@@ -110,9 +111,9 @@ function publicLink(row: Record<string, unknown>, origin: string) {
     network: objectNetwork(row) === "starknet-mainnet"
       ? "Starknet mainnet" : "Starknet Sepolia testnet",
     network_id: objectNetwork(row),
-    mainnet_enabled: false,
+    mainnet_enabled: true,
     escrow_note:
-      "Payment goes to the Ownerz Checkout escrow contract on the link's network, then the payout is released to the creator address. Release is currently operator-executed, not automatic. Mainnet is disabled.",
+      "Payment goes to the Ownerz Checkout escrow contract on the link's network, then the payout is released to the creator address. Release is currently operator-executed, not automatic. Mainnet is open with caps (USD 10 per intent, USD 20 per account per day, USD 200 global per day); private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper), public payment is open.",
   };
 }
 
@@ -123,8 +124,8 @@ export async function createPaymentLink(
   origin: string,
 ) {
   requireScope(auth, "topup:create");
-  // Slice 0.7: the link binds the creator credential's network;
-  // mainnet creation is rejected while mainnet is disabled.
+  // The link binds the creator credential's network (Sepolia or
+  // mainnet); the pay page switches the wallet to that network.
   const network = creationNetwork(auth);
   await assertRailEnabled(env, "payment_link", network, { accountId: auth.accountId });
   let currency: string;
@@ -235,8 +236,8 @@ export async function createPaymentLinkIntent(
 ) {
   const row = await getLinkRow(env, linkId);
   if (!row) throw new OwnerzError("payment_link_not_found", "Payment link not found", 404);
-  // Slice 0.7: a link can only be paid on its own network; a mainnet
-  // link cannot be paid while mainnet is disabled.
+  // A link can only be paid on its own network; the intent, token,
+  // checkout contract and calldata all come from that network.
   const linkNetwork = assertObjectNetwork(row);
   await assertRailEnabled(env, "payment_link", linkNetwork);
   const status = linkStatus(row);
@@ -459,34 +460,37 @@ ${siteHeadHtml({ page: title, noindex: true })}<style>${NAVBAR_CSS}${PAGE_CSS}${
 export function payPage(link: ReturnType<typeof publicLink>, origin: string): string {
   const allowed = link.allowed_modes as PaymentLinkMode;
   const active = link.status === "active";
+  const networkLabel = link.network === "Starknet mainnet" ? "Starknet mainnet" : "Starknet Sepolia testnet";
+  const networkShort = networkLabel === "Starknet mainnet" ? "Mainnet" : "Sepolia";
+  const networkId = link.network_id === "starknet-mainnet" ? "starknet-mainnet" : "starknet-sepolia";
   const buttons = !active ? "" : `
     ${modeAllowed(allowed, "public") ? `<button id="payPublic" type="button">Pay ${esc(link.amount_display)} · Public<small>Approve + pay the escrow in one wallet transaction</small></button>` : ""}
     ${modeAllowed(allowed, "private") ? `<button id="payPrivate" class="secondary" type="button">Pay ${esc(link.amount_display)} · Private STRK20<small>Shielded balance to escrow, payer hidden. Needs shielded funds + 2 STRK pool fee</small></button>` : ""}`;
   const body = `<main class="card center">
-    <p class="eyebrow">// Payment link · Starknet Sepolia testnet</p>
+    <p class="eyebrow">// Payment link · ${networkLabel}</p>
     <h1>${link.status === "paid" ? "Already paid" : link.status === "expired" ? "Link expired" : "Payment request"}</h1>
-    <div class="amount">${esc(link.amount_display)} <span class="small">Sepolia</span></div>
+    <div class="amount">${esc(link.amount_display)} <span class="small">${networkShort}</span></div>
     ${link.note ? `<p>${esc(String(link.note))}</p>` : ""}
     <p class="small">Recipient ${esc(String(link.recipient ?? ""))} · payout to creator address · expires ${new Date(link.expires_at * 1000).toUTCString()}</p>
     <p class="small">${esc(link.escrow_note)}</p>
     ${active ? `<div class="qr">${qrSvg(link.url)}</div>
     <p class="small"><code>${esc(link.url)}</code> <button type="button" class="copy-btn" data-copy="${esc(link.url)}" style="width:auto;margin:0">Copy link</button></p>
-    ${paymentSigningHtml(allowed)}
+    ${paymentSigningHtml(allowed, networkLabel)}
     ${buttons}
-    <p id="payStatus" class="status" role="status">Connect Ready, Bramble (desktop), or Xverse on Starknet Sepolia to pay. No signature is needed to view this page.</p>
+    <p id="payStatus" class="status" role="status">Connect Ready, Bramble (desktop), or Xverse on ${networkLabel} to pay${networkShort === "Mainnet" ? " (real money: check network, token and amount before signing)" : ""}. No signature is needed to view this page.</p>
     <label style="text-align:left">Already paid? Verify by transaction hash
       <input id="manualTx" placeholder="0x..." autocomplete="off"></label>
     <button id="manualVerify" class="secondary" type="button">Check payment status</button>` : ""}
   </main>
-  ${active ? `<script>${PAY_PAGE_JS.replaceAll("__LINK_ID__", String(link.payment_link_id))}</script>` : ""}`;
+  ${active ? `<script>${PAY_PAGE_JS.replaceAll("__LINK_ID__", String(link.payment_link_id)).replaceAll("__NETWORK_ID__", networkId)}</script>` : ""}`;
   return pageShell("Pay", "/pay", body);
 }
 
 export function paymentLinksPage(): string {
   const body = `<main class="card">
-    <p class="eyebrow">// Payment links · Starknet Sepolia testnet</p>
+    <p class="eyebrow">// Payment links · Starknet Sepolia + mainnet</p>
     <h1>Request a payment</h1>
-    <p class="small">Set an amount, choose how the payer can pay, and share the link or QR. Funds go to the Ownerz Checkout escrow first; on verified payment the payout is owed to your wallet address and released from escrow. Release is currently operator-executed, not automatic. Mainnet is disabled.</p>
+    <p class="small">Set an amount, choose how the payer can pay, and share the link or QR. The link is created on your session network (use the network selector to switch between Sepolia testnet and mainnet) and can only be paid on that network. Funds go to the Ownerz Checkout escrow first; on verified payment the payout is owed to your wallet address and released from escrow. Release is currently operator-executed, not automatic. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day. Private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper); public payment is open. Operated by Exponencial INC SAS.</p>
     <form id="createForm">
       <label>Amount (USD, 0.01 to 100)<input id="amountUsd" type="number" min="0.01" max="100" step="0.01" value="5" required></label>
       <label>Currency<select id="currency"><option>USDC</option><option>STRK</option></select></label>
@@ -548,37 +552,59 @@ loadLinks();
  * surfacing a raw wallet code such as INSUFFICIENT_PRIVATE_BALANCE.
  */
 export const PRIVATE_PAY_JS = BRAMBLE_CLIENT_JS + `
-const STRK20_TOKENS={USDC:"0x0512feac6339ff7889822cb5aa2a86c848e9d392bb0e3e237c008674feed8343",STRK:"0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d"};
+const OWNERZ_NETWORKS={
+  "starknet-mainnet":{id:"starknet-mainnet",label:"Starknet mainnet",short:"Mainnet",shieldPhrase:"on Starknet mainnet",chainId:"0x534e5f4d41494e",chainName:"SN_MAIN",rpc:"https://starknet-rpc.publicnode.com",testnet:false},
+  "starknet-sepolia":{id:"starknet-sepolia",label:"Starknet Sepolia testnet",short:"Sepolia",shieldPhrase:"Sepolia",chainId:"0x534e5f5345504f4c4941",chainName:"SN_SEPOLIA",rpc:"https://starknet-sepolia-rpc.publicnode.com",testnet:true}};
+function ownerzNetInfo(value){return OWNERZ_NETWORKS[value]||OWNERZ_NETWORKS["starknet-sepolia"]}
+function ownerzIntentNet(intent){return ownerzNetInfo(intent?.network_id||(intent?.chain_id==="SN_MAIN"?"starknet-mainnet":"starknet-sepolia"))}
+const STRK_TOKEN_ADDRESS="0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
+const SEPOLIA_USDC_ADDRESS="0x0512feac6339ff7889822cb5aa2a86c848e9d392bb0e3e237c008674feed8343";
+// Token addresses come from the intent (createTopup/createPrivateTopup
+// resolve them per network server-side); the Sepolia USDC literal is only
+// a fallback for a Sepolia intent that carries no token_address. STRK has
+// the same address on Sepolia and mainnet.
+function strk20Tokens(intent){
+  const currency=intent?.currency||"USDC";
+  return {
+    USDC:currency==="USDC"&&intent?.token_address?intent.token_address:SEPOLIA_USDC_ADDRESS,
+    STRK:currency==="STRK"&&intent?.token_address?intent.token_address:STRK_TOKEN_ADDRESS};
+}
 function canonFelt(v){return "0x"+BigInt(v).toString(16)}
 function fmtAtomic(amount,currency){const d=currency==="STRK"?18:6;const base=10n**BigInt(d);const whole=amount/base;const frac=String(amount%base).padStart(d,"0").replace(/0+$/,"").slice(0,6);return frac?whole+"."+frac:String(whole)}
 function walletErrText(e){const code=e?.code||e?.error?.code||e?.data?.code||"";const msg=e?.message||e?.error?.message||String(e||"");return (code?code+" ":"")+msg}
 function humanPrivatePayError(e,intent){
   const text=walletErrText(e);const currency=intent?.currency||"USDC";const amount=intent?.amount_display||"the amount";
-  if(/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text))return "Not enough shielded "+currency+" in the STRK20 pool for "+amount+". Shield "+currency+" Sepolia in Ready (Privacy / shield), plus 2 STRK shielded for the pool fee, wait about 10 blocks for the note to mature, then click Pay private again. Public balance does not count for the private rail. No funds moved.";
+  const net=ownerzIntentNet(intent);
+  if(/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text))return "Not enough shielded "+currency+" in the STRK20 pool for "+amount+". Shield "+currency+" "+net.shieldPhrase+" in Ready (Privacy / shield), plus 2 STRK shielded for the pool fee, wait about 10 blocks for the note to mature, then click Pay private again. Public balance does not count for the private rail. No funds moved.";
   if(/NOT_REGISTERED|not registered/i.test(text))return "This wallet is not registered in the STRK20 pool yet. Enable private tokens inside Ready (or click Pay private again and approve registration), shield "+amount+" plus 2 STRK for the pool fee, wait about 10 blocks, then retry. No funds moved.";
-  if(/INVALID_REQUEST_PAYLOAD/i.test(text))return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved. Check that you are on Starknet Sepolia with Ready/Xverse or Bramble updated, that "+amount+" is shielded plus 2 STRK shielded for the pool fee, then click Pay private again.";
+  if(/INVALID_REQUEST_PAYLOAD/i.test(text))return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved. Check that you are on "+net.label+" with Ready/Xverse or Bramble updated, that "+amount+" is shielded plus 2 STRK shielded for the pool fee, then click Pay private again.";
   if(/USER_REFUSED|user refused|rejected/i.test(text))return "You rejected the request in the wallet. Nothing was submitted and no funds moved.";
-  if(/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text))return "Not enough "+currency+" Sepolia in this wallet. Top up test "+currency+", then click Pay again. No funds moved.";
+  if(/Transfer amount exceeds balance|exceeds balance|insufficient/i.test(text))return net.testnet
+    ? "Not enough "+currency+" Sepolia in this wallet. Top up test "+currency+", then click Pay again. No funds moved."
+    : "Not enough "+currency+" on Starknet mainnet in this wallet. Add real "+currency+" on mainnet, then click Pay again. No funds moved.";
   return text;
 }
 async function preflightPrivatePayment(acct,intent,say){
   const currency=intent.currency||"USDC";
+  const net=ownerzIntentNet(intent);
+  const tokens=strk20Tokens(intent);
   if(typeof acct.strk20Balances!=="function")throw new Error("This wallet does not expose the STRK20 shielded-balance read. Update Ready/Xverse or Bramble and reconnect, then click Pay private again. No funds moved.");
   say("Checking shielded balance in your wallet (approve the balance read). Private payment needs "+intent.amount_display+" shielded plus 2 STRK shielded for the pool fee...");
   let entries;
   try{
-    entries=await Promise.race([acct.strk20Balances([canonFelt(STRK20_TOKENS.USDC),canonFelt(STRK20_TOKENS.STRK)]),new Promise((_,rej)=>setTimeout(()=>rej(new Error("Shielded balance check timed out. Approve the balance read in your wallet, then click Pay private again. No funds moved.")),120000))]);
+    const wanted=[...new Set([canonFelt(tokens[currency]),canonFelt(tokens.STRK)])];
+    entries=await Promise.race([acct.strk20Balances(wanted),new Promise((_,rej)=>setTimeout(()=>rej(new Error("Shielded balance check timed out. Approve the balance read in your wallet, then click Pay private again. No funds moved.")),120000))]);
   }catch(e){
     if(/timed out/i.test(walletErrText(e)))throw e;
     throw new Error(humanPrivatePayError(e,intent).startsWith("Not enough")||/not registered/i.test(walletErrText(e))?humanPrivatePayError(e,intent):"Could not read shielded balance ("+walletErrText(e)+"). Approve the balance read in your wallet and click Pay private again. No funds moved.");
   }
   const byToken=new Map((entries||[]).map(en=>[canonFelt(en.token),BigInt(en.balance)]));
-  const shielded={USDC:byToken.get(canonFelt(STRK20_TOKENS.USDC))??0n,STRK:byToken.get(canonFelt(STRK20_TOKENS.STRK))??0n};
+  const shielded={USDC:byToken.get(canonFelt(tokens.USDC))??0n,STRK:byToken.get(canonFelt(tokens.STRK))??0n};
   const required=BigInt(intent.shielded_required_atomic||intent.amount_atomic);
   const poolFee=BigInt(intent.pool_fee_strk_atomic||"2000000000000000000");
-  if(shielded[currency]<required)throw new Error("Not enough shielded "+currency+": you have "+fmtAtomic(shielded[currency],currency)+" "+currency+" shielded, need "+intent.amount_display+" plus 1 atomic unit of open-note dust. Shield "+currency+" Sepolia in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
-  if(currency!=="STRK"&&shielded.STRK<poolFee)throw new Error("Not enough shielded STRK for the pool fee: you have "+fmtAtomic(shielded.STRK,"STRK")+" STRK shielded, the pool fee is 2 STRK from shielded STRK. Shield at least 2 STRK Sepolia in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
-  if(currency==="STRK"&&shielded.STRK<required+poolFee)throw new Error("Not enough shielded STRK: paying "+intent.amount_display+" privately needs that amount plus the 2 STRK pool fee shielded, and you have "+fmtAtomic(shielded.STRK,"STRK")+" STRK shielded. Shield more STRK Sepolia in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
+  if(shielded[currency]<required)throw new Error("Not enough shielded "+currency+": you have "+fmtAtomic(shielded[currency],currency)+" "+currency+" shielded, need "+intent.amount_display+" plus 1 atomic unit of open-note dust. Shield "+currency+" "+net.shieldPhrase+" in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
+  if(currency!=="STRK"&&shielded.STRK<poolFee)throw new Error("Not enough shielded STRK for the pool fee: you have "+fmtAtomic(shielded.STRK,"STRK")+" STRK shielded, the pool fee is 2 STRK from shielded STRK. Shield at least 2 STRK "+net.shieldPhrase+" in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
+  if(currency==="STRK"&&shielded.STRK<required+poolFee)throw new Error("Not enough shielded STRK: paying "+intent.amount_display+" privately needs that amount plus the 2 STRK pool fee shielded, and you have "+fmtAtomic(shielded.STRK,"STRK")+" STRK shielded. Shield more STRK "+net.shieldPhrase+" in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
   say("Shielded balance OK: "+fmtAtomic(shielded[currency],currency)+" "+currency+" shielded, "+fmtAtomic(shielded.STRK,"STRK")+" STRK shielded for the pool fee.");
   if(typeof acct.strk20PrepareInvoke==="function"){
     say("Checking the private payment shape with your wallet (simulate, no proof, no funds)...");
@@ -610,6 +636,7 @@ async function invokePrivatePayment(acct,intent,say){
 
 const PAY_PAGE_JS = PRIVATE_PAY_JS + `
 const LINK_ID="__LINK_ID__";
+const OBJECT_NET=ownerzNetInfo("__NETWORK_ID__");
 const statusEl=document.querySelector("#payStatus");
 let account=null,pending=null;
 try{pending=JSON.parse(sessionStorage.getItem("ownerz_pay_"+LINK_ID)||"null")}catch{}
@@ -624,7 +651,7 @@ async function connect(){
   wallets=ownerzMergeBramble(mod,wallets);
   const wallet=wallets[0];
   if(!wallet)throw new Error("No Starknet wallet detected. Unlock Ready, Bramble (desktop), or Xverse, allow this site, then retry.");
-  const provider=new mod.RpcProvider({nodeUrl:"https://starknet-sepolia-rpc.publicnode.com"});
+  const provider=new mod.RpcProvider({nodeUrl:OBJECT_NET.rpc});
   say("Approve the connection in "+(wallet.name||"your wallet")+". This only connects the site.");
   account=await mod.WalletAccountV6.connect(provider,wallet);
   if(!account?.address)throw new Error("Wallet connected without an address.");
@@ -632,13 +659,14 @@ async function connect(){
     const request=wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
     if(request){
       const chainId=await request({type:"wallet_requestChainId"});
-      const sepolia="0x534e5f5345504f4c4941";
-      if(String(chainId).toLowerCase()!==sepolia&&String(chainId)!=="SN_SEPOLIA"){
-        say("Approve switching to Starknet Sepolia...");
-        await request({type:"wallet_switchStarknetChain",params:{chainId:sepolia}});
+      if(String(chainId).toLowerCase()!==OBJECT_NET.chainId&&String(chainId)!==OBJECT_NET.chainName){
+        say("Approve switching to "+OBJECT_NET.label+"...");
+        await request({type:"wallet_switchStarknetChain",params:{chainId:OBJECT_NET.chainId}});
+        const after=await request({type:"wallet_requestChainId"});
+        if(String(after).toLowerCase()!==OBJECT_NET.chainId&&String(after)!==OBJECT_NET.chainName)throw new Error("Wallet is not on "+OBJECT_NET.label+". Switch network in your wallet, then retry. No funds moved.");
       }
     }
-  }catch(e){if(/Sepolia/.test(String(e?.message||e)))throw e}
+  }catch(e){if(/Wallet is not on Starknet/.test(String(e?.message||e)))throw e}
   say("Connected "+account.address.slice(0,10)+"...");
   return account;
 }
@@ -669,6 +697,7 @@ async function pay(mode){
       if(!r.ok)throw new Error(d.detail||"Could not create payment intent");
       intent=d;pending={intent_id:intent.intent_id,mode,intent,payer_address:acct.address};try{sessionStorage.setItem("ownerz_pay_"+LINK_ID,JSON.stringify(pending))}catch{}
     }
+    if(intent.network_id&&intent.network_id!==OBJECT_NET.id)throw new Error("Payment intent network does not match this link ("+OBJECT_NET.label+"). Nothing was submitted; reload and retry.");
     let txHash="";
     if(mode==="public"){
       const amount=BigInt(intent.amount_atomic);

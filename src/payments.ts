@@ -49,7 +49,7 @@ export type PaymentStatus =
 export interface ResolvedPaymentConfig {
   network: string;
   testnetOnly: boolean;
-  mainnetEnabled: false;
+  mainnetEnabled: boolean;
   checkoutContractAddress: string | null;
   checkoutConfigured: boolean;
   /** Server-side only; do not copy into public payloads. */
@@ -198,59 +198,34 @@ export function resolvePaymentConfig(
   env: PaymentEnv,
   network: Network = DEFAULT_NETWORK,
 ): ResolvedPaymentConfig {
-  // Mainnet is hard-disabled (src/network.ts) and unconfigured by
-  // construction: its slots are empty in production, and even a filled
-  // slot cannot enable payments while the network is disabled.
-  if (!isNetworkEnabled(network)) {
+  if (network === "starknet-mainnet") {
+    const checkoutContractAddress = normalizeStarknetAddressOrNull(env.MAINNET_CHECKOUT_CONTRACT_ADDRESS);
+    const beneficiaryAddress = normalizeStarknetAddressOrNull(env.MAINNET_BENEFICIARY_ADDRESS);
+    const checkoutConfigured = checkoutContractAddress !== null;
+    const beneficiaryConfigured = beneficiaryAddress !== null;
+    const paymentsEnabled = isNetworkEnabled(network) && checkoutConfigured && beneficiaryConfigured;
     return {
-      network: NETWORKS[network].chainId,
-      testnetOnly: false,
-      mainnetEnabled: false,
-      checkoutContractAddress: normalizeStarknetAddressOrNull(
-        env.MAINNET_CHECKOUT_CONTRACT_ADDRESS,
-      ),
-      checkoutConfigured: false,
-      beneficiaryAddress: normalizeStarknetAddressOrNull(
-        env.MAINNET_BENEFICIARY_ADDRESS,
-      ),
-      beneficiaryConfigured: false,
-      configured: false,
-      paymentsEnabled: false,
-      status: "mainnet_disabled",
+      network: NETWORKS[network].chainId, testnetOnly: false, mainnetEnabled: paymentsEnabled,
+      checkoutContractAddress, checkoutConfigured, beneficiaryAddress, beneficiaryConfigured,
+      configured: paymentsEnabled, paymentsEnabled,
+      status: !checkoutConfigured ? "checkout_pending" : !beneficiaryConfigured ? "beneficiary_pending" : "configured",
     };
   }
   const chainId = (env.STARKNET_CHAIN_ID ?? "SN_SEPOLIA").trim() || "SN_SEPOLIA";
   const testnetOnly = chainId === "SN_SEPOLIA";
-  const checkoutContractAddress = normalizeStarknetAddressOrNull(
-    env.CHECKOUT_CONTRACT_ADDRESS,
-  );
+  const checkoutContractAddress = normalizeStarknetAddressOrNull(env.CHECKOUT_CONTRACT_ADDRESS);
   const beneficiaryAddress = normalizeStarknetAddressOrNull(
-    env.BENEFICIARY_ADDRESS?.trim() ? env.BENEFICIARY_ADDRESS : env.TREASURY_ADDRESS,
-  );
+    env.BENEFICIARY_ADDRESS?.trim() ? env.BENEFICIARY_ADDRESS : env.TREASURY_ADDRESS);
   const checkoutConfigured = checkoutContractAddress !== null;
   const beneficiaryConfigured = beneficiaryAddress !== null;
-  // Fail closed: checkout configured is necessary, and the server-side
-  // beneficiary + Sepolia network are also required before any intent can
-  // be created. Mainnet is never enabled by configuration alone.
   const paymentsEnabled = checkoutConfigured && beneficiaryConfigured && testnetOnly;
-  const status: PaymentStatus = !testnetOnly
-    ? "mainnet_disabled"
-    : !checkoutConfigured
-      ? "checkout_pending"
-      : !beneficiaryConfigured
-        ? "beneficiary_pending"
-        : "configured";
+  const status: PaymentStatus = !testnetOnly ? "mainnet_disabled"
+    : !checkoutConfigured ? "checkout_pending"
+    : !beneficiaryConfigured ? "beneficiary_pending" : "configured";
   return {
-    network: chainId,
-    testnetOnly,
-    mainnetEnabled: false,
-    checkoutContractAddress,
-    checkoutConfigured,
-    beneficiaryAddress,
-    beneficiaryConfigured,
-    configured: paymentsEnabled,
-    paymentsEnabled,
-    status,
+    network: chainId, testnetOnly, mainnetEnabled: false,
+    checkoutContractAddress, checkoutConfigured, beneficiaryAddress, beneficiaryConfigured,
+    configured: paymentsEnabled, paymentsEnabled, status,
   };
 }
 
@@ -261,18 +236,19 @@ export function resolvePaymentConfig(
  */
 export function publicPaymentDestination(env: PaymentEnv, network: Network = DEFAULT_NETWORK) {
   const config = resolvePaymentConfig(env, network);
+  const isMainnet = network === "starknet-mainnet";
   const message = config.paymentsEnabled
-    ? "Sepolia testnet top-ups are paid to the Ownerz Checkout contract, which holds them in escrow and releases to the configured beneficiary or refunds the payer under the contract rules. Never pay a personal wallet for Ownerz credits. Mainnet payments are disabled pending explicit approval and legal review."
-    : config.status === "mainnet_disabled"
-      ? "Payments are disabled: Ownerz top-ups are Starknet Sepolia testnet only and mainnet payments are disabled pending explicit approval and legal review. Never pay a personal wallet for Ownerz credits."
-      : "Payments are disabled: the Ownerz Checkout contract is pending deployment on Starknet Sepolia, so no contract or wallet receives funds. The escrow beneficiary is server-side configuration and is not published. Mainnet payments are disabled pending explicit approval and legal review.";
+    ? (isMainnet
+      ? "Mainnet top-ups are paid to the Ownerz Checkout escrow v2 contract with the beneficiary bound on-chain at payment time; release pays only that beneficiary or refunds the payer after expiry. Caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day. Never pay a personal wallet for Ownerz credits. Operated by Exponencial INC SAS; see /terms."
+      : "Sepolia testnet top-ups are paid to the Ownerz Checkout contract, which holds them in escrow and releases to the configured beneficiary or refunds the payer under the contract rules. Never pay a personal wallet for Ownerz credits.")
+    : "Payments are disabled on this network: the Ownerz Checkout contract or beneficiary is not configured, so no contract or wallet receives funds. Never pay a personal wallet for Ownerz credits.";
   return {
     configured: config.configured,
     status: config.status,
     network: config.network,
-    networkLabel: config.testnetOnly ? "Starknet Sepolia testnet" : "Starknet",
+    networkLabel: isMainnet ? "Starknet mainnet" : "Starknet Sepolia testnet",
     testnetOnly: config.testnetOnly,
-    mainnetEnabled: false as const,
+    mainnetEnabled: config.mainnetEnabled,
     asset: "USDC",
     currencies: ["USDC", "STRK"],
     checkoutContractAddress: config.checkoutContractAddress,
@@ -281,23 +257,23 @@ export function publicPaymentDestination(env: PaymentEnv, network: Network = DEF
     payment_destination: config.checkoutContractAddress,
     destinationType: "ownerz_checkout_contract" as const,
     beneficiaryPublished: false as const,
-    strk20HelperAddress: normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS),
-    strk20PoolAddress: normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS),
+    strk20HelperAddress: normalizeStarknetAddressOrNull(isMainnet ? (env as PaymentEnv & {MAINNET_STRK20_HELPER_ADDRESS?:string}).MAINNET_STRK20_HELPER_ADDRESS : env.STRK20_HELPER_ADDRESS),
+    strk20PoolAddress: normalizeStarknetAddressOrNull(isMainnet ? (env as PaymentEnv & {MAINNET_STRK20_POOL_ADDRESS?:string}).MAINNET_STRK20_POOL_ADDRESS : env.STRK20_POOL_ADDRESS),
     strk20PrivateTopup:
       config.paymentsEnabled && normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS)
         ? ("sepolia_intent_support_live_proof_pending" as const)
         : ("gated_not_live" as const),
     privateTopup: {
       mode: "strk20_helper_escrow",
-      network: "SN_SEPOLIA",
-      helperAddress: normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS),
-      poolAddress: normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS),
+      network: config.network,
+      helperAddress: normalizeStarknetAddressOrNull(isMainnet ? (env as PaymentEnv & {MAINNET_STRK20_HELPER_ADDRESS?:string}).MAINNET_STRK20_HELPER_ADDRESS : env.STRK20_HELPER_ADDRESS),
+      poolAddress: normalizeStarknetAddressOrNull(isMainnet ? (env as PaymentEnv & {MAINNET_STRK20_POOL_ADDRESS?:string}).MAINNET_STRK20_POOL_ADDRESS : env.STRK20_POOL_ADDRESS),
       checkoutContractAddress: config.checkoutContractAddress,
       status:
         config.paymentsEnabled && normalizeStarknetAddressOrNull(env.STRK20_HELPER_ADDRESS)
           ? "private_payment_proven_live_sepolia"
           : "gated_not_live",
-      mainnetEnabled: false as const,
+      mainnetEnabled: config.mainnetEnabled,
       viewingKeyPolicy: "never_requested",
     },
     paymentsEnabled: config.paymentsEnabled,
@@ -774,6 +750,7 @@ export interface StarknetTransactionReceipt {
 export interface ParsedPaymentReceived {
   intentHash: string;
   payerAddress: string;
+  beneficiaryAddress?: string;
   tokenAddress: string;
   amountMicroUsdc: bigint;
   expiresAt: number;
@@ -791,6 +768,8 @@ export interface ExpectedTopupPayment {
   nowSeconds?: number;
   /** Private helper path expects is_private=true; public path requires false. */
   isPrivate?: boolean;
+  beneficiaryAddress?: string;
+  requireBeneficiary?: boolean;
   /** Private checkout expiry is payment time + helper window, not intent expiry. */
   expiryMode?: "exact" | "helper_window";
   intentCreatedAt?: number;
@@ -822,7 +801,11 @@ export function parsePaymentReceivedEvent(
   let intentHashRaw: string | undefined;
   let payerRaw: string | undefined;
   let rest: string[];
-  if (keys.length === 3 && (data.length === 4 || data.length === 5)) {
+  let beneficiaryRaw: string | undefined;
+  if (keys.length === 3 && data.length === 6) {
+    // Escrow v2: data = [beneficiary, token, amount_low, amount_high, expiry, is_private]
+    intentHashRaw = keys[1]; payerRaw = keys[2]; beneficiaryRaw = data[0]; rest = data.slice(1);
+  } else if (keys.length === 3 && (data.length === 4 || data.length === 5)) {
     intentHashRaw = keys[1];
     payerRaw = keys[2];
     rest = data;
@@ -859,6 +842,7 @@ export function parsePaymentReceivedEvent(
   return {
     intentHash,
     payerAddress,
+    ...(beneficiaryRaw ? { beneficiaryAddress: normalizeStarknetAddressOrNull(beneficiaryRaw) ?? undefined } : {}),
     tokenAddress,
     amountMicroUsdc: amountLow + (amountHigh << 128n),
     expiresAt: Number(expiresAtFelt),
@@ -891,6 +875,13 @@ function mismatch(
   }
   if (event.tokenAddress !== normalizeStarknetAddressOrNull(expected.tokenAddress)) {
     return "token_mismatch";
+  }
+  if (expected.beneficiaryAddress && event.beneficiaryAddress
+      && event.beneficiaryAddress !== normalizeStarknetAddressOrNull(expected.beneficiaryAddress)) {
+    return "beneficiary_mismatch";
+  }
+  if (expected.beneficiaryAddress && !event.beneficiaryAddress && expected.requireBeneficiary) {
+    return "beneficiary_missing";
   }
   const expectedAmount = expectedAmountAtomic(expected.amountMicroUsdc);
   if (expectedAmount === null || event.amountMicroUsdc !== expectedAmount) {
@@ -1053,6 +1044,8 @@ export interface ExpectedPrivateTopupPayment {
   intentCreatedAt: number;
   intentExpiresAt: number;
   helperExpiryWindowSeconds?: number;
+  beneficiaryAddress?: string;
+  requireBeneficiary?: boolean;
   txHash?: string;
   nowSeconds?: number;
 }
@@ -1116,6 +1109,8 @@ export function verifyPrivatePaymentReceipt(
     txHash: expected.txHash,
     nowSeconds: expected.nowSeconds,
     isPrivate: true,
+    beneficiaryAddress: expected.beneficiaryAddress,
+    requireBeneficiary: expected.requireBeneficiary,
     expiryMode: "helper_window",
     intentCreatedAt: expected.intentCreatedAt,
     helperExpiryWindowSeconds:

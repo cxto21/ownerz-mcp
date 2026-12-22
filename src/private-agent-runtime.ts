@@ -10,11 +10,12 @@
 //    no credits for inference. This is a deliberate, disclosed
 //    trade-off: the key passes through the Worker in memory, which is
 //    why the local agent remains the zero-custody path.
-// 2. Ownerz key (gated): if the LUMO_API_KEY Worker secret is set,
-//    users need no Proton plan and inference is billed in Ownerz
+// 2. Ownerz key (mainnet): if the LUMO_API_KEY Worker secret is set,
+//    users need no Proton plan and inference is billed in mainnet
 //    credits, reserved at the bounded worst case and settled on
 //    reported usage at a declared 2x markup, refunding the difference.
-//    The secret is not set today and setting it is a spend decision.
+//    When the secret is unset this mode is simply not configured and
+//    session-key mode is the path; status says so honestly.
 //
 // Bounds fail closed: malformed model, credit cap, key shape, history,
 // tool calls, or provider payloads are rejected, never silently coerced
@@ -75,7 +76,9 @@ export function privateAgentStatus(env: Env) {
     runtime: "workers_remote_chat",
     central_key_configured: central,
     modes: central ? ["ownerz_key_credits_mainnet_only", "session_key"] : ["session_key"],
-    ownerz_key_network: "starknet-mainnet (not open yet); session-key mode runs on Sepolia",
+    ownerz_key_network: central
+      ? "starknet-mainnet (Ownerz-key mode configured, billed in mainnet credits); session-key mode runs on Sepolia or mainnet, you pay Proton"
+      : "starknet-mainnet when configured (Ownerz-key mode is not configured yet); session-key mode runs on Sepolia or mainnet, you pay Proton",
     session_key_custody: "tab_memory_only_sent_per_message_never_stored_or_logged",
     local_zero_custody_path: "context-agent/bin/ownerz-agent.mjs --chat",
     tools_preconnected: ["ownerz_catalog_search", ...HOSTED_TOOL_ALLOWLIST.map((t) => `ownerz_tool:${t}`)],
@@ -378,9 +381,9 @@ export async function privateAgentChat(
   const secrets = [...new Set([sessionKey, rawCentralKey].filter(Boolean))];
   const clean = (text: string) => redactSecrets(text, secrets);
   const mode = sessionKey ? "session_key" : "ownerz_key";
-  // Slice 0.6: Ownerz-key inference is metered and mainnet-only;
-  // reject on Sepolia before reserve or provider call. Session-key
-  // (BYO) mode pays Proton directly and stays on Sepolia. Hosted
+  // Ownerz-key inference is metered and mainnet-only; reject on
+  // Sepolia before reserve or provider call. Session-key (BYO) mode
+  // pays Proton directly and runs on either network. Hosted
   // tools invoked below still obey the credential network via
   // quote/runTool.
   if (key) assertToolAvailableOnNetwork("private_agent", authNetwork(auth), mode);
