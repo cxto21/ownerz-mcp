@@ -64,7 +64,7 @@ function ownerzPrepareDownload(blob, name, mount) {
   link.rel = "noopener";
   link.className = "ownerz-save-link";
   link.textContent = "Save file: " + safe;
-  link.style.cssText = "display:inline-block;margin:10px 0;padding:12px 18px;border:1px solid currentColor;border-radius:12px;font-weight:700;text-decoration:none";
+  link.style.cssText = "display:inline-block;margin:10px 0;padding:12px 18px;border:1px solid currentColor;border-radius:2px;font-weight:700;text-decoration:none";
   link.addEventListener("click", function (event) {
     if (!ownerzIsMobileOrInAppBrowser()) return;
     event.preventDefault();

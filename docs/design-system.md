@@ -1,0 +1,22 @@
+# Ownerz design system
+
+The component layer restores the original ownerz.pages.dev aesthetic
+(github.com/cxto21/ownerz) across every route. Tokens and components
+live in `src/design-system.ts` and ship inside the shared navbar CSS,
+so home, app, pricing, developers, status, support, agents, tools and
+free-tools share one system.
+
+Palette sampled from the original stylesheet, no invented colours:
+canvas `#02040a`, raised `#050812`, raised-higher `#0c1220`, text
+`#eef3ff`, secondary `rgba(210,221,247,.68)`, muted `#7180a2`,
+hairline `rgba(91,112,168,.3)`, accent periwinkle
+`rgba(153,176,255,.9)`, glow `rgba(112,145,255,.34)`, error
+`#ffb4ab`, pending `#fbbf24`. Mint/cyan/violet gradients were drift
+and are removed.
+
+Components: square corners (0-2px), hairline borders, transparent
+buttons lighting periwinkle on hover, one quiet glass card
+(`rgba(5,8,18,.45)`, blur 12px), sticky nav `rgba(2,4,10,.92)` blur
+20px, Orbitron display / Inter body / IBM Plex Mono labels and data.
+Network labels (TESTNET/MAINNET, trial testnet-only) stay dynamic
+from the selector; the design layer never hardcodes a network.

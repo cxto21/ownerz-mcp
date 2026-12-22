@@ -68,8 +68,8 @@ describe("copy prompt to connect agent", () => {
     }
     expect(AGENT_PROMPT_CSS).toContain(".agent-prompt button,.agent-key-dialog button{");
     expect(AGENT_PROMPT_CSS).toContain('font-family:"IBM Plex Mono"');
-    expect(AGENT_PROMPT_CSS).toContain("background:#eef2ff;color:#07102e");
-    expect(AGENT_PROMPT_CSS).toContain("border-radius:999px");
+    expect(AGENT_PROMPT_CSS).toContain("background:#eef3ff;color:#050812");
+    expect(AGENT_PROMPT_CSS).toContain("border-radius:2px");
     expect(AGENT_PROMPT_CSS).toContain(".agent-prompt button.secondary");
     expect(AGENT_PROMPT_CSS).toContain("backdrop-filter:blur(16px) saturate(1.45)");
     expect(AGENT_PROMPT_CSS).toContain(".agent-key-access h3{");

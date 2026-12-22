@@ -3,7 +3,7 @@
 export const SITE_TITLE = "Ownerz - Post Quantum Sovereign";
 export const SITE_DESCRIPTION =
   "Private tools for agents and people: PQC-ready by layer, agent-native, with private payments, encrypted channels and signed receipts.";
-export const SITE_THEME_COLOR = "#050716";
+export const SITE_THEME_COLOR = "#02040a";
 export const FAVICON_VERSION = "0.29.1";
 export const OG_IMAGE_PATH = "/assets/ownerz-og.jpg";
 export const OG_IMAGE_VERSION = "0.32.1";

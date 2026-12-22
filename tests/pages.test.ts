@@ -154,7 +154,7 @@ describe("Ownerz product pages", () => {
     // subroute while home/app (navbar inside <main>) stuck correctly.
     for (const route of OWNERZ_PAGE_ROUTES) {
       const html = route.render(options);
-      expect(html).toContain("header.brand{position:sticky;top:10px");
+      expect(html).toContain("header.brand{position:sticky;top:0");
       const mainAt = html.indexOf('<main class="shell"');
       const navAt = html.indexOf('<header class="brand">');
       const footerAt = html.indexOf("<footer>");
