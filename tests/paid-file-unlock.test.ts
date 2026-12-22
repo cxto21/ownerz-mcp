@@ -169,7 +169,7 @@ describe("paid file unlock", () => {
     const publicView = await getPublicPaidFileUnlock(env, unlockId, ORIGIN) as any;
     expect(publicView.title).toBe("Research pack");
     expect(JSON.stringify(publicView)).not.toContain(sealed.file_key_base64);
-    expect(unlockPage(publicView)).toContain("Pay $5.00 in USDC");
+    expect(unlockPage(publicView)).toContain("Pay 5.00 USDC");
 
     // Before payment: no key for anyone but the seller.
     await expect(downloadPaidFileUnlock(env, unlockId, { claim_token: "nope" }))
@@ -274,7 +274,7 @@ describe("paid file unlock", () => {
       idempotency_key: "unlock-pw",
     }, ORIGIN) as any;
     expect(created.password_protected).toBe(true);
-    expect(created.amount_display).toBe("$0.01 in USDC");
+    expect(created.amount_display).toBe("0.01 USDC");
     const rows = JSON.stringify(db.prepare("SELECT * FROM paid_file_unlocks").all());
     expect(rows).not.toContain("correct horse");
     expect(rows).not.toContain(Buffer.from(derived).toString("base64"));
