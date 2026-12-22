@@ -51,6 +51,13 @@ describe("original Ownerz design system", () => {
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar{top:0;width:272px");
     expect(DESIGN_SYSTEM_CSS).toContain("html.sidebar-collapsed body{padding-left:0}");
     expect(DESIGN_SYSTEM_CSS).toContain("html.sidebar-collapsed header.brand .brand-logo{display:flex}");
+    expect(DESIGN_SYSTEM_CSS).toContain("html.sidebar-collapsed main,html.sidebar-collapsed .shell,html.sidebar-collapsed .wrap{width:calc(100% - 20px)!important;max-width:none!important");
+    expect(DESIGN_SYSTEM_CSS).toContain("grid-template-columns:repeat(auto-fill,minmax(196px,1fr))");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar nav a{font-size:13.5px");
+    expect(DESIGN_SYSTEM_CSS).toContain(".tool-card .tool-desc,.home-tool .tool-desc{font-size:14px!important");
+    expect(DESIGN_SYSTEM_CSS).toContain(".home-tool-top,.home-tool-meta{font-size:12.5px!important");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand{max-width:1080px;margin-left:auto;margin-right:auto;justify-content:center!important");
+    expect(DESIGN_SYSTEM_CSS).toContain('grid-template-areas:"burger logo search nav credits"');
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar .side-logo img{width:218px");
     const navbar = readFileSync("src/navbar.ts", "utf8");
     expect(navbar).toContain('class="side-logo"');

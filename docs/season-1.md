@@ -97,16 +97,16 @@ read group messages (privacy mode) and never shows wallet or credits.
 
 ## Surfaces
 
-- Catalog tool card `season_1` in `/app` (popup workspace; never a
-  navbar item), deep link `/app?tool=season_1`, SEO landing
-  `/ownerz-season-1`.
+- Dedicated launch-program subroute `/season-1` (alias `/season`;
+  legacy `/app?tool=season_1` and `/ownerz-season-1` redirect there).
+  Season 1 is not a catalog/pricing/registry tool.
 - `GET /api/season/status`, `GET /api/season/history` (bounded,
   paginated, max 50), `POST /api/season/social-proof`,
   `POST /api/season/referrals/claim`, `GET /api/season/telegram/status`,
   `POST /api/season/telegram/link-code`,
   `POST /api/season/telegram/confirm`, `POST /api/telegram/webhook`,
   `POST /api/telegram/setup-webhook`, `GET /api/telegram/setup-status`,
-  `GET /s/<code>` (tracked share link, redirects to the Season 1 card).
+  `GET /s/<code>` (tracked share link, redirects to `/season-1`).
 
 ## Known limits
 

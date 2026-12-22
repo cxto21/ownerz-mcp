@@ -6,7 +6,7 @@
 // plaintext to the Worker (declared, never called end-to-end encrypted);
 // local tools run in this tab and never upload the file.
 
-import { webCatalog } from "./app-catalog";
+import { seasonProgramEntry, webCatalog } from "./app-catalog";
 import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { APP_WALLET_CLIENT_JS } from "./app-wallet-client";
 import { PRIVACY_BRIDGE_CLIENT_JS } from "./privacy-bridge-client";
@@ -17,12 +17,14 @@ import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
 import { AGENT_CHAT_CSS, AGENT_CHAT_HTML, AGENT_CHAT_JS } from "./private-agent-chat";
 import { SIGNING_SHEET_CSS, paymentModeConsequence, privatePreflightLadder, signingSheet, signingSheetHtml } from "./ux-p0";
 
-export function appPage(origin: string): string {
-  const catalogJson = JSON.stringify(webCatalog()).replaceAll("<", "\\u003c");
+export function appPage(origin: string): string { return ownerzAppPage(origin, false); }
+export function seasonPage(origin: string): string { return ownerzAppPage(origin, true); }
+function ownerzAppPage(origin: string, seasonMode: boolean): string {
+  const catalogJson = JSON.stringify(seasonMode ? [seasonProgramEntry()] : webCatalog()).replaceAll("<", "\\u003c");
   return `<!doctype html>
 <html lang="en">
 <head>
-${siteHeadHtml({ page: "App", origin, path: "/app", description: "Run private Ownerz tools directly in your browser: pick a tool, see the quote, pay with credits or run locally, download the result." })}
+${seasonMode ? siteHeadHtml({ page: "Season 1", origin, path: "/season-1", description: "Ownerz Season 1 launch program: points for real use, missions with caps, referrals and Telegram. Loyalty only, no token promise." }) : siteHeadHtml({ page: "App", origin, path: "/app", description: "Run private Ownerz tools directly in your browser: pick a tool, see the quote, pay with credits or run locally, download the result." })}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -139,6 +141,7 @@ button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button
 .modal-close{position:sticky;top:0;float:right;z-index:2;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:18px;line-height:1}
 body.modal-open{overflow:hidden}
 @media(max-width:640px){#workspace{top:0;left:0;transform:none;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:18px 16px 40px}}
+${seasonMode ? "#workspace{position:static;transform:none;width:auto;max-height:none;overflow:visible;margin:16px 0}.modal-close{display:none}body.modal-open{overflow:auto}" : ""}
 ${NAVBAR_CSS}
 ${AGENT_PROMPT_CSS}
 ${INTRO_CSS}
@@ -148,15 +151,20 @@ ${SIGNING_SHEET_CSS}
 </head>
 <body>
 <main>
-  ${navbarHtml("/app")}
-  <section class="hero">
+  ${navbarHtml(seasonMode ? "/season-1" : "/app")}
+  ${seasonMode ? `<section class="hero">
+    <p class="tag">// Ownerz launch program · Starknet Sepolia testnet</p>
+    <h1>Season 1 points.</h1>
+    <p>Points for real use, verified sharing, referrals who actually use tools, and community missions with caps. Loyalty and reputation inside Ownerz only: no token, conversion, airdrop, payment, or profit is promised.</p>
+    <div class="hero-cta"><a href="#workspace">Open missions</a><a class="secondary" href="/app">Browse tools</a></div>
+  </section>` : `<section class="hero">
     <p class="tag">// Web app · Starknet mainnet + Sepolia testnet · no agent required</p>
     <h1>Run the tools yourself.</h1>
     <p>Free tools run with no payment. Paid tools show the exact credits and USD on the Run button before anything is charged. Use the network selector to switch between Sepolia testnet (welcome/trial credits) and mainnet (real money, topped-up credits; caps USD 10 per intent, USD 20 per account per day, USD 200 global per day).</p>
-    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="/free-tools">Free tools</a><a class="secondary" href="#connect-agent-app">Connect your agent</a></div>
-  </section>
+    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="/?filter=free#catalog">Free tools</a><a class="secondary" href="#connect-agent-app">Connect your agent</a></div>
+  </section>`}
 
-  <section class="card" aria-label="Tool catalog" id="catalog">
+  <section class="card" aria-label="Tool catalog" id="catalog"${seasonMode ? " hidden" : ""}>
     <h2>Tools</h2>
     <div class="catalog-tools">
       <div>
@@ -196,9 +204,9 @@ ${SIGNING_SHEET_CSS}
   </section>
 
   <div class="modal-backdrop" id="modalBackdrop" hidden></div>
-  <section class="card" aria-label="Tool workspace" id="workspace" role="dialog" aria-modal="true" aria-labelledby="workspaceTitle" hidden>
+  <section class="card" aria-label="${seasonMode ? "Season 1 program" : "Tool workspace"}" id="workspace" ${seasonMode ? "" : 'role="dialog" aria-modal="true"'} aria-labelledby="workspaceTitle" hidden>
     <button class="modal-close secondary" id="modalClose" type="button" aria-label="Close tool">×</button>
-    <p class="tag" id="workspaceFamily">// Tool</p>
+    <p class="tag" id="workspaceFamily">${seasonMode ? "// Launch program" : "// Tool"}</p>
     <h2 id="workspaceTitle" style="font-size:22px;margin-top:6px">Choose a tool</h2>
     <p class="small" id="workspaceDescription"></p>
     <div id="workspaceBadges"></div>
@@ -257,7 +265,7 @@ ${SIGNING_SHEET_CSS}
     </div>
   </section>
 
-  <section class="card" id="connect-agent-app">
+  <section class="card" id="connect-agent-app"${seasonMode ? " hidden" : ""}>
     <h2>Agents get the same tools</h2>
     ${agentPromptHtml("app")}
     <p class="small"><strong>Honest privacy:</strong> hosted tools upload your file or text to the Ownerz Worker, which sees plaintext ephemerally in memory; the input is not stored and the result stays encrypted for one hour. That is not end-to-end encryption. Tools marked <strong>local</strong> run entirely in this browser tab and never upload the file. Payment can be private via STRK20 on the home page.</p>
@@ -266,6 +274,7 @@ ${SIGNING_SHEET_CSS}
 </main>
 <script>${agentPromptJs("app")}
 const TOOLS = ${catalogJson};
+const SEASON_MODE = ${seasonMode ? "true" : "false"};
 const UX_COPY = ${JSON.stringify({ ladder: privatePreflightLadder(), consequences: { public: paymentModeConsequence("public"), private: paymentModeConsequence("private"), both: paymentModeConsequence("both") }, signing: { payment: signingSheet("payment"), gate: signingSheet("gate") } }).replaceAll("<", "\\u003c")};
 const $ = (id) => document.querySelector(id);
 const PRIVACY_LABELS = { sandbox: "Hosted · ephemeral plaintext", local: "Local · no upload", processor: "Processor · declared", account: "Account only" };
@@ -495,14 +504,15 @@ function openModal() {
   if (modalOpen) return;
   modalOpen = true;
   lastFocused = document.activeElement;
-  $("#modalBackdrop").hidden = false;
   $("#workspace").hidden = false;
+  if (SEASON_MODE) return;
+  $("#modalBackdrop").hidden = false;
   document.body.classList.add("modal-open");
   $("#workspace").scrollTop = 0;
   $("#modalClose").focus();
 }
 function closeModal(fromHistory) {
-  if (!modalOpen) return;
+  if (SEASON_MODE || !modalOpen) return;
   modalOpen = false;
   workspaceEpoch += 1;
   saveParamValues();
@@ -531,7 +541,7 @@ function selectTool(id, open, push) {
   renderCatalog();
   renderWorkspace();
   if (open) {
-    if (push !== false) try {
+    if (!SEASON_MODE && push !== false) try {
       const url = new URL(window.location.href);
       url.searchParams.set("tool", id);
       window.history.pushState(null, "", url);
@@ -556,6 +566,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 window.addEventListener("popstate", () => {
+  if (SEASON_MODE) return;
   const id = new URLSearchParams(window.location.search).get("tool");
   if (id && toolById(id)) selectTool(id, true, false);
   else closeModal(true);
@@ -1827,9 +1838,18 @@ $("#rpReload").addEventListener("click", () => { if (rpCurrentUrl) rpRender(); }
 $("#rpOpen").addEventListener("click", () => { if (rpCurrentUrl) window.open(rpCurrentUrl, "_blank", "noopener"); });
 window.addEventListener("resize", () => { if (modalOpen && selectedId === "responsive_preview" && rpCurrentUrl && (paramValue("zoom", "responsive_preview") || "fit") === "fit") rpRender(); });
 ${AGENT_CHAT_JS}
-// Initial selection: deep link (?tool=) or the first catalog tool.
+// Initial selection: Season program, deep link (?tool=), or first tool.
 const initialTool = new URLSearchParams(window.location.search).get("tool");
-selectTool(toolById(initialTool) ? initialTool : TOOLS[0].id, Boolean(toolById(initialTool)), false);
+selectTool(SEASON_MODE ? "season_1" : toolById(initialTool) ? initialTool : TOOLS[0].id, SEASON_MODE || Boolean(toolById(initialTool)), false);
+if (SEASON_MODE) {
+  const ref = new URLSearchParams(window.location.search).get("ref");
+  if (ref) {
+    const action = document.querySelector("#param-action");
+    const code = document.querySelector("#param-referral_code");
+    if (action) action.value = "claim_referral";
+    if (code) code.value = ref.slice(0, 64);
+  }
+}
 </script>
 ${introHtml()}
 <script>${INTRO_JS}</script>

@@ -5,6 +5,11 @@ version (`npm run check:version`). See `docs/devops.md`.
 
 ## Unreleased
 
+## v0.32.65 - 2026-12-22
+- Changed: Season 1 moved out of the tool catalog/pricing/SEO tool surfaces into its own Ownerz launch-program subroute `/season-1` (alias `/season`; legacy tool and SEO links redirect). Points, missions, referrals, tracked links and Telegram functionality are preserved; sidebar links to the subroute. Collapsed desktop sidebar now widens page shells to full width so catalog grids gain columns. Desktop type floor raised: secondary/meta 13-14px, card titles 15px, body 16px, grid columns preserved. Navbar regrouped as a centered logo/search/nav/wallet cluster instead of edge-to-edge spread.
+- Fixed: `wikipedia_search` no longer sends `maxlag` on interactive searches (every query failed on replica lag); one bounded retry on lag/rate-limit, `list=search` fallback, accurate provider errors, no credits charged on error.
+- Migrations: none.
+
 ## v0.32.54 - 2026-12-22
 - Added: Starknet mainnet open. Functional network selector with per-network session/credential and balances (never summed, no conversion); public top-up to beneficiary-bound escrow v2, private STRK20 top-up once the owner set_helper call is detected on-chain (in-app owner-only signing sheet), metered mainnet-only tools spend mainnet credits, payment links, paid file unlock, soulbound badges, token-gated channels and Privacy Bridge on mainnet. Caps: USD 10 per intent, USD 20 per account/day, USD 200 global/day; kill switches per rail. Operator: Exponencial INC SAS; terms/refund published. Trial/welcome credits remain Sepolia-only.
 - Migrations: 0038 privacy bridge mainnet chains (apply before/with deploy).

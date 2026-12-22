@@ -237,7 +237,7 @@ input change, insufficient known balance blocks with inline top-up),
 always-visible network pill with the 125 free Sepolia-credit hook logged out and
 available/reserved/spent in the wallet modal, first-screen diet on home
 and /app, channel progressive disclosure with threshold default 10 and
-immutable summary-confirm, /free-tools truth split (only truly free
+immutable summary-confirm, home ?filter=free truth split (only truly free
 usable tools listed as free), >=44px mobile tap targets with a sticky
 Run bar in the tool popup, private-payment preflight ladder with live
 pool-fee display (`GET /api/pool-fee`, RPC `get_fee_amount`, labeled
@@ -247,8 +247,8 @@ visual verdict is the acceptance gate for visual changes.
 
 ## Season 1 points (v0.32.50)
 
-Testnet loyalty ledger (migration 0037) behind the `season_1` catalog
-card: idempotent points events, caps 10,000 total and social+community
+Testnet loyalty ledger (migration 0037) behind the dedicated
+`/season-1` launch-program subroute (not a catalog tool): idempotent points events, caps 10,000 total and social+community
 1,500/season (30/day, 120/week) enforced in the award insert, daily and
 weekly missions, verifiable social proof, tracked share links, and
 referrals with anti-sybil caps. Telegram is gated: the webhook returns

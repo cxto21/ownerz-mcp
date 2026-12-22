@@ -127,10 +127,10 @@ function safeLogoUrl(value: string): string {
 const SIDEBAR_LINKS = [
   ["/app", "Catalog"],
   ["/app?tool=private_agent", "Private agent"],
-  ["/app?tool=season_1", "Season 1"],
+  ["/season-1", "Season 1"],
   ["/agents", "Agents · ERC-8004"],
   ["/tools", "Tools · ERC-8257"],
-  ["/free-tools", "Free tools"],
+  ["/?filter=free#catalog", "Free tools"],
   ["/pricing", "Pricing"],
   ["/developers", "Developers"],
   ["/status", "Status"],
@@ -146,12 +146,12 @@ export function navbarHtml(activePath: string, logoUrl = DEFAULT_LOGO_URL): stri
   ).join("");
   const src = safeLogoUrl(logoUrl).replaceAll("&", "&amp;");
   return `<script>try{if(localStorage.getItem('ownerz_sidebar_collapsed')==='1')document.documentElement.classList.add('sidebar-collapsed')}catch(e){}</script>`
-    + `<header class="brand"><button type="button" class="ownerz-burger" id="ownerzBurger" aria-label="Toggle sidebar" aria-expanded="true">☰</button><a class="brand-logo" href="/" aria-label="Ownerz home"><img src="${src}" width="900" height="324" alt="Ownerz"></a><nav class="nav" aria-label="Ownerz">${links}<a class="repo-link" href="${OWNERZ_REPO_URL}" target="_blank" rel="noopener noreferrer" title="Read the Ownerz source on GitHub (source-available, not MIT)">GitHub ↗</a></nav>${WALLET_HTML}</header>`
+    + `<header class="brand"><button type="button" class="ownerz-burger" id="ownerzBurger" aria-label="Toggle sidebar" aria-expanded="true">☰</button><a class="brand-logo" href="/" aria-label="Ownerz home"><img src="${src}" width="900" height="324" alt="Ownerz"></a><form class="nav-search" action="/app" method="get" role="search"><input name="q" type="search" placeholder="Search tools…" aria-label="Search tools" autocomplete="off"></form><nav class="nav" aria-label="Ownerz">${links}<a class="repo-link" href="${OWNERZ_REPO_URL}" target="_blank" rel="noopener noreferrer" title="Read the Ownerz source on GitHub (source-available, not MIT)">GitHub ↗</a></nav>${WALLET_HTML}</header>`
     + `<aside class="ownerz-sidebar" id="ownerzSidebar" aria-label="Ownerz workspace">`
     + `<a class="side-logo" href="/" aria-label="Ownerz home"><img src="${src}" width="900" height="324" alt="Ownerz"></a>`
     + `<div class="side-sec"><p class="side-kick">// Workspace</p><nav aria-label="Workspace">${sideLinks}</nav></div>`
     + `<div class="side-sec"><p class="side-kick">// Wallet</p><div class="side-row"><span>Network</span><strong id="sideNet">TESTNET</strong></div><div class="side-row"><span>Credits</span><strong id="sideCredits">125 cr</strong></div><p class="side-note">Balances stay separate by network, never summed or converted silently. Use the pill above to switch.</p></div>`
-    + `<div class="side-sec"><p class="side-kick">// Season 1</p><p class="side-note">Points for real use, missions with caps. No token promise.</p></div>`
+    + `<div class="side-sec"><p class="side-kick">// Season 1</p><p class="side-note">Points for real use, missions with caps. No token promise.</p><nav aria-label="Season 1"><a href="/season-1">Open Season 1</a></nav></div>`
     + `<div class="side-sec"><p class="side-kick">// Rails</p><div class="side-row"><span>Mainnet</span><strong>OPEN</strong></div><div class="side-row"><span>Caps</span><strong>USD 10/20/200</strong></div><p class="side-note">Quote before charge. Signed receipt after. Payment links pay the creator, never credits.</p></div>`
     + `</aside>`
     + `<nav class="ownerz-bottomnav" aria-label="Ownerz mobile"><a href="/app"${activePath === "/app" ? ' aria-current="page"' : ""}>▦<span>Catalog</span></a><a href="/app?tool=private_agent">◐<span>Agent</span></a><a href="/pricing"${activePath === "/pricing" ? ' aria-current="page"' : ""}>◈<span>Pricing</span></a><a href="/status"${activePath === "/status" ? ' aria-current="page"' : ""}>◎<span>Status</span></a><button type="button" id="ownerzMenuBtn">☰<span>Menu</span></button></nav>`

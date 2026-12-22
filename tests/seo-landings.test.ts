@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeToolsPage, RESERVED_SEO_SLUGS, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "../src/seo-landings";
+import { RESERVED_SEO_SLUGS, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "../src/seo-landings";
 import { webCatalog } from "../src/app-catalog";
 const O = "https://ownerz.naiamstudio.com";
 describe("seo landings", () => {
@@ -19,7 +19,7 @@ describe("seo landings", () => {
   it("sitemap robots index cover landings, private routes disallowed", () => {
     expect(sitemapXml(O)).toContain(`${O}/convert-mp4-to-mp3`);
     expect(robotsTxt(O)).toContain("Disallow: /api/"); expect(robotsTxt(O)).toContain(`${O}/sitemap.xml`);
-    expect(freeToolsPage(O)).toContain("/convert-mp4-to-mp3");
+    expect(sitemapXml(O)).not.toContain("/free-tools"); expect(seoLandingPage(O,"convert-mp4-to-mp3")).toContain("/#catalog");
     expect(seoTools().length).toBe(webCatalog().length); // automatic: every tool, no gaps
   });
   it("slugs are unique and never collide with reserved routes or tool ids", () => {

@@ -7,8 +7,8 @@ import {
   telegramSetupStatus, telegramWebhook, setupTelegramWebhook,
   TELEGRAM_WEBHOOK_URL, SEASON_DISCLAIMER,
 } from "../src/season";
-import { webCatalog } from "../src/app-catalog";
-import { appPage } from "../src/app-page";
+import { seasonProgramEntry, webCatalog } from "../src/app-catalog";
+import { appPage, seasonPage } from "../src/app-page";
 import type { AuthContext, Env } from "../src/types";
 
 // In-memory SQLite as a D1 double. No network, no Telegram, no funds.
@@ -446,19 +446,25 @@ describe("season 1 telegram safe self-setup", () => {
   });
 });
 
-describe("season 1 catalog card and bounded history", () => {
-  it("is a catalog tool card with honest copy; history is paginated and capped", async () => {
+describe("season 1 launch subroute and bounded history", () => {
+  it("is not a catalog tool; dedicated page keeps honest copy; history is paginated and capped", async () => {
     const { db, env } = makeEnv();
     addAccount(db, "acct_hist");
-    const tool = webCatalog().find((t) => t.id === "season_1");
+    expect(webCatalog().find((t) => t.id === "season_1")).toBeUndefined();
+    const tool = seasonProgramEntry();
     expect(tool).toBeTruthy();
     expect(tool?.runMode).toBe("panel");
     expect(tool?.description).toContain("not a token");
     expect(tool?.description).toContain("1,500 of the 10,000");
     expect(tool?.description).toContain("do not promise any future token, airdrop");
-    const html = appPage("https://ownerz.example");
+    const appHtml = appPage("https://ownerz.example");
+    expect(appHtml).not.toContain('"id":"season_1"');
+    expect(appHtml).toContain('href="/season-1"');
+    const html = seasonPage("https://ownerz.example");
+    expect(html).toContain("Season 1 points.");
     expect(html).toContain("season_1");
     expect(html).toContain("/api/season/status");
+    expect(html).toContain('aria-label="Season 1 program"');
     for (let n = 0; n < 3; n++) {
       await awardSeasonPoints(env, {
         accountId: "acct_hist", kind: "discover_free_tool", category: "product",

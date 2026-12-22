@@ -91,7 +91,7 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
     { name: "limit", type: "number", label: "Certificates (1-200)", optional: true, defaultValue: "50" , min: 1, max: 200, step: 1 },
   ],
   wikipedia_search: [
-    { name: "query", type: "input", label: "Search Wikipedia", placeholder: "Starknet, photosynthesis, Río Ceballos…",
+    { name: "query", type: "input", label: "Search Wikipedia", placeholder: "Starknet, photosynthesis, black holes…",
       hint: "Official Wikimedia API via Ownerz proxy: the query leaves from Ownerz, not your IP. Free, cached 1 hour. Extracts are CC BY-SA 4.0." },
     { name: "language", type: "select", label: "Language", defaultValue: "en", options: [
       { value: "en", label: "English" }, { value: "es", label: "Español" },
@@ -390,6 +390,16 @@ const ACCOUNT_TOOLS = [
   },
 ];
 
+// Season 1 is the Ownerz launch program, not a catalog tool. Its panel
+// metadata is reused only by the dedicated /season-1 subroute.
+export function seasonProgramEntry() {
+  const tool = ACCOUNT_TOOLS.find((item) => item.id === "season_1")!;
+  const cost = toolCostClassification(tool.id);
+  return { ...tool, trulyFree: true, marginal_cost: cost.marginal_cost, networks: [...cost.networks],
+    mainnet_only_modes: cost.mainnet_only_modes ?? null,
+    cost_note: cost.cost_note ?? null, network_badge: toolNetworkBadge(tool.id) };
+}
+
 export function webCatalog() {
   const catalog = TOOLS.map((tool) => {
     const isPalette = tool.id === "extract_palette";
@@ -419,7 +429,7 @@ export function webCatalog() {
     };
   });
   // Web-only local tools sit in the same grid, in family order with the rest.
-  const extras = [...WEB_ONLY_TOOLS, ...ACCOUNT_TOOLS].map((tool) => {
+  const extras = [...WEB_ONLY_TOOLS, ...ACCOUNT_TOOLS.filter((tool) => tool.id !== "season_1")].map((tool) => {
     const cost = toolCostClassification(tool.id);
     return { ...tool, trulyFree: isTrulyFreeUsable({ id: tool.id, baseCredits: tool.baseCredits, variableCredits: tool.variableCredits, networks: [...cost.networks], execution: tool.execution, runMode: tool.runMode }), marginal_cost: cost.marginal_cost, networks: [...cost.networks],
       mainnet_only_modes: cost.mainnet_only_modes ?? null,

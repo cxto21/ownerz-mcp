@@ -954,7 +954,7 @@ export async function telegramWebhook(
   if (command === "/points" || command === "/missions" || command === "/help" || command === "/start") {
     await reply(
       "Ownerz Season 1: points for using Ownerz on testnet. Loyalty only: no token, conversion, or profit is promised. " +
-      "Open Season 1 in the app for missions: https://ownerz.naiamstudio.com/app?tool=season_1 — /checkin earns 2/day as a group member.",
+      "Open Season 1 in the app for missions: https://ownerz.naiamstudio.com/season-1 — /checkin earns 2/day as a group member.",
     );
     return { status: 200, payload: { ok: true, status: "help" } };
   }
@@ -1043,7 +1043,7 @@ export async function seasonStatus(
     },
     referrals: {
       code: referralCode,
-      link: `${origin}/app?tool=season_1&ref=${referralCode}`,
+      link: `${origin}/season-1?ref=${referralCode}`,
       ...referralCounts,
       weekly_cap: SEASON_REFERRAL_WEEKLY_CAP,
       paid_season_cap: SEASON_REFERRAL_PAID_SEASON_CAP,

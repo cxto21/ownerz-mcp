@@ -10,7 +10,7 @@ import { approveMailOrder, getMailOrder, importMailOrder, listMailOrders, mailRe
 import { applySecurityHeaders, assertExportSafe, assertOperationEnabled, cleanupExpiredSecurityData, clientIp, confirmAccountDeletion, enforceRateLimitPolicy, getAccountExportManifest, createApiKey, listApiKeys, recordAuditEvent, requestAccountDeletion, revokeApiKey, rotateApiKey, validateSecurityConfig, type Operation } from "./security";
 import { buildErc8257Manifest } from "./distribution";
 import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
-import { appPage } from "./app-page";
+import { appPage, seasonPage } from "./app-page";
 import { altLandingPage } from "./alt-landings";
 import { checkFraming, RESPONSIVE_DEVICES, screenshotMode } from "./responsive";
 import { paymentDestination, pricingEquivalence } from "./pricing";
@@ -34,7 +34,7 @@ import { redactSecrets } from "./secret-redaction";
 import { claimReferral, confirmTelegramLink, createTelegramLinkCode, recordShareClick, seasonHistory, seasonStatus, submitSocialProof, telegramGate, telegramSetupStatus, telegramWebhook, setupTelegramWebhook } from "./season";
 import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, ownerzRegistrationFile, type AgentNetwork } from "./agents-explorer";
 import { listTools, toolDetail, toolsPage } from "./tools-explorer";
-import { freeToolsPage, robotsTxt, seoLandingPage, seoTools, sitemapXml } from "./seo-landings";
+import { robotsTxt, seoLandingPage, seoTools, sitemapXml } from "./seo-landings";
 import { externalToolDetail, listExternalTools } from "./external-tools";
 import { ownerzStarknetManifestConfig, starknetToolRegistryLinks } from "./starknet-tool-registry";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
@@ -44,7 +44,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha256Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.64";
+const VERSION = "0.32.65";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -294,8 +294,18 @@ app.get("/assets/wallet.js", async (c) => {
 app.get("/preview-butterfly", (c) => c.redirect("/", 302));
 app.get("/preview-orbital", (c) => c.redirect("/", 302));
 app.get("/preview-scroll", (c) => c.redirect("/", 302));
-app.get("/app", (c) => c.html(appPage(new URL(c.req.url).origin)));
-app.get("/free-tools", (c) => c.html(freeToolsPage(new URL(c.req.url).origin)));
+app.get("/app", (c) => {
+  const url = new URL(c.req.url);
+  if (url.searchParams.get("tool") === "season_1") {
+    const ref = url.searchParams.get("ref");
+    return c.redirect(ref ? `/season-1?ref=${encodeURIComponent(ref)}` : "/season-1", 302);
+  }
+  return c.html(appPage(url.origin));
+});
+app.get("/season-1", (c) => c.html(seasonPage(new URL(c.req.url).origin)));
+app.get("/season", (c) => c.redirect("/season-1", 302));
+app.get("/ownerz-season-1", (c) => c.redirect("/season-1", 302));
+app.get("/free-tools", (c) => c.redirect("/?filter=free#catalog", 301));
 app.get("/sitemap.xml", (c) => c.text(sitemapXml(new URL(c.req.url).origin), 200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }));
 app.get("/robots.txt", (c) => c.text(robotsTxt(new URL(c.req.url).origin), 200, { "cache-control": "public, max-age=3600" }));
 for (const t of seoTools()) app.get(`/${t.slug}`, (c) => c.html(seoLandingPage(new URL(c.req.url).origin, t.slug) ?? "Not found"));
@@ -436,8 +446,8 @@ app.post("/api/privacy-bridge/intents/:id/complete", async (c) => {
   } catch (error) { return jsonError(error); }
 });
 
-// Season 1 points (testnet loyalty ledger). The tool card lives in the
-// catalog popup; these are its account APIs plus the tracked share link
+// Season 1 points (testnet loyalty ledger). The launch program lives
+// at /season-1 (not the catalog); these are its account APIs plus the tracked share link
 // and the gated Telegram webhook.
 app.get("/api/season/status", async (c) => {
   try {
@@ -523,7 +533,7 @@ app.get("/s/:code", async (c) => {
       accountId: auth?.accountId ?? null,
     }).catch(() => undefined);
   } catch { /* a click-counting failure must never break the link */ }
-  return c.redirect("/app?tool=season_1", 302);
+  return c.redirect("/season-1", 302);
 });
 app.get("/api/payment-links", async (c) => {
   try {

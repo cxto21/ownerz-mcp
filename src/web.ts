@@ -10,7 +10,7 @@ import { SIGNING_SHEET_CSS, privatePreflightLadder, signingSheetHtml } from "./u
 export const LLMS_TXT = `# ${SITE_TITLE}
 
 > Private tools for agents. PQC-ready by layer, agent-native.
-> Canonical: https://ownerz.naiamstudio.com — MCP: https://ownerz.naiamstudio.com/mcp
+> Canonical: https://ownerz.naiamstudio.com — free tools: https://ownerz.naiamstudio.com/?filter=free#catalog — MCP: https://ownerz.naiamstudio.com/mcp
 > Fallback origin (same Worker): https://ownerz-mcp.naiam-founders.workers.dev/mcp
 
 Ownerz is a private tool registry: hosted sensitive-file tools, private
@@ -61,7 +61,7 @@ Packages/prover/paymaster, legs publicly linked): privacy_bridge_status,
 plan_privacy_bridge. HTTP: GET /api/privacy-bridge/status,
 POST /api/privacy-bridge/plan, POST/GET /api/privacy-bridge/intents,
 GET /api/privacy-bridge/intents/:id, POST .../burn, POST .../complete.
-Season 1 points (testnet loyalty ledger, catalog tool card season_1;
+Season 1 points (testnet loyalty ledger, launch program at /season-1, not a catalog tool;
 points are not a token and promise no conversion or profit; social +
 community capped at 1,500 of 10,000): HTTP GET /api/season/status,
 GET /api/season/history, POST /api/season/social-proof,
@@ -469,7 +469,7 @@ ${SIGNING_SHEET_CSS}
     </div>
   </section>
   </section>
-  <script>(function(){var q=document.getElementById("homeToolSearch"),cards=[].slice.call(document.querySelectorAll("[data-home-tool]")),count=document.getElementById("homeCatalogCount"),empty=document.getElementById("homeCatalogEmpty"),filter="all";function apply(){var term=(q.value||"").trim().toLowerCase(),shown=0;cards.forEach(function(c){var ok=(filter==="all"||(filter==="free"?c.dataset.free==="1":c.dataset.family===filter))&&(!term||c.dataset.search.indexOf(term)>=0);c.hidden=!ok;if(ok)shown++});count.textContent=String(shown);empty.hidden=shown!==0}q.addEventListener("input",apply);document.querySelectorAll("[data-home-filter]").forEach(function(b){b.addEventListener("click",function(){filter=b.dataset.homeFilter;document.querySelectorAll("[data-home-filter]").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});apply()})})})();</script>
+  <script>(function(){var q=document.getElementById("homeToolSearch"),cards=[].slice.call(document.querySelectorAll("[data-home-tool]")),count=document.getElementById("homeCatalogCount"),empty=document.getElementById("homeCatalogEmpty"),filter=new URLSearchParams(location.search).get("filter")||"all";var buttons=[].slice.call(document.querySelectorAll("[data-home-filter]"));if(!buttons.some(function(b){return b.dataset.homeFilter===filter}))filter="all";function mark(){buttons.forEach(function(b){b.setAttribute("aria-pressed",b.dataset.homeFilter===filter?"true":"false")})}function apply(){var term=(q.value||"").trim().toLowerCase(),shown=0;cards.forEach(function(c){var ok=(filter==="all"||(filter==="free"?c.dataset.free==="1":c.dataset.family===filter))&&(!term||c.dataset.search.indexOf(term)>=0);c.hidden=!ok;if(ok)shown++});count.textContent=String(shown);empty.hidden=shown!==0}q.addEventListener("input",apply);buttons.forEach(function(b){b.addEventListener("click",function(){filter=b.dataset.homeFilter;var u=new URL(location.href);if(filter==="all")u.searchParams.delete("filter");else u.searchParams.set("filter",filter);u.hash="catalog";history.replaceState(null,"",u);mark();apply()})});mark();apply()})();</script>
   <section class="card" id="connect-agent"><h2>Connect your agent</h2>${agentPromptHtml("home")}<p class="small">Signing in creates no API key: create one explicitly in the API key access panel (spend-capped, shown once in a popup, revocable and rotatable).</p></section>
   <section class="card">
     <h2>Honest privacy boundary</h2>

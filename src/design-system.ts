@@ -237,6 +237,11 @@ export const OWNERZ_V5_CSS = `
  html.sidebar-collapsed body{padding-left:0}
  html.sidebar-collapsed .ownerz-sidebar{transform:translateX(-105%)}
  html.sidebar-collapsed header.brand .brand-logo{display:flex}
+ /* Collapsed purpose: body truly uses all desktop space. Page shells
+    that cap at 1120px widen too, so auto-fill catalog grids gain
+    columns instead of leaving the freed sidebar width empty. */
+ html.sidebar-collapsed main,html.sidebar-collapsed .shell,html.sidebar-collapsed .wrap{width:calc(100% - 20px)!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important}
+ html.sidebar-collapsed .ownerz-footer{max-width:none!important;margin-left:10px!important;margin-right:10px!important}
 }
 @media(min-width:1440px){
  body{padding-left:288px}
@@ -252,4 +257,62 @@ export const OWNERZ_V5_CSS = `
 }
 `;
 
-export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS;
+
+// Readability pass: 11px desktop text is below a comfortable floor.
+// Secondary/meta text sits at 13-14px, card titles 15px, body 16px;
+// grid column sizing is unchanged so density/columns are preserved,
+// with slightly taller cards compensated by tighter hero spacing.
+export const OWNERZ_V6_CSS = `
+@media(min-width:1024px){
+ body{font-size:16px}
+ header.brand nav.nav a{font-size:13px!important;letter-spacing:.1em}
+ header.brand .credits-pill{font-size:13px!important}
+ header.brand .net-tag{font-size:11px!important}
+ .ownerz-sidebar .side-kick{font-size:12.5px}
+ .ownerz-sidebar nav a{font-size:13.5px;padding:10px}
+ .ownerz-sidebar .side-row{font-size:13px}
+ .ownerz-sidebar .side-note{font-size:14px;line-height:1.6}
+ .tag,.kick{font-size:12.5px!important}
+ .small{font-size:14px!important;line-height:1.6}
+ .badge{font-size:12.5px!important}
+ label{font-size:13px!important}
+ button,.filters button,.home-filters button{font-size:13px!important}
+ .tool-card .tool-title,.home-tool strong{font-size:15px!important;line-height:1.35}
+ .tool-card .tool-desc,.home-tool .tool-desc{font-size:14px!important;line-height:1.45}
+ .home-tool-top,.home-tool-meta{font-size:12.5px!important;letter-spacing:.06em!important}
+ .meta span{font-size:12.5px!important}.meta strong{font-size:15px!important}
+ .ownerz-footer p{font-size:14px}
+ .wallet-sub,.wallet-row{font-size:14px}
+ .home-tool{min-height:124px!important}
+ .hero{padding-top:14px!important;padding-bottom:14px!important}
+}
+@media(max-width:1023px){
+ .tool-card .tool-desc,.home-tool .tool-desc{font-size:13px!important}
+ .home-tool-top,.home-tool-meta{font-size:11px!important}
+ .small{font-size:14px!important}
+}
+`;
+
+// Centered navbar cluster: logo/search/nav/wallet grouped close in
+// the middle instead of spread edge to edge with dead distance.
+export const OWNERZ_V7_CSS = `
+header.brand{max-width:1080px;margin-left:auto;margin-right:auto;justify-content:center!important;column-gap:16px!important}
+.nav-search{grid-area:search;display:flex;align-items:center}
+.nav-search input{width:185px;min-height:42px;padding:9px 13px;border-radius:2px;border:1px solid rgba(91,112,168,.45);background:rgba(5,8,18,.72);color:#eef3ff;font-size:14px}
+.nav-search input::placeholder{color:#8fa0c4}
+@media(min-width:1024px){
+ header.brand{grid-template-columns:auto auto auto auto auto!important;grid-template-areas:"burger logo search nav credits"!important}
+ header.brand nav.nav{justify-content:center}
+ header.brand .credits-pill{justify-self:start}
+ header.brand nav.nav a{padding:8px 7px!important}
+}
+@media(min-width:1024px) and (max-width:1399px){.nav-search input{width:165px}header.brand{column-gap:10px!important}header.brand nav.nav a{padding:8px 7px!important}}
+@media(min-width:1024px) and (max-width:1199px){.nav-search input{width:145px}header.brand nav.nav a{font-size:12.5px!important;padding:8px 5px!important}}
+@media(max-width:1023px){
+ header.brand{grid-template-columns:auto auto auto!important;grid-template-areas:"burger logo credits"!important;justify-content:center!important;column-gap:12px!important}
+ .nav-search{display:none!important}
+ header.brand .credits-pill{justify-self:start}
+}
+.home-tool-top,.home-tool-meta{letter-spacing:.02em!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+`;
+export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS;

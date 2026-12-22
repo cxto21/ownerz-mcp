@@ -4,7 +4,7 @@ The component layer restores the original ownerz.pages.dev aesthetic
 (github.com/cxto21/ownerz) across every route. Tokens and components
 live in `src/design-system.ts` and ship inside the shared navbar CSS,
 so home, app, pricing, developers, status, support, agents, tools and
-free-tools share one system.
+the home catalog (including ?filter=free) shares one system.
 
 Palette sampled from the original stylesheet, no invented colours:
 canvas `#02040a`, raised `#050812`, raised-higher `#0c1220`, text

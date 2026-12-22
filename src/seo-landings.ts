@@ -1,7 +1,6 @@
 import { webCatalog } from "./app-catalog";
 import { siteHeadHtml } from "./site-meta";
 import { navbarHtml, footerHtml, NAVBAR_CSS } from "./navbar";
-import { freeTruthNote, isTrulyFreeUsable } from "./ux-p0";
 
 // Search-intent landings: one indexable, server-rendered page per public
 // utility tool, so a query like "convert mp4 to mp3" lands on a page that
@@ -44,7 +43,6 @@ const INTENT: Record<string, { slug: string; h1: string; query: string }> = {
   usernames: { slug: "private-username-credential", h1: "Register a private @username credential", query: "private username credential" },
   hosted_memory: { slug: "encrypted-hosted-memory", h1: "Store encrypted hosted memory", query: "encrypted hosted memory" },
   privacy_bridge: { slug: "privacy-bridge-testnet", h1: "Privacy Bridge: EVM USDC to STRK20 pool (testnet)", query: "privacy bridge strk20" },
-  season_1: { slug: "ownerz-season-1", h1: "Ownerz Season 1: points for using Ownerz (testnet)", query: "ownerz season 1 points" },
   get_balance: { slug: "check-ownerz-credit-balance", h1: "Check your Ownerz credit balance", query: "check credit balance" },
   context_status: { slug: "private-brain-status", h1: "Private Brain vault status, local and free", query: "private brain vault status" },
   context_search: { slug: "private-brain-search", h1: "Search your private vault locally, free", query: "search private vault locally" },
@@ -64,7 +62,7 @@ export const RESERVED_SEO_SLUGS = new Set([
   "privacy", "health", "llms.txt", "agent-install.md", "auth.md", "skills",
   "oauth", "mcp", "a2a", "assets", "public", "favicon.ico", "s",
   "manifest.webmanifest", "preview-flap", "preview-butterfly",
-  "preview-orbital", "preview-scroll",
+  "preview-orbital", "preview-scroll", "season-1", "season", "ownerz-season-1",
 ]);
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "tool";
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -119,7 +117,7 @@ export function seoLandingPage(origin: string, slug: string): string | null {
   const desc = `${t.h1}. ${t.description} ${priceText(t)}`.slice(0, 300);
   const related = seoTools().filter((x) => x.family === t.family && x.id !== t.id).slice(0, 6);
   const faqs = faq(t);
-  const body = `<nav aria-label="Breadcrumb"><a href="/">Ownerz</a> / <a href="/free-tools">Tools</a> / ${esc(t.title)}</nav>
+  const body = `<nav aria-label="Breadcrumb"><a href="/">Ownerz</a> / <a href="/#catalog">Tools</a> / ${esc(t.title)}</nav>
 <h1>${esc(t.h1)}</h1><p class="lead">${esc(t.description)}</p>
 <p><strong>${esc(priceText(t))}</strong></p>
 <a class="cta" href="/app?tool=${t.id}">Use ${esc(t.title)} now</a>
@@ -129,27 +127,13 @@ export function seoLandingPage(origin: string, slug: string): string | null {
 ${related.length ? `<section><h2>Related tools</h2><div class="grid">${related.map((r) => `<a class="card" href="/${r.slug}"><strong>${esc(r.h1)}</strong><br><span class="muted">${esc(r.priceLabel ?? "")}</span></a>`).join("")}</div></section>` : ""}`;
   const jsonLd = { "@context": "https://schema.org", "@graph": [
     { "@type": "WebApplication", name: `Ownerz ${t.title}`, url, applicationCategory: "UtilitiesApplication", operatingSystem: "Web", description: desc, offers: { "@type": "Offer", price: isFree(t) ? "0" : String(t.baseCredits / 100), priceCurrency: "USD" } },
-    { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ownerz", item: `${origin}/` }, { "@type": "ListItem", position: 2, name: "Tools", item: `${origin}/free-tools` }, { "@type": "ListItem", position: 3, name: t.title, item: url }] },
+    { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ownerz", item: `${origin}/` }, { "@type": "ListItem", position: 2, name: "Tools", item: `${origin}/#catalog` }, { "@type": "ListItem", position: 3, name: t.title, item: url }] },
     { "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ] };
   return shell(origin, path, t.h1, desc, body, jsonLd);
 }
-export function freeToolsPage(origin: string) {
-  const tools = seoTools();
-  // Truth fix (P0): the free section lists only tools that are truly
-  // free usable today — zero credits, runnable today, no hidden
-  // third-party bill. Paid, mainnet-only and bring-your-own-key tools
-  // sit below under an explicit Not free heading with exact pricing.
-  const free = tools.filter((t) => isTrulyFreeUsable(t));
-  const notFree = tools.filter((t) => !isTrulyFreeUsable(t));
-  const card = (t: (typeof tools)[number]) =>
-    `<a class="card" href="/${t.slug}"><strong>${esc(t.h1)}</strong><br><span class="muted">${esc(freeTruthNote(t))}</span></a>`;
-  const body = `<h1>Free and private online tools</h1><p class="lead">These tools are free to use: no payment, no email. Local tools run in your browser; hosted free tools need wallet sign-in only. Paid and mainnet-only tools are listed separately below — never as free.</p><h2>Free tools — no payment</h2><div class="grid">${free.map(card).join("")}</div><h2 id="not-free-tools">Not free — paid, mainnet-only, or bring your own key</h2><p class="lead">Exact price is quoted before any charge (100 credits ≈ ~$1 estimated reference). Mainnet is open: mainnet-only tools run with mainnet credits after a top-up (caps USD 10 per intent, USD 20 per account per day, USD 200 global per day); Sepolia trial credits cannot pay for them.</p><div class="grid">${notFree.map(card).join("")}</div>`;
-  return shell(origin, "/free-tools", "Free and private online tools", "Truly free private online tools: convert MP4 to MP3, remove metadata, QR codes and more — no payment. Paid and mainnet-only tools are labeled separately with exact prices.", body,
-    { "@context": "https://schema.org", "@type": "ItemList", itemListElement: free.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.h1, url: `${origin}/${t.slug}` })) });
-}
 export function sitemapXml(origin: string) {
-  const paths = ["/", "/app", "/free-tools", "/tools", "/agents", "/pricing", "/developers", "/support", ...seoTools().map((t) => `/${t.slug}`)];
+  const paths = ["/", "/app", "/season-1", "/tools", "/agents", "/pricing", "/developers", "/support", ...seoTools().map((t) => `/${t.slug}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${esc(origin + p)}</loc></url>`).join("")}</urlset>`;
 }
 export function robotsTxt(origin: string) {
