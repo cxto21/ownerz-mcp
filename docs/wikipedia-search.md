@@ -14,9 +14,13 @@ anonymous or end-to-end encrypted.
   (default `en`). The edition host is built only from this allowlist.
 - `limit`: 1-10 articles (default 5), each with title, a short extract
   (bounded to 1,200 characters), page ID, and the article URL.
-- Upstream response capped at 512 KB, 8 second timeout, redirects rejected,
-  descriptive `User-Agent`/`Api-User-Agent` with contact per Wikimedia
-  policy, `maxlag=5`.
+- Upstream response capped at 512 KB, 8 second timeout, redirects followed
+  only within the selected edition host, descriptive
+  `User-Agent`/`Api-User-Agent` with contact per Wikimedia policy. No
+  `maxlag` (interactive search; it made every query fail on replica lag):
+  one bounded retry on `maxlag`/`ratelimited`/429/503, then a plain
+  `list=search` fallback if the generator request errors. Provider errors
+  charge no credits.
 - Free with daily caps of 60 per account and 1,000 global; results cached
   in KV for one hour under a SHA-512 hash of the query, so the cache key
   never stores the search text.
