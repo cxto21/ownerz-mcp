@@ -1,8 +1,7 @@
 # Tool registry / discovery (Starknet Cairo, ERC-8257 semantics)
 
-Status: Ownerz tools registered on Starknet Sepolia in the Ownerz
-Cairo tool registry. Mainnet registry deployment is deferred on
-budget (see below); no mainnet registry address is claimed.
+Status: Ownerz tools registered on Starknet mainnet and Sepolia in
+the Ownerz Cairo tool registry (33 tools each).
 
 ERC-8257 (Agent Tool Registry) is an EVM draft
 (https://eips.ethereum.org/EIPS/eip-8257). Research on 2026-12-22
@@ -51,29 +50,40 @@ Sepolia (deployed and verified 2026-12-22):
 - Creator (Sepolia): `0x0727b250db4d293befed1d6b495e562faa13a90f4f4311d017ebdaae15998148`
 - Owner (Sepolia): `0x074b985112a5a3a67b1f0719c92650695fd29858117a40b5dbda831fddbe3cb0`
 
-Mainnet: deferred. Dry-run estimates on 2026-12-22: declare
-~11.2176 STRK, batch register 33 tools ~4.0417 STRK, total
-~15.2593 STRK excluding deploy. Operator balance at estimate was
-~6.3101 STRK, and the owner guard is to report before any mainnet
-spend above 1 STRK. Mainnet deployment therefore needs explicit
-budget approval and additional operator funding. Nothing was spent
-on mainnet for this registry.
+Mainnet (deployed and verified 2026-12-22, funded and approved by
+Ethan):
+
+- Registry: `0x074fea5914e720b1c58d1fdfdd3fea13b50e55cf7f7ac35453002a0346ec582d`
+  https://voyager.online/contract/0x074fea5914e720b1c58d1fdfdd3fea13b50e55cf7f7ac35453002a0346ec582d
+- Class hash: `0x025416adcb810b7245ae08b0c77bfb10b2f38110250d730ac363387f1d2e7f74`
+- Declare tx: `0x04a0d069160f8951952c8d00c49c7d13ca8dc763b61eefd9a3720a1b6a142f93`
+- Deploy tx: `0x07e34f345f5620e257569866c2874e86f399702206511417df249eca793ada1`
+- Batch registration tx (33 tools):
+  `0x32362e4dc20f1c662f88f25a6c1ce59fb523b977dae0bf94bc5782f93a07d0`
+- Onchain reads verified: `tool_count = 33`, `get_tool(1)` returns
+  the pdf-to-text manifest URI/endpoint/hash, `is_active(33) = true`.
+- Creator (mainnet): `0x00590615fdf3bdcb9ae318a70eb7833e0f98cb5bd73f075f012fe0ed797aba8d`
+- Owner (mainnet): `0x05899825bd110a0a1ca7b64410b04d83209202fda54a406fbad0d9e115f1930a`
+- Actual cost: declare 11.308676576559822 STRK + deploy
+  0.04015084895656614 STRK + batch 4.072121773490009 STRK =
+  15.420949199006397 STRK. Operator balance after:
+  7.889190294349038 STRK.
 
 ## Surfaces
 
 - `/tools` (alias `/8257`): Starknet Cairo registry first. Ownerz
-  tools by default with Sepolia registry Voyager/Starkscan links,
-  deploy and registration tx links, and the mainnet budget status.
+  tools by default with mainnet and Sepolia registry Voyager/Starkscan
+  links and deploy/registration tx links.
   External EVM tools stay behind the explicit
   "External · not verified" tab.
 - `/api/tools` and `/api/tools?id=`: manifest URL, endpoint, price,
   manifest preview hash, full manifest hash, Starknet registry
   addresses/links and
-  `registrationStatus: registered_starknet_sepolia_mainnet_deferred_budget`.
+  `registrationStatus: registered_starknet_mainnet_and_sepolia`.
 - Manifests: `/.well-known/ai-tool/<slug>.json`, stable manifest
   version `1.0.0` so Worker releases do not silently invalidate the
   onchain hash. The registration block declares Starknet creators,
-  the Sepolia registry, `mainnet: null`, and the mapping/deviation
+  the mainnet and Sepolia registries and the mapping/deviation
   text. The onchain commitment is keccak256 of the RFC 8785 JCS form
   of the full served manifest (preview hash included).
 - Catalog/MCP tool `tool_discovery`: same engine, free with caps.
