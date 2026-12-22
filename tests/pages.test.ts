@@ -64,7 +64,7 @@ describe("Ownerz product pages", () => {
     expect(html).toContain("USDC/STRK top-up (Sepolia + mainnet)");
     expect(html).toContain("Mainnet public top-up is open");
     expect(html).toContain("caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day");
-    expect(html).toContain("Sepolia live; mainnet after set_helper");
+    expect(html).toContain("Sepolia live; mainnet open (helper authorized on-chain)");
     expect(html).toContain("Operated by Exponencial INC SAS");
     expect(html).toContain("balances are separate and never convert");
     expect(html).not.toContain("not open yet");
