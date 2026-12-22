@@ -5,6 +5,10 @@ version (`npm run check:version`). See `docs/devops.md`.
 
 ## Unreleased
 
+## v0.32.66 - 2026-12-22
+- Added: Wikipedia human result view in the web popup (article cards, attribution, back/refine, read/search-this-title through the same endpoint) with JSON for agents one toggle away; `wikipedia_search` gains optional `mode: "read"` for one article by exact title. API/MCP JSON contract preserved.
+- Migrations: none.
+
 ## v0.32.65 - 2026-12-22
 - Changed: Season 1 moved out of the tool catalog/pricing/SEO tool surfaces into its own Ownerz launch-program subroute `/season-1` (alias `/season`; legacy tool and SEO links redirect). Points, missions, referrals, tracked links and Telegram functionality are preserved; sidebar links to the subroute. Collapsed desktop sidebar now widens page shells to full width so catalog grids gain columns. Desktop type floor raised: secondary/meta 13-14px, card titles 15px, body 16px, grid columns preserved. Navbar regrouped as a centered logo/search/nav/wallet cluster instead of edge-to-edge spread.
 - Fixed: `wikipedia_search` no longer sends `maxlag` on interactive searches (every query failed on replica lag); one bounded retry on lag/rate-limit, `list=search` fallback, accurate provider errors, no credits charged on error.
