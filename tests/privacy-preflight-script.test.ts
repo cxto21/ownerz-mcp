@@ -77,15 +77,15 @@ describe("privacy preflight script (offline, no-send)", () => {
     expect(json.skipped).toContain("onchain_class_existence:needs_rpc");
   });
 
-  it("fails closed if a mainnet approval flag flips on", () => {
+  it("fails closed if the bridge mainnet approval flips off", () => {
     const path = tamperedConfig((vars) => {
-      vars.PRIVACY_BRIDGE_MAINNET_APPROVED = "true";
+      vars.PRIVACY_BRIDGE_MAINNET_APPROVED = "false";
     });
     try {
       const { status, json } = runPreflight(path);
       expect(status).toBe(1);
       expect(json.ok).toBe(false);
-      expect(json.checks.privacy_bridge_mainnet_not_approved).toBe(false);
+      expect(json.checks.privacy_bridge_mainnet_approved).toBe(false);
     } finally {
       rmSync(join(path, ".."), { recursive: true, force: true });
     }

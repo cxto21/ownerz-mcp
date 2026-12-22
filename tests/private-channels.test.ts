@@ -798,7 +798,7 @@ describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () 
     ]);
     // Honest bearer copy.
     for (const phrase of ["exactly the threshold", "returns it to a shielded note in the same transaction",
-      "2 STRK STRK20 pool fee", "borrowed capital satisfies it", "clear seats sequentially",
+      "pool fee is read live", "about 4.5 STRK on mainnet", "borrowed capital satisfies it", "clear seats sequentially",
       "threshold and timing are public", "never asks for a viewing key", "periodic"]) {
       expect(challenge.note).toContain(phrase);
     }
@@ -950,5 +950,86 @@ describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () 
     db.prepare("UPDATE private_channels SET gate_token = 'STRK' WHERE id = ?").run(created.channel_id);
     await expect(listChannelMessages(env, created.channel_id, member, "https://ownerz.example"))
       .rejects.toMatchObject({ code: "channel_config_tampered" });
+  });
+
+  it("mainnet token gate: live_mainnet, SN_MAIN challenge, live 4.5 STRK fee, verify", async () => {
+    const { env, db } = makeEnv();
+    db.prepare("INSERT INTO account_balances (account_id, network, available_credits, reserved_credits, spent_credits) VALUES (?, 'starknet-mainnet', 200, 0, 0)")
+      .run("acct_1");
+    const mainnetStrk = `0x${"11".repeat(32)}`;
+    const mainnetUsdc = `0x${"22".repeat(32)}`;
+    (env as any).MAINNET_STRK_ADDRESS = mainnetStrk;
+    (env as any).MAINNET_USDC_ADDRESS = mainnetUsdc;
+    (env as any).STARKNET_MAINNET_RPC_URL = "https://rpc.example.invalid";
+    const mainnetAuth: AuthContext = { ...auth, network: "starknet-mainnet" };
+    const secret = "ab".repeat(32);
+    const { accessToken, verifier } = await clientAccess(secret, 2);
+    const created = await createPrivateChannel(env, mainnetAuth, {
+      access_verifier: verifier, expires_in_seconds: 86400, max_members: 5,
+      token_gate_mode: "read_write", token_gate_threshold_strk: 5,
+      token_gate_recheck_seconds: 3600,
+    }, "https://ownerz.example") as any;
+    expect(created.network).toBe("starknet-mainnet");
+    expect(created.token_gate.status).toBe("live_mainnet");
+    expect(created.token_gate.network).toBe("Starknet mainnet");
+    expect(created.token_gate.chain_id).toBe("SN_MAIN");
+    expect(created.token_gate.chain_id_felt).toBe("0x534e5f4d41494e");
+    expect(created.token_gate.rpc_url).toBe("https://rpc.example.invalid");
+    expect(created.token_gate.token_address).toBe(mainnetStrk);
+    expect(created.token_gate.anonymizer_address)
+      .toBe("0x06816838a822a895ef1410d027b57bff3530dfeeb17cac0571ba89ad0d3c7f82");
+    expect(created.token_gate.pool_address)
+      .toBe("0x040337b1af3c663e86e333bab5a4b28da8d4652a15a69beee2b677776ffe812a");
+    const joined = await joinPrivateChannel(env, created.channel_id,
+      { access_token: accessToken }, "https://ownerz.example") as any;
+    const member = { access_token: accessToken, member_id: joined.member_id,
+      member_token: joined.member_token };
+    const feeAtomic = 45n * 10n ** 17n; // 4.5 STRK live pool fee
+    let challengeFelt = "";
+    const fetchMock = vi.fn(async (_url: string, init: any) => {
+      const body = JSON.parse(String(init.body));
+      if (body.method === "starknet_call") {
+        return { ok: true, json: async () => ({ result: [`0x${feeAtomic.toString(16)}`, "0x0"] }) };
+      }
+      return { ok: true, json: async () => ({ result: {
+        execution_status: "SUCCEEDED",
+        events: [{
+          from_address: created.token_gate.anonymizer_address,
+          keys: ["0x1", challengeFelt],
+          data: [`0x${(5n * 10n ** 18n).toString(16)}`, "0x0", "0x999"],
+        }],
+      } }) };
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const challenge = await channelGateChallenge(env, created.channel_id,
+        { ...member, wallet_address: `0x${"0".repeat(61)}def` }) as any;
+      challengeFelt = challenge.challenge_felt;
+      expect(challenge.status).toBe("live_mainnet");
+      expect(challenge.network).toBe("Starknet mainnet");
+      expect(challenge.network_id).toBe("starknet-mainnet");
+      expect(challenge.chain_id).toBe("SN_MAIN");
+      expect(challenge.pool_fee).toBe(feeAtomic.toString());
+      expect(challenge.pool_fee_strk).toBe("4.5");
+      expect(challenge.pool_fee_source).toBe("live_rpc");
+      expect(challenge.shielded_required_atomic)
+        .toBe((5n * 10n ** 18n + feeAtomic).toString());
+      expect(challenge.wallet_instructions.join(" ")).toContain("SN_MAIN");
+      expect(challenge.wallet_instructions.join(" ")).toContain("4.5 STRK");
+      expect(challenge.wallet_api_actions[0].token)
+        .toBe("0x" + "11".repeat(32));
+      const verified = await verifyChannelGate(env, created.channel_id,
+        { ...member, challenge_id: challenge.challenge_id, tx_hash: "0x1234abcd" }) as any;
+      expect(verified.cleared).toBe(true);
+      expect(verified.network_id).toBe("starknet-mainnet");
+      expect(verified.token_gate.status).toBe("live_mainnet");
+      // Receipt was read from the mainnet RPC, not Sepolia.
+      expect(fetchMock.mock.calls.every((c: any[]) => c[0] === "https://rpc.example.invalid")).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const page = channelPage(created.channel_id);
+    expect(page).toContain("gateNetLabel()");
+    expect(page).not.toContain("GATE_TOKENS[gateInfo.token]");
   });
 });

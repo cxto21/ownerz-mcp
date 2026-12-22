@@ -11,7 +11,7 @@ import type { AuthContext, Env } from "../src/types";
 const enabled = { PRIVACY_BRIDGE_ENABLED: "true" } as Env;
 const auth = { accountId: "acct_1" } as AuthContext;
 
-function fakeEnv() {
+function fakeEnv(extra: Record<string, unknown> = {}) {
   const rows: Record<string, unknown>[] = [];
   const DB = {
     prepare(sql: string) {
@@ -51,15 +51,26 @@ function fakeEnv() {
       };
     },
   };
-  return { PRIVACY_BRIDGE_ENABLED: "true", DB } as unknown as Env;
+  return { PRIVACY_BRIDGE_ENABLED: "true", DB, ...extra } as unknown as Env;
 }
 
 describe("privacy bridge live testnet", () => {
-  it("status is live_testnet with pinned upstream, mainnet off", () => {
+  it("status is live_testnet, and live mainnet when approved", () => {
     const status = privacyBridgeStatus(enabled);
     expect(status.status).toBe("live_testnet");
     expect(status.execution_enabled).toBe(true);
     expect(status.mainnet_enabled).toBe(false);
+    const approved = privacyBridgeStatus({
+      PRIVACY_BRIDGE_ENABLED: "true", PRIVACY_BRIDGE_MAINNET_APPROVED: "true",
+    } as Env);
+    expect(approved.status).toBe("live_testnet_and_mainnet");
+    expect(approved.mainnet_enabled).toBe(true);
+    expect(approved.gates_before_mainnet).toEqual([]);
+    expect(approved.honest_limits.join("\n")).toContain("publicly linked");
+    expect(approved.starknet_mainnet.inboundAnonymizer)
+      .toBe("0x03a7e7f34e530f8ec00b1ff7eaca90a136311d9da7cb17a73203f813b56c86cb");
+    expect(approved.evm_mainnet.base.chainId).toBe(8453);
+    expect(approved.evm_mainnet.ethereum.chainId).toBe(1);
     expect(status.upstream.pinned.version).toBe(PRIVACY_BRIDGE_PIN.version);
     expect(status.starknet_sepolia.inboundAnonymizer).toBe(PRIVACY_BRIDGE_SEPOLIA.inboundAnonymizer);
     expect(privacyBridgeStatus({} as Env).status).toBe("gated_not_enabled");
@@ -78,10 +89,79 @@ describe("privacy bridge live testnet", () => {
     expect(out.plan.steps.join(" ")).toContain("never re-pay");
   });
 
-  it("rejects mainnet chains even if the approval flag is set", () => {
+  it("mainnet plan: Base/Ethereum CCTP to Starknet mainnet when approved", () => {
+    const mainnetEnv = {
+      PRIVACY_BRIDGE_ENABLED: "true", PRIVACY_BRIDGE_MAINNET_APPROVED: "true",
+      MAINNET_USDC_ADDRESS: `0x${"33".repeat(32)}`,
+      MAINNET_STRK_ADDRESS: `0x${"44".repeat(32)}`,
+    } as unknown as Env;
+    const out = planPrivacyBridge(mainnetEnv,
+      { direction: "evm_to_pool", evm_chain: "base", amount_usd: "25" });
+    expect(out.plan.is_mainnet).toBe(true);
+    expect(out.plan.evm_chain_id).toBe(8453);
+    expect(out.plan.evm_cctp_domain).toBe(6);
+    expect(out.plan.starknet_network).toBe("mainnet");
+    expect(out.plan.starknet_chain_id).toBe("SN_MAIN");
+    expect(out.plan.starknet_chain_id_felt).toBe("0x534e5f4d41494e");
+    expect(out.plan.starknet_cctp_domain).toBe(25);
+    expect(out.plan.contracts.evm_usdc).toBe("0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913");
+    expect(out.plan.contracts.evm_token_messenger_v2)
+      .toBe("0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d");
+    expect(out.plan.contracts.starknet_usdc).toBe(`0x${"33".repeat(32)}`);
+    expect(out.plan.contracts.pool)
+      .toBe("0x040337b1af3c663e86e333bab5a4b28da8d4652a15a69beee2b677776ffe812a");
+    expect(out.plan.contracts.anonymizer)
+      .toBe("0x03a7e7f34e530f8ec00b1ff7eaca90a136311d9da7cb17a73203f813b56c86cb");
+    expect(out.plan.execution_descriptor.iris_attestation_api)
+      .toBe("https://iris-api.circle.com");
+    expect(out.plan.execution_descriptor.starknet_rpc_url)
+      .toBe("https://starknet-rpc.publicnode.com");
+    expect(out.plan.execution_descriptor.pool_fee_strk).toBe("4.5");
+    expect(out.plan.steps.join(" ")).toContain("real USDC");
+    expect(out.plan.steps.join(" ")).toContain("publicly linked");
+    const eth = planPrivacyBridge(mainnetEnv,
+      { direction: "pool_to_evm", evm_chain: "ethereum", amount_usd: "5" });
+    expect(eth.plan.evm_chain_id).toBe(1);
+    expect(eth.plan.evm_cctp_domain).toBe(0);
+    expect(eth.plan.contracts.evm_usdc).toBe("0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48");
+    expect(eth.plan.contracts.anonymizer)
+      .toBe("0x009067f35d2cab3cb933f3d78793660402026f8fa31e041ca2cab4a8e9a49092");
+  });
+
+  it("rejects mainnet chains until the approval flag is set", () => {
+    expect(() => planPrivacyBridge(enabled, { evm_chain: "base", amount_usd: 25 }))
+      .toThrowError(/PRIVACY_BRIDGE_MAINNET_APPROVED/);
+    // Approved but Starknet mainnet token addresses unset: fail closed.
     const env = { PRIVACY_BRIDGE_ENABLED: "true", PRIVACY_BRIDGE_MAINNET_APPROVED: "true" } as Env;
     expect(() => planPrivacyBridge(env, { evm_chain: "base", amount_usd: 25 }))
-      .toThrowError(/Mainnet Privacy Bridge is disabled/);
+      .toThrowError(/MAINNET_USDC_ADDRESS/);
+  });
+
+  it("mainnet intent lifecycle polls production Iris, credential network bound", async () => {
+    const env = fakeEnv({
+      PRIVACY_BRIDGE_MAINNET_APPROVED: "true",
+      MAINNET_USDC_ADDRESS: `0x${"33".repeat(32)}`,
+      MAINNET_STRK_ADDRESS: `0x${"44".repeat(32)}`,
+    });
+    const mainnetAuth = { accountId: "acct_1", network: "starknet-mainnet" } as AuthContext;
+    const input = { direction: "evm_to_pool", evm_chain: "base", amount_usd: "5", idempotency_key: "m1" };
+    // Sepolia credential cannot create a mainnet intent.
+    await expect(createPrivacyBridgeIntent(env, auth, input))
+      .rejects.toThrowError(/starknet-mainnet/);
+    const created = await createPrivacyBridgeIntent(env, mainnetAuth, input);
+    expect(created.intent.network).toBe("starknet-mainnet");
+    expect(created.plan.is_mainnet).toBe(true);
+    const burn = "0x" + "ab".repeat(32);
+    await recordPrivacyBridgeBurn(env, mainnetAuth, created.intent.intent_id as string,
+      { burn_tx_hash: burn });
+    const polled = await getPrivacyBridgeIntent(env, mainnetAuth,
+      created.intent.intent_id as string, {
+        fetchFn: async (url) => {
+          expect(String(url)).toContain("https://iris-api.circle.com/v2/messages/6?transactionHash=" + burn);
+          return Response.json({ messages: [{ status: "complete", message: "0x1234", attestation: "0xabcd" }] });
+        },
+      });
+    expect(polled.intent.status).toBe("attestation_ready");
   });
 
   it("rejects negative, oversized, and over-precise amounts", () => {
@@ -94,7 +174,7 @@ describe("privacy bridge live testnet", () => {
     const tool = webCatalog().find((item) => item.id === "privacy_bridge");
     expect(tool?.availability).toBe("live");
     expect(tool?.runMode).toBe("panel");
-    expect(tool?.description).toContain("mainnet is off");
+    expect(tool?.description).toContain("publicly linked");
   });
 
   it("direction drives conditional fields and source/destination labels", () => {
@@ -128,10 +208,10 @@ describe("privacy bridge live testnet", () => {
     const created = await createPrivacyBridgeIntent(env, auth, input);
     // The /app panel joins these arrays on every Privacy Bridge button;
     // the intent response must carry them (regression: undefined.join).
-    expect(created.honest_limits.join("\n")).toContain("Testnet only");
-    expect(created.gates_before_mainnet.join("\n")).toContain("legal review");
+    expect(created.honest_limits.join("\n")).toContain("publicly linked");
+    expect(created.gates_before_mainnet.join("\n")).toContain("PRIVACY_BRIDGE_MAINNET_APPROVED");
     const dup = await createPrivacyBridgeIntent(env, auth, input);
-    expect(dup.honest_limits.join("\n")).toContain("Testnet only");
+    expect(dup.honest_limits.join("\n")).toContain("publicly linked");
     expect(dup.duplicate).toBe(true);
     expect(dup.intent.intent_id).toBe(created.intent.intent_id);
     await expect(createPrivacyBridgeIntent(env, auth, { ...input, amount_usd: "6" }))
@@ -172,9 +252,11 @@ describe("privacy bridge live testnet", () => {
       "Refusing to sign", "84532", "11155111",
       "publicly linked", "My bridge intents",
     ]) expect(html, needle).toContain(needle);
-    // No mainnet chain id is ever offered to a wallet prompt.
-    expect(html).not.toContain("PB_EVM_TESTNET_CHAIN_IDS = { 1:");
-    expect(html).not.toContain("8453:");
+    // Mainnet chain ids are offered only through the server plan, with
+    // real-funds copy and the SN_MAIN Starknet switch.
+    expect(html).toContain("8453:");
+    expect(html).toContain("real USDC");
+    expect(html).toContain("pbPoolFee");
   });
 
   it("plan carries every contract the popup executes against", () => {
