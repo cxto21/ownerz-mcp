@@ -731,43 +731,43 @@ export function agentsPage(data: AgentsPage, origin: string, detail?: AgentCard 
     </section>` : "";
   return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: "Starknet Agents", description: "Read-only ERC-8004 agent explorer for Starknet, by Ownerz. Strict STRK20, both, or public payment modes.", origin, path: "/agents" })}
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef2ff;background:#050716 url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef3ff;background:#02040a url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed}
 .wrap{max-width:1120px;margin:0 auto;padding:18px 18px 64px}
 ${NAVBAR_CSS}
-.hero{padding:44px 4px 10px}.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;color:#8fd8ff;text-transform:uppercase}
+.hero{padding:44px 4px 10px}.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;color:#99b0ff;text-transform:uppercase}
 h1{font-family:Orbitron,Inter,sans-serif;font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}
-.hero p{color:#b8c3e8;max-width:720px;line-height:1.6}
-.net-tabs{display:flex;gap:8px;margin:22px 0}.net-tab{padding:9px 16px;border-radius:999px;border:1px solid rgba(143,216,255,.4);color:#dbe4ff;text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px}
-.net-tab.on{background:linear-gradient(145deg,rgba(20,220,190,.3),rgba(120,90,255,.3));color:#fff;border-color:rgba(20,220,190,.6)}
-.stats{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 20px}.stat{border:1px solid rgba(143,216,255,.3);border-radius:16px;padding:12px 18px;background:rgba(10,16,48,.55)}
-.stat b{font-size:22px;display:block}.stat span{color:#aebadd;font-size:12px}
+.hero p{color:#a9b6d9;max-width:720px;line-height:1.6}
+.net-tabs{display:flex;gap:8px;margin:22px 0}.net-tab{padding:9px 16px;border-radius:2px;border:1px solid rgba(112,145,255,.4);color:#d2ddf7;text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px}
+.net-tab.on{background:linear-gradient(145deg,rgba(112,145,255,.3),rgba(112,145,255,.3));color:#fff;border-color:rgba(112,145,255,.6)}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 20px}.stat{border:1px solid rgba(112,145,255,.3);border-radius:2px;padding:12px 18px;background:rgba(10,16,48,.55)}
+.stat b{font-size:22px;display:block}.stat span{color:#a9b6d9;font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.agent-card{border:1px solid rgba(143,216,255,.3);border-radius:18px;padding:18px;background:linear-gradient(160deg,rgba(18,26,72,.72),rgba(7,11,38,.72));min-width:0}
+.agent-card{border:1px solid rgba(112,145,255,.3);border-radius:2px;padding:18px;background:linear-gradient(160deg,rgba(5,8,18,.72),rgba(2,4,10,.72));min-width:0}
 .agent-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.agent-id{font-family:"IBM Plex Mono",monospace;color:#8fd8ff;font-size:12px}
-.badge{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:999px;border:1px solid}
-.mode-private{color:#7dffd4;border-color:rgba(20,220,190,.7);background:rgba(20,220,190,.14)}
-.mode-both{color:#cdb8ff;border-color:rgba(150,110,255,.7);background:rgba(120,90,255,.16)}
+.agent-id{font-family:"IBM Plex Mono",monospace;color:#99b0ff;font-size:12px}
+.badge{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:2px;border:1px solid}
+.mode-private{color:#99b0ff;border-color:rgba(112,145,255,.7);background:rgba(112,145,255,.14)}
+.mode-both{color:#99b0ff;border-color:rgba(150,110,255,.7);background:rgba(112,145,255,.16)}
 .mode-public{color:#ffd98a;border-color:rgba(255,190,80,.6);background:rgba(255,190,80,.1)}
-.mode-none{color:#93a3cf;border-color:rgba(147,163,207,.45)}
+.mode-none{color:#7180a2;border-color:rgba(147,163,207,.45)}
 .agent-card h3{margin:12px 0 6px;font-size:17px;overflow-wrap:anywhere}
-.agent-card p{color:#b8c3e8;font-size:13.5px;line-height:1.55;margin:0 0 12px;overflow-wrap:anywhere}
-.services{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.services span{font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(143,216,255,.12);color:#cfe6ff}
-.agent-meta{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:#93a3cf;border-top:1px solid rgba(143,216,255,.16);padding-top:10px}
-.agent-link{color:#8fd8ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-block;margin-top:12px}
-.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:28px 0;color:#aebadd;font-size:13px}
-.pager a{padding:9px 16px;border-radius:999px;border:1px solid rgba(143,216,255,.4);color:#fff;text-decoration:none}
-.detail{border:1px solid rgba(20,220,190,.45);border-radius:20px;padding:22px;background:rgba(8,14,44,.78);margin-bottom:22px}
+.agent-card p{color:#a9b6d9;font-size:13.5px;line-height:1.55;margin:0 0 12px;overflow-wrap:anywhere}
+.services{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.services span{font-size:11px;padding:4px 9px;border-radius:2px;background:rgba(112,145,255,.12);color:#eef3ff}
+.agent-meta{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:#7180a2;border-top:1px solid rgba(112,145,255,.16);padding-top:10px}
+.agent-link{color:#99b0ff;text-decoration:none;font-size:13px;font-weight:600;display:inline-block;margin-top:12px}
+.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin:28px 0;color:#a9b6d9;font-size:13px}
+.pager a{padding:9px 16px;border-radius:2px;border:1px solid rgba(112,145,255,.4);color:#fff;text-decoration:none}
+.detail{border:1px solid rgba(112,145,255,.45);border-radius:2px;padding:22px;background:rgba(8,14,44,.78);margin-bottom:22px}
 .detail dl{display:grid;grid-template-columns:170px 1fr;gap:8px 16px;font-size:13.5px}
-.detail dt{color:#93a3cf}.detail dd{margin:0;overflow-wrap:anywhere}
-.note{color:#93a3cf;font-size:12.5px;line-height:1.6;max-width:760px}
+.detail dt{color:#7180a2}.detail dd{margin:0;overflow-wrap:anywhere}
+.note{color:#7180a2;font-size:12.5px;line-height:1.6;max-width:760px}
 @media(max-width:640px){.detail dl{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 ${navbarHtml("/agents")}
 <section class="hero"><div class="eyebrow">// ERC-8004 · Starknet · read-only preview</div>
 <h1>Private agents,<br>discoverable.</h1>
 <p>The Starknet agent registry, explored the Ownerz way. Every agent declares how it gets paid:
-<b style="color:#7dffd4">strict STRK20</b> (private pool only), <b style="color:#cdb8ff">both</b>, or public.
+<b style="color:#99b0ff">strict STRK20</b> (private pool only), <b style="color:#99b0ff">both</b>, or public.
 ERC-8004 defines identity, not payments — the mode lives in the registration file and is enforced by the agent's endpoint.</p></section>
 <div class="net-tabs">${netTab("sepolia", "Sepolia")}${netTab("mainnet", "Mainnet")}</div>
 <div class="stats"><div class="stat"><b>${total}</b><span>agents registered · ${AGENT_REGISTRIES[network].label}</span></div>

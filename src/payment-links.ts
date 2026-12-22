@@ -421,7 +421,7 @@ export function qrSvg(text: string, size = 220): string {
       if (qr.modules.data[y * count + x]) rects += `<rect x="${x + margin}" y="${y + margin}" width="1" height="1"/>`;
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${size}" height="${size}" role="img" aria-label="QR code for this payment link"><rect width="${dim}" height="${dim}" fill="#fff"/><g fill="#0a1030">${rects}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${size}" height="${size}" role="img" aria-label="QR code for this payment link"><rect width="${dim}" height="${dim}" fill="#fff"/><g fill="#0c1220">${rects}</g></svg>`;
 }
 
 function esc(value: string): string {
@@ -431,23 +431,23 @@ function esc(value: string): string {
 
 export const PAGE_CSS = `
 *{box-sizing:border-box}html,body{overflow-x:clip}
-body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef2ff;background:#05081f url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed;min-height:100vh}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef3ff;background:#05081f url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed;min-height:100vh}
 .wrap{max-width:880px;margin:0 auto;padding:18px 16px 64px}
-.card{margin-top:22px;border:1px solid rgba(143,216,255,.35);border-radius:22px;padding:26px;background:linear-gradient(145deg,rgba(16,24,68,.52),rgba(6,10,34,.42));backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.card{margin-top:22px;border:1px solid rgba(112,145,255,.35);border-radius:2px;padding:26px;background:linear-gradient(145deg,rgba(5,8,18,.52),rgba(2,4,10,.42));backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35)}
 h1{font-family:Orbitron,Inter,sans-serif;letter-spacing:.04em;margin:6px 0 10px;font-size:clamp(24px,5vw,38px)}
-.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#8fd8ff}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#99b0ff}
 .amount{font-size:clamp(30px,7vw,48px);font-weight:800;margin:10px 0}
-.small{color:#b8c3e8;line-height:1.55}
-button{min-height:48px;font:inherit;font-weight:700;border-radius:14px;border:1px solid rgba(143,216,255,.45);background:rgba(56,189,248,.18);color:#fff;padding:14px 18px;cursor:pointer;width:100%;margin-top:12px}
+.small{color:#a9b6d9;line-height:1.55}
+button{min-height:48px;font:inherit;font-weight:700;border-radius:2px;border:1px solid rgba(112,145,255,.45);background:rgba(56,189,248,.18);color:#fff;padding:14px 18px;cursor:pointer;width:100%;margin-top:12px}
 button.secondary{background:rgba(167,139,250,.16)}
 button:disabled{opacity:.45;cursor:not-allowed}
-button small{display:block;font-weight:500;color:#b8c3e8;margin-top:3px}
-input,select{width:100%;min-height:48px;font-size:16px;font:inherit;padding:12px;border-radius:12px;border:1px solid rgba(143,216,255,.35);background:rgba(6,10,34,.55);color:#fff;margin-top:6px}
-label{display:block;margin-top:14px;font-size:13px;color:#b8c3e8}
+button small{display:block;font-weight:500;color:#a9b6d9;margin-top:3px}
+input,select{width:100%;min-height:48px;font-size:16px;font:inherit;padding:12px;border-radius:2px;border:1px solid rgba(112,145,255,.35);background:rgba(2,4,10,.55);color:#fff;margin-top:6px}
+label{display:block;margin-top:14px;font-size:13px;color:#a9b6d9}
 .status{margin-top:16px;line-height:1.55;overflow-wrap:anywhere}
-.qr{background:#fff;border-radius:16px;padding:12px;width:fit-content;margin:16px auto}
+.qr{background:#fff;border-radius:2px;padding:12px;width:fit-content;margin:16px auto}
 .center{text-align:center}
-.linkrow{border-top:1px solid rgba(143,216,255,.2);padding:14px 0;overflow-wrap:anywhere}
+.linkrow{border-top:1px solid rgba(112,145,255,.2);padding:14px 0;overflow-wrap:anywhere}
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Orbitron:wght@600;800&family=IBM+Plex+Mono:wght@500;600&display=swap");
 `;
 
@@ -516,7 +516,7 @@ async function api(path,options){const r=await fetch(path,{headers:{"content-typ
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function loadLinks(){
   const {r,d}=await api("/api/payment-links");
-  if(r.status===401){statusEl.innerHTML='Connect and verify your wallet on the <a href="/" style="color:#8fd8ff">home page</a> first, then come back. Your session is shared.';return}
+  if(r.status===401){statusEl.innerHTML='Connect and verify your wallet on the <a href="/" style="color:#99b0ff">home page</a> first, then come back. Your session is shared.';return}
   if(!r.ok){statusEl.textContent=d.detail||"Could not load links";return}
   statusEl.textContent="Session active. Create a link or share an existing one.";
   document.querySelector("#linksList").innerHTML=(d.payment_links||[]).slice(0,20).map(l=>

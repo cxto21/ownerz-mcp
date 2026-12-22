@@ -583,7 +583,7 @@ export function usernameProfilePage(view: Awaited<ReturnType<typeof resolveUsern
   // an ML-DSA-44 post-quantum signature (dual credential). It is not an
   // identity verification and does not make the funding rails PQC.
   const pqcBadge = view.pqc_required
-    ? ` <span class="pqc-badge" title="PQC-signed: controlling this username requires an ML-DSA-44 post-quantum signature in addition to ECDSA P-256. It does not verify identity and does not make payment rails post-quantum." style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-left:10px;padding:4px 10px 4px 6px;border:1px solid rgba(20,220,190,.45);border-radius:999px;background:rgba(20,220,190,.10);font-size:13px;font-weight:600;letter-spacing:.02em;white-space:nowrap"><img src="/assets/ownerz-butterfly-favicon-32.png?v=${FAVICON_VERSION}" alt="" width="20" height="20" style="display:block">PQC-signed</span>`
+    ? ` <span class="pqc-badge" title="PQC-signed: controlling this username requires an ML-DSA-44 post-quantum signature in addition to ECDSA P-256. It does not verify identity and does not make payment rails post-quantum." style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-left:10px;padding:4px 10px 4px 6px;border:1px solid rgba(112,145,255,.45);border-radius:2px;background:rgba(112,145,255,.10);font-size:13px;font-weight:600;letter-spacing:.02em;white-space:nowrap"><img src="/assets/ownerz-butterfly-favicon-32.png?v=${FAVICON_VERSION}" alt="" width="20" height="20" style="display:block">PQC-signed</span>`
     : "";
   const body = `<main class="card center">
     <p class="eyebrow">// Ownerz username · private bearer credential</p>

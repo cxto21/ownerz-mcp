@@ -579,7 +579,7 @@ export function claimPage(badge: Awaited<ReturnType<typeof getPublicBadge>>): st
     <p class="eyebrow">// Soulbound badge · ${esc(badge.network)}</p>
     <h1>${esc(String(badge.name))}</h1>
     ${badge.event_name ? `<p class="amount" style="font-size:clamp(18px,4vw,26px)">${esc(String(badge.event_name))}</p>` : ""}
-    ${badge.image_url ? `<p><img src="${esc(String(badge.image_url))}" alt="" style="max-width:min(320px,80vw);border-radius:18px"></p>` : ""}
+    ${badge.image_url ? `<p><img src="${esc(String(badge.image_url))}" alt="" style="max-width:min(320px,80vw);border-radius:2px"></p>` : ""}
     ${badge.description ? `<p class="small">${esc(String(badge.description))}</p>` : ""}
     <p class="small">${badge.claims_recorded ?? 0} / ${badge.max_claims} claimed · claim window ends ${new Date(badge.expires_at * 1000).toUTCString()}</p>
     <p class="small">${esc(badge.privacy_note)}</p>
@@ -629,7 +629,7 @@ async function api(path,options){const r=await fetch(path,{headers:{"content-typ
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function loadBadges(){
   const {r,d}=await api("/api/soulbound-badges");
-  if(r.status===401){statusEl.innerHTML='Connect and verify your wallet on the <a href="/" style="color:#8fd8ff">home page</a> first, then come back. Your session is shared.';return}
+  if(r.status===401){statusEl.innerHTML='Connect and verify your wallet on the <a href="/" style="color:#99b0ff">home page</a> first, then come back. Your session is shared.';return}
   if(!r.ok){statusEl.textContent=d.detail||"Could not load badges";return}
   statusEl.textContent="Session active. Create a badge or share an existing claim link.";
   document.querySelector("#badgesList").innerHTML=(d.soulbound_badges||[]).slice(0,20).map(b=>
