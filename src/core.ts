@@ -153,7 +153,7 @@ export function quote(
       quote_note: "Maximum for the 10-minute cap. Duration is auto-detected from the media before charging; the exact charge is 5 credits for the first minute + 2 per extra started minute, and media over 10 minutes is rejected with no charge.",
     } : {}),
     usd_reference: creditsToUsd(credits),
-    equivalence: "100 credits = 1 USDC = USD 1 reference; 1 credit = USD 0.01",
+    equivalence: "100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01",
     currency: "OWNERZ_CREDIT",
     privacy_level: tool.privacyLevel,
     content_access: tool.contentAccess,
