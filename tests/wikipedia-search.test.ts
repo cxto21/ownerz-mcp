@@ -4,6 +4,7 @@ import {
   normalizeWikipediaQuery,
   shapeWikipediaResults,
   wikipediaApiUrl,
+  wikipediaArticleApiUrl,
   wikipediaSearchTool,
 } from "../src/tools/wikipedia-search";
 import { findTool, quoteCredits } from "../src/tools/registry";
@@ -34,6 +35,8 @@ describe("wikipedia_search", () => {
     expect(() => validateToolInput(tool, { query: "x", language: "xx" })).toThrow(/language must be/);
     expect(() => validateToolInput(tool, { query: "x", limit: 11 })).toThrow(/limit must be 1-10/);
     expect(() => validateToolInput(tool, { query: "x", url: "https://evil.example" })).toThrow(/unknown input field/);
+    expect(() => validateToolInput(tool, { query: "x", mode: "delete" })).toThrow(/mode must be search or read/);
+    expect(() => validateToolInput(tool, { query: "Abstract art", mode: "read" })).not.toThrow();
   });
 
   it("builds the official API URL on the allowlisted edition host only", () => {
@@ -56,6 +59,25 @@ describe("wikipedia_search", () => {
     expect(out.license).toBe("CC BY-SA 4.0");
     expect(out.attribution).toContain("Wikipedia contributors");
     expect(out.returned).toBe(3);
+  });
+
+
+  it("reads one article by exact title through the same endpoint", async () => {
+    const url = new URL(wikipediaArticleApiUrl("Abstract art", "en"));
+    expect(url.origin).toBe("https://en.wikipedia.org");
+    expect(url.searchParams.get("titles")).toBe("Abstract art");
+    expect(url.searchParams.get("redirects")).toBe("1");
+    expect(url.searchParams.get("exsentences")).toBe("12");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      query: { pages: [{ pageid: 147847, title: "Abstract art", extract: "Longer article intro.", fullurl: "https://en.wikipedia.org/wiki/Abstract_art" }] },
+    }), { status: 200 })));
+    const out = await wikipediaSearchTool.run!(
+      { query: "Abstract art", mode: "read", language: "en" }, {} as never,
+    ) as { mode: string; article: { title: string }; results: unknown[]; license: string };
+    expect(out.mode).toBe("read");
+    expect(out.article.title).toBe("Abstract art");
+    expect(out.results).toHaveLength(1);
+    expect(out.license).toBe("CC BY-SA 4.0");
   });
 
   it("is free with courtesy caps", () => {
@@ -155,5 +177,15 @@ describe("wikipedia_search", () => {
     expect(html).toContain("wikipedia_search");
     expect(html).toContain("Search Wikipedia");
     expect(html).toContain("CC BY-SA 4.0");
+    // Human-first result view with the robot JSON one toggle away, and
+    // result cards that feed the next query back into the same endpoint.
+    expect(html).toContain('id="wikipediaHumanView"');
+    expect(html).toContain("JSON · agents");
+    expect(html).toContain("Read article");
+    expect(html).toContain("Search this title");
+    expect(html).toContain('id="wikipediaBack"');
+    expect(html).toContain('id="wikipediaRefine"');
+    expect(html).toContain('mode: "read"');
+    expect(html).toContain("Human view first; JSON stays available for agents.");
   });
 });
