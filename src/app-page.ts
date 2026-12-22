@@ -582,6 +582,7 @@ function selectTool(id, open, push) {
   // creation form here.
   if (open && !SEASON_MODE && id === "private_agent") { window.location.href = "/agent"; return; }
   if (open && !SEASON_MODE && id === "secret_vault") { window.location.href = "/vault"; return; }
+  if (open && !SEASON_MODE && id === "trade_room") { window.location.href = "/trade"; return; }
   if (open && !SEASON_MODE && id === "private_channels"
       && new URLSearchParams(window.location.search).get("create") !== "1") {
     window.location.href = "/chats";
