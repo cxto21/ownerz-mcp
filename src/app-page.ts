@@ -150,9 +150,9 @@ ${SIGNING_SHEET_CSS}
 <main>
   ${navbarHtml("/app")}
   <section class="hero">
-    <p class="tag">// Web app · Sepolia testnet · no agent required</p>
+    <p class="tag">// Web app · Starknet mainnet + Sepolia testnet · no agent required</p>
     <h1>Run the tools yourself.</h1>
-    <p>Free tools run with no payment. Paid tools show the exact credits and USD on the Run button before anything is charged.</p>
+    <p>Free tools run with no payment. Paid tools show the exact credits and USD on the Run button before anything is charged. Use the network selector to switch between Sepolia testnet (welcome/trial credits) and mainnet (real money, topped-up credits; caps USD 10 per intent, USD 20 per account per day, USD 200 global per day).</p>
     <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="/free-tools">Free tools</a><a class="secondary" href="#connect-agent-app">Connect your agent</a></div>
   </section>
 
@@ -187,7 +187,7 @@ ${SIGNING_SHEET_CSS}
       <button id="refreshBalance" class="secondary" type="button">Refresh balance</button>
       <button id="disconnectWallet" class="secondary" type="button" hidden>Disconnect</button>
     </div>
-    <p class="small">Sign once and your session lasts 7 days on this browser, shared between the home page and this app. Local free tools work without an account. New wallets get 125 free testnet credits.</p>
+    <p class="small">Sign once and your session lasts 7 days on this browser, shared between the home page and this app. Local free tools work without an account. New wallets get 125 free welcome/trial credits on Sepolia testnet only; a mainnet balance starts at zero and is topped up. Operated by Exponencial INC SAS.</p>
     ${signingSheetHtml("session")}
     <details class="advanced-params"><summary>Use an API key instead</summary>
     <label for="apiKeyInput">Paste an existing Ownerz API key (memory only in this tab; cleared on disconnect or reload, never stored)</label>
@@ -649,7 +649,7 @@ async function refreshBalance() {
   } catch {}
   sessionActive = false; sessionWallet = "";
   const key = apiKey();
-  if (!key) { $("#accountStatus").textContent = "Not connected yet. Connect your wallet above (100 welcome + 25 trial = 125 initial credits), or paste an API key. Local free tools work without an account."; return null; }
+  if (!key) { $("#accountStatus").textContent = "Not connected yet. Connect your wallet above (100 welcome + 25 trial = 125 initial credits on Sepolia testnet; mainnet is topped up), or paste an API key. Local free tools work without an account."; return null; }
   try {
     const data = await fetchJson("/api/balance", {});
     $("#disconnectWallet").hidden = false;
@@ -825,12 +825,22 @@ function applyQuoteGate(tool) {
   const note = $("#quoteNote");
   const label = tool.runLabel || "Run tool";
   if (!isChargeable(tool)) {
-    const blocked = tool.id === "proton_translate" && !paramValue("lumo_api_key", tool.id).trim();
+    const ownKey = tool.id === "proton_translate" && Boolean(paramValue("lumo_api_key", tool.id).trim());
+    const onMainnet = (() => { try { return localStorage.getItem("ownerz_network_view") === "mainnet"; } catch { return false; } })();
+    // Ownerz-key translation is mainnet-only and live when configured:
+    // on mainnet without an own key the run stays enabled at the exact
+    // declared price and the server rejects with no charge if the
+    // Ownerz key is not configured. On Sepolia it needs an own key.
+    const blocked = tool.id === "proton_translate" && !ownKey && !onMainnet;
+    const ownerzKeyCredits = Math.max(1, Math.ceil(paramValue("text", tool.id).length / 5000));
     run.disabled = blocked;
-    run.textContent = blocked ? label + " · add your Lumo key" : freeRunLabel(tool);
+    run.textContent = blocked ? label + " · add your Lumo key or switch to mainnet"
+      : tool.id === "proton_translate" && !ownKey ? label + " · " + ownerzKeyCredits + " mainnet credit" + (ownerzKeyCredits === 1 ? "" : "s")
+      : freeRunLabel(tool);
     note.textContent = blocked
-      ? "Ownerz-key translation is mainnet only and mainnet is not open yet. Paste your own Lumo session key to translate now — you pay Proton per token, no Ownerz credits."
-      : tool.id === "private_agent" ? "No Ownerz credits for inference: you pay Proton per token with your own key."
+      ? "Paste your own Lumo session key to translate now (you pay Proton per token, no Ownerz credits), or switch the network selector to mainnet: Ownerz-key translation runs there at 1 credit per started 5,000 characters when configured."
+      : tool.id === "proton_translate" && !ownKey ? "Ownerz-key mode on mainnet: " + ownerzKeyCredits + " mainnet credit" + (ownerzKeyCredits === 1 ? "" : "s") + " for this text (1 per started 5,000 characters), charged only if translation succeeds. If the Ownerz key is not configured the server rejects with no charge; or paste your own Lumo key and pay Proton directly."
+      : tool.id === "private_agent" ? "With your own Lumo key you pay Proton per token and Ownerz charges no credits for inference. Ownerz-key chat runs on mainnet with mainnet credits when configured."
       : tool.id === "privacy_bridge" ? "No Ownerz credits. You move your own testnet USDC and pay network + pool fees; see the preflight below."
       : "No Ownerz credits are charged for this run.";
     quoteGateState = { state: blocked ? "blocked" : "free", credits: 0, isMaximum: false, fingerprint: inputFingerprint(tool), note: note.textContent };
@@ -839,7 +849,7 @@ function applyQuoteGate(tool) {
   const gate = quoteGateState;
   if (gate.state === "blocked") {
     run.disabled = true;
-    run.textContent = label + " · not on testnet";
+    run.textContent = label + " · not on this network";
     note.textContent = gate.note;
     return;
   }
@@ -929,7 +939,7 @@ async function requestQuote(tool, manual) {
   } catch (error) {
     if (seq !== quoteSeq || !isCurrentScope(scope)) return;
     const message = String(error.message || error);
-    const blocked = /mainnet|tool_unavailable_on_network|not open yet/i.test(message);
+    const blocked = /mainnet|tool_unavailable_on_network/i.test(message);
     quoteGateState = { state: blocked ? "blocked" : "unquoted", credits: null, isMaximum: false, fingerprint, note: message };
     applyQuoteGate(tool);
     if (manual) setStatus(message, scope);
@@ -985,7 +995,9 @@ function renderPreflight(tool) {
   const sheet = tool.id === "private_channels" ? UX_COPY.signing.gate : UX_COPY.signing.payment;
   box.innerHTML = "";
   const title = document.createElement("strong");
-  title.textContent = "Private payment preflight · Starknet Sepolia testnet";
+  title.textContent = tool.id === "private_channels" || tool.id === "privacy_bridge"
+    ? "Private payment preflight · Starknet Sepolia testnet"
+    : "Private payment preflight · selected network (mainnet is real money; Sepolia is testnet)";
   const list = document.createElement("ol");
   for (const rung of UX_COPY.ladder) {
     const item = document.createElement("li");
@@ -1006,6 +1018,7 @@ function renderPreflight(tool) {
   box.append(title, list, fee, signTitle, signList);
 }
 loadPoolFee();
+window.addEventListener("ownerz:network", () => { refreshQuoteGateNote(); const tool = currentTool(); if (tool && modalOpen) renderPreflight(tool); });
 $("#quoteButton").addEventListener("click", async () => {
   const tool = currentTool();
   await requestQuote(tool, true);
