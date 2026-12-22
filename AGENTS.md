@@ -18,14 +18,32 @@ and coding agents working in this repository.
 Migrate everything that can be post-quantum today; name honestly
 what cannot. See `docs/pqc.md` for the live layer table.
 
+**Criterion: PQC-first, never the bottleneck.** Ownerz must never be
+the reason a user, agent, or integration cannot move to post-quantum
+cryptography. Whenever the client and the underlying technology
+support PQC, use PQC. Hybrid classical+PQC is a transition and
+interoperability mode, not the destination. Classical-only operation
+is a fallback for real-world usability only when PQC is unavailable,
+and it must be explicit, labeled per layer, and never a silent
+downgrade. New features ship PQC-ready from day one: negotiated
+algorithm selection, versioned algorithm identifiers on every stored
+or signed object, and a re-wrap / re-sign / migration path, so moving
+to PQC never requires reimplementing the product. When an upstream
+dependency is still classical, isolate it behind an adapter, name it
+honestly, and keep every Ownerz-controlled layer PQC-first so the
+dependency — not Ownerz — is the only thing left to upgrade.
+
 - **Transport:** TLS 1.3; prefer hybrid X25519MLKEM768 key exchange
   wherever the platform negotiates it. Never force a PQC-only mode
   that breaks non-PQC peers without an explicit product decision.
 - **Symmetric:** AES-256-GCM only. AES-256 is PQ-resistant
   (Grover ~2^128); do not downgrade to AES-128.
-- **Key establishment / envelope wrap:** hybrid ML-KEM-768 combined
-  with the classical secret via HKDF, so breaking one layer does not
-  unwrap. Version every envelope; legacy records must still decrypt.
+- **Key establishment / envelope wrap:** PQC-first ML-KEM-768 via
+  HKDF-SHA-512 wherever the client supports it; hybrid X25519 +
+  ML-KEM-768 only as a labeled transition/interop mode; classical
+  only as explicit labeled opt-in, never a silent downgrade. Version
+  every envelope with its algorithm id; legacy records must still
+  decrypt and rewrap without re-encrypting payloads.
 - **Signatures:** dual-sign Ed25519 + ML-DSA-44 where the runtime
   supports it. Falcon is a signature scheme, never encryption.
 - **Hashes:** SHA-512 (or SHA-384) for new token hashes, verifiers,
