@@ -296,7 +296,7 @@ function priceBadge(tool) {
   if (tool.trulyFree) return "Free";
   if (tool.network_badge && tool.network_badge.includes("Mainnet only") && tool.id !== "image_resize") return "Mainnet only · from " + tool.baseCredits + " credits";
   if (tool.baseCredits === 0) return "No Ownerz credits";
-  return "from " + tool.baseCredits + " credits ($" + (tool.baseCredits / 100).toFixed(2) + ")";
+  return "from " + tool.baseCredits + " credits (~$" + (tool.baseCredits / 100).toFixed(2) + ")";
 }
 function badgesHtml(tool) {
   let html = '<span class="badge">' + priceBadge(tool) + "</span>";
@@ -426,7 +426,7 @@ function renderWorkspace() {
   $("#workspaceDescription").textContent = tool.description;
   $("#workspaceBadges").innerHTML = badgesHtml(tool);
   $("#metaQuote").textContent = tool.baseCredits === 0
-    ? "Free ($0)"
+    ? "Free (~$0)"
     : "from " + tool.baseCredits + " credits" + (tool.variableCredits ? " + " + tool.variableCredits + " / " + tool.variableUnit : "");
   $("#metaPrivacy").textContent = PRIVACY_LABELS[tool.privacyLevel] || tool.privacyLevel;
   $("#metaProvider").textContent = PROVIDER_LABELS[tool.provider] || tool.provider;
@@ -643,7 +643,7 @@ async function refreshBalance() {
       sessionActive = true; sessionWallet = sess.wallet_address || "";
       $("#disconnectWallet").hidden = false;
       $("#connectWallet").textContent = "Wallet session active";
-      $("#accountStatus").textContent = "Connected as " + String(sessionWallet).slice(0, 10) + "... Balance: " + sess.available_credits + " credits (100 credits = USD 1 reference). Session shared with the home page; no signature needed here.";
+      $("#accountStatus").textContent = "Connected as " + String(sessionWallet).slice(0, 10) + "... Balance: " + sess.available_credits + " credits (100 credits ≈ ~USD 1 estimated reference; credits only, no external cash value). Session shared with the home page; no signature needed here.";
       window.dispatchEvent(new Event("ownerz:session"));
       knownBalance = sess.available_credits; loadMemoryWarnings(); refreshQuoteGateNote(); return sess.available_credits;
     }
@@ -654,7 +654,7 @@ async function refreshBalance() {
   try {
     const data = await fetchJson("/api/balance", {});
     $("#disconnectWallet").hidden = false;
-    $("#accountStatus").textContent = "Connected with API key (memory only in this tab). Balance: " + data.available_credits + " credits (100 credits = USD 1 reference).";
+    $("#accountStatus").textContent = "Connected with API key (memory only in this tab). Balance: " + data.available_credits + " credits (100 credits ≈ ~USD 1 estimated reference; credits only, no external cash value).";
     knownBalance = data.available_credits; loadMemoryWarnings(); refreshQuoteGateNote(); return data.available_credits;
   } catch (error) { $("#accountStatus").textContent = "API key not accepted: " + error.message + " Connect your wallet above instead."; return null; }
 }
@@ -785,7 +785,7 @@ $("#copyButton").addEventListener("click", async () => {
   setStatus(wasLink ? "Link copied." : "Result copied.", scope);
 });
 // Quote-gated Run (P0): a chargeable run stays disabled until an exact
-// quote for the current input is on the button (credits + USD, 100 = $1).
+// quote for the current input is on the button (credits + USD, 100 = ~$1).
 // Any input change invalidates the quote and re-quotes automatically.
 const PANEL_PAID = new Set(["private_channels", "hosted_memory", "paid_file_unlock", "usernames"]);
 let quoteGateState = { state: "unquoted", credits: null, isMaximum: false, fingerprint: "", note: "" };
@@ -801,11 +801,11 @@ function freeRunLabel(tool) {
   if (tool.id === "private_agent") return (tool.runLabel || "Open chat") + " · you pay Proton";
   if (tool.id === "privacy_bridge") return (tool.runLabel || "Start") + " · own funds + fees";
   if (tool.id === "proton_translate") return (tool.runLabel || "Translate") + " · your Lumo key pays Proton";
-  return (tool.runLabel || "Run tool") + " · Free ($0)";
+  return (tool.runLabel || "Run tool") + " · Free (~$0)";
 }
 function priceLabel(credits, isMaximum) {
-  if (!credits) return "Free ($0)";
-  return (isMaximum ? "up to " : "") + credits + " credits ($" + (credits / 100).toFixed(2) + ")";
+  if (!credits) return "Free (~$0)";
+  return (isMaximum ? "up to " : "") + credits + " credits (~$" + (credits / 100).toFixed(2) + ")";
 }
 function inputFingerprint(tool) {
   const parts = [tool.id];
@@ -881,7 +881,7 @@ function applyQuoteGate(tool) {
   }
   run.disabled = false;
   run.textContent = label + " · " + price;
-  note.textContent = "Exact quote: " + price + " (100 credits = $1)."
+  note.textContent = "Exact quote: " + price + " (100 credits ≈ ~$1 estimated reference)."
     + (knownBalance !== null && gate.credits ? " Balance " + knownBalance + " → " + (knownBalance - gate.credits) + " credits." : "")
     + (gate.credits ? " Charged only if the run succeeds; failures refund." : " No payment needed; wallet sign-in only.")
     + (gate.note ? " " + gate.note : "");
