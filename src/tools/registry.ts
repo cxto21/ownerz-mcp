@@ -50,7 +50,7 @@ export const TOOL_MODULES: ToolModule[] = [
 // what one run costs Ownerz and where it may run.
 export const TOOLS: ToolManifest[] = TOOL_MODULES.map(({manifest:m}) => {
   const cost = toolCostClassification(m.id);
-  return {...m,availability:m.availability??"live",baseUsdReference:creditsToUsd(m.baseCredits),variableUsdReference:creditsToUsd(m.variableCredits),priceLabel:m.baseCredits===0?"Free ($0)":`from ${formatUsd(m.baseCredits)} (${m.baseCredits} credits)`,
+  return {...m,availability:m.availability??"live",baseUsdReference:creditsToUsd(m.baseCredits),variableUsdReference:creditsToUsd(m.variableCredits),priceLabel:m.baseCredits===0?"Free (~$0)":`from ${formatUsd(m.baseCredits)} (${m.baseCredits} credits)`,
     marginal_cost:cost.marginal_cost,networks:[...cost.networks],
     ...(cost.mainnet_only_modes?{mainnet_only_modes:[...cost.mainnet_only_modes]}:{}),
     ...(cost.cost_note?{cost_note:cost.cost_note}:{})};
