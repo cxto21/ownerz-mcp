@@ -1,13 +1,1 @@
-//! Ownerz checkout contracts: an exactly-once payment escrow, the STRK20
-//! privacy helper that deposits pool funds into it, and the STRK20 gate
-//! anonymizer that proves a shielded-STRK threshold for token-gated
-//! private channels.
-//!
-//! Sepolia lab code, unaudited. See README.md for the deployment runbook,
-//! trust assumptions, and the gates that must clear before mainnet use.
-
-pub mod checkout;
-pub mod gate;
-pub mod helper;
-pub mod interfaces;
-pub mod mock_erc20;
+Ly8hIE93bmVyeiBjaGVja291dCBjb250cmFjdHM6IGFuIGV4YWN0bHktb25jZSBwYXltZW50IGVzY3JvdywgdGhlIFNUUksyMAovLyEgcHJpdmFjeSBoZWxwZXIgdGhhdCBkZXBvc2l0cyBwb29sIGZ1bmRzIGludG8gaXQsIGFuZCB0aGUgU1RSSzIwIGdhdGUKLy8hIGFub255bWl6ZXIgdGhhdCBwcm92ZXMgYSBzaGllbGRlZC1TVFJLIHRocmVzaG9sZCBmb3IgdG9rZW4tZ2F0ZWQKLy8hIHByaXZhdGUgY2hhbm5lbHMuCi8vIQovLyEgU2Vwb2xpYSBsYWIgY29kZSwgdW5hdWRpdGVkLiBTZWUgUkVBRE1FLm1kIGZvciB0aGUgZGVwbG95bWVudCBydW5ib29rLAovLyEgdHJ1c3QgYXNzdW1wdGlvbnMsIGFuZCB0aGUgZ2F0ZXMgdGhhdCBtdXN0IGNsZWFyIGJlZm9yZSBtYWlubmV0IHVzZS4KCnB1YiBtb2QgY2hlY2tvdXQ7CnB1YiBtb2QgY2hlY2tvdXRfdjI7CnB1YiBtb2QgZ2F0ZTsKcHViIG1vZCBoZWxwZXI7CnB1YiBtb2QgaW50ZXJmYWNlczsKcHViIG1vZCBtb2NrX2VyYzIwOwo=
