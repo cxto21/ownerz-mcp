@@ -226,7 +226,7 @@ const FALLBACK_INPUT_KEYS: Record<string, string[]> = {
   qr_generate: ["text", "size"],
   transcribe_video: ["media_base64", "url", "duration_seconds", "language"],
   website_screenshot: ["url", "width"],
-  cert_search: ["domain", "limit"], wikipedia_search: ["query", "language", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page", "source", "chain"], zor_proxy: ["url", "max_chars"],
+  cert_search: ["domain", "limit"], wikipedia_search: ["query", "mode", "language", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page", "source", "chain"], zor_proxy: ["url", "max_chars"],
 };
 
 function serializedInputCap(toolId: string): number {
@@ -377,6 +377,10 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       if (input.language !== undefined && input.language !== null && input.language !== ""
         && !["en","es","pt","fr","de","it","nl","ja","zh","ru","ar","simple"].includes(String(input.language).toLowerCase())) {
         throw new OwnerzError("invalid_input", "language must be one of: en, es, pt, fr, de, it, nl, ja, zh, ru, ar, simple");
+      }
+      if (input.mode !== undefined && input.mode !== null && input.mode !== ""
+        && !["search", "read"].includes(String(input.mode).toLowerCase())) {
+        throw new OwnerzError("invalid_input", "mode must be search or read");
       }
       boundedNumber(input.limit, "limit", 1, 10);
       return;
