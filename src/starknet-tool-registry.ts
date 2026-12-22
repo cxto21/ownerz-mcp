@@ -1,9 +1,6 @@
 // Ownerz Starknet Cairo tool registry (ERC-8257 semantics mapped to
-// Cairo). Sepolia is deployed and registered; mainnet declare was
-// estimated at ~11.22 STRK on 2026-12-22, above the operator balance
-// (~6.31 STRK) and Ethan's 1 STRK report-before-spend guard, so
-// mainnet deployment is deferred pending explicit budget approval.
-// No address is invented for mainnet.
+// Cairo). Sepolia and mainnet are deployed and registered with the
+// same 33 tools (mainnet funded and approved by Ethan 2026-12-22).
 import { starknetContractExplorerLinks, starknetTxExplorerLinks } from "./explorer-links";
 
 export const STARKNET_TOOL_REGISTRY = {
@@ -22,15 +19,17 @@ export const STARKNET_TOOL_REGISTRY = {
   },
   mainnet: {
     network: "starknet-mainnet",
-    address: null as string | null,
+    address: "0x074fea5914e720b1c58d1fdfdd3fea13b50e55cf7f7ac35453002a0346ec582d",
+    classHash: "0x025416adcb810b7245ae08b0c77bfb10b2f38110250d730ac363387f1d2e7f74",
     creator: "0x00590615fdf3bdcb9ae318a70eb7833e0f98cb5bd73f075f012fe0ed797aba8d",
     owner: "0x05899825bd110a0a1ca7b64410b04d83209202fda54a406fbad0d9e115f1930a",
-    status: "deferred_budget_approval",
-    declareEstimateStrk: 11.2176,
-    batchRegisterEstimateStrk: 4.0417,
-    estimatedTotalStrkExcludingDeploy: 15.2593,
-    operatorBalanceStrkAtEstimate: 6.3101,
-    estimatedAt: "2026-12-22",
+    status: "registered_starknet_mainnet",
+    declareTx: "0x04a0d069160f8951952c8d00c49c7d13ca8dc763b61eefd9a3720a1b6a142f93",
+    deployTx: "0x07e34f345f5620e257569866c2874e86f399702206511417df249eca793ada1",
+    registrationTx: "0x32362e4dc20f1c662f88f25a6c1ce59fb523b977dae0bf94bc5782f93a07d0",
+    registeredToolCount: 33,
+    totalCostStrk: 15.420949199006397,
+    operatorBalanceAfterStrk: 7.889190294349038,
   },
 } as const;
 
@@ -45,7 +44,10 @@ export function starknetToolRegistryLinks() {
     },
     mainnet: {
       ...STARKNET_TOOL_REGISTRY.mainnet,
-      explorerLinks: [] as ReturnType<typeof starknetContractExplorerLinks>,
+      explorerLinks: starknetContractExplorerLinks("mainnet", STARKNET_TOOL_REGISTRY.mainnet.address),
+      declareTxLinks: starknetTxExplorerLinks("mainnet", STARKNET_TOOL_REGISTRY.mainnet.declareTx),
+      deployTxLinks: starknetTxExplorerLinks("mainnet", STARKNET_TOOL_REGISTRY.mainnet.deployTx),
+      registrationTxLinks: starknetTxExplorerLinks("mainnet", STARKNET_TOOL_REGISTRY.mainnet.registrationTx),
     },
   };
 }
