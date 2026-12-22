@@ -315,4 +315,46 @@ header.brand{max-width:1080px;margin-left:auto;margin-right:auto;justify-content
 }
 .home-tool-top,.home-tool-meta{letter-spacing:.02em!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `;
-export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS;
+// Collapsed-navbar fix: the centered 1080px cluster was narrower
+// than its intrinsic content (burger + logo + search + nav +
+// GitHub + wallet pill), so the grid overflowed and the MAINNET
+// pill painted over the GitHub link. The cluster now sizes to its
+// content with shrinkable search/nav columns, and the collapsed
+// logo is large enough that the "Post Quantum Sovereign" slug in
+// the logotype stays readable beside the hamburger.
+export const OWNERZ_V8_CSS = `
+header.brand{box-sizing:border-box;width:100%;max-width:1320px}
+header.brand .brand-logo,header.brand .credits-pill{flex:none;position:relative}
+header.brand nav.nav{min-width:0}
+header.brand .credits-pill{z-index:1}
+@media(min-width:1024px){
+ header.brand{grid-template-columns:auto auto minmax(120px,185px) minmax(0,1fr) auto!important;min-height:64px}
+ .nav-search input{width:100%}
+ html.sidebar-collapsed header.brand{min-height:78px}
+ html.sidebar-collapsed header.brand .brand-logo img{width:196px!important;height:70px!important}
+}
+@media(min-width:1024px) and (max-width:1279px){
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto!important;grid-template-areas:"burger logo nav credits"!important;column-gap:10px!important}
+ .nav-search{display:none!important}
+ html.sidebar-collapsed header.brand .brand-logo img{width:180px!important;height:65px!important}
+ header.brand nav.nav a{font-size:12px!important;padding:8px 5px!important;letter-spacing:.07em}
+}
+@media(max-width:1023px){
+ header.brand{max-width:none;min-height:68px;grid-template-columns:auto auto auto!important;justify-content:space-between!important;column-gap:10px!important}
+ header.brand .brand-logo img{width:158px!important;height:57px!important}
+ header.brand .credits-pill{margin-left:auto}
+}
+@media(max-width:640px){
+ header.brand{min-height:64px;padding:5px 8px!important;column-gap:7px!important}
+ header.brand .brand-logo img{width:140px!important;height:50px!important}
+ header.brand .credits-pill{padding:7px 8px!important;gap:5px!important;font-size:12px!important}
+ header.brand .net-tag{font-size:10px!important;padding:3px 5px!important;letter-spacing:.08em}
+ header.brand #creditsBal{min-width:0}
+}
+@media(max-width:420px){
+ header.brand .brand-logo img{width:122px!important;height:44px!important}
+ .ownerz-burger{width:40px;height:40px}
+ header.brand .credits-pill{padding:6px 7px!important;gap:4px!important}
+}
+`;
+export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS + OWNERZ_V8_CSS;

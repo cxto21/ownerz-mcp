@@ -57,6 +57,14 @@ describe("original Ownerz design system", () => {
     expect(DESIGN_SYSTEM_CSS).toContain(".tool-card .tool-desc,.home-tool .tool-desc{font-size:14px!important");
     expect(DESIGN_SYSTEM_CSS).toContain(".home-tool-top,.home-tool-meta{font-size:12.5px!important");
     expect(DESIGN_SYSTEM_CSS).toContain("header.brand{max-width:1080px;margin-left:auto;margin-right:auto;justify-content:center!important");
+    // v8 supersedes the 1080px cluster: wider, content-sized grid,
+    // collapsed logo large enough to read the logotype slug, and
+    // the wallet pill in its own column so it never overlaps the
+    // GitHub link.
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand{box-sizing:border-box;width:100%;max-width:1320px}");
+    expect(DESIGN_SYSTEM_CSS).toContain("html.sidebar-collapsed header.brand .brand-logo img{width:196px!important;height:70px!important}");
+    expect(DESIGN_SYSTEM_CSS).toContain("grid-template-columns:auto auto minmax(120px,185px) minmax(0,1fr) auto!important");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand .brand-logo,header.brand .credits-pill{flex:none;position:relative}");
     expect(DESIGN_SYSTEM_CSS).toContain('grid-template-areas:"burger logo search nav credits"');
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar .side-logo img{width:218px");
     const navbar = readFileSync("src/navbar.ts", "utf8");
