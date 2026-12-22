@@ -195,7 +195,7 @@ describe("paid file unlock bounds (negative vectors)", () => {
     // Defense in depth: a hostile stored view cannot break the script.
     const hostile = unlockPage({
       unlock_id: 'x";alert(1);//', url: `${ORIGIN}/unlock/x`, title: "T", description: null,
-      plaintext_size: 10, chunk_count: 1, amount_display: "$5.00 in USDC", currency: "USDC",
+      plaintext_size: 10, chunk_count: 1, amount_display: "5.00 USDC", currency: "USDC",
       allowed_modes: "both", status: "active", recipient: "0xabc", expires_at: 9999999999,
       created_at: 1, paid_at: null, downloads: 0, password_protected: true,
       password_salt: 'x";alert(1);//', password_iterations: 999_999_999,
