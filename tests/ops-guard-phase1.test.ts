@@ -282,7 +282,7 @@ describe("Phase 1 network selector rendering", () => {
     // challenge, so session/credential bind the selected network.
     expect(html).toContain("Switching network asks your wallet to switch chain and sign a fresh challenge");
     expect(html).toContain("balances stay separate, never summed");
-    expect(html).toContain("Private STRK20 opens after the escrow owner authorizes the helper on-chain");
+    expect(html).toContain("Private STRK20 mainnet status is checked live below");
     expect(html).toContain("0 credits");
     expect(html).toContain("ownerz_network_view");
     expect(html).not.toContain("not open yet");
