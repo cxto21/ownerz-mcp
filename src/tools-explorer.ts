@@ -128,8 +128,9 @@ export async function toolsPage(
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef3ff;background:#02040a url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed}
 .wrap{max-width:1120px;margin:0 auto;padding:18px 18px 64px}${NAVBAR_CSS}
-.hero{padding:44px 4px 10px}.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;color:#99b0ff;text-transform:uppercase}
+.hero{padding:26px 4px 6px}.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;color:#99b0ff;text-transform:uppercase}
 h1{font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}.hero p{color:#a9b6d9;max-width:760px;line-height:1.6}
+.hero-details{margin-top:6px}.hero-details summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#99b0ff}
 .search{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 12px}.search input,.search select{padding:12px 16px;border-radius:2px;border:1px solid rgba(112,145,255,.4);background:rgba(10,16,48,.7);color:#fff;font-size:14px;min-width:0}
 .search input{flex:1 1 240px}.search button{padding:12px 22px;border-radius:2px;border:1px solid rgba(112,145,255,.6);background:linear-gradient(145deg,rgba(112,145,255,.3),rgba(112,145,255,.3));color:#fff;font-weight:700;cursor:pointer}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}.tab{padding:8px 14px;border-radius:2px;border:1px solid rgba(112,145,255,.4);color:#d2ddf7;text-decoration:none;font-family:"IBM Plex Mono",monospace;font-size:12px;text-transform:capitalize}
@@ -150,19 +151,15 @@ h1{font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}.hero p{col
 .note{color:#7180a2;font-size:12.5px;line-height:1.6;max-width:820px}
 @media(max-width:640px){.detail dl{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">${navbarHtml("/tools")}
-<section class="hero"><div class="eyebrow">// Starknet Cairo · ERC-8257 semantics · onchain registry</div>
-<h1>Tools agents<br>can find.</h1>
-<p><b>Ownerz tools are registered on Starknet mainnet and Sepolia</b> in our Cairo tool registry
-(ERC-8257 semantics mapped to Cairo: ContractAddress creator, ByteArray manifest URI/endpoint,
-full keccak256 manifest hash as u256, bounded pricing-mode hint, zero predicate = open).
-No pre-existing Starknet Cairo ERC-8257 registry was found as of 2026-12-22, so we built and deployed one.
-Paid with prepaid credits, quote before charge.
-Third-party EVM tools live only behind the <b>External · not verified</b> tab: not STRK20, not payable here and not payable with Ownerz credits.</p>
-<p class="note"><b>Registered Starknet tools can charge per invocation:</b> the registry creator issues a quote, the payer pays the existing escrow (mainnet public or private STRK20 via helper v3 after owner set_helper; Sepolia public or private), and receives a one-time access token the creator endpoint consumes before serving. Payout is owed to the creator, never Ownerz credits. Cap ~USD 10 per invocation plus mainnet caps USD 10/20/200. API: <code>POST /api/tool-payments/quotes</code> with mode public, private or both; mainnet private uses helper v3 once the escrow owner authorizes it on-chain.</p>
+<section class="hero"><div class="eyebrow">// Tool registry · Mainnet + Sepolia</div>
+<h1>Tools agents can find.</h1>
+<p>33 Ownerz tools, registered on Starknet. Quote before charge.</p>
+<details class="hero-details"><summary>Registry &amp; payments</summary>
+<p class="note">First known ERC-8257-style Cairo registry on Starknet (searched 2026-12-22; no prior registry found). Registered creators can charge per invocation through escrow, public or private STRK20 where enabled; payout goes to the creator, never Ownerz credits. Cap ~USD 10 per invocation plus mainnet caps USD 10/20/200. External EVM tools stay behind the External · not verified tab: not STRK20, not payable here.</p>
 <p class="note">Mainnet registry <code>${esc(STARKNET_TOOL_REGISTRY.mainnet.address)}</code><br>
 ${starknetToolRegistryLinks().mainnet.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Mainnet registry on ${esc(l.name)} ↗</a>`).join(" · ")}
 · ${starknetToolRegistryLinks().mainnet.deployTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Deploy tx on ${esc(l.name)} ↗</a>`).join(" · ")} · ${starknetToolRegistryLinks().mainnet.registrationTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">33 tools registration tx on ${esc(l.name)} ↗</a>`).join(" · ")}<br>
-Sepolia registry <code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Sepolia registry on ${esc(l.name)} ↗</a>`).join(" · ")}</p></section>
+Sepolia registry <code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Sepolia registry on ${esc(l.name)} ↗</a>`).join(" · ")}</p></details></section>
 <form class="search" method="get" action="/tools"><input type="hidden" name="source" value="${source}">${source === "external" ? `<input type="hidden" name="chain" value="${chain}">` : ""}
 <input name="q" value="${query}" placeholder="Search tools: ocr, redact, metadata, agents…" maxlength="128" aria-label="Search tools">
 <select name="price" aria-label="Price"><option value="">Free + paid</option><option value="free"${q.price === "free" ? " selected" : ""}>Free</option><option value="paid"${q.price === "paid" ? " selected" : ""}>Paid</option></select>
