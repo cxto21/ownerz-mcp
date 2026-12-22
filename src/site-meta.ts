@@ -79,6 +79,10 @@ export function siteHeadHtml(options: SiteHeadOptions = {}): string {
   const icon = (size: number) =>
     `/assets/ownerz-butterfly-favicon-${size}.png?v=${FAVICON_VERSION}`;
   const lines = [
+    `<meta charset="utf-8">`,
+    // Without this a real phone lays out at ~980px and shrinks the
+    // desktop page; every shell gets it from here, exactly once.
+    `<meta name="viewport" content="width=device-width,initial-scale=1">`,
     `<title>${escapeAttr(title)}</title>`,
     `<meta name="description" content="${escapeAttr(description)}">`,
     `<meta name="application-name" content="${escapeAttr(SITE_TITLE)}">`,
