@@ -163,6 +163,54 @@ describe("soulbound badge lifecycle", () => {
     )).rejects.toThrow(/BadgeClaimed/);
   });
 
+  it("mainnet badge: open, SN_MAIN claim page, verify and record on mainnet", async () => {
+    const { env, auth } = makeEnv();
+    const mainnetAuth: AuthContext = { ...auth, network: "starknet-mainnet" };
+    const badge = await createSoulboundBadge(env, mainnetAuth, {
+      name: "Mainnet launch", max_claims: 10,
+    }, ORIGIN);
+    expect(badge.network).toBe("Starknet mainnet");
+    expect(badge.network_id).toBe("starknet-mainnet");
+    expect(badge.chain_id).toBe("SN_MAIN");
+    expect(badge.mainnet_enabled).toBe(true);
+    // Deployed mainnet contract fallback (env var overrides in Worker).
+    expect(badge.contract_address)
+      .toBe("0x05e6adec9e4b41f05dca1adddd9ee5c0f0121488fdd9f9e622b0ecf80ccc767c");
+    expect(badge.privacy_note).toContain("real mainnet gas");
+
+    const pub = await getPublicBadge(env, String(badge.badge_link_id), ORIGIN);
+    expect(pub.claim_call.contract_address).toBe(badge.contract_address);
+    expect(pub.rpc_url).toBe("https://starknet-rpc.publicnode.com");
+    const page = claimPage(pub);
+    expect(page).toContain("Starknet mainnet");
+    expect(page).toContain("0x534e5f4d41494e"); // SN_MAIN felt switch
+    expect(page).toContain("https://starknet-rpc.publicnode.com");
+    expect(page).toContain("real mainnet gas");
+    expect(page).not.toContain("starknet-sepolia-rpc");
+    expect(page).not.toContain("switching to Starknet Sepolia");
+
+    const rpc = async (method: string) => {
+      if (method === "starknet_getTransactionReceipt") {
+        return { execution_status: "SUCCEEDED", events: [{
+          from_address: badge.contract_address,
+          keys: [BADGE_CLAIMED_SELECTOR, badge.badge_id, CLAIMER],
+          data: ["0x9", "0x0", ISSUER],
+        }] };
+      }
+      return ["0x1"];
+    };
+    const recorded = await recordSoulboundClaim(
+      env, String(badge.badge_link_id), { address: CLAIMER, tx_hash: TX_HASH }, { rpc },
+    );
+    expect(recorded.network_id).toBe("starknet-mainnet");
+    expect(recorded.chain_id).toBe("SN_MAIN");
+    const verified = await verifySoulboundBadge(
+      env, String(badge.badge_link_id), { address: CLAIMER }, { rpc },
+    );
+    expect(verified.has_badge).toBe(true);
+    expect(verified.network).toBe("Starknet mainnet");
+  });
+
   it("verifies ownership through on-chain has_badge", async () => {
     const { env, auth } = makeEnv();
     const badge = await createSoulboundBadge(env, auth, { name: "Attended", max_claims: 10 }, ORIGIN);

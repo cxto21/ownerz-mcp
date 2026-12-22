@@ -29,8 +29,16 @@ describe("trial credit copy is one explicit breakdown everywhere", () => {
     expect(pricingPage({ origin })).toContain(BREAKDOWN);
     expect(appPage(origin)).toContain(BREAKDOWN);
     expect(LLMS_TXT).toContain("100 welcome + 25 trial");
-    expect(AUTH_MD).toContain("100 welcome credits");
-    expect(AUTH_MD).toContain("maximum 125 credits");
+    // AUTH_MD wraps lines; assert on whitespace-normalized text.
+    const authMd = AUTH_MD.replace(/\s+/g, " ");
+    expect(authMd).toContain("100 welcome credits on first wallet verification plus 25 trial credits");
+    expect(authMd).toContain("maximum 125 testnet credits");
+    // Welcome/trial are Sepolia-only; mainnet is born at zero, capped,
+    // and operated by Exponencial INC SAS.
+    expect(authMd).toContain("Sepolia-only");
+    expect(authMd).toContain("A mainnet balance starts at zero");
+    expect(authMd).toContain("caps USD 10 per intent, USD 20 per account per day, USD 200 global per day");
+    expect(authMd).toContain("operated by Exponencial INC SAS");
   });
 
   it("pricing API carries the same breakdown", () => {
