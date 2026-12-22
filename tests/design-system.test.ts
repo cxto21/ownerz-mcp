@@ -30,6 +30,9 @@ describe("original Ownerz design system", () => {
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar");
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-bottomnav");
     expect(DESIGN_SYSTEM_CSS).toContain(".tool-card::before");
+    expect(DESIGN_SYSTEM_CSS).toContain("main{width:100%!important;max-width:none!important");
+    expect(DESIGN_SYSTEM_CSS).toContain(".hero{position:relative;overflow:hidden;width:100%");
+    expect(DESIGN_SYSTEM_CSS).toContain("minmax(205px,1fr)");
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
   });
   it("ships inside the shared navbar CSS for every route", () => {
