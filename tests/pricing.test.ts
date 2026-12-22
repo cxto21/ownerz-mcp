@@ -14,10 +14,12 @@ describe("pricing equivalence", () => {
       usdPerCredit: 0.01,
       initialGrantUsdReference: 1.25,
     });
-    expect(findTool("pdf_to_text")?.priceLabel).toContain("$0.10");
+    expect(findTool("pdf_to_text")?.priceLabel).toContain("~$0.10");
     expect(findTool("secret_scan")?.baseUsdReference).toBe(0);
-    expect(pricingPage()).toContain("500 credits = $5");
-    expect(pricingPage()).toContain("100 credits = 1 USDC");
+    expect(pricingPage()).toContain("500 credits = ~$5");
+    expect(pricingPage()).toContain("100 credits are priced at 1 USDC");
+    expect(pricingPage()).toContain("estimated reference values for Ownerz credits only");
+    expect(pricingEquivalence().estimatedUsdNote).toContain("not redeemable");
   });
 
   it("never publishes a treasury/beneficiary and disables payments until checkout is configured", () => {
@@ -120,5 +122,14 @@ describe("pricing equivalence", () => {
     });
     expect(configuredHome).toContain(F.checkoutContractAddress);
     expect(configuredHome).not.toContain(F.beneficiaryAddress);
+  });
+  it("paginates tool pricing with bounded search and filters", () => {
+    const html = pricingPage();
+    expect(html).toContain('id="price-search"');
+    expect(html).toContain('id="price-filter"');
+    expect(html).toContain('id="price-prev"');
+    expect(html).toContain('id="price-next"');
+    expect(html).toContain("size=10");
+    expect((html.match(/data-price-row/g) || []).length).toBeGreaterThan(10);
   });
 });
