@@ -104,7 +104,10 @@ describe("shared navbar and long-address overflow", () => {
       const html = navbarHtml(path);
       for (const [href, label] of NAVBAR_LINKS) expect(html).toContain(`href="${href}"`);
       expect(html).toContain("ownerz_logotype");
-      expect(html.match(/aria-current="page"/g)?.length ?? 0).toBe(NAVBAR_LINKS.some(([h]) => h === path) ? 1 : 0);
+      // v3 shell: top nav + sidebar (+ mobile bottom nav on its routes)
+      // each mark the active route once.
+      const expectedCurrent = ({ "/": 1, "/app": 3, "/pricing": 3, "/developers": 2, "/status": 3, "/support": 2 } as Record<string, number>)[path] ?? 0;
+      expect(html.match(/aria-current="page"/g)?.length ?? 0).toBe(expectedCurrent);
     }
   });
   it("keeps navbar to product navigation; payment links and badges are catalog tools", async () => {
