@@ -1,7 +1,10 @@
 # Private channels
 
 Dynamically generated group-chat links where only holders of the full
-link can converse. Catalog tool `private_channels` in `/app`, HTTP
+link can converse. Workspace subroute `/chats` (sidebar entry; lists the
+channels this account created, without fragment secrets, which are never
+stored; the old `/app?tool=private_channels` deep link redirects there,
+and creation keeps the quote-gated catalog form via `?create=1`), HTTP
 `/api/private-channels`, MCP `create_private_channel` /
 `list_private_channels`, chat page `/channel/<id>#k=<secret>`.
 

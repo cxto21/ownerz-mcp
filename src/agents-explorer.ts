@@ -520,12 +520,12 @@ export async function registrationFile(
 
 export const FILE_STATUS_TEXT: Record<FileStatus, string> = {
   ok: "",
-  empty_uri: "Registered without a token URI, so there is no registration file to read.",
-  placeholder_uri: "Token URI is an example.com placeholder; no real registration file behind it.",
-  invalid_ipfs: "Token URI is ipfs:// but not a valid content ID, so nothing can be fetched.",
-  unsupported_scheme: "Token URI uses a scheme the explorer does not fetch.",
+  empty_uri: "No token URI; no registration file.",
+  placeholder_uri: "example.com placeholder URI; no real file.",
+  invalid_ipfs: "ipfs:// URI with invalid content ID.",
+  unsupported_scheme: "URI scheme not fetched here.",
   unreachable: "Registration file host did not respond.",
-  invalid_json: "Registration file was reachable but is not valid JSON.",
+  invalid_json: "Registration file is not valid JSON.",
 };
 
 /** Encode a short string as a Cairo ByteArray calldata tail. */
@@ -739,20 +739,19 @@ function registryPanelHtml(): string {
     const reg = AGENT_REGISTRIES[network];
     return `<div class="stat"><b>${network === "mainnet" ? "Mainnet" : "Sepolia"}</b><span>Cairo ERC-8004 IdentityRegistry</span><br><code>${esc(reg.identity)}</code><br>${explorerLinksHtml(starknetContractExplorerLinks(network, reg.identity), "Registry")}</div>`;
   };
-  return `<section class="detail"><div class="eyebrow">// Starknet Cairo · ERC-8004 · onchain</div>
-<h2>Agents are registered onchain in Cairo.</h2>
-<p>Yes: this explorer reads the Starknet Cairo ERC-8004 IdentityRegistry directly via RPC. Verify the registry contract itself on Voyager or Starkscan:</p>
-<div class="stats">${row("mainnet")}${row("sepolia")}</div></section>`;
+  return `<details class="detail fold"><summary>Registry contracts · Voyager / Starkscan</summary>
+<div class="stats">${row("mainnet")}${row("sepolia")}</div></details>`;
 }
 
 function butterflyPanelHtml(): string {
   const rows = OWNERZ_AGENT.registrations.map((r) => `<div class="stat"><b>${r.network === "mainnet" ? "Mainnet" : "Sepolia"} #${r.agentId}</b><span>Ownerz Butterfly</span><br>${explorerLinksHtml(starknetContractExplorerLinks(r.network, r.registry), "Registry")}<br>${explorerLinksHtml(starknetTxExplorerLinks(r.network, r.registrationTx), "Registration tx")}${r.metadataTx ? `<br>${explorerLinksHtml(starknetTxExplorerLinks(r.network, r.metadataTx), "Name metadata tx")}` : ""}<br><a class="agent-link" href="/agents?network=${r.network}&id=${r.agentId}">View agent #${r.agentId} →</a></div>`).join("");
   return `<section class="detail"><div class="eyebrow">// Ownerz agent · registered onchain</div>
 <h2>Ownerz Butterfly <span class="badge mode-both">STRK20 + public</span> <span class="badge mode-private">Mainnet #8</span> <span class="badge mode-private">Sepolia #209</span></h2>
-<p>Our own agent, registered in the Starknet Cairo ERC-8004 IdentityRegistry on mainnet and Sepolia, with a live registration file, MCP and A2A endpoints.</p>
+<p>Our agent, onchain on mainnet + Sepolia. MCP + A2A.</p>
+<details class="fold"><summary>Verify · services · files</summary>
 <div class="stats">${rows}</div>
 <div class="services"><span>Private tools (MCP)</span><span>OCR</span><span>Redact PII</span><span>Clean metadata</span><span>Private channels</span><span>Payment links</span><span>Private agent (Lumo)</span><span>Translate (Proton)</span></div>
-<p class="note">Registration file: <a class="agent-link" href="/.well-known/agent-registration.json">/.well-known/agent-registration.json</a> · A2A card: <a class="agent-link" href="/.well-known/agent-card.json">/.well-known/agent-card.json</a></p></section>`;
+<p class="note">Registration file: <a class="agent-link" href="/.well-known/agent-registration.json">/.well-known/agent-registration.json</a> · A2A card: <a class="agent-link" href="/.well-known/agent-card.json">/.well-known/agent-card.json</a></p></details></section>`;
 }
 
 function cardHtml(a: AgentCard, network: AgentNetwork): string {
@@ -787,10 +786,10 @@ export function agentsPage(data: AgentsPage, origin: string, detail?: AgentCard 
         <dt>Agent ID</dt><dd>#${safeId(detail.id)} · ${AGENT_REGISTRIES[network].label}</dd>
         <dt>Registry</dt><dd><code>${esc(AGENT_REGISTRIES[network].identity)}</code><br>${explorerLinksHtml(detail.explorerLinks?.registry, "Registry")}</dd>
         <dt>Owner</dt><dd><code>${esc((detail.owner ?? "—").slice(0, 80))}</code><br>${explorerLinksHtml(detail.explorerLinks?.owner, "Owner")}</dd>
-        <dt>Agent wallet</dt><dd><code>${esc((detail.agentWallet ?? "not set").slice(0, 80))}</code><br>${explorerLinksHtml(detail.explorerLinks?.agentWallet, "Wallet")}</dd>
-        <dt>Registration URI</dt><dd><code>${esc((detail.uri || "—").slice(0, AGENT_LIMITS.uriMaxChars))}</code></dd>
+        <dt>Wallet</dt><dd><code>${esc((detail.agentWallet ?? "not set").slice(0, 80))}</code><br>${explorerLinksHtml(detail.explorerLinks?.agentWallet, "Wallet")}</dd>
+        <dt>URI</dt><dd><code>${esc((detail.uri || "—").slice(0, AGENT_LIMITS.uriMaxChars))}</code></dd>
         <dt>Services</dt><dd>${Array.isArray(detail.services) && detail.services.length ? esc(detail.services.slice(0, 6).map((s) => String(s).slice(0, 40)).join(", ")) : "—"}</dd>
-        <dt>Payment mode</dt><dd>${modeBadge(detail.paymentMode)[0]}${detail.paymentMode === "undeclared" ? " (no io.ownerz.payment extension in the registration file)" : ""}</dd>
+        <dt>Payment mode</dt><dd>${modeBadge(detail.paymentMode)[0]}${detail.paymentMode === "undeclared" ? " (not declared in registration file)" : ""}</dd>
       </dl>
     </section>` : "";
   return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: "Starknet Agents", description: "Read-only ERC-8004 agent explorer for Starknet, by Ownerz. Strict STRK20, both, or public payment modes.", origin, path: "/agents" })}
@@ -825,24 +824,26 @@ h1{font-family:Orbitron,Inter,sans-serif;font-size:clamp(30px,6vw,54px);margin:1
 .detail dl{display:grid;grid-template-columns:170px 1fr;gap:8px 16px;font-size:13.5px}
 .detail dt{color:#7180a2}.detail dd{margin:0;overflow-wrap:anywhere}
 .note{color:#7180a2;font-size:12.5px;line-height:1.6;max-width:760px}
+.fold summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#99b0ff}
+.fold .stats{margin-top:14px}
 @media(max-width:640px){.detail dl{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 ${navbarHtml("/agents")}
 <section class="hero"><div class="eyebrow">// Starknet Cairo · ERC-8004 IdentityRegistry · onchain</div>
 <h1>Private agents,<br>discoverable.</h1>
-<p>Yes, agents here are registered onchain: the Cairo ERC-8004 IdentityRegistry on Starknet mainnet and Sepolia, read directly via RPC and verifiable on Voyager/Starkscan below. Every agent declares how it gets paid:
-<b style="color:#99b0ff">strict STRK20</b> (private pool only), <b style="color:#99b0ff">both</b>, or public.
-ERC-8004 defines identity, not payments — the mode lives in the registration file and is enforced by the agent's endpoint.</p></section>
+<p>Cairo ERC-8004 IdentityRegistry on Starknet mainnet + Sepolia, read via RPC, verifiable on Voyager/Starkscan. Payment mode is declared per agent:
+<b style="color:#99b0ff">strict STRK20</b>, <b style="color:#99b0ff">both</b>, or public.
+ERC-8004 defines identity, not payments.</p></section>
 <div class="net-tabs">${netTab("sepolia", "Sepolia")}${netTab("mainnet", "Mainnet")}</div>
 <div class="stats"><div class="stat"><b>${total}</b><span>agents registered · ${AGENT_REGISTRIES[network].label}</span></div>
-<div class="stat"><b>${page} / ${pages}</b><span>page · ${AGENTS_PAGE_SIZE} per page, newest first</span></div></div>
+<div class="stat"><b>${page} / ${pages}</b><span>page · newest first</span></div></div>
 ${registryPanelHtml()}
 ${detailHtml}
 ${butterflyPanelHtml()}
 <div class="grid">${agents.map((a) => cardHtml(a, network)).join("") || "<p>No agents readable right now. The registry RPC may be unavailable; nothing was charged or changed.</p>"}</div>
 <nav class="pager">${page > 1 ? `<a href="/agents?network=${network}&page=${page - 1}">← Newer</a>` : ""}<span>Page ${page} of ${pages}</span>${page < pages ? `<a href="/agents?network=${network}&page=${page + 1}">Older →</a>` : ""}</nav>
-<p class="note">Read-only explorer. IdentityRegistry <code>${esc(String(data.registry ?? "").slice(0, 80))}</code> ${explorerLinksHtml(data.registryExplorerLinks, "Registry")} read via public RPC at ${esc(String(data.fetchedAt ?? "").slice(0, 40))}.
-Reputation is not shown as a trust signal: it is Sybil-farmable today. Strict STRK20 hides the payer inside the pool;
-amount, timing and payout edge stay public. No registration or payment happens on this page.</p>
+<details class="fold"><summary>Read-only · limits</summary><p class="note">IdentityRegistry <code>${esc(String(data.registry ?? "").slice(0, 80))}</code> ${explorerLinksHtml(data.registryExplorerLinks, "Registry")} via public RPC at ${esc(String(data.fetchedAt ?? "").slice(0, 40))}.
+Reputation isn't a trust signal (Sybil-farmable). Strict STRK20 hides the payer in the pool;
+amount, timing and payout edge stay public. No registration or payment here.</p></details>
 ${footerHtml()}</div></body></html>`;
 }

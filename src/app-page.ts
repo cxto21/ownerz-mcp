@@ -97,7 +97,7 @@ a{color:var(--accent)}
 .tool-card .tool-desc{font-size:12.5px;color:var(--muted);line-height:1.45;flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
 .tool-card .tool-badges{margin-top:2px;display:flex;flex-wrap:wrap;min-width:0}.tool-card .badge{max-width:100%;overflow-wrap:anywhere;white-space:normal}
 @media(max-width:640px){.tool-card{padding:11px 12px;min-height:0;gap:5px;border-radius:2px}.tool-card .tool-title{font-size:11.5px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}.tool-card .tool-desc{font-size:11.5px;line-height:1.4;-webkit-line-clamp:2;line-clamp:2}.tool-card .badge{padding:3px 7px;font-size:8.5px;margin:0 4px 4px 0}}
-.meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
+.meta-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0 4px}.meta-details{grid-column:1/-1}.meta-details summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}.meta-details .meta{margin-top:8px}
 @media(max-width:760px){.meta-grid{grid-template-columns:repeat(2,1fr)}}
 .meta{border:1px solid #5b70a8;border-radius:2px;padding:12px 14px;background:rgba(5,7,22,.6)}
 .meta span{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
@@ -180,8 +180,8 @@ ${SIGNING_SHEET_CSS}
     <p class="tag">// Private tools · Mainnet + Sepolia</p>
     <h1>Run the tools yourself.</h1>
     <p>Free tools run free. Paid tools quote exact credits (~USD estimated) before you run.</p>
-    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="/?filter=free#catalog">Free tools</a><a class="secondary" href="/#walletPanel">Claim free trial · Sepolia</a><a class="secondary" href="#connect-agent-app">Connect agent</a></div>
-    <details class="hero-details"><summary>Network &amp; caps</summary><p class="small">Sepolia is testnet with welcome/trial credits. Mainnet is real money with topped-up credits; caps USD 10 per intent, USD 20 per account per day, USD 200 global per day. Dollar figures with ~ are estimated reference values for Ownerz credits only; exact token amounts show before signing. See <a href="/pricing">Pricing</a>.</p></details>
+    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="/?filter=free#catalog">Free tools</a><a class="secondary" href="#connect-agent-app">Connect agent</a></div>
+    <details class="hero-details"><summary>Network &amp; pricing</summary><p class="small">Sepolia = testnet. Mainnet = real money. ~ = ~USD estimated; exact token amount before signing. <a href="/pricing">Pricing</a></p></details>
   </section>`}
 
   <section class="card" aria-label="Tool catalog" id="catalog"${seasonMode ? " hidden" : ""}>
@@ -201,7 +201,7 @@ ${SIGNING_SHEET_CSS}
     </div>
     <p class="small" id="catalogCount" role="status" aria-live="polite"></p>
     <div class="tool-grid" id="toolGrid"></div>
-    <p class="small" id="catalogEmpty" hidden>No tools match that search and filter.</p>
+    <p class="small" id="catalogEmpty" hidden>No matches.</p>
   </section>
 
   <section class="card" aria-label="Account">
@@ -215,10 +215,10 @@ ${SIGNING_SHEET_CSS}
       <button id="refreshBalance" class="secondary" type="button">Refresh balance</button>
       <button id="disconnectWallet" class="secondary" type="button" hidden>Disconnect</button>
     </div>
-    <p class="small">Sign once and your session lasts 7 days on this browser, shared between the home page and this app. Local free tools work without an account. New wallets get 125 free welcome/trial credits on Sepolia testnet only; a mainnet balance starts at zero and is topped up. Operated by Exponencial INC SAS.</p>
+    <p class="small">7-day session, shared with home. Local tools need no account. 100 welcome + 25 trial = 125 initial credits, Sepolia only; mainnet starts at 0. Operated by Exponencial INC SAS.</p>
     ${signingSheetHtml("session")}
     <details class="advanced-params"><summary>Use an API key instead</summary>
-    <label for="apiKeyInput">Paste an existing Ownerz API key (memory only in this tab; cleared on disconnect or reload, never stored)</label>
+    <label for="apiKeyInput">Ownerz API key (tab memory only, never stored)</label>
     <input id="apiKeyInput" type="password" autocomplete="off" placeholder="ownerz_...">
     <div class="actions"><button id="useKey" class="secondary" type="button">Use this key</button></div></details>
   </section>
@@ -234,8 +234,10 @@ ${SIGNING_SHEET_CSS}
     <div class="meta-grid" id="metaGrid">
       <div class="meta"><span>Quote</span><strong id="metaQuote">—</strong></div>
       <div class="meta"><span>Privacy</span><strong id="metaPrivacy">—</strong></div>
+      <details class="meta-details"><summary>Provider &amp; retention</summary>
       <div class="meta"><span>Provider</span><strong id="metaProvider">—</strong></div>
       <div class="meta"><span>Retention</span><strong id="metaRetention">—</strong></div>
+      </details>
     </div>
     <form id="paramForm" novalidate><div id="paramFields"></div></form>
     <div class="mode-consequence" id="modeConsequence" hidden></div>
@@ -250,7 +252,7 @@ ${SIGNING_SHEET_CSS}
         <input id="zorAddress" type="url" inputmode="url" autocomplete="off" placeholder="example.com" aria-label="Address">
         <button id="zorGo" type="button">Go</button>
       </div>
-      <div class="zor-meter" id="zorMeter">ZOR session: buy a time pack to browse. Scripts and forms disabled in the proxied view.</div>
+      <div class="zor-meter" id="zorMeter">ZOR: buy a time pack. Scripts/forms off in proxied view.</div>
       <iframe class="zor-frame" id="zorFrame" title="ZOR proxied browser" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
     </div>
     <div class="actions" id="workspaceActions">
@@ -267,7 +269,7 @@ ${SIGNING_SHEET_CSS}
 
     <div id="resultSection">
     <h3 style="margin-top:26px">Result</h3>
-    <p class="small" id="resultEmpty">Your result, balance after the run, and the signed receipt appear here. Hosted results are downloadable and stay available for one hour; local runs never upload and charge nothing.</p>
+    <p class="small" id="resultEmpty">Result + signed receipt here. Hosted: encrypted 1 hour. Local: no upload, no charge.</p>
     <div id="resultBox" hidden>
       <div class="swatches" id="swatches" hidden></div>
       <img class="result-preview" id="resultPreview" alt="Result preview" hidden>
@@ -299,10 +301,9 @@ ${SIGNING_SHEET_CSS}
   </section>
 
   <section class="card" id="connect-agent-app"${seasonMode ? " hidden" : ""}>
-    <h2>Agents get the same tools</h2>
     ${agentPromptHtml("app")}
-    <p class="small"><strong>Honest privacy:</strong> hosted tools upload your file or text to the Ownerz Worker, which sees plaintext ephemerally in memory; the input is not stored and the result stays encrypted for one hour. That is not end-to-end encryption. Tools marked <strong>local</strong> run entirely in this browser tab and never upload the file. Payment can be private via STRK20 on the home page.</p>
-    <p class="small">Catalog tools are callable over MCP at <code>${origin}/mcp</code> and HTTP at <code>/api/run</code>, with the same credits and receipts. Catalog: <a href="/api/catalog">/api/catalog</a> · Agent entry point: <a href="/llms.txt">/llms.txt</a></p>
+    <p class="small"><strong>Honest privacy:</strong> hosted = plaintext ephemerally in Worker memory, not stored, result encrypted 1 hour — not E2E. <strong>Local</strong> = stays in this tab. Private payment: STRK20 on home.</p>
+    <p class="small">MCP <code>${origin}/mcp</code> · HTTP <code>/api/run</code> · <a href="/api/catalog">Catalog</a> · <a href="/llms.txt">/llms.txt</a></p>
   </section>
 </main>
 <script>${agentPromptJs("app")}
@@ -372,7 +373,7 @@ function renderCatalog() {
     card.setAttribute("aria-pressed", tool.id === selectedId ? "true" : "false");
     card.innerHTML = '<span class="tool-title"></span><span class="tool-desc"></span><span class="tool-badges">' + badgesHtml(tool) + "</span>";
     card.querySelector(".tool-title").textContent = tool.title;
-    card.querySelector(".tool-desc").textContent = tool.description.length > 80 ? tool.description.slice(0, 79).trimEnd() + "…" : tool.description;
+    card.querySelector(".tool-desc").textContent = tool.description.length > 62 ? tool.description.slice(0, 61).trimEnd() + "…" : tool.description;
     card.addEventListener("click", () => selectTool(tool.id, true));
     grid.append(card);
   }
@@ -466,7 +467,7 @@ function renderWorkspace() {
   $("#workspaceFamily").textContent = "// " + tool.family.replaceAll("-", " ") + " · " + tool.id;
   $("#workspaceTitle").textContent = tool.title;
   $("#workspaceDescription").textContent = tool.description;
-  $("#workspaceBadges").innerHTML = badgesHtml(tool);
+  $("#workspaceBadges").innerHTML = (tool.availability === "gated" ? '<span class="badge gated">Gated</span>' : "") + (tool.network_badge ? '<span class="badge gated">' + escHtml(tool.network_badge) + "</span>" : "");
   $("#metaQuote").textContent = tool.baseCredits === 0
     ? "Free (~$0)"
     : "from " + tool.baseCredits + " credits" + (tool.variableCredits ? " + " + tool.variableCredits + " / " + tool.variableUnit : "");
@@ -481,7 +482,7 @@ function renderWorkspace() {
         ? '<details class="advanced-params" id="advancedParams"><summary>More options — immutable after creation</summary>'
           + advancedParams.map((param) => paramFieldHtml(tool, param)).join("") + "</details>"
         : "")
-    : '<p class="small">No parameters. Run it to see your current balance.</p>';
+    : '<p class="small">No parameters.</p>';
   for (const param of tool.params) {
     if (param.type === "devices") { renderDeviceChoices(); continue; }
     if (param.type === "file") continue;
@@ -499,7 +500,7 @@ function renderWorkspace() {
   $("#zorBrowser").hidden = tool.id !== "zor_proxy";
   $("#panelList").textContent = tool.id === "payment_links" ? "List my links" : tool.id === "hosted_memory" ? "List my memories" : tool.id === "private_channels" ? "List my channels" : tool.id === "paid_file_unlock" ? "List my file unlocks" : tool.id === "usernames" ? "List my usernames" : tool.id === "privacy_bridge" ? "My bridge intents" : tool.id === "season_1" ? "My points history" : "List my badges";
   $("#memoryExtend").hidden = tool.id !== "hosted_memory";
-  $("#quoteButton").textContent = "Refresh exact quote";
+  $("#quoteButton").textContent = "Exact quote";
   $("#runStatus").textContent = "";
   resetResult();
   agentChatToggle(tool);
@@ -569,6 +570,16 @@ function closeModal(fromHistory) {
 }
 function selectTool(id, open, push) {
   if (!toolById(id)) return;
+  // Conversational workspaces have their own subroutes (past sessions
+  // stay navigable there); catalog cards open those, not the popup.
+  // Channel creation is the exception: ?create=1 keeps the quote-gated
+  // creation form here.
+  if (open && !SEASON_MODE && id === "private_agent") { window.location.href = "/agent"; return; }
+  if (open && !SEASON_MODE && id === "private_channels"
+      && new URLSearchParams(window.location.search).get("create") !== "1") {
+    window.location.href = "/chats";
+    return;
+  }
   saveParamValues();
   if (id !== selectedId) workspaceEpoch += 1;
   selectedId = id;
@@ -686,23 +697,25 @@ async function loadMemoryWarnings() {
 }
 async function refreshBalance() {
   try {
-    const sess = await fetchJson("/api/session", { headers: { authorization: "" } });
+    const sess = await fetchJson("/api/session", { cache: "no-store", headers: { authorization: "" } });
     if (sess.authenticated) {
       sessionActive = true; sessionWallet = sess.wallet_address || "";
       $("#disconnectWallet").hidden = false;
       $("#connectWallet").textContent = "Wallet session active";
-      $("#accountStatus").textContent = "Connected as " + String(sessionWallet).slice(0, 10) + "... Balance: " + sess.available_credits + " credits (100 credits ≈ ~USD 1 estimated reference; credits only, no external cash value). Session shared with the home page; no signature needed here.";
+      const viewNet = (() => { try { return localStorage.getItem("ownerz_network_view") === "mainnet" ? "starknet-mainnet" : "starknet-sepolia"; } catch { return "starknet-sepolia"; } })();
+      const viewBal = sess.balances?.[viewNet]?.available_credits ?? sess.available_credits;
+      $("#accountStatus").textContent = "Connected " + String(sessionWallet).slice(0, 10) + "… · " + viewBal + " credits on " + (viewNet === "starknet-mainnet" ? "mainnet" : "Sepolia testnet") + " (100 ≈ ~USD 1 estimated).";
       window.dispatchEvent(new Event("ownerz:session"));
-      knownBalance = sess.available_credits; loadMemoryWarnings(); refreshQuoteGateNote(); return sess.available_credits;
+      knownBalance = viewBal; loadMemoryWarnings(); refreshQuoteGateNote(); return viewBal;
     }
   } catch {}
   sessionActive = false; sessionWallet = "";
   const key = apiKey();
-  if (!key) { $("#accountStatus").textContent = "Not connected yet. Connect your wallet above (100 welcome + 25 trial = 125 initial credits on Sepolia testnet; mainnet is topped up), or paste an API key. Local free tools work without an account."; return null; }
+  if (!key) { $("#accountStatus").textContent = "Not connected. Connect wallet or paste an API key. Local tools need no account."; return null; }
   try {
     const data = await fetchJson("/api/balance", {});
     $("#disconnectWallet").hidden = false;
-    $("#accountStatus").textContent = "Connected with API key (memory only in this tab). Balance: " + data.available_credits + " credits (100 credits ≈ ~USD 1 estimated reference; credits only, no external cash value).";
+    $("#accountStatus").textContent = "API key connected (tab only) · " + data.available_credits + " credits (100 ≈ ~USD 1 estimated).";
     knownBalance = data.available_credits; loadMemoryWarnings(); refreshQuoteGateNote(); return data.available_credits;
   } catch (error) { $("#accountStatus").textContent = "API key not accepted: " + error.message + " Connect your wallet above instead."; return null; }
 }
@@ -1043,11 +1056,11 @@ function applyQuoteGate(tool) {
       : tool.id === "proton_translate" && !ownKey ? label + " · " + ownerzKeyCredits + " mainnet credit" + (ownerzKeyCredits === 1 ? "" : "s")
       : freeRunLabel(tool);
     note.textContent = blocked
-      ? "Paste your own Lumo session key to translate now (you pay Proton per token, no Ownerz credits), or switch the network selector to mainnet: Ownerz-key translation runs there at 1 credit per started 5,000 characters when configured."
-      : tool.id === "proton_translate" && !ownKey ? "Ownerz-key mode on mainnet: " + ownerzKeyCredits + " mainnet credit" + (ownerzKeyCredits === 1 ? "" : "s") + " for this text (1 per started 5,000 characters), charged only if translation succeeds. If the Ownerz key is not configured the server rejects with no charge; or paste your own Lumo key and pay Proton directly."
-      : tool.id === "private_agent" ? "With your own Lumo key you pay Proton per token and Ownerz charges no credits for inference. Ownerz-key chat runs on mainnet with mainnet credits when configured."
-      : tool.id === "privacy_bridge" ? "No Ownerz credits. You move your own testnet USDC and pay network + pool fees; see the preflight below."
-      : "No Ownerz credits are charged for this run.";
+      ? "Add your Lumo key (you pay Proton), or switch to mainnet for Ownerz-key mode (1 credit / 5,000 chars, when configured)."
+      : tool.id === "proton_translate" && !ownKey ? "Ownerz-key mainnet: " + ownerzKeyCredits + " credit" + (ownerzKeyCredits === 1 ? "" : "s") + ", charged only on success; unconfigured = rejected, no charge."
+      : tool.id === "private_agent" ? "Your Lumo key pays Proton; no Ownerz inference credits. Ownerz-key: mainnet, when configured."
+      : tool.id === "privacy_bridge" ? "No Ownerz credits: your testnet USDC + network/pool fees. See preflight."
+      : "No credits charged.";
     quoteGateState = { state: blocked ? "blocked" : "free", credits: 0, isMaximum: false, fingerprint: inputFingerprint(tool), note: note.textContent };
     return;
   }
@@ -1067,7 +1080,7 @@ function applyQuoteGate(tool) {
   if (gate.state !== "quoted" || gate.fingerprint !== inputFingerprint(tool)) {
     run.disabled = true;
     run.textContent = label + " · add input for exact price";
-    note.textContent = gate.note || "Run unlocks when the exact quote for this input is shown. Nothing is charged before that.";
+    note.textContent = gate.note || "Exact quote first. Nothing charged yet.";
     return;
   }
   const price = priceLabel(gate.credits, gate.isMaximum);
@@ -1075,7 +1088,7 @@ function applyQuoteGate(tool) {
     run.disabled = true;
     run.textContent = label + " · " + price;
     note.innerHTML = "";
-    note.append(document.createTextNode("Not enough credits: balance " + knownBalance + ", this run needs " + price + ". Nothing was charged."));
+    note.append(document.createTextNode("Balance " + knownBalance + ", needs " + price + ". Nothing charged."));
     const link = document.createElement("a");
     link.href = "/?returnTo=/app#topupCredits";
     link.className = "topup-link";
@@ -1085,9 +1098,9 @@ function applyQuoteGate(tool) {
   }
   run.disabled = false;
   run.textContent = label + " · " + price;
-  note.textContent = "Exact quote: " + price + " (100 credits ≈ ~$1 estimated reference)."
-    + (knownBalance !== null && gate.credits ? " Balance " + knownBalance + " → " + (knownBalance - gate.credits) + " credits." : "")
-    + (gate.credits ? " Charged only if the run succeeds; failures refund." : " No payment needed; wallet sign-in only.")
+  note.textContent = "Exact: " + price + " (~USD estimated)."
+    + (knownBalance !== null && gate.credits ? " Balance " + knownBalance + " → " + (knownBalance - gate.credits) + "." : "")
+    + (gate.credits ? " Charged only on success." : " Sign-in only.")
     + (gate.note ? " " + gate.note : "");
 }
 function refreshQuoteGateNote() {
@@ -1140,7 +1153,7 @@ async function requestQuote(tool, manual) {
     if (seq !== quoteSeq || !isCurrentScope(scope)) return;
     quoteGateState = { state: "quoted", credits, isMaximum, fingerprint, note };
     applyQuoteGate(tool);
-    if (manual) setStatus("Exact quote: " + priceLabel(credits, isMaximum) + ". Run is unlocked at that price.", scope);
+    if (manual) setStatus("Exact quote: " + priceLabel(credits, isMaximum) + ".", scope);
   } catch (error) {
     if (seq !== quoteSeq || !isCurrentScope(scope)) return;
     const message = String(error.message || error);
@@ -1200,9 +1213,10 @@ function renderPreflight(tool) {
   const sheet = tool.id === "private_channels" ? UX_COPY.signing.gate : UX_COPY.signing.payment;
   box.innerHTML = "";
   const title = document.createElement("strong");
+  const onMainnet = (() => { try { return localStorage.getItem("ownerz_network_view") === "mainnet"; } catch { return false; } })();
   title.textContent = tool.id === "private_channels" || tool.id === "privacy_bridge"
-    ? "Private payment preflight · Starknet Sepolia testnet"
-    : "Private payment preflight · selected network (mainnet is real money; Sepolia is testnet)";
+    ? "Private preflight · Sepolia testnet"
+    : onMainnet ? "Private preflight · Starknet mainnet (real money)" : "Private preflight · Sepolia testnet";
   const list = document.createElement("ol");
   for (const rung of UX_COPY.ladder) {
     const item = document.createElement("li");
@@ -1223,7 +1237,7 @@ function renderPreflight(tool) {
   box.append(title, list, fee, signTitle, signList);
 }
 loadPoolFee();
-window.addEventListener("ownerz:network", () => { refreshQuoteGateNote(); const tool = currentTool(); if (tool && modalOpen) renderPreflight(tool); });
+window.addEventListener("ownerz:network", () => { refreshBalance(); refreshQuoteGateNote(); const tool = currentTool(); if (tool && modalOpen) renderPreflight(tool); });
 $("#quoteButton").addEventListener("click", async () => {
   const tool = currentTool();
   await requestQuote(tool, true);
@@ -1740,7 +1754,7 @@ async function runPanel(tool, scope) {
   showResult(headline, url ? null : { name: tool.id + ".txt", text: headline, type: "text/plain" }, null,
     tool.id === "proton_translate" ? "Translated by Proton. Session key never stored or logged." : "Created on your account. Also available over MCP for your agent.", url || null, scope);
   if (data.qr_svg && isCurrentScope(scope)) { const qr = $("#panelQr"); qr.innerHTML = data.qr_svg; qr.hidden = false; }
-  setStatus("Done. Copy the link from the result or share the QR.", scope);
+  setStatus("Done.", scope);
 }
 async function listPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
@@ -1777,7 +1791,7 @@ async function listPanel(tool, scope) {
     ? item.username + " · " + item.status + " · key " + item.public_key_fingerprint + "\\n" + item.profile_url
     : item.name + (item.event_name ? " · " + item.event_name : "") + " · " + item.status + " · " +
       (item.claims_recorded ?? 0) + "/" + item.max_claims + " claimed\\n" + item.claim_url);
-  const text = lines.length ? lines.join("\\n\\n") + (items.length > 20 ? "\\n\\nShowing latest 20 of " + items.length + "." : "") : tool.id === "season_1" ? "No points yet. Run a free tool, share your tracked link, or submit a verified post." : "Nothing here yet. Create the first one above.";
+  const text = lines.length ? lines.join("\\n\\n") + (items.length > 20 ? "\\n\\nShowing latest 20 of " + items.length + "." : "") : tool.id === "season_1" ? "No points yet." : "Nothing here yet.";
   showResult(text, tool.id === "hosted_memory" ? { name: tool.id + "-list.txt", text, type: "text/plain" } : null, null, items.length + " on your account.", null, scope);
   setStatus("Done.", scope);
 }
@@ -1830,13 +1844,13 @@ $("#runButton").addEventListener("click", async () => {
   if (isChargeable(tool)) {
     const fresh = quoteGateState.state === "quoted" && quoteGateState.fingerprint === inputFingerprint(tool);
     if (!fresh) {
-      setStatus("Exact quote first: Run unlocks when the price for this input is on the button. Nothing was charged.", scope);
+      setStatus("Exact quote first. Nothing charged.", scope);
       requestQuote(tool, true);
       return;
     }
     if (knownBalance !== null && quoteGateState.credits > knownBalance) {
       applyQuoteGate(tool);
-      setStatus("Not enough credits for this exact quote. Add credits, then run. Nothing was charged.", scope);
+      setStatus("Not enough credits. Nothing charged.", scope);
       return;
     }
   }
@@ -1860,7 +1874,7 @@ $("#runButton").addEventListener("click", async () => {
     box.append(title, list);
     box.hidden = false;
     button.textContent = "Confirm and create · " + priceLabel(quoteGateState.credits, false);
-    setStatus("Check the immutable settings above, then confirm. Nothing was charged yet.", scope);
+    setStatus("Confirm immutable settings. Nothing charged yet.", scope);
     return;
   }
   button.disabled = true;
@@ -1891,9 +1905,9 @@ $("#runButton").addEventListener("click", async () => {
       return;
     }
     if (tool.runMode === "local-agent") {
-      const text = "Private Brain runs on your device over your own vault (local folder or your Proton Drive download). Ownerz never receives your Proton password, session, or files.\\n\\nRun it with the local agent from the repository (context-agent/), or call this tool from your agent over MCP with the local endpoint local://ownerz-private-brain.\\n\\nParameters above mirror the tool manifest; nothing was uploaded and no credits were charged.";
+      const text = "Private Brain runs on your device over your own vault. Ownerz never receives your Proton password or files.\\n\\nRun context-agent/ locally, or via MCP local://ownerz-private-brain. Nothing uploaded, no credits charged.";
       showResult(text, null, null, "Local agent tool. No upload, no credits charged.", null, scope);
-      setStatus("This tool runs locally with the Private Brain agent, not in the hosted Worker.", scope);
+      setStatus("Runs locally, not in the Worker.", scope);
       return;
     }
     await runHosted(tool, scope);

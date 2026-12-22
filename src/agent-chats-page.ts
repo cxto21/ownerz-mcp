@@ -1,0 +1,348 @@
+// Subroutes for the two conversational surfaces. The private agent and
+// private chats used to live only inside the catalog popup, which made
+// past sessions hard to navigate. They now have their own routes and
+// sidebar entries; the catalog cards and old popup deep links redirect
+// here (channel creation still opens the catalog form via ?create=1,
+// because creation parameters are immutable and quote-gated there).
+//
+// Privacy, honestly: agent sessions are stored only in this browser
+// (localStorage, bounded and deletable below), never on Ownerz servers.
+// The Lumo session key is never stored anywhere. Private chats list the
+// channels this account created; the fragment secret is never stored
+// server-side or here, so opening a chat still needs the original full
+// link.
+
+import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
+import { siteHeadHtml } from "./site-meta";
+import { AGENT_CHAT_CSS, AGENT_CHAT_HTML, AGENT_CHAT_JS } from "./private-agent-chat";
+
+const BASE_CSS = `
+:root{color-scheme:dark;--ink:#eef3ff;--muted:#d2ddf7;--line:#5b70a8;--accent:#99b0ff}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{overflow-x:clip}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.88),rgba(5,10,42,.62) 46%,rgba(5,7,22,.24)),linear-gradient(180deg,rgba(5,7,22,.12),rgba(5,7,22,.86) 82%,#02040a),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #02040a;min-height:100vh}
+main{max-width:1180px;margin:auto;padding:26px 20px 64px}
+.tag{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin:0}
+h1{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:clamp(28px,5vw,42px);line-height:1.08;margin:8px 0 6px}
+.lede{color:#d2ddf7;font-size:16px;line-height:1.55;margin:0 0 18px;max-width:64ch}
+.small{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+a{color:var(--accent)}
+button{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.13em;font-size:12px;background:#eef3ff;color:#050812;border:0;border-radius:2px;padding:13px 20px;font-weight:700;cursor:pointer;min-height:48px;touch-action:manipulation}
+button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{background:rgba(4,7,26,.62);color:var(--ink);border:1px solid var(--line);border-radius:2px;padding:13px 15px;font-size:16px;min-height:48px;font-family:Inter,sans-serif}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.panel{border:1px solid rgba(112,145,255,.32);border-radius:2px;background:linear-gradient(145deg,rgba(5,8,18,.52),rgba(2,4,10,.42));backdrop-filter:blur(16px) saturate(1.45);padding:18px}
+.panel h2{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:14px;letter-spacing:.05em;margin:0 0 12px}
+.session-list{display:flex;flex-direction:column;gap:8px;margin:14px 0;max-height:52dvh;overflow-y:auto;overscroll-behavior:contain}
+.session-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}
+.session-open{text-align:left;text-transform:none;letter-spacing:normal;font-family:Inter,sans-serif;font-weight:500;background:rgba(10,16,48,.4);color:var(--ink);border:1px solid rgba(112,145,255,.3);padding:11px 13px;min-height:52px;overflow:hidden}
+.session-open b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.session-open small{color:#a9b6d9;font-size:12px}
+.session-item[aria-current="true"] .session-open{border-color:var(--accent);background:rgba(28,44,110,.55);box-shadow:inset 3px 0 0 var(--accent)}
+.session-del{background:transparent;color:#a9b6d9;border:1px solid rgba(112,145,255,.3);padding:0 13px;min-height:52px}
+.session-del:hover{color:#fff;border-color:rgba(255,180,171,.7)}
+.wide{width:100%}
+.chat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.chat-card{border:1px solid rgba(112,145,255,.32);border-radius:2px;background:linear-gradient(145deg,rgba(5,8,18,.52),rgba(2,4,10,.42));backdrop-filter:blur(14px);padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.chat-card b{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow-wrap:anywhere}
+.chat-meta{font-size:13px;color:var(--muted);line-height:1.6}
+.badge{display:inline-block;border:1px solid rgba(112,145,255,.55);border-radius:2px;padding:3px 9px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-right:6px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.toolbar input{flex:1 1 220px}
+.toolbar a.btn{display:inline-flex;align-items:center;min-height:48px;padding:13px 20px;border-radius:2px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;text-decoration:none;background:#eef3ff;color:#050812}
+.status{color:var(--accent);line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.session-list{max-height:24dvh}}
+@media(max-width:760px){main{padding:18px 12px 48px}.chat-grid{grid-template-columns:1fr}.panel{padding:15px}}
+`;
+
+function shell(origin: string, path: string, page: string, description: string, body: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+${siteHeadHtml({ page, origin, path, description, noindex: true })}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>${BASE_CSS}${NAVBAR_CSS}${AGENT_CHAT_CSS}</style>
+</head>
+<body>
+<main>
+${navbarHtml(path)}
+${body}
+${footerHtml()}
+</main>
+</body>
+</html>`;
+}
+
+export function agentPage(origin: string): string {
+  const body = `
+<section>
+  <p class="tag">// Private agent</p>
+  <h1>Your agent, in its own place.</h1>
+  <p class="lede">Chat with Ownerz tools preconnected. Past sessions live in this browser only.</p>
+  <p class="small" id="agentAccount">Checking this browser session…</p>
+</section>
+<div class="layout">
+  <aside class="panel" aria-label="Past sessions">
+    <h2>Sessions</h2>
+    <button type="button" class="wide" id="sessionNew">New chat</button>
+    <div class="session-list" id="sessionList"></div>
+    <p class="small" id="sessionEmpty">No saved sessions yet. Send a message and it will appear here.</p>
+    <button type="button" class="secondary wide" id="sessionClear">Delete all sessions</button>
+    <p class="small">Saved only in this browser (max 20), never on Ownerz servers. Your Lumo key is never saved. Anyone using this browser profile can read these sessions.</p>
+  </aside>
+  <section aria-label="Private agent chat">
+    ${AGENT_CHAT_HTML}
+    <p class="status" id="agentStatus" role="status" aria-live="polite"></p>
+  </section>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+let modalOpen = true;
+let sessionActive = false;
+function apiKey() { return ""; }
+async function fetchJson(url, opts) {
+  const res = await fetch(url, Object.assign({ credentials: "same-origin" }, opts || {}));
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || data.title || ("Request failed (" + res.status + ")"));
+  return data;
+}
+function captureScope() { return {}; }
+function isCurrentScope() { return true; }
+function setStatus(text) { const el = $("#agentStatus"); if (el) el.textContent = text || ""; }
+function refreshBalance() { window.dispatchEvent(new CustomEvent("ownerz:balance")); }
+
+// Bounded on-device session store. Messages arrive already redacted by
+// the chat closure; the session key never reaches this code.
+const SESSION_KEY = "ownerz_agent_sessions_v1";
+const SESSION_MAX = 20;
+const SESSION_MAX_CHARS = 600000;
+function loadSessions() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((s) => s && typeof s.id === "string" && Array.isArray(s.messages))
+      .slice(0, SESSION_MAX)
+      .map((s) => ({
+        id: s.id.slice(0, 64),
+        title: String(s.title || "Chat").slice(0, 80),
+        updated: Number(s.updated) || 0,
+        messages: s.messages.filter((m) => m && (m.role === "user" || m.role === "assistant"))
+          .slice(-20)
+          .map((m) => ({ role: m.role, content: String(m.content || "").slice(0, 20000) })),
+      }));
+  } catch { return []; }
+}
+let sessions = loadSessions();
+let activeId = new URLSearchParams(location.search).get("s") || (sessions[0] && sessions[0].id) || "";
+if (!sessions.some((s) => s.id === activeId)) activeId = (sessions[0] && sessions[0].id) || "";
+function persistSessions() {
+  sessions.sort((a, b) => b.updated - a.updated);
+  while (sessions.length > SESSION_MAX) sessions.pop();
+  while (sessions.length > 1 && JSON.stringify(sessions).length > SESSION_MAX_CHARS) {
+    const idx = sessions.findIndex((s) => s.id !== activeId);
+    if (idx < 0) break;
+    sessions.splice(idx, 1);
+  }
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(sessions)); } catch {}
+}
+function sessionTitle(messages) {
+  const first = messages.find((m) => m.role === "user");
+  const text = first ? first.content.replace(/\\s+/g, " ").trim() : "";
+  return (text || "Chat").slice(0, 64);
+}
+function renderSessions() {
+  const list = $("#sessionList");
+  list.innerHTML = "";
+  $("#sessionEmpty").hidden = sessions.length > 0;
+  for (const s of sessions) {
+    const row = document.createElement("div");
+    row.className = "session-item";
+    if (s.id === activeId) row.setAttribute("aria-current", "true");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "session-open";
+    const title = document.createElement("b");
+    title.textContent = s.title;
+    const when = document.createElement("small");
+    when.textContent = s.updated ? new Date(s.updated).toLocaleString() : "";
+    open.append(title, when);
+    open.addEventListener("click", () => switchSession(s.id));
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "session-del";
+    del.textContent = "×";
+    del.setAttribute("aria-label", "Delete session " + s.title);
+    del.addEventListener("click", () => deleteSession(s.id));
+    row.append(open, del);
+    list.append(row);
+  }
+}
+function setActiveUrl() {
+  try {
+    const url = new URL(location.href);
+    if (activeId) url.searchParams.set("s", activeId); else url.searchParams.delete("s");
+    history.replaceState(null, "", url);
+  } catch {}
+}
+function saveSession(messages) {
+  if (!Array.isArray(messages) || !messages.length) return;
+  if (!activeId) activeId = "s_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const clean = messages.slice(-20).map((m) => ({ role: m.role, content: String(m.content || "").slice(0, 20000) }));
+  const existing = sessions.find((s) => s.id === activeId);
+  if (existing) {
+    existing.messages = clean;
+    existing.title = sessionTitle(clean);
+    existing.updated = Date.now();
+  } else {
+    sessions.unshift({ id: activeId, title: sessionTitle(clean), updated: Date.now(), messages: clean });
+  }
+  persistSessions();
+  renderSessions();
+  setActiveUrl();
+}
+window.__ownerzAgentSession = { save: saveSession };
+function switchSession(id) {
+  const s = sessions.find((x) => x.id === id);
+  if (!s) return;
+  activeId = id;
+  renderSessions();
+  setActiveUrl();
+  agentChatToggle.loadSession(s.messages);
+}
+function deleteSession(id) {
+  sessions = sessions.filter((s) => s.id !== id);
+  persistSessions();
+  if (activeId === id) {
+    activeId = (sessions[0] && sessions[0].id) || "";
+    if (activeId) switchSession(activeId);
+    else { renderSessions(); setActiveUrl(); agentChatToggle.newSession(); }
+  } else renderSessions();
+}
+$("#sessionNew").addEventListener("click", () => {
+  activeId = "";
+  renderSessions();
+  setActiveUrl();
+  agentChatToggle.newSession();
+});
+$("#sessionClear").addEventListener("click", () => {
+  if (!sessions.length) return;
+  if (!confirm("Delete all saved agent sessions from this browser?")) return;
+  sessions = [];
+  activeId = "";
+  persistSessions();
+  renderSessions();
+  setActiveUrl();
+  agentChatToggle.newSession();
+});
+fetchJson("/api/session").then((d) => {
+  sessionActive = Boolean(d.authenticated);
+  $("#agentAccount").innerHTML = sessionActive
+    ? "Wallet session active. Tool calls use your credits under the cap you pick."
+    : 'Connect your wallet first so tool calls attach to your account. <a href="/?returnTo=/agent#walletPanel">Connect wallet</a>';
+}).catch(() => { $("#agentAccount").textContent = "Session check unavailable. Reload and retry."; });
+</script>
+<script>${AGENT_CHAT_JS}</script>
+<script>
+renderSessions();
+const initial = sessions.find((s) => s.id === activeId);
+if (initial && initial.messages.length) agentChatToggle.loadSession(initial.messages);
+else agentChatToggle({ id: "private_agent" });
+</script>`;
+  return shell(origin, "/agent", "Private agent",
+    "Chat with your private Ownerz agent, tools preconnected, past sessions saved only in your browser.",
+    body);
+}
+
+export function chatsPage(origin: string): string {
+  const body = `
+<section>
+  <p class="tag">// Private chats</p>
+  <h1>Your private chats.</h1>
+  <p class="lede">End-to-end encrypted channels. Ownerz stores ciphertext only; the link secret never reaches the server.</p>
+</section>
+<div class="toolbar">
+  <input id="chatSearch" type="search" placeholder="Search your channels…" aria-label="Search your channels" autocomplete="off">
+  <a class="btn" href="/app?tool=private_channels&amp;create=1">New private chat</a>
+</div>
+<p class="status" id="chatsStatus" role="status" aria-live="polite">Loading your channels…</p>
+<div class="chat-grid" id="chatGrid"></div>
+<section class="panel" style="margin-top:16px" aria-label="Open a chat from its link">
+  <h2>Joined a chat?</h2>
+  <p class="small">Paste the full invite link (with its #k= secret) to open it. It is used here only and never stored.</p>
+  <div class="toolbar">
+    <input id="chatLink" type="url" placeholder="https://ownerz.naiamstudio.com/channel/…#k=…" aria-label="Full private chat link" autocomplete="off">
+    <button type="button" id="chatLinkOpen">Open chat</button>
+  </div>
+  <p class="small">Channels you created are listed above without their secret, because it was never stored. To invite someone, share the original full link you saved at creation.</p>
+</section>
+<script>
+const grid = document.getElementById("chatGrid");
+const statusEl = document.getElementById("chatsStatus");
+let channels = [];
+function fmtDate(sec) { return sec ? new Date(sec * 1000).toLocaleString() : "—"; }
+function render() {
+  const q = document.getElementById("chatSearch").value.trim().toLowerCase();
+  grid.innerHTML = "";
+  const shown = channels.filter((c) => !q || JSON.stringify(c).toLowerCase().includes(q));
+  if (!shown.length) {
+    statusEl.textContent = channels.length ? "No channels match that search." : "No channels yet. Create your first private chat.";
+    return;
+  }
+  statusEl.textContent = shown.length + " channel" + (shown.length === 1 ? "" : "s") + " created by this account.";
+  for (const c of shown) {
+    const card = document.createElement("article");
+    card.className = "chat-card";
+    const badges = document.createElement("div");
+    for (const label of [c.status, c.network === "starknet-mainnet" ? "Mainnet" : "Sepolia testnet",
+      c.allow_files ? "Files" : null, c.allow_payments ? "Payments" : null,
+      c.token_gate && c.token_gate.mode !== "off" ? "Token gate" : null].filter(Boolean)) {
+      const b = document.createElement("span");
+      b.className = "badge";
+      b.textContent = label;
+      badges.append(b);
+    }
+    const id = document.createElement("b");
+    id.textContent = c.channel_id;
+    const meta = document.createElement("p");
+    meta.className = "chat-meta";
+    meta.textContent = (c.members_joined ?? 0) + "/" + c.max_members + " members · "
+      + (c.messages ?? 0) + " messages · expires " + fmtDate(c.expires_at);
+    const note = document.createElement("p");
+    note.className = "small";
+    note.textContent = "Open with your original full link (with #k= secret). The secret was never stored.";
+    const open = document.createElement("a");
+    open.href = c.channel_url;
+    open.textContent = "Open channel page ↗";
+    card.append(badges, id, meta, note, open);
+    grid.append(card);
+  }
+}
+document.getElementById("chatSearch").addEventListener("input", render);
+document.getElementById("chatLinkOpen").addEventListener("click", () => {
+  const value = document.getElementById("chatLink").value.trim();
+  try {
+    const url = new URL(value);
+    if (url.origin !== location.origin || !url.pathname.startsWith("/channel/") || !url.hash.startsWith("#k=")) {
+      statusEl.textContent = "That is not a full Ownerz channel link with its #k= secret.";
+      return;
+    }
+    location.href = url.toString();
+  } catch { statusEl.textContent = "Paste the full channel link first."; }
+});
+fetch("/api/private-channels", { credentials: "same-origin", cache: "no-store" })
+  .then(async (res) => {
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || data.title || res.status);
+    channels = Array.isArray(data.private_channels) ? data.private_channels.slice(0, 100) : [];
+    render();
+  })
+  .catch(() => {
+    statusEl.innerHTML = 'Connect your wallet to list channels this account created. <a href="/?returnTo=/chats#walletPanel">Connect wallet</a>';
+  });
+</script>`;
+  return shell(origin, "/chats", "Private chats",
+    "Your Ownerz private chats: end-to-end encrypted channels, ciphertext only on the server.",
+    body);
+}

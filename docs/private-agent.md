@@ -1,8 +1,12 @@
 # Ownerz Private Agent — BYO Lumo, local first
 
-Status: **catalog tool `private_agent`** (browser chat, remote Worker runtime, no navbar item)
-with the bounded local agent in `context-agent/` (`bin/ownerz-agent.mjs`).
-The /app popup is a chat session (message history, composer, typing
+Status: **catalog tool `private_agent`** with its own workspace subroute
+`/agent` (sidebar entry; the old `/app?tool=private_agent` popup deep link
+redirects there), remote Worker runtime, plus the bounded local agent in
+`context-agent/` (`bin/ownerz-agent.mjs`). Past sessions are stored only
+in the browser (localStorage, max 20, deletable on the page), never on
+Ownerz servers; the Lumo session key is never stored anywhere.
+The chat is a chat session (message history, composer, typing
 state, visible tool chips, compact model/credit-cap selectors, and a
 collapsed Connect Lumo wizard): sending a message builds the exact
 local session command (`context-agent/bin/ownerz-agent.mjs --chat`,
@@ -19,7 +23,7 @@ their own Lumo API key.
 
 ## Browser chat runtime (2026-12-21 pivot)
 
-Copying a local command is not a chat, so the popup is now a real chat
+Copying a local command is not a chat, so /agent is a real chat
 session usable from the browser: `POST /api/private-agent/chat`
 (authenticated, rate-limited, bounded body) runs the bounded Lumo loop
 in the Worker with Ownerz tools preconnected (catalog search free;
