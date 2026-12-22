@@ -116,8 +116,23 @@ describe("core kill switch (HTTP+MCP parity)", () => {
     const status = await operationalStatus(env);
     expect(status.operational_blocks.map((b) => b.flag_key)).toContain("topup_private:starknet-sepolia");
     expect((status.rails as any)["starknet-sepolia"].topup_private).toBe("blocked");
-    expect((status.rails as any)["starknet-mainnet"].topup_private).toBe("network_disabled");
-    expect(status.mainnet_enabled).toBe(false);
+    // Mainnet is open: a Sepolia rail block does not brake mainnet.
+    expect((status.rails as any)["starknet-mainnet"].topup_private).toBe("enabled");
+    expect(status.mainnet_enabled).toBe(true);
+    await expect(assertRailEnabled(env, "topup_private", "starknet-mainnet"))
+      .resolves.toBeUndefined();
+    // And a mainnet rail block brakes only mainnet.
+    await setOperationalBlock(env, {
+      operation: "topup_private:starknet-mainnet", blocked: true,
+      reasonCode: "rail_incident", actorSubject: "test-operator",
+    });
+    await expect(assertRailEnabled(env, "topup_private", "starknet-mainnet"))
+      .rejects.toMatchObject({ code: "operation_disabled" });
+    await expect(assertRailEnabled(env, "topup_public", "starknet-mainnet"))
+      .resolves.toBeUndefined();
+    const blocked = await operationalStatus(env);
+    expect((blocked.rails as any)["starknet-mainnet"].topup_private).toBe("blocked");
+    expect((blocked.rails as any)["starknet-mainnet"].topup_public).toBe("enabled");
   });
 
   it("environment kill switch blocks core debits; invalid flag keys fail closed", async () => {
@@ -131,11 +146,35 @@ describe("core kill switch (HTTP+MCP parity)", () => {
 });
 
 describe("value caps", () => {
-  it("mainnet defaults are very low; sepolia defaults do not break current use", () => {
+  it("mainnet defaults are USD 10/20/200; sepolia defaults do not break current use", () => {
     const { env } = makeEnv();
-    expect(valueCapsFor(env, "starknet-mainnet").accountDayCredits).toBeLessThanOrEqual(1000);
-    expect(valueCapsFor(env, "starknet-mainnet").globalDayCredits).toBeLessThanOrEqual(10000);
+    expect(valueCapsFor(env, "starknet-mainnet")).toEqual({
+      perIntentCredits: 1000, accountDayCredits: 2000, globalDayCredits: 20000,
+    });
     expect(valueCapsFor(env, "starknet-sepolia").accountDayCredits).toBeGreaterThanOrEqual(100000);
+  });
+
+  it("mainnet per-intent cap rejects above 1000 credits before any debit", async () => {
+    const { env, db } = makeEnv();
+    db.exec("UPDATE account_balances SET available_credits = 5000 WHERE network = 'starknet-mainnet'");
+    await expect(assertValueCaps(env, {
+      accountId: "acct_1", network: "starknet-mainnet", credits: 1001, kind: "spend",
+    })).rejects.toMatchObject({ code: "value_cap_exceeded", status: 429 });
+    await expect(debitCredits(env, "acct_1", "starknet-mainnet", 1001))
+      .rejects.toMatchObject({ code: "value_cap_exceeded" });
+    const row = db.prepare("SELECT available_credits FROM account_balances WHERE network='starknet-mainnet'")
+      .get() as Record<string, unknown>;
+    expect(Number(row.available_credits)).toBe(5000);
+    // Within the cap, a funded mainnet balance is debitable and only
+    // the mainnet row moves.
+    await debitCredits(env, "acct_1", "starknet-mainnet", 1000);
+    const after = db.prepare(
+      "SELECT network, available_credits FROM account_balances ORDER BY network",
+    ).all() as Array<Record<string, unknown>>;
+    expect(after).toEqual([
+      { network: "starknet-mainnet", available_credits: 4000 },
+      { network: "starknet-sepolia", available_credits: 100000 },
+    ]);
   });
 
   it("account/day cap rejects before debit and charges nothing", async () => {
@@ -170,12 +209,20 @@ describe("reconciliation", () => {
     expect(dirty.checks.find((c) => c.code === "sepolia_mirror_mismatch")?.count).toBe(1);
   });
 
-  it("nonzero mainnet balance is an invariant mismatch", async () => {
+  it("nonzero mainnet balance is normal; negative mainnet balance alerts", async () => {
     const { env, db } = makeEnv();
-    db.exec("UPDATE account_balances SET available_credits = 5 WHERE network = 'starknet-mainnet'");
+    // Mainnet is open and topped up: a positive balance is not a mismatch.
+    db.exec("UPDATE account_balances SET available_credits = 500 WHERE network = 'starknet-mainnet'");
+    const funded = await reconciliationReport(env);
+    expect(funded.alert).toBe(false);
+    expect(funded.ok).toBe(true);
+    expect(funded.checks.find((c) => c.code === "mainnet_negative_balances")?.count).toBe(0);
+    // A negative mainnet balance is the invariant violation.
+    db.exec("UPDATE account_balances SET available_credits = -5 WHERE network = 'starknet-mainnet'");
     const report = await reconciliationReport(env);
     expect(report.alert).toBe(true);
-    expect(report.checks.find((c) => c.code === "mainnet_nonzero_balances")?.count).toBe(1);
+    expect(report.checks.find((c) => c.code === "mainnet_negative_balances")?.count).toBe(1);
+    expect(report.checks.find((c) => c.code === "negative_balances")?.count).toBe(1);
   });
 });
 
@@ -222,19 +269,25 @@ describe("escrow release recording + beneficiary check", () => {
 });
 
 describe("Phase 1 network selector rendering", () => {
-  it("navbar carries the persistent pill, selector, labeled balances and read-only mainnet state", () => {
+  it("navbar carries the persistent pill, functional selector, labeled balances and live mainnet state", () => {
     const html = navbarHtml("/app");
     expect(html).toContain("TESTNET");
     expect(html).toContain("MAINNET");
     expect(html).toContain("netSepolia");
     expect(html).toContain("netMainnet");
-    expect(html).toContain("Mainnet not open yet");
-    expect(html).toContain("read-only");
-    expect(html).toContain("no top-up, no execution and no spend");
-    expect(html).toContain("fresh signature");
-    expect(html).toContain("session and credential remain on Sepolia");
+    expect(html).toContain("MAINNET · live");
+    expect(html).toContain("Mainnet live.");
+    expect(html).toContain("Public top-up open, caps USD 10 / 20 / 200");
+    // Switching network is functional: wallet chain switch + fresh
+    // challenge, so session/credential bind the selected network.
+    expect(html).toContain("Switching network asks your wallet to switch chain and sign a fresh challenge");
+    expect(html).toContain("balances stay separate, never summed");
+    expect(html).toContain("Private STRK20 opens after the escrow owner authorizes the helper on-chain");
     expect(html).toContain("0 credits");
     expect(html).toContain("ownerz_network_view");
+    expect(html).not.toContain("not open yet");
+    expect(html).not.toContain("read-only");
+    expect(html).not.toContain("no top-up, no execution");
   });
 
   it("mobile CSS keeps the selector and pill bounded at small widths", () => {

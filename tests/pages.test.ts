@@ -61,15 +61,20 @@ describe("Ownerz product pages", () => {
     expect(html).toContain("Operational");
     expect(html).toContain("Manual Free flow");
     expect(html).toContain("Verification pending");
-    expect(html).toContain("Checkout pending deployment");
-    expect(html).toContain("payments are disabled");
-    expect(html).toContain("no wallet receives funds");
+    expect(html).toContain("USDC/STRK top-up (Sepolia + mainnet)");
+    expect(html).toContain("Mainnet public top-up is open");
+    expect(html).toContain("caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day");
+    expect(html).toContain("Sepolia live; mainnet after set_helper");
+    expect(html).toContain("Operated by Exponencial INC SAS");
+    expect(html).toContain("balances are separate and never convert");
+    expect(html).not.toContain("not open yet");
+    expect(html).not.toContain("read-only");
     expect(html).toContain("Pre-registration");
     expect(html).toContain("not end-to-end encryption");
     expect(html).not.toContain("fully post-quantum security.</p>");
   });
 
-  it("renders pricing from the live catalog and names test-credit limits", () => {
+  it("renders pricing from the live catalog and names per-network credit limits", () => {
     const html = pricingPage(options);
     for (const tool of TOOLS) {
       expect(html).toContain(tool.title);
@@ -78,7 +83,13 @@ describe("Ownerz product pages", () => {
     }
     expect(html).toContain("25 credits");
     expect(html).toContain("100 credits");
-    expect(html).toContain("No real-money claim yet");
+    expect(html).toContain("Real money on mainnet, capped");
+    expect(html).toContain("mainnet credits are topped up with real USDC/STRK");
+    expect(html).toContain("caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day");
+    expect(html).toContain("A mainnet balance starts at zero");
+    expect(html).toContain("Operated by Exponencial INC SAS");
+    expect(html).toContain("set_helper");
+    expect(html).not.toContain("No real-money claim yet");
     expect(html).toContain("Unknown billing is not zero");
   });
 
@@ -103,17 +114,23 @@ describe("Ownerz product pages", () => {
     expect(withEmail).toContain('href="mailto:support@ownerz.example"');
   });
 
-  it("keeps terms and privacy scoped to the lab preview", () => {
+  it("keeps terms and privacy honest about open mainnet", () => {
     const terms = termsPage(options);
-    expect(terms).toContain("Lab preview terms");
-    expect(terms).toContain("no cash value");
+    expect(terms).toContain("Ownerz is operated by Exponencial INC SAS");
+    expect(terms).toContain("Mainnet payments are real");
+    expect(terms).toContain("not transferable");
+    expect(terms).toContain("not redeemable for cash");
+    expect(terms).toContain("Testnet and mainnet balances are separate and never convert");
+    expect(terms).toContain("welcome and trial credits are granted on Sepolia testnet only");
+    expect(terms).toContain("a mainnet balance starts at zero");
+    expect(terms).toContain("Caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day");
     expect(terms).toContain("not end-to-end encrypted");
-    expect(terms).toContain("jurisdiction-specific legal review");
 
     const privacy = privacyPage(options);
     expect(privacy).toContain("one-hour expiry");
     expect(privacy).toContain("STRK20 viewing keys");
-    expect(privacy).toContain("External AI such as Lumo is disabled");
+    expect(privacy).toContain("run on mainnet with mainnet credits");
+    expect(privacy).toContain("Ownerz-key mode on mainnet");
     expect(privacy).toContain("not claimed as fully post-quantum");
   });
 

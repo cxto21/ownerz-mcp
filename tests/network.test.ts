@@ -106,43 +106,55 @@ describe("slice 0.1 network type and config", () => {
     expect(NETWORKS["starknet-mainnet"].testnet).toBe(false);
   });
 
-  it("mainnet is hard-disabled; sepolia is the default", () => {
-    expect(NETWORKS_ENABLED).toEqual({ "starknet-sepolia": true, "starknet-mainnet": false });
+  it("mainnet is open; sepolia remains the default credential network", () => {
+    expect(NETWORKS_ENABLED).toEqual({ "starknet-sepolia": true, "starknet-mainnet": true });
     expect(isNetworkEnabled("starknet-sepolia")).toBe(true);
-    expect(isNetworkEnabled("starknet-mainnet")).toBe(false);
+    expect(isNetworkEnabled("starknet-mainnet")).toBe(true);
     expect(requireNetworkEnabled("starknet-sepolia")).toBe("starknet-sepolia");
-    expect(() => requireNetworkEnabled("starknet-mainnet")).toThrowError(
-      expect.objectContaining({ code: "network_not_enabled", status: 503 }),
-    );
-    expect(() => requireNetworkEnabled("starknet-mainnet")).toThrowError(/not enabled.*No credits were charged/);
+    expect(requireNetworkEnabled("starknet-mainnet")).toBe("starknet-mainnet");
     expect(authNetwork(null)).toBe("starknet-sepolia");
     expect(authNetwork({})).toBe("starknet-sepolia");
     expect(authNetwork({ network: "starknet-mainnet" })).toBe("starknet-mainnet");
   });
 
-  it("mainnet config is empty by construction and cannot enable payments", () => {
+  it("mainnet config resolves its own slots and enables payments when configured", () => {
     const empty = resolveNetworkConfig({} as Env, "starknet-mainnet");
     expect(empty).toMatchObject({
-      enabled: false,
+      enabled: true,
       rpcUrl: null,
       checkoutContractAddress: null,
       beneficiaryAddress: null,
       usdcAddress: null,
       strk20PoolAddress: null,
     });
-    // Even filled mainnet slots enable nothing.
-    const filled = {
-      MAINNET_CHECKOUT_CONTRACT_ADDRESS: "0x123",
-      MAINNET_BENEFICIARY_ADDRESS: "0x456",
-    } as unknown as Env;
-    expect(resolveNetworkConfig(filled, "starknet-mainnet").enabled).toBe(false);
-    const payments = resolvePaymentConfig(filled, "starknet-mainnet");
-    expect(payments).toMatchObject({
+    // Unconfigured slots fail closed for payments, not for the network.
+    expect(resolvePaymentConfig({} as Env, "starknet-mainnet")).toMatchObject({
       network: "SN_MAIN",
       testnetOnly: false,
       mainnetEnabled: false,
       paymentsEnabled: false,
-      status: "mainnet_disabled",
+      status: "checkout_pending",
+    });
+    const filled = {
+      MAINNET_CHECKOUT_CONTRACT_ADDRESS: "0x123",
+      MAINNET_BENEFICIARY_ADDRESS: "0x456",
+      MAINNET_USDC_ADDRESS: "0x789",
+      STARKNET_MAINNET_RPC_URL: "https://rpc.example.invalid",
+    } as unknown as Env;
+    expect(resolveNetworkConfig(filled, "starknet-mainnet")).toMatchObject({
+      enabled: true,
+      rpcUrl: "https://rpc.example.invalid",
+      checkoutContractAddress: "0x123",
+      beneficiaryAddress: "0x456",
+      usdcAddress: "0x789",
+    });
+    const payments = resolvePaymentConfig(filled, "starknet-mainnet");
+    expect(payments).toMatchObject({
+      network: "SN_MAIN",
+      testnetOnly: false,
+      mainnetEnabled: true,
+      paymentsEnabled: true,
+      status: "configured",
     });
   });
 
@@ -160,10 +172,10 @@ describe("slice 0.1 network type and config", () => {
       status: "configured",
     });
     expect(resolvePaymentConfig(env, "starknet-sepolia")).toEqual(resolvePaymentConfig(env));
-    // A non-Sepolia chain id still fails closed on the sepolia path.
+    // Relabeling the Sepolia slot SN_MAIN still fails closed on the
+    // sepolia path; mainnet uses its own MAINNET_* slots (above).
     expect(resolvePaymentConfig({ ...env, STARKNET_CHAIN_ID: "SN_MAIN" })).toMatchObject({
       paymentsEnabled: false,
-      status: "mainnet_disabled",
     });
     expect(resolvePaymentConfig({})).toMatchObject({ status: "checkout_pending", paymentsEnabled: false });
   });
@@ -237,17 +249,36 @@ describe("slice 0.2 balances by network (migration 0032)", () => {
       .toEqual({ balance_credits: 500, spent_credits: 120 });
   });
 
-  it("mainnet balance is never debitable while disabled", async () => {
-    const { env, auth } = setup();
+  it("mainnet balance is born zero, then debitable only from mainnet credits within caps", async () => {
+    const { db, env, auth } = setup();
+    // Born zero: Sepolia credits never convert or cover a mainnet debit.
     await expect(
       debitCredits(env, auth.accountId, "starknet-mainnet", 1),
-    ).rejects.toMatchObject({ code: "network_not_enabled" });
-    await expect(
-      reserveCredits(env, auth.accountId, "starknet-mainnet", 1),
-    ).rejects.toMatchObject({ code: "network_not_enabled" });
+    ).rejects.toMatchObject({ code: "insufficient_balance", status: 402 });
+    expect(await reserveCredits(env, auth.accountId, "starknet-mainnet", 1)).toBe(false);
     expect(await getNetworkBalance(env, auth.accountId, "starknet-mainnet")).toMatchObject({
       available_credits: 0, reserved_credits: 0, spent_credits: 0,
     });
+    expect((await getBalance(env, auth)).available_credits).toBe(500);
+    // Funded by a mainnet top-up (simulated row), mainnet debits move
+    // only the mainnet row; the sepolia mirror is untouched.
+    db.prepare(
+      "UPDATE account_balances SET available_credits = 5000 WHERE account_id='acct_1' AND network='starknet-mainnet'",
+    ).run();
+    const after = await debitCredits(env, auth.accountId, "starknet-mainnet", 30, {
+      apiKeyId: auth.apiKeyId,
+      ledger: { kind: "test_debit_mainnet", reference: "ref-mainnet-1" },
+    });
+    expect(after).toMatchObject({ available_credits: 4970, spent_credits: 30 });
+    expect((await getBalance(env, auth)).available_credits).toBe(500);
+    expect(db.prepare("SELECT balance_credits FROM accounts WHERE id='acct_1'").get().balance_credits).toBe(500);
+    expect(db.prepare("SELECT network FROM ledger_entries WHERE kind='test_debit_mainnet'").get().network)
+      .toBe("starknet-mainnet");
+    // Per-intent cap (1000 credits = USD 10) rejects before any debit.
+    await expect(
+      debitCredits(env, auth.accountId, "starknet-mainnet", 1001),
+    ).rejects.toMatchObject({ code: "value_cap_exceeded", status: 429 });
+    expect((await getNetworkBalance(env, auth.accountId, "starknet-mainnet")).available_credits).toBe(4970);
     // Insufficient sepolia balance charges nothing.
     await expect(
       debitCredits(env, auth.accountId, "starknet-sepolia", 501),
@@ -281,19 +312,34 @@ describe("slice 0.2 balances by network (migration 0032)", () => {
     });
   });
 
-  it("runTool on sepolia settles against the sepolia row; mainnet auth is rejected pre-charge", async () => {
-    const { env, auth } = setup();
+  it("runTool settles against the credential network row on both networks", async () => {
+    const { db, env, auth } = setup();
     const job: any = await runTool(env, auth, "text_to_pdf", { text: "hello world" }, "net-test-1");
     expect(job.status).toBe("delivered");
+    expect(job.network).toBe("starknet-sepolia");
     const balance = await getBalance(env, auth);
     expect(balance.available_credits).toBe(500 - job.credits);
     expect(balance.spent_credits).toBe(120 + job.credits);
     expect(balance.reserved_credits).toBe(40);
 
     const mainnetAuth = { ...auth, network: "starknet-mainnet" as const };
+    // Mainnet born zero: rejected pre-charge, Sepolia never covers it.
     await expect(
       runTool(env, mainnetAuth, "text_to_pdf", { text: "hello world" }, "net-test-2"),
-    ).rejects.toMatchObject({ code: "network_not_enabled" });
+    ).rejects.toMatchObject({ code: "insufficient_balance" });
+    expect((await getBalance(env, auth)).available_credits).toBe(500 - job.credits);
+    // With mainnet credits the same tool runs and settles on mainnet only.
+    db.prepare(
+      "INSERT INTO account_balances (account_id, network, available_credits, reserved_credits, spent_credits) VALUES ('acct_1','starknet-mainnet',100,0,0) ON CONFLICT(account_id, network) DO UPDATE SET available_credits = 100",
+    ).run();
+    const mainnetJob: any = await runTool(env, mainnetAuth, "text_to_pdf", { text: "hello world" }, "net-test-3");
+    expect(mainnetJob.status).toBe("delivered");
+    expect(mainnetJob.network).toBe("starknet-mainnet");
+    expect(mainnetJob.receipt.payload.network).toBe("starknet-mainnet");
+    expect(mainnetJob.receipt.payload.chain_id).toBe("SN_MAIN");
+    expect(await getNetworkBalance(env, "acct_1", "starknet-mainnet")).toMatchObject({
+      available_credits: 100 - mainnetJob.credits, spent_credits: mainnetJob.credits,
+    });
     expect((await getBalance(env, auth)).available_credits).toBe(500 - job.credits);
   });
 });
