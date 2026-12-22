@@ -110,4 +110,113 @@ header.brand img{width:138px!important;height:42px!important;object-fit:contain}
 @media(max-width:640px){.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}}
 `;
 
-export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS;
+// Responsive audit pass (v0.32.62): distinct behaviour per
+// breakpoint instead of one layout shrinking. Desktop keeps the
+// specific sidebar, laptop narrows it, tablet becomes an icon
+// rail with no bottom nav, mobile compacts the banner and the
+// catalog controls so tools start higher, small phones tighten
+// cards. Duplication removed: sidebar workspace links that the
+// top navbar already carries hide on desktop/tablet (the mobile
+// drawer keeps them, where the top nav is hidden).
+export const OWNERZ_V4_CSS = `
+/* Performance: cheaper ambient blur, no per-card backdrop filter
+   (cards are already near-solid), offscreen cards skip rendering */
+body::before{filter:blur(22px) saturate(1.3) brightness(1.02)}
+.tool-card,.home-tool{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;content-visibility:auto;contain-intrinsic-size:auto 124px}
+/* Card header/meta never wrap into broken words */
+.home-tool-top,.home-tool-meta{flex-wrap:nowrap!important;white-space:nowrap}
+.home-tool-top>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.home-tool-top b{white-space:nowrap}
+.home-tool-top{font-size:8.5px!important;letter-spacing:.05em!important;gap:6px!important}
+/* Catalog controls: search shrinks, filters scroll with a fade */
+.home-controls input{flex:0 1 230px!important;width:auto!important;min-width:150px}
+.home-filters{-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+@media(min-width:1280px){
+ .ownerz-sidebar{width:208px}body{padding-left:208px}
+ .ownerz-sidebar nav a:nth-child(n+7){display:none}
+ main{padding:8px 14px 48px!important}
+ header.brand{min-height:52px;padding:5px 12px!important}
+ header.brand img{width:128px!important;height:38px!important}
+ .hero{min-height:128px;padding:16px 22px!important;margin:8px 0 10px!important}
+ .hero h1{font-size:clamp(34px,3vw,42px)!important}
+ .home-grid,.tool-grid{grid-template-columns:repeat(auto-fill,minmax(196px,1fr))!important;gap:8px!important}
+ .home-tool{min-height:118px!important}
+}
+@media(min-width:1600px){
+ main{padding:10px 20px 56px!important}
+ .home-grid,.tool-grid{grid-template-columns:repeat(auto-fill,minmax(212px,1fr))!important}
+}
+@media(min-width:1024px) and (max-width:1279px){
+ .ownerz-sidebar{width:188px;padding:14px 12px 24px}body{padding-left:188px}
+ .ownerz-sidebar nav a:nth-child(n+7){display:none}
+ .ownerz-sidebar .side-note{font-size:12px}
+ main{padding:8px 12px 44px!important}
+ header.brand{min-height:52px;padding:5px 12px!important}
+ header.brand img{width:120px!important;height:36px!important}
+ header.brand nav.nav a{padding:8px 7px!important;letter-spacing:.08em}
+ .hero{min-height:122px;padding:15px 20px!important;margin:8px 0 10px!important}
+ .hero h1{font-size:34px!important}.hero p{font-size:14.5px!important}
+ .home-catalog-head{flex-wrap:wrap!important}
+ .home-grid,.tool-grid{grid-template-columns:repeat(auto-fill,minmax(192px,1fr))!important;gap:8px!important}
+ .home-tool{min-height:116px!important}
+}
+/* Tablet: icon rail, no burger, no bottom nav, one-row controls */
+@media(min-width:768px) and (max-width:1023px){
+ body{padding-left:64px;padding-bottom:0!important}
+ .ownerz-burger{display:none!important}
+ .ownerz-bottomnav{display:none!important}
+ header.brand{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-areas:"logo nav credits"!important;min-height:52px;padding:5px 12px!important}
+ header.brand nav.nav{display:none!important}
+ header.brand img{width:118px!important;height:36px!important}
+ .ownerz-sidebar{top:52px;width:64px;transform:none!important;padding:14px 8px 24px;z-index:55}
+ .ownerz-sidebar .side-sec{border-bottom:0;padding:0;margin:0}
+ .ownerz-sidebar .side-sec:not(:first-child){display:none}
+ .ownerz-sidebar .side-kick{display:none}
+ .ownerz-sidebar nav a{font-size:0;text-align:center;padding:11px 0;letter-spacing:0}
+ .ownerz-sidebar nav a::first-letter{font-size:14px;font-family:var(--font-display)}
+ .ownerz-sidebar nav a:nth-child(n+7){display:none}
+ main{padding:8px 12px 44px!important}
+ .hero{min-height:116px;padding:14px 18px!important;margin:8px 0 10px!important}
+ .hero>*{max-width:72%}
+ .hero h1{font-size:30px!important}.hero p{font-size:14px!important}
+ .hero .intro-replay{display:none!important}
+ .home-catalog-head{flex-direction:row!important;align-items:center!important;flex-wrap:wrap!important}
+ .home-controls{width:auto!important;flex:1;flex-wrap:nowrap!important;justify-content:flex-end!important}
+ .home-controls input{flex:0 0 180px!important}
+ .home-grid,.tool-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+ .home-tool{min-height:114px!important}
+}
+/* Mobile: compact banner, tools start higher */
+@media(max-width:767px){
+ header.brand{min-height:52px;padding:5px 10px!important}
+ header.brand img{width:96px!important;height:34px!important}
+ .ownerz-burger{width:40px;height:40px}
+ main{padding:8px 10px 60px!important}
+ .hero{min-height:0!important;padding:14px!important;margin:8px 0 10px!important}
+ .hero::after{width:58%;opacity:.72}
+ .hero>*{max-width:100%}
+ .hero .tag{font-size:8.5px!important;letter-spacing:.11em!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .hero h1{font-size:27px!important;line-height:1.08!important;margin:4px 0 6px!important}
+ .hero p{font-size:13.5px!important;line-height:1.45!important;max-width:34ch}
+ .home-catalog-head{flex-direction:column!important;align-items:stretch!important;gap:8px!important;margin:0 0 8px!important}
+ .home-catalog-head h2{font-size:19px!important}
+ .home-catalog-head p{font-size:12.5px!important}
+ .home-controls{width:100%!important;flex-wrap:nowrap!important;gap:6px!important}
+ .home-controls input{flex:1 1 52%!important;min-width:0;width:auto!important;min-height:42px!important}
+ .home-filters{flex:1 1 48%;min-width:0}
+ .home-filters button{min-height:42px!important;padding:8px 10px!important}
+ .home-grid,.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .home-tool{min-height:112px!important;padding:10px!important;gap:5px!important}
+ .home-tool strong{font-size:11.5px!important}
+ .home-tool .tool-desc{font-size:11.5px!important}
+ .home-tool-top,.home-tool-meta{font-size:8.5px!important;letter-spacing:.06em!important}
+}
+@media(max-width:380px){
+ .home-grid,.tool-grid{gap:7px!important}
+ .home-tool{padding:9px!important;min-height:108px!important}
+ .hero h1{font-size:25px!important}
+ header.brand .credits-pill{padding:7px 8px!important;font-size:11px!important}
+}
+`;
+
+export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS;
