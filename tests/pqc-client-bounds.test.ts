@@ -204,7 +204,7 @@ describe("privacy bridge client bounds", () => {
 
   it("Starknet connect fails closed on unverified chain (served code)", () => {
     expect(PRIVACY_BRIDGE_CLIENT_JS).toContain("does not expose wallet_requestChainId");
-    expect(PRIVACY_BRIDGE_CLIENT_JS).toContain("Could not verify Starknet Sepolia");
+    expect(PRIVACY_BRIDGE_CLIENT_JS).toContain('Could not verify " + label');
     // Chain is re-requested after a switch, before returning the connection.
     const connect = PRIVACY_BRIDGE_CLIENT_JS.slice(
       PRIVACY_BRIDGE_CLIENT_JS.indexOf("pbConnectStarknet"),
