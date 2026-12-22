@@ -26,6 +26,8 @@ describe("intro carousel", () => {
     expect(page).toContain("touchstart");
     expect(page).toContain("prefers-reduced-motion");
     expect(page).toContain('role="dialog"');
-    expect(page).toContain("/assets/ownerz-butterfly.webp");
+    expect(page).toContain('class="intro-logo" src="/assets/ownerz_logotype.webp"');
+    expect(page).toContain('replayImg.src="/assets/ownerz_logotype.webp"');
+    expect(page).not.toContain('replayImg.src="/assets/ownerz-butterfly-favicon-32.png"');
   });
 });
