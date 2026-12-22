@@ -215,7 +215,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     throw new OwnerzError("invalid_idempotency_key", "idempotency_key is required and must be at most 128 characters");
   }
   const tool = findTool(toolId);
-  if (tool?.id === "private_agent") throw new OwnerzError("tool_not_executable", "private_agent is a chat session: use POST /api/private-agent/chat or open /app?tool=private_agent. It is not a one-shot run_tool.", 400);
+  if (tool?.id === "private_agent") throw new OwnerzError("tool_not_executable", "private_agent is a chat session: use POST /api/private-agent/chat or open /agent. It is not a one-shot run_tool.", 400);
   if (tool?.id === "proton_translate") throw new OwnerzError("tool_not_executable", "proton_translate runs via POST /api/proton-translate or /app?tool=proton_translate so the session key never enters a job record.", 400);
   if (!tool || tool.id === "get_balance" || tool.execution === "local") throw new OwnerzError("tool_not_executable", tool?.execution === "local" ? `${toolId} runs in the local Ownerz Private Brain agent over a user-owned vault; the hosted service has no Proton Drive access` : `Unknown executable tool: ${toolId}`, 400);
   // Slice 0.6: metered-provider tools reject on Sepolia before input

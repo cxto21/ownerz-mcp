@@ -31,22 +31,22 @@ const SLIDES = [
   {
     kicker: "// The butterfly of chaos",
     title: "One wingbeat changes everything.",
-    body: "In chaos theory, the smallest change can rewrite the whole system. A butterfly moves its wings, and the weather is never the same again.",
+    body: "The smallest change can rewrite the whole system. A wingbeat, and the weather is never the same.",
   },
   {
     kicker: "// A new machine",
     title: "Quantum changes the rules.",
-    body: "A powerful quantum computer would break the classical signatures and key exchange the internet still runs on. Data harvested today could be opened tomorrow.",
+    body: "Quantum computers would break today's classical signatures and key exchange. Data harvested now could be opened later.",
   },
   {
     kicker: "// Metamorphosis",
     title: "So we change form, not identity.",
-    body: "Ownerz is PQC-ready by layer: hybrid post-quantum TLS where your client offers it, ML-KEM envelopes, ML-DSA signatures, AES-256. Honest about every layer that is still classical.",
+    body: "Ownerz is PQC-ready by layer: hybrid post-quantum TLS where offered, ML-KEM envelopes, ML-DSA signatures, AES-256. Still-classical layers named honestly.",
   },
   {
     kicker: "// Post Quantum Sovereign",
     title: "Private tools for agents.",
-    body: "Sensitive tools for people and their agents, private payments, encrypted channels and signed receipts. Your keys stay yours. Welcome to Ownerz.",
+    body: "Private tools, payments and encrypted channels for people and agents. Signed receipts. Your keys stay yours.",
   },
 ];
 

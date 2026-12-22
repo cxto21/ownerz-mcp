@@ -11,6 +11,7 @@ import { applySecurityHeaders, assertExportSafe, assertOperationEnabled, cleanup
 import { buildErc8257Manifest } from "./distribution";
 import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
 import { appPage, seasonPage } from "./app-page";
+import { agentPage, chatsPage } from "./agent-chats-page";
 import { altLandingPage } from "./alt-landings";
 import { checkFraming, RESPONSIVE_DEVICES, screenshotMode } from "./responsive";
 import { paymentDestination, pricingEquivalence } from "./pricing";
@@ -37,6 +38,7 @@ import { listTools, toolDetail, toolsPage } from "./tools-explorer";
 import { robotsTxt, seoLandingPage, seoTools, sitemapXml } from "./seo-landings";
 import { externalToolDetail, listExternalTools } from "./external-tools";
 import { consumeToolPaymentAccess, createToolPaymentQuote, verifyToolPayment } from "./external-tool-payments";
+import { completeSignIntent, createSignIntent, getSignIntent, signIntentPage } from "./sign-intents";
 import { ownerzStarknetManifestConfig, starknetToolRegistryLinks } from "./starknet-tool-registry";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
 import { dispatchOpsAlert, operationalStatus, reconciliationReport, recordEscrowRelease, releaseOwedReport, type OpsEnv } from "./ops-guard";
@@ -45,7 +47,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha256Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.70";
+const VERSION = "0.32.72";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -301,8 +303,23 @@ app.get("/app", (c) => {
     const ref = url.searchParams.get("ref");
     return c.redirect(ref ? `/season-1?ref=${encodeURIComponent(ref)}` : "/season-1", 302);
   }
+  // Conversational workspaces live on their own subroutes now; old
+  // catalog-popup deep links redirect there. Channel creation keeps the
+  // quote-gated catalog form via ?create=1.
+  if (url.searchParams.get("tool") === "private_agent") {
+    const session = url.searchParams.get("s");
+    return c.redirect(session ? `/agent?s=${encodeURIComponent(session)}` : "/agent", 302);
+  }
+  if (url.searchParams.get("tool") === "private_channels" && url.searchParams.get("create") !== "1") {
+    return c.redirect("/chats", 302);
+  }
   return c.html(appPage(url.origin));
 });
+app.get("/agent", (c) => c.html(agentPage(new URL(c.req.url).origin)));
+app.get("/private-agent", (c) => c.redirect("/agent", 302));
+app.get("/chats", (c) => c.html(chatsPage(new URL(c.req.url).origin)));
+app.get("/private-chats", (c) => c.redirect("/chats", 302));
+app.get("/channels", (c) => c.redirect("/chats", 302));
 app.get("/season-1", (c) => c.html(seasonPage(new URL(c.req.url).origin)));
 app.get("/season", (c) => c.redirect("/season-1", 302));
 app.get("/ownerz-season-1", (c) => c.redirect("/season-1", 302));
@@ -591,6 +608,33 @@ app.post("/api/tool-payments/:id/verify", async (c) => {
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     return c.json(await verifyToolPayment(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
+});
+
+// Non-custodial signing deep links for MCP agents (on-chain actions only).
+app.post("/api/sign-intents", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await createSignIntent(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/sign-intents/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await getSignIntent(c.env, auth, c.req.param("id"), new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/sign-intents/:id/complete", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await completeSignIntent(c.env, auth, c.req.param("id"), body.result_ref));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/sign/:id", async (c) => {
+  try { return c.html(await signIntentPage(c.env, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
 });
 
 app.get("/unlock/:id", async (c) => {
@@ -1869,6 +1913,29 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     "account_export_manifest",
     { description: "Get account export counts and exclusions without content or credentials." },
     async () => textResult(await getAccountExportManifest(env, requireAuth(auth))),
+  );
+
+  server.registerTool(
+    "create_sign_url",
+    {
+      description: "Create a non-custodial Ownerz signing deep link for an on-chain wallet action only (topup, payment_link_pay, paid_file_unlock_pay, soulbound_claim, token_gate_clear, privacy_bridge). Returns sign_url to send the user; they sign in their own wallet, Ownerz never holds keys. Expires in 15 minutes, one-time completion, no secret in the URL. Session/API-key and no-sign tools must not use this.",
+      inputSchema: {
+        action: z.enum(["topup", "payment_link_pay", "paid_file_unlock_pay", "soulbound_claim", "token_gate_clear", "privacy_bridge"]),
+        target_id: z.string().max(128).optional(),
+        amount: z.number().positive().max(100_000).optional(),
+        currency: z.enum(["USDC", "STRK"]).optional(),
+        mode: z.enum(["public", "private", "both"]).optional(),
+      },
+    },
+    async (input) => textResult(await createSignIntent(env, requireAuth(auth), input, "https://ownerz.naiamstudio.com")),
+  );
+  server.registerTool(
+    "get_sign_intent_status",
+    {
+      description: "Poll a signing deep link created with create_sign_url: pending, completed, or expired. Completion is one-time; an expired link needs a fresh create_sign_url, never a re-sign of the old one.",
+      inputSchema: { sign_intent_id: z.string().max(128) },
+    },
+    async ({ sign_intent_id }) => textResult(await getSignIntent(env, requireAuth(auth), sign_intent_id, "https://ownerz.naiamstudio.com")),
   );
 
   server.registerTool(

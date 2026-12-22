@@ -149,7 +149,7 @@ function trialCta(options: ResolvedPageOptions, label = "Connect wallet, then cl
     <a class="button primary" data-ownerz-trial-primary href="${href(options, "/#walletPanel")}">${escapeHtml(label)}</a>
     <a class="button ghost" data-ownerz-trial-secondary href="${href(options, "/developers#agent-access-developers")}">Connect MCP</a>
   </div>
-  <p class="fine-print" data-ownerz-trial-status>Connect and verify a Starknet wallet first. Only then can that wallet account claim the one-time 25-credit trial. Initial grants total at most 125 credits (100 welcome plus 25 trial) on Sepolia testnet only; mainnet balances start at zero and are topped up.</p>
+  <p class="fine-print" data-ownerz-trial-status>Connect and verify a Starknet wallet first, then claim the one-time 25-credit trial. 100 welcome + 25 trial = 125 initial credits, Sepolia testnet only; mainnet starts at zero (top up).</p>
   </div>`;
 }
 
@@ -157,13 +157,14 @@ const TRIAL_CTA_JS = `
 (function () {
   var blocks = document.querySelectorAll("[data-ownerz-trial-cta]");
   if (!blocks.length) return;
-  fetch("/api/session", { credentials: "same-origin", headers: { "x-ownerz-csrf": "1" } })
+  function loadTrialCta() { fetch("/api/session", { credentials: "same-origin", cache: "no-store", headers: { "x-ownerz-csrf": "1" } })
     .then(function (response) { return response.json(); })
     .then(function (session) {
       if (!session || !session.authenticated) return;
       var wallet = String(session.wallet_address || "");
       var shortWallet = wallet.length > 14 ? wallet.slice(0, 10) + "…" + wallet.slice(-4) : wallet;
-      var balance = session.available_credits != null ? session.available_credits : session.balance_credits;
+      var viewNet = "starknet-sepolia"; try { if (localStorage.getItem("ownerz_network_view") === "mainnet") viewNet = "starknet-mainnet"; } catch (e) {}
+      var balance = session.balances && session.balances[viewNet] ? session.balances[viewNet].available_credits : (session.available_credits != null ? session.available_credits : session.balance_credits);
       blocks.forEach(function (block) {
         var primary = block.querySelector("[data-ownerz-trial-primary]");
         var secondary = block.querySelector("[data-ownerz-trial-secondary]");
@@ -186,14 +187,18 @@ const TRIAL_CTA_JS = `
         }
       });
     })
-    .catch(function () {});
+    .catch(function () {}); }
+  loadTrialCta();
+  window.addEventListener("ownerz:network", loadTrialCta);
+  window.addEventListener("ownerz:balance", loadTrialCta);
+  window.addEventListener("ownerz:session", loadTrialCta);
 })();
 `;
 function paymentDestination(o: ResolvedPageOptions): string {
-  if (o.paymentsEnabled && o.checkoutContractAddress) {
-    return `<p><strong>Payment destination:</strong> Ownerz Checkout escrow contract on the selected network — Sepolia testnet checkout <span class="contract-address"><code>${escapeHtml(o.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(o.checkoutContractAddress)}">Copy</button></span>; on mainnet the intent itself carries the mainnet checkout contract, token and exact calldata. Each top-up intent binds the exact amount, token, payer, expiry, and intent hash; the contract holds funds in escrow, releases to the configured beneficiary after verified credit, and refunds the payer after expiry if the intent was not credited. Never pay a personal wallet for Ownerz credits. Mainnet is open, operated by Exponencial INC SAS, with caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 top-up on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper), public top-up is open.</p>`;
-  }
-  return `<p><strong>Payment destination: Ownerz Checkout escrow contract on the selected network.</strong> The Sepolia checkout address is not published on this page right now, and no personal treasury address is ever published: each intent carries its network's checkout contract, token, exact amount and calldata, and funds are held in escrow (release to the server-side configured beneficiary after verified credit, refund to the payer after expiry if not credited), never paid to a personal wallet. Mainnet is open, operated by Exponencial INC SAS, with caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 top-up on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper), public top-up is open.</p>`;
+  const destination = o.paymentsEnabled && o.checkoutContractAddress
+    ? `Ownerz Checkout escrow contract on the selected network (Sepolia checkout <span class="contract-address"><code>${escapeHtml(o.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(o.checkoutContractAddress)}">Copy</button></span>; a mainnet intent carries its own checkout, token and exact calldata)`
+    : `Ownerz Checkout escrow contract on the selected network; The Sepolia checkout address is not published on this page right now; each intent carries its network's checkout, token and exact calldata, and no personal treasury address is ever published`;
+  return `<p><strong>Payment destination:</strong> ${destination}. The intent binds amount, token, payer, expiry and hash; escrow releases to the configured beneficiary after verified credit, or refunds the payer after expiry. Never pay a personal wallet. Mainnet is open, operated by Exponencial INC SAS, with caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 mainnet helper authorized on-chain (set_helper).</p>`;
 }
 function layout(
   options: ResolvedPageOptions,
@@ -239,7 +244,7 @@ pre{overflow:auto;white-space:pre;word-break:normal;background:rgba(3,5,18,.88);
 code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em;color:#eef3ff}table{width:100%;border-collapse:collapse;overflow:hidden}
 th,td{text-align:left;vertical-align:top;padding:15px 14px;border-bottom:1px solid rgba(139,158,232,.24)}th{color:var(--ink);font-size:12px;letter-spacing:.12em;text-transform:uppercase}td{color:var(--muted)}
 .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:2px;background:var(--panel)}.price{font-size:30px;font-weight:850;color:var(--ink);letter-spacing:-.03em}
-.callout{border-left:3px solid var(--accent);padding:4px 0 4px 20px;color:#d2ddf7}.warning{border-color:var(--warn)}ul,ol{padding-left:22px}li+li{margin-top:7px}
+.callout{border-left:3px solid var(--accent);padding:4px 0 4px 20px;color:#d2ddf7}details.more{margin-top:14px}details.more summary{cursor:pointer;color:var(--accent);font-weight:600}details.more summary:hover{color:#eef3ff}details.more p,details.more li{color:var(--muted)}.warning{border-color:var(--warn)}ul,ol{padding-left:22px}li+li{margin-top:7px}
 footer{border-top:1px solid rgba(139,158,232,.24);background:rgba(5,7,22,.78);padding:34px 0 46px;color:var(--faint);font-size:14px}
 .footer-grid{display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap}.footer-links{display:flex;gap:18px;flex-wrap:wrap}.footer-links a{color:var(--muted);text-decoration:none}
 @media(max-width:760px){.shell{width:min(100% - 28px,1120px)}header{position:static}.header-inner{align-items:flex-start;flex-direction:column}.brand img{width:220px;height:auto}nav{justify-content:flex-start;gap:15px}main{padding-top:46px}th,td{padding:12px 10px}}
@@ -295,19 +300,19 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
   return layout(resolved, "/status", "Status", "Current Ownerz lab status, component readiness, and honest integration boundaries.", `
     <p class="eyebrow">// System status</p>
     <h1>Working core. Open loops named.</h1>
-    <p class="lede">Ownerz is a live lab preview, not a finished production service. This page separates verified capability from integrations still being proven.</p>
+    <p class="lede">Live lab preview, not a finished production service. Machine state: <a href="${href(resolved, "/health")}">/health</a>.</p>
     <section class="grid two">
       <article class="card">
         <span class="badge"><span class="dot ${dotClass}"></span>${stateLabel}</span>
         <h2 style="margin-top:20px">Worker health</h2>
-        <p>Version <code>${escapeHtml(resolved.status.version)}</code> · Database <code>${escapeHtml(resolved.status.database)}</code></p>
-        <p>Snapshot: ${escapeHtml(resolved.status.checkedAt)}. For the current machine-readable state, open <a href="${href(resolved, "/health")}">/health</a>.</p>
-        <p>Networks: <code>Starknet mainnet</code> open (functional selector, top-up and credit spend; caps USD 10 per intent, USD 20 per account per day, USD 200 global per day; private STRK20 after the escrow owner authorizes the helper on-chain, set_helper) · <code>Starknet Sepolia testnet</code> live (welcome/trial credits are Sepolia-only; balances are separate and never convert). Operated by Exponencial INC SAS.</p>
-        <p>Operational blocks: ${resolved.status.killSwitch ? "<code>kill switch ON</code>" : (resolved.status.operationalBlocks.length ? resolved.status.operationalBlocks.map((b) => `<code>${escapeHtml(b.flag_key.slice(0, 80))}</code> (${escapeHtml(b.reason_code.slice(0, 80))})`).join(" ") : "none active")} · Reconciliation: <code>${resolved.status.reconciliationAlert ? "alert: invariant mismatch, see /health" : "no invariant mismatch"}</code></p>
+        <p>Version <code>${escapeHtml(resolved.status.version)}</code> · Database <code>${escapeHtml(resolved.status.database)}</code> · ${escapeHtml(resolved.status.checkedAt)}</p>
+        <p><code>Starknet mainnet</code> open: top-up and credit spend, caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 helper authorized on-chain (set_helper).<br>
+        <code>Starknet Sepolia testnet</code> live: welcome/trial credits are Sepolia-only; balances are separate and never convert.</p>
+        <p>Operated by Exponencial INC SAS. Blocks: ${resolved.status.killSwitch ? "<code>kill switch ON</code>" : (resolved.status.operationalBlocks.length ? resolved.status.operationalBlocks.map((b) => `<code>${escapeHtml(b.flag_key.slice(0, 80))}</code> (${escapeHtml(b.reason_code.slice(0, 80))})`).join(" ") : "none active")} · Reconciliation: <code>${resolved.status.reconciliationAlert ? "alert: invariant mismatch, see /health" : "no invariant mismatch"}</code></p>
       </article>
       <article class="card">
         <h2>Privacy boundary</h2>
-        <p>Ownerz is PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, and signed receipts. Sandbox tools process plaintext ephemerally. That is operational confidentiality, not end-to-end encryption or total post-quantum security.</p>
+        <p>PQC-ready by layer: hybrid post-quantum TLS where negotiated, encrypted short-lived results, signed receipts. Sandbox tools process plaintext ephemerally: operational confidentiality, not end-to-end encryption, not total post-quantum security.</p>
       </article>
     </section>
     <section class="section">
@@ -315,20 +320,20 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
       <div class="table-wrap"><table>
         <thead><tr><th>Component</th><th>State</th><th>What it means</th></tr></thead>
         <tbody>
-          <tr><td>MCP and HTTP core</td><td>Live lab</td><td>Catalog, quote, run, jobs, balance, history, export, wallet-gated trial claims, and per-tool endpoints.</td></tr>
-          <tr><td>Deterministic file tools</td><td>Live lab</td><td>PDF extraction, text-to-PDF, PII redaction, and extractive summary with declared privacy levels.</td></tr>
-          <tr><td>Proton Mail</td><td>Manual Free flow</td><td>Structured drafts and import are prepared. A completed distinct-account PQC loop and Bridge automation are not yet claimed.</td></tr>
-          <tr><td>Starknet wallet keys</td><td>Verification pending</td><td>SNIP-12 challenge code is deployed; real-wallet acceptance remains a release gate.</td></tr>
-          <tr><td>USDC/STRK top-up (Sepolia + mainnet)</td><td>${resolved.paymentsEnabled ? "Checkout escrow configured" : "Intent carries checkout"}</td><td>${resolved.paymentsEnabled && resolved.checkoutContractAddress ? `Sepolia testnet payments go to the Ownerz Checkout contract <span class="contract-address"><code>${escapeHtml(resolved.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(resolved.checkoutContractAddress)}">Copy</button></span> in escrow, bound by intent hash, with release after verified credit or refund after expiry.` : "Each intent carries its network's checkout contract; no personal treasury address is published."} Mainnet public top-up is open with caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. 100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference reference.</td></tr>
-          <tr><td>STRK20 private top-up</td><td>Sepolia live; mainnet open (helper authorized on-chain)</td><td>Private intents bind a poseidon commitment, exact amount/token, helper as expected payer, and 7-day intent/escrow windows. Worker verifies helper + checkout events and credits exactly once. Private payment is proven live on Sepolia with a real wallet payment; on mainnet it opens after the escrow owner authorizes the helper on-chain (set_helper). Amount, timing, helper, checkout, and commitment are public, payer inside the pool is hidden. Ownerz never asks for a buyer viewing key.</td></tr>
-          <tr><td>ERC-8257 and x402</td><td>Pre-registration</td><td>Manifests are published for compatibility. Onchain registration and x402 settlement are not live.</td></tr>
-          <tr><td>Marketplace and Ownerz Pass</td><td>Deferred</td><td>They wait for repeat tool usage, payment proof, and credential transfer/revocation tests.</td></tr>
+          <tr><td>MCP and HTTP core</td><td>Live lab</td><td>Catalog, quote, run, jobs, balance, history, export, trial claims.</td></tr>
+          <tr><td>Deterministic file tools</td><td>Live lab</td><td>PDF extraction, text-to-PDF, PII redaction, summary. Privacy level declared per tool.</td></tr>
+          <tr><td>Proton Mail</td><td>Manual Free flow</td><td>Drafts and import prepared. Distinct-account PQC loop and Bridge automation not yet claimed.</td></tr>
+          <tr><td>Starknet wallet keys</td><td>Verification pending</td><td>SNIP-12 challenge deployed; real-wallet acceptance is a release gate.</td></tr>
+          <tr><td>USDC/STRK top-up (Sepolia + mainnet)</td><td>${resolved.paymentsEnabled ? "Checkout escrow configured" : "Intent carries checkout"}</td><td>${resolved.paymentsEnabled && resolved.checkoutContractAddress ? `Sepolia payments go to the Ownerz Checkout contract <span class="contract-address"><code>${escapeHtml(resolved.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(resolved.checkoutContractAddress)}">Copy</button></span> in escrow: release after verified credit, refund after expiry.` : "Each intent carries its network's checkout contract; no personal treasury address is published."} Mainnet public top-up is open, caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. 100 credits are priced at 1 USDC for top-ups, shown as ~USD 1 estimated reference.</td></tr>
+          <tr><td>STRK20 private top-up</td><td>Sepolia live; mainnet open (helper authorized on-chain)</td><td>Payer inside the pool is hidden; amount, timing, helper, checkout and commitment are public. Credited exactly once after event verification. Never share a viewing key.</td></tr>
+          <tr><td>ERC-8257 registry and x402</td><td>Registered; x402 not live</td><td>Ownerz tools registered in the Starknet Cairo registry on mainnet and Sepolia. x402 settlement is not live.</td></tr>
+          <tr><td>Marketplace and Ownerz Pass</td><td>Deferred</td><td>Wait for repeat usage, payment proof, credential transfer/revocation tests.</td></tr>
         </tbody>
       </table></div>
     </section>
     <section class="section card">
       <h2>Try the verified path</h2>
-      <p>Connect and verify a wallet, claim the one-time trial, quote before execution, and keep the signed receipt. Do not send production secrets or irreplaceable files to a lab preview.</p>
+      <p>Connect, claim the trial, quote before execution, keep the signed receipt. No production secrets or irreplaceable files in a lab preview.</p>
       ${trialCta(resolved)}
     </section>`);
 }
@@ -336,25 +341,36 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
 export function pricingPage(options: OwnerzPageOptions = {}): string {
   const resolved = resolveOptions(options);
   const rows = TOOLS.map((tool) => {
+    // Price list shows the first sentence; the rest (limits, modes)
+    // stays one tap away instead of walling the table.
+    const splitAt = tool.description.search(/(?<=[.!?])\s/);
+    const task = splitAt > 0
+      ? `${escapeHtml(tool.description.slice(0, splitAt + 1))}<details class="more"><summary>More</summary><p>${escapeHtml(tool.description.slice(splitAt + 2))}</p></details>`
+      : escapeHtml(tool.description);
     const variable = tool.variableCredits
       ? `+ ${tool.variableCredits} credits (${formatUsd(tool.variableCredits)}) per ${escapeHtml(tool.variableUnit)}`
       : "No variable charge";
     return `<tr data-price-row data-search="${escapeHtml((tool.title+" "+tool.id+" "+tool.description).toLowerCase())}" data-kind="${tool.baseCredits===0?"free":"paid"}" data-network="${tool.networks?.length===1&&tool.networks[0]==="starknet-mainnet"?"mainnet":tool.networks?.length===1&&tool.networks[0]==="starknet-sepolia"?"sepolia":"both"}">
       <td><strong>${escapeHtml(tool.title)}</strong><br><code>${escapeHtml(tool.id)}</code></td>
-      <td>${escapeHtml(tool.description)}</td>
+      <td>${task}</td>
       <td><span class="price">${tool.baseCredits===0?"~$0":formatUsd(tool.baseCredits)}</span><br>${tool.baseCredits} credits base<br>${variable}</td>
-      <td>${escapeHtml(tool.privacyLevel)}<br>${escapeHtml(tool.contentAccess.replaceAll("_", " "))}<br>${tool.networks?.length === 1 && tool.networks[0] === "starknet-mainnet" ? "<strong>Mainnet only</strong> (runnable with mainnet credits; no Sepolia/test-credit execution)" : tool.mainnet_only_modes?.length ? "Your own Lumo key on Sepolia or mainnet; Ownerz-key mode mainnet only, when configured" : tool.networks?.length === 1 && tool.networks[0] === "starknet-sepolia" ? "Sepolia testnet only" : "Sepolia testnet + mainnet"}</td>
+      <td>${escapeHtml(tool.privacyLevel)}<br>${escapeHtml(tool.contentAccess.replaceAll("_", " "))}<br>${tool.networks?.length === 1 && tool.networks[0] === "starknet-mainnet" ? "<strong>Mainnet only</strong> (no test-credit run)" : tool.mainnet_only_modes?.length ? "Own Lumo key: Sepolia + mainnet · Ownerz-key: mainnet only, when configured" : tool.networks?.length === 1 && tool.networks[0] === "starknet-sepolia" ? "Sepolia testnet only" : "Sepolia + mainnet"}</td>
     </tr>`;
   }).join("");
 
   return layout(resolved, "/pricing", "Pricing", "Ownerz credit pricing on Sepolia and mainnet, trial limits, quote-before-charge rules, and payment caps.", `
     <p class="eyebrow">// Pricing</p>
     <h1>Quote first. Spend capped credits.</h1>
-    <p class="lede"><strong>100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.</strong> Credits are per network and never convert: welcome/trial credits live on Sepolia testnet, mainnet credits are topped up with real USDC/STRK under caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. Every paid run is quoted before execution, reserved idempotently, settled once on success, and refunded once on tool failure. Operated by Exponencial INC SAS.</p><p class="fine-print">Dollar figures marked with ~ are estimated reference values for Ownerz credits only. Credits are usable only inside Ownerz tools; they are not cash, fiat, a token, or an external market asset, and they are not redeemable, transferable, or convertible outside Ownerz. Actual top-up, payment-link, and paid-unlock amounts are shown separately as the exact token amount (for example USDC or STRK) before signing.</p>
+    <p class="lede"><strong>100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.</strong> Credits are per network and never convert: welcome/trial on Sepolia testnet, mainnet credits are topped up with real USDC/STRK. Every paid run is quoted first, settled once on success, refunded once on tool failure.</p>
+    <p class="fine-print">~USD figures are estimated reference values for Ownerz credits only: not cash, fiat, a token, or redeemable, transferable or convertible outside Ownerz. Top-up, payment-link and paid-unlock amounts show the exact token amount before signing. Operated by Exponencial INC SAS.</p>
     <section class="grid">
-      <article class="card"><span class="badge">Wallet-gated trial · Sepolia only</span><p class="price">25 credits · ~$0.25</p><p>Claimed once per wallet-verified account after connecting a Starknet wallet. This is only the trial part: 100 welcome + 25 trial = 125 initial credits, on Sepolia testnet only. Seven-day trial key, 25-credit spending cap, no duplicate grant on repeat claims.</p></article>
-      <article class="card"><span class="badge">Wallet account · Sepolia only</span><p class="price">100 credits · ~$1.00</p><p>Welcome grant after Starknet wallet ownership verification, credited on Sepolia testnet. With the later trial claim: 100 welcome + 25 trial = 125 initial credits (~$1.25 reference value). A mainnet balance starts at zero. The agent key remains scoped, capped, expiring, and revocable.</p></article>
-      <article class="card"><span class="badge">Top-up packs</span><p class="price">500 / 1,000 / 5,000</p><p>500 credits = ~$5, 1,000 = ~$10, 5,000 = ~$50, or custom from 100 credits. On mainnet the per-intent cap is USD 10 (1,000 credits), with USD 20 per account per day and USD 200 global per day, so larger packs are Sepolia-only. Pay in USDC (100 credits = 1 USDC) or STRK at a live STRK/USD quote (median of Coinbase, Kraken, OKX, Binance, Pragma oracle and CoinGecko, 60-second cache, disclosed 1% buffer, exact amount bound to the intent), on the network selected in the selector. ${paymentDestination(resolved)}</p></article>
+      <article class="card"><span class="badge">Start · Sepolia only</span><p class="price">125 credits · ~$1.25</p><p>100 welcome + 25 trial = 125 initial credits, Sepolia testnet only. A mainnet balance starts at zero.</p>
+      <details class="more"><summary>Trial limits</summary><p>Welcome after wallet verification; 25-credit trial claimed once per wallet account. Seven-day trial key, 25-credit spending cap, no duplicate grant. Agent key: scoped, capped, expiring, revocable.</p></details></article>
+      <article class="card"><span class="badge">Top-up packs</span><p class="price">500 / 1,000 / 5,000</p><p>500 credits = ~$5, 1,000 = ~$10, 5,000 = ~$50, or custom from 100. Mainnet per-intent cap USD 10 (1,000 credits), so larger packs are Sepolia-only.</p>
+      <details class="more"><summary>Paying in STRK</summary><p>USDC: 100 credits = 1 USDC. STRK: live STRK/USD quote (median of Coinbase, Kraken, OKX, Binance, Pragma oracle and CoinGecko, 60-second cache, disclosed 1% buffer), exact amount bound to the intent, on the selected network.</p></details>
+      ${paymentDestination(resolved)}</article>
+      <article class="card"><span class="badge">Mainnet</span><h2>Real money on mainnet, capped</h2><p>Caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. Metered-provider tools run on mainnet only; Ownerz-key Lumo on mainnet when configured. x402 settlement is not live.</p>
+      <details class="more"><summary>Before signing</summary><p>Check network, token and amount: mainnet payments are irreversible once released from escrow. Private STRK20 mainnet helper authorized on-chain (set_helper).</p></details></article>
     </section>
     ${trialCta(resolved, "Connect wallet, then claim 25 trial credits (125 initial total)")}
     <section class="section">
@@ -371,12 +387,12 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
         <tbody>${rows}</tbody>
       </table></div>
       <script>(function(){var rows=[].slice.call(document.querySelectorAll('[data-price-row]')),q=document.getElementById('price-search'),f=document.getElementById('price-filter'),prev=document.getElementById('price-prev'),next=document.getElementById('price-next'),count=document.getElementById('price-count'),label=document.getElementById('price-page'),page=1,size=10;function render(){var term=q.value.trim().toLowerCase(),kind=f.value,visible=rows.filter(function(r){return(!term||r.dataset.search.indexOf(term)>-1)&&(kind==='all'||r.dataset.kind===kind||r.dataset.network===kind||(kind==='mainnet'||kind==='sepolia')&&r.dataset.network==='both')}),pages=Math.max(1,Math.ceil(visible.length/size));page=Math.min(page,pages);rows.forEach(function(r){r.hidden=true});visible.slice((page-1)*size,page*size).forEach(function(r){r.hidden=false});count.textContent=visible.length+' tools';label.textContent='Page '+page+' / '+pages;prev.disabled=page<=1;next.disabled=page>=pages}q.addEventListener('input',function(){page=1;render()});f.addEventListener('change',function(){page=1;render()});prev.addEventListener('click',function(){page--;render()});next.addEventListener('click',function(){page++;render()});render()})();</script>
-      <p class="fine-print">Quotes are integer credits and may vary with input size. The quote returned by <code>quote_tool</code> or <code>POST /api/quote</code> is authoritative for that request. Dollar figures marked with ~ are estimated reference values for Ownerz credits only. Credits are usable only inside Ownerz tools; they are not cash, fiat, a token, or an external market asset, and they are not redeemable, transferable, or convertible outside Ownerz. Actual top-up, payment-link, and paid-unlock amounts are shown separately as the exact token amount (for example USDC or STRK) before signing.</p>
+      <p class="fine-print">Quotes are integer credits and may vary with input size. The <code>quote_tool</code> / <code>POST /api/quote</code> quote is authoritative for that request.</p>
     </section>
     <section class="section grid two">
-      <article class="card"><h2>Private STRK20 top-up</h2><p>Create an intent with <code>POST /api/topup/private</code> or MCP <code>create_private_topup</code> on your credential's network. In Ready/Xverse on that network (Sepolia testnet or mainnet): register if prompted, shield the exact USDC or STRK amount, wait for note maturity, approve the returned withdraw-to-helper + invoke actions, then verify only the tx hash. Sepolia helper ${resolved.strk20HelperAddress ? `<code>${escapeHtml(resolved.strk20HelperAddress)}</code>` : "pending configuration"}; on mainnet the private rail opens after the escrow owner authorizes the helper on-chain (set_helper), and the intent carries the mainnet helper. Never share a viewing key. Amount/timing/helper leg are public; payer inside the pool is hidden.</p></article>
-      <article class="card"><h2>No silent retries</h2><p>Paid execution requires an idempotency key. Reusing it with changed input is rejected. Unknown billing is not zero: reopen the job or export evidence before retrying.</p></article>
-      <article class="card"><h2>Real money on mainnet, capped</h2><p>Mainnet credits are bought with real USDC/STRK and spent on tools, operated by Exponencial INC SAS under caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. Metered-provider tools run on mainnet only; Ownerz-key Lumo runs on mainnet when configured. Private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper). x402 settlement is not live. Check network, token and amount before signing: mainnet payments are irreversible once released from escrow.</p></article>
+      <article class="card"><h2>Private STRK20 top-up</h2><p>Payer inside the pool is hidden; amount, timing and helper leg are public. Never share a viewing key. Sepolia helper ${resolved.strk20HelperAddress ? `<code>${escapeHtml(resolved.strk20HelperAddress)}</code>` : "pending configuration"}; a mainnet intent carries the mainnet helper.</p>
+      <details class="more"><summary>Steps</summary><p>Create an intent with <code>POST /api/topup/private</code> or MCP <code>create_private_topup</code> on your credential's network. In Ready/Xverse on that network: register if prompted, shield the exact USDC or STRK amount, wait for note maturity, approve the returned withdraw-to-helper + invoke actions, then verify only the tx hash.</p></details></article>
+      <article class="card"><h2>No silent retries</h2><p>Paid execution requires an idempotency key; reusing it with changed input is rejected. Unknown billing is not zero: reopen the job or export evidence before retrying.</p></article>
     </section>`);
 }
 
@@ -386,15 +402,15 @@ export function developersPage(options: OwnerzPageOptions = {}): string {
   return layout(resolved, "/developers", "Developers", "Connect agents to Ownerz through MCP, HTTP, wallet-gated trial claims, discovery manifests, and signed receipts.", `
     <p class="eyebrow">// Developers and agents</p>
     <h1>One registry. Thin clients.</h1>
-    <p class="lede">Discover tools by task, inspect price and privacy level, quote before execution, and retrieve encrypted results with signed receipts through MCP or HTTP.</p>
+    <p class="lede">Discover by task, check price and privacy, quote, run, get encrypted results with signed receipts. MCP or HTTP.</p>
     ${trialCta(resolved)}
     ${agentPromptHtml("developers")}
     <section class="grid two">
       <article class="card">
         <h2>MCP endpoint</h2>
         <pre>${escapeHtml(origin)}/mcp</pre>
-        <p>Connect and verify a Starknet wallet first, store the issued key as a secret, then claim the one-time trial with <code>get_trial_key</code> using that wallet account bearer header.</p>
-        <pre>{
+        <p>Verify a Starknet wallet first, store the issued key as a secret, claim the trial with <code>get_trial_key</code>.</p>
+        <details class="more"><summary>Client config</summary><pre>{
   "mcpServers": {
     "ownerz": {
       "url": "${escapeHtml(origin)}/mcp",
@@ -403,23 +419,23 @@ export function developersPage(options: OwnerzPageOptions = {}): string {
       }
     }
   }
-}</pre>
+}</pre></details>
       </article>
       <article class="card">
         <h2>Safe call sequence</h2>
         <ol>
           <li><code>catalog_search</code> by task.</li>
-          <li><code>catalog_get</code> for limits, price, and privacy.</li>
+          <li><code>catalog_get</code> for limits, price, privacy.</li>
           <li><code>quote_tool</code> before spending.</li>
           <li><code>run_tool</code> with a unique <code>idempotency_key</code>.</li>
           <li><code>get_job</code> for result and receipt; never repay to retrieve them.</li>
         </ol>
-        <p>Unknown billing is not zero. Do not automatically retry an ambiguous paid request.</p>
+        <p>Unknown billing is not zero. Never auto-retry an ambiguous paid request.</p>
       </article>
     </section>
-    <section class="section">
+    <section class="section card">
       <h2>HTTP quick start</h2>
-      <div class="card"><pre># First connect and verify a Starknet wallet on the home page.
+      <details class="more"><summary>curl: trial, quote, run</summary><pre># First connect and verify a Starknet wallet on the home page.
 curl -X POST ${escapeHtml(origin)}/api/trial-key \\
   -H 'authorization: Bearer <wallet-account-api-key>'
 
@@ -432,45 +448,46 @@ curl -X POST ${escapeHtml(origin)}/api/tools/redact_pii \\
   -H 'authorization: Bearer &lt;ownerz-api-key&gt;' \\
   -H 'idempotency-key: replace-with-unique-key' \\
   -H 'content-type: application/json' \\
-  -d '{"input":{"text":"Email ana@example.com"}}'</pre></div>
+  -d '{"input":{"text":"Email ana@example.com"}}'</pre></details>
     </section>
     <section class="section grid">
-      <article class="card"><h2>Discovery</h2><p><a href="${href(resolved, "/llms.txt")}">/llms.txt</a><br><a href="${href(resolved, "/auth.md")}">/auth.md</a><br><a href="${href(resolved, "/.well-known/ownerz.json")}">/.well-known/ownerz.json</a><br><a href="${href(resolved, "/api/openapi.json")}">OpenAPI 3.1</a></p></article>
-      <article class="card"><h2>Agent skill</h2><p>Installable operating instructions are indexed at <a href="${href(resolved, "/.well-known/agent-skills/index.json")}">/.well-known/agent-skills/index.json</a>.</p></article>
-      <article class="card"><h2>Tool manifests</h2><p>ERC-8257-style manifests live under <code>/.well-known/ai-tool/&lt;slug&gt;.json</code>. They are explicitly pre-registration until creator address, hash commitment, access predicate, and onchain registration are live.</p></article>
+      <article class="card"><h2>Discovery</h2><p><a href="${href(resolved, "/llms.txt")}">/llms.txt</a> · <a href="${href(resolved, "/auth.md")}">/auth.md</a> · <a href="${href(resolved, "/.well-known/ownerz.json")}">/.well-known/ownerz.json</a> · <a href="${href(resolved, "/api/openapi.json")}">OpenAPI 3.1</a> · <a href="${href(resolved, "/.well-known/agent-skills/index.json")}">agent skills</a></p></article>
+      <article class="card"><h2>Tool manifests</h2><p>ERC-8257-style manifests: <code>/.well-known/ai-tool/&lt;slug&gt;.json</code>. Ownerz tools are registered in the Starknet Cairo registry on mainnet and Sepolia; x402 settlement is not live.</p></article>
     </section>
-    <section class="section card"><h2>Where payments go</h2><p>Reference rate: <strong>100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01</strong>. Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom available (mainnet per-intent cap USD 10). The credential's network decides where credits land; balances never convert and welcome/trial credits are Sepolia-only.</p>${paymentDestination(resolved)}<p>ERC-8257 creator and x402 payTo are separate EVM addresses, not the Starknet checkout contract or its server-side beneficiary. Future marketplace revenue splits are not live.</p></section>
+    <section class="section card"><h2>Where payments go</h2><p><strong>100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.</strong> Packs 500 / 5 USDC, 1,000 / 10, 5,000 / 50, custom available (mainnet per-intent cap USD 10). The credential's network decides where credits land; balances never convert, welcome/trial Sepolia-only.</p>${paymentDestination(resolved)}
+    <details class="more"><summary>Not the checkout</summary><p>ERC-8257 creator and x402 payTo are separate EVM addresses, not the Starknet checkout contract or its beneficiary. Marketplace revenue splits are not live.</p></details></section>
     <section class="section card warning">
       <h2>Privacy contract for integrators</h2>
-      <p>Declare the exact layer. Hybrid post-quantum TLS applies where negotiated. Sandbox tools see ephemeral plaintext and are not end-to-end encrypted. Results are encrypted at rest for one hour; receipts are content-free and Ed25519-signed. Never request or transmit a user's STRK20 viewing key.</p>
+      <p>Declare the exact layer: hybrid post-quantum TLS where negotiated; sandbox tools see ephemeral plaintext, not end-to-end encrypted; results encrypted at rest for one hour; receipts content-free, Ed25519-signed. Never request or transmit a user's STRK20 viewing key.</p>
     </section>`);
 }
 
 export function supportPage(options: OwnerzPageOptions = {}): string {
   const resolved = resolveOptions(options);
   const contact = resolved.supportEmail
-    ? `<p>Email <a href="mailto:${escapeHtml(resolved.supportEmail)}">${escapeHtml(resolved.supportEmail)}</a> with the request ID, job ID, tool ID, timestamp, and billing status.</p>`
-    : `<p>A public support mailbox has not been published for this lab preview. Use the channel through which you received tester access, and include the request ID, job ID, tool ID, timestamp, and billing status.</p>`;
+    ? `<p>Email <a href="mailto:${escapeHtml(resolved.supportEmail)}">${escapeHtml(resolved.supportEmail)}</a> with request ID, job ID, tool ID, timestamp, billing status.</p>`
+    : `<p>A public support mailbox has not been published for this lab preview. Use the channel through which you received tester access, with request ID, job ID, tool ID, timestamp, billing status.</p>`;
 
   return layout(resolved, "/support", "Support", "Ownerz lab support boundaries, safe diagnostics, billing recovery, and privacy guidance.", `
     <p class="eyebrow">// Support</p>
     <h1>Bring IDs, not secrets.</h1>
-    <p class="lede">Ownerz support can diagnose jobs from request IDs, job IDs, hashes, and receipts. Never send API keys, wallet signatures, private keys, viewing keys, or the sensitive file itself.</p>
+    <p class="lede">Diagnose from request/job IDs, hashes, receipts. Never send API keys, wallet signatures, private keys, viewing keys, or the sensitive file.</p>
     <section class="grid two">
-      <article class="card"><h2>Contact</h2>${contact}<p>Lab support is best-effort. There is no production SLA, emergency response commitment, or guaranteed recovery of expired results.</p></article>
-      <article class="card"><h2>Before contacting support</h2><ul><li>Check <a href="${href(resolved, "/status")}">status</a> and <a href="${href(resolved, "/health")}">/health</a>.</li><li>Reopen the job with <code>get_job</code>.</li><li>Check balance and private job history.</li><li>Export credential-free evidence if billing is unclear.</li></ul></article>
+      <article class="card"><h2>Contact</h2>${contact}<p>Best-effort lab support: no production SLA, emergency commitment, or guaranteed recovery of expired results.</p></article>
+      <article class="card"><h2>Before contacting support</h2><ul><li>Check <a href="${href(resolved, "/status")}">status</a> and <a href="${href(resolved, "/health")}">/health</a>.</li><li>Reopen the job with <code>get_job</code>; check balance and job history.</li><li>Billing unclear? Export credential-free evidence.</li></ul></article>
     </section>
-    <section class="section grid">
-      <article class="card"><h2>Insufficient balance</h2><p>Quote first and compare the estimate with available credits. Trial keys cannot exceed their spending cap or expiry.</p></article>
-      <article class="card"><h2>Duplicate request</h2><p>Reuse the same idempotency key only for the exact same input. A changed input with the same key is rejected to prevent accidental double execution.</p></article>
-      <article class="card"><h2>Unknown billing</h2><p>Do not retry automatically. Unknown is distinct from zero. Reopen the job or export evidence first.</p></article>
-      <article class="card"><h2>Expired result</h2><p>Encrypted results expire after one hour. Receipts and hashes remain evidence, but expired content is not recoverable from Ownerz.</p></article>
-      <article class="card"><h2>Wallet will not connect</h2><p>Use a Starknet wallet such as Ready or Xverse, confirm the network, and sign only the Ownerz challenge. Ownerz never needs a seed phrase or private key.</p></article>
-      <article class="card"><h2>Proton order</h2><p>The Free flow is manual: review the structured draft, send it yourself, and wait for explicit approval before execution. Bridge automation is not part of the Free tier.</p></article>
+    <section class="section card">
+      <h2>Common issues</h2>
+      <details class="more"><summary>Insufficient balance</summary><p>Quote first, compare with available credits. Trial keys cannot exceed their cap or expiry.</p></details>
+      <details class="more"><summary>Duplicate request</summary><p>Same idempotency key only for the exact same input; changed input is rejected.</p></details>
+      <details class="more"><summary>Unknown billing</summary><p>Do not retry automatically. Unknown is not zero: reopen the job or export evidence first.</p></details>
+      <details class="more"><summary>Expired result</summary><p>Encrypted results expire after one hour; expired content is not recoverable. Receipts and hashes remain evidence.</p></details>
+      <details class="more"><summary>Wallet will not connect</summary><p>Use Ready or Xverse, confirm the network, sign only the Ownerz challenge. Never a seed phrase or private key.</p></details>
+      <details class="more"><summary>Proton order</summary><p>Free flow is manual: review the draft, send it yourself, wait for explicit approval. Bridge automation is not in the Free tier.</p></details>
     </section>
     <section class="section card">
       <h2>Security reports</h2>
-      <p>Report suspected key exposure, billing inconsistency, privacy leakage, or receipt verification failure through the tester channel. Include timestamps and IDs only. Rotate or stop using an exposed key immediately; do not paste it into a report.</p>
+      <p>Key exposure, billing inconsistency, privacy leakage, receipt failure: report via the tester channel, IDs and timestamps only. Rotate or stop using an exposed key immediately; never paste it into a report.</p>
       ${trialCta(resolved, "Connect wallet, then claim trial")}
     </section>`);
 }
@@ -484,11 +501,11 @@ export function termsPage(options: OwnerzPageOptions = {}): string {
     <section class="grid two">
       <article class="card"><h2>1. Lab status</h2><p>Features may change, fail, expire, or be withdrawn. Availability, tool output, wallet support, Proton flow, and payment rails are not guaranteed. Do not rely on Ownerz for irreplaceable files, regulated records, emergency work, or production deadlines.</p></article>
       <article class="card"><h2>2. Accounts and keys</h2><p>You are responsible for safeguarding API keys and wallet access. Keys may be capped, expired, rate-limited, or revoked for abuse or security. Never share a key in chat, logs, source code, or support messages.</p></article>
-      <article class="card"><h2>3. Credits</h2><p>Credits are a prepaid balance for Ownerz tools (100 credits ≈ ~USD 1 estimated reference). Credits are not a token, not transferable, not redeemable for cash, and carry no promise of profit or conversion. Testnet and mainnet balances are separate and never convert; welcome and trial credits are granted on Sepolia testnet only and a mainnet balance starts at zero. Quotes precede execution: every paid run shows its exact price before it runs. Successful jobs settle once; a tool run that fails on our side is refunded in credits automatically, exactly once. Credits already consumed by a completed tool run are not refundable. Dollar figures marked with ~ are estimated reference values for Ownerz credits only. Credits are usable only inside Ownerz tools; they are not cash, fiat, a token, or an external market asset, and they are not redeemable, transferable, or convertible outside Ownerz. Actual top-up, payment-link, and paid-unlock amounts are shown separately as the exact token amount (for example USDC or STRK) before signing.</p></article>
+      <article class="card"><h2>3. Credits</h2><p>Credits are a prepaid balance for Ownerz tools only (100 credits ≈ ~USD 1 estimated reference; ~USD figures are estimated reference values for Ownerz credits only, and actual top-up, payment-link and paid-unlock amounts are shown separately as the exact token amount before signing). Credits are not cash, fiat or a token, not transferable, not redeemable for cash, and carry no promise of profit or conversion. Testnet and mainnet balances are separate and never convert; welcome and trial credits are granted on Sepolia testnet only and a mainnet balance starts at zero. Quotes precede execution: every paid run shows its exact price before it runs. Successful jobs settle once; a tool run that fails on our side is refunded in credits automatically, exactly once. Credits already consumed by a completed tool run are not refundable.</p></article>
       <article class="card"><h2>4. Your content</h2><p>You must have the right to submit content and instructions. You retain your rights in submitted content and outputs. You grant Ownerz only the limited permission needed to process the job, store the encrypted result until expiry, and maintain content-free operational evidence.</p></article>
       <article class="card"><h2>5. Acceptable use</h2><p>Do not submit malware, unlawful content, credentials belonging to others, or material intended to evade law or third-party rights. Do not probe, overload, scrape, bypass caps, create abusive trial accounts, or interfere with other users.</p></article>
       <article class="card"><h2>6. Privacy boundary</h2><p>Each tool declares its privacy level. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted. Ownerz is PQC-ready by named layer, not fully post-quantum. Proton PQC applies only to eligible encrypted mail when enabled by both accounts.</p></article>
-      <article class="card"><h2>7. Wallets, escrow and refunds</h2><p>Wallet signing proves control; it does not authorize Ownerz to move funds. Mainnet top-ups are paid in USDC or STRK on Starknet to the Ownerz checkout escrow contract, never to a personal wallet. The escrow binds the beneficiary on-chain at payment time; release can only pay that beneficiary, exactly once, after verification. Caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day. If a top-up is not verified and credited before its expiry, the payer can refund from the escrow contract under its expiry rules; unused credits from a top-up that failed verification are refunded on-chain via that expiry path. Mainnet payments are irreversible once released from escrow. Ownerz will never ask for your private key, seed phrase, or viewing key. Private STRK20 top-up on mainnet opens only after the escrow owner authorizes the helper on-chain (set_helper); public top-up, payment links and paid file unlock are open on mainnet under the same caps. Soulbound badges, token-gated channels and the Privacy Bridge are open on mainnet too (bridge legs are publicly linked; only the pool note is private). Season 1 points remain a Sepolia testnet program.</p></article>
+      <article class="card"><h2>7. Wallets, escrow and refunds</h2><p>Wallet signing proves control; it does not authorize Ownerz to move funds. Mainnet top-ups are paid in USDC or STRK on Starknet to the Ownerz checkout escrow contract, never to a personal wallet. The escrow binds the beneficiary on-chain at payment time; release can only pay that beneficiary, exactly once, after verification. Caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day. If a top-up is not verified and credited before its expiry, the payer can refund from the escrow contract under its expiry rules. Mainnet payments are irreversible once released from escrow. Ownerz will never ask for your private key, seed phrase, or viewing key. Private STRK20 top-up on mainnet requires the helper authorized on-chain (set_helper); public top-up, payment links and paid file unlock are open on mainnet under the same caps. Soulbound badges, token-gated channels and the Privacy Bridge are open on mainnet too (bridge legs are publicly linked; only the pool note is private). Season 1 points remain a Sepolia testnet program.</p></article>
       <article class="card"><h2>8. Outputs and receipts</h2><p>Deterministic tools can still produce incomplete or incorrect output. Review results before relying on them. Signed receipts evidence job metadata and hashes; they do not certify legal ownership, authorship, or fitness for a particular purpose.</p></article>
       <article class="card"><h2>9. Suspension and changes</h2><p>Ownerz may suspend access, rotate keys, change prices, or retire tools to protect users and the service. Material production terms require a separate published version and approval path.</p></article>
       <article class="card"><h2>10. Liability</h2><p>To the maximum extent permitted by law, the lab preview is provided as-is without warranties. Ownerz is not liable for lost expired results, test-credit loss, wallet mistakes, third-party wallet or Proton behavior, or decisions made from unverified output.</p></article>
@@ -504,7 +521,7 @@ export function privacyPage(options: OwnerzPageOptions = {}): string {
   return layout(resolved, "/privacy", "Privacy", "What Ownerz processes, encrypts, retains, and never asks for during the lab preview.", `
     <p class="eyebrow">// Privacy</p>
     <h1>Minimum data. Named boundaries.</h1>
-    <p class="lede">Ownerz is designed to process sensitive file jobs with explicit privacy levels, short-lived encrypted results, content-free receipts, and no custody of private keys or viewing keys.</p>
+    <p class="lede">Explicit privacy levels, short-lived encrypted results, content-free receipts, no custody of private keys or viewing keys.</p>
     <section class="section">
       <div class="table-wrap"><table>
         <thead><tr><th>Data</th><th>Why it exists</th><th>Retention</th></tr></thead>

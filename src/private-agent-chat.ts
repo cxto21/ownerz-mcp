@@ -1,4 +1,5 @@
-// Private agent chat session UI for /app?tool=private_agent.
+// Private agent chat session UI for the /agent subroute (the old
+// /app?tool=private_agent popup deep link redirects there).
 //
 // Chat shape, remote runtime: Ethan asked for a conversation usable
 // from the browser, not a copy-a-command form. The loop runs in the
@@ -76,7 +77,7 @@ export const AGENT_CHAT_HTML = `
       <button id="agentSend" type="button">Send</button>
     </div>
   </div>
-  <p class="agent-hint">Enter sends, Shift+Enter for a new line. The agent answers here. History stays in this tab only; reload clears it and your key.</p>
+  <p class="agent-hint">Enter sends, Shift+Enter for a new line. The agent answers here. Past sessions are saved only in this browser; your key is never saved.</p>
   <details class="agent-connect" id="agentConnect">
     <summary>How this works · privacy · other ways to run it</summary>
     <p class="small">This chat runs in the Ownerz Worker with Ownerz tools preconnected. Paste your own Lumo key above: tab memory only, sent per message, never stored or logged; you pay Proton per token, Ownerz charges no credits for inference. An Ownerz-hosted mode (no Proton plan, inference in credits) switches on only when its server key is configured — it is not on yet, because that is a spend decision.</p>
@@ -139,6 +140,11 @@ function agentCaptureKey() {
   return agentSessionKey;
 }
 function agentScroll() { const box = $("#agentMsgs"); box.scrollTop = box.scrollHeight; }
+function agentNotify() {
+  // Optional on-device session store (the /agent page). Messages are
+  // already redacted; the session key never reaches this hook.
+  try { if (window.__ownerzAgentSession) window.__ownerzAgentSession.save(agentMessages.slice(-20)); } catch {}
+}
 function agentBubble(role, text) {
   const node = document.createElement("div");
   node.className = "agent-msg " + role;
@@ -185,6 +191,7 @@ async function agentSend() {
   const safeText = agentRedact(text);
   agentMessages.push({ role: "user", content: safeText });
   agentMessages = agentMessages.slice(-20);
+  agentNotify();
   agentBubble("user", safeText);
   const typing = document.createElement("div");
   typing.className = "agent-typing";
@@ -212,6 +219,7 @@ async function agentSend() {
     const answer = agentRedact(typeof data.answer === "string" ? data.answer : "").slice(0, 20000);
     agentMessages.push({ role: "assistant", content: answer });
     agentMessages = agentMessages.slice(-20);
+    agentNotify();
     const node = agentBubble("assistant", answer || "(empty reply)");
     const chips = [];
     for (const step of (Array.isArray(data.trace) ? data.trace.slice(0, 8) : [])) {
@@ -232,6 +240,7 @@ async function agentSend() {
     typing.remove();
     if (!isCurrentScope(scope)) return;
     agentMessages.pop();
+    agentNotify();
     agentBubble("assistant", "That turn did not run: " + agentRedact(error.message).slice(0, 500));
   } finally {
     agentSending = false;
@@ -243,16 +252,37 @@ function agentChatToggle(tool) {
   const isAgent = tool && tool.id === "private_agent";
   if (!isAgent) agentWipeKey();
   $("#agentChat").hidden = !isAgent;
-  $("#paramForm").hidden = isAgent;
-  $("#metaGrid").hidden = isAgent;
-  $("#workspaceActions").hidden = isAgent;
-  $("#resultSection").hidden = isAgent;
-  $("#workspaceDescription").hidden = isAgent;
+  for (const id of ["#paramForm", "#metaGrid", "#workspaceActions", "#resultSection", "#workspaceDescription"]) {
+    const node = $(id);
+    if (node) node.hidden = isAgent;
+  }
   if (isAgent) {
     agentSeed();
-    setTimeout(() => { const input = $("#agentInput"); if (input && modalOpen) input.focus(); }, 60);
+    setTimeout(() => { const input = $("#agentInput"); if (input && (typeof modalOpen === "undefined" || modalOpen)) input.focus(); }, 60);
   }
 }
+function agentLoadSession(messages) {
+  agentMessages = (Array.isArray(messages) ? messages : [])
+    .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+    .slice(-20)
+    .map((m) => ({ role: m.role, content: agentRedact(String(m.content || "")).slice(0, 20000) }));
+  $("#agentChat").hidden = false;
+  $("#agentMsgs").innerHTML = "";
+  agentSeeded = agentMessages.length > 0;
+  if (!agentSeeded) { agentSeed(); return; }
+  for (const m of agentMessages) agentBubble(m.role, m.content);
+  agentScroll();
+}
+function agentNewSession() {
+  agentMessages = [];
+  $("#agentChat").hidden = false;
+  $("#agentMsgs").innerHTML = "";
+  agentSeeded = false;
+  agentSeed();
+  $("#agentInput").focus();
+}
+agentChatToggle.loadSession = agentLoadSession;
+agentChatToggle.newSession = agentNewSession;
 $("#agentSend").addEventListener("click", agentSend);
 $("#agentKey").addEventListener("input", (event) => {
   $("#agentKeyClear").hidden = !(event.target.value.trim() || agentSessionKey);
@@ -275,11 +305,11 @@ document.addEventListener("keydown", (event) => { if (event.key === "Escape") ag
 window.addEventListener("pagehide", agentWipeKey);
 window.addEventListener("popstate", agentWipeKey);
 $("#agentNew").addEventListener("click", () => {
-  agentMessages = [];
-  $("#agentMsgs").innerHTML = "";
-  agentSeeded = false;
-  agentSeed();
-  $("#agentInput").focus();
+  // On /agent the page owns the session list; start a fresh stored
+  // session there instead of overwriting the current one.
+  const pageNew = $("#sessionNew");
+  if (pageNew) { pageNew.click(); return; }
+  agentNewSession();
 });
 $("#agentInput").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); agentSend(); }
