@@ -113,7 +113,7 @@ function publicLink(row: Record<string, unknown>, origin: string) {
     network_id: objectNetwork(row),
     mainnet_enabled: true,
     escrow_note:
-      "Payment goes to the Ownerz Checkout escrow contract on the link's network, then the payout is released to the creator address. Release is currently operator-executed, not automatic. Mainnet is open with caps (USD 10 per intent, USD 20 per account per day, USD 200 global per day); private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper), public payment is open.",
+      "Payment goes to the Ownerz Checkout escrow contract on the link's network, then the payout is released to the creator address. Release is currently operator-executed, not automatic. Mainnet is open with caps (USD 10 per intent, USD 20 per account per day, USD 200 global per day); private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper); public payment is open.",
   };
 }
 
