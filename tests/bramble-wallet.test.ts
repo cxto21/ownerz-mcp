@@ -102,15 +102,25 @@ describe("Bramble wallet compatibility (desktop, Ready stays primary)", () => {
         }],
       },
     });
+    // Wallet RPC Call shape is snake_case; camelCase raw is rejected
+    // with INVALID_REQUEST_PAYLOAD.
     expect(seen[0].params).toEqual({
-      calls: [{ contractAddress: "0xabcdef", entrypoint: "approve", calldata: ["0xdef", "0x5", "0x1", "0x2"] }],
+      calls: [{ contract_address: "0xabcdef", entry_point: "approve", calldata: ["0xdef", "0x5", "0x1", "0x2"] }],
+    });
+    // Snake_case input (what starknet.js execute sends) round-trips.
+    await wrapped.request({
+      type: "wallet_addInvokeTransaction",
+      params: { calls: [{ contract_address: "0xABC", entry_point: "set_helper", calldata: ["0xDEF"] }] },
+    });
+    expect(seen[1].params).toEqual({
+      calls: [{ contract_address: "0xabc", entry_point: "set_helper", calldata: ["0xdef"] }],
     });
     const big = Array.from({ length: 17 }, () => ({
       contractAddress: "0x1", entrypoint: "pay", calldata: [],
     }));
     await expect(wrapped.request({ type: "wallet_addInvokeTransaction", params: { calls: big } }))
       .rejects.toThrow(/at most 16 calls.*No funds moved/);
-    expect(seen).toHaveLength(1);
+    expect(seen).toHaveLength(2);
   });
 
   it("never calls wallet_disconnect and caps pending requests at 5", async () => {

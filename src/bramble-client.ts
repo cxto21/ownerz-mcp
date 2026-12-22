@@ -82,12 +82,15 @@ function ownerzLowerHex(value) {
 function ownerzSanitizeBrambleCall(call) {
   if (!call || typeof call !== "object") throw new Error("Unsupported call shape for Bramble. No funds moved.");
   const contractAddress = ownerzLowerHex(call.contractAddress || call.contract_address || call.address || "");
-  const entrypoint = call.entrypoint || call.entry_point_selector || "";
+  const entrypoint = call.entrypoint || call.entry_point || call.entry_point_selector || "";
   if (!contractAddress || !entrypoint) throw new Error("Unsupported call shape for Bramble. No funds moved.");
   // Exact params only: no fee, paymaster, or extra fields reach Bramble.
+  // Wallet RPC Call shape is snake_case (contract_address/entry_point);
+  // camelCase is starknet.js Account.execute input and the wallet rejects
+  // it raw with INVALID_REQUEST_PAYLOAD.
   return {
-    contractAddress: String(contractAddress).slice(0, 80),
-    entrypoint: String(entrypoint).slice(0, 128),
+    contract_address: String(contractAddress).slice(0, 80),
+    entry_point: String(entrypoint).slice(0, 128),
     calldata: ownerzPlainCalldata(call.calldata || []),
   };
 }
