@@ -1,1 +1,95 @@
-aW1wb3J0IHsgZXhlY0ZpbGVTeW5jIH0gZnJvbSAibm9kZTpjaGlsZF9wcm9jZXNzIjsKaW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgeyBNQUlOTkVUX1JBSUxTLCBtYWlubmV0UmFpbHNTdGF0dXMgfSBmcm9tICIuLi9zcmMvbWFpbm5ldC1yYWlscyI7CmltcG9ydCB7IE5FVFdPUktTX0VOQUJMRUQgfSBmcm9tICIuLi9zcmMvbmV0d29yayI7CmltcG9ydCB7IHZhbHVlQ2Fwc0ZvciB9IGZyb20gIi4uL3NyYy9vcHMtZ3VhcmQiOwppbXBvcnQgdHlwZSB7IEVudiB9IGZyb20gIi4uL3NyYy90eXBlcyI7Cgpjb25zdCBjYXBzID0geyBhY2NvdW50RGF5Q3JlZGl0czogMTAwMCwgZ2xvYmFsRGF5Q3JlZGl0czogMTAwMDAsIHBlckludGVudENyZWRpdHM6IDEwMDAgfTsKCmRlc2NyaWJlKCJtYWlubmV0IHJhaWwgcHJlcGFyYXRpb24iLCAoKSA9PiB7CiAgaXQoInByZXBhcmVzIGV2ZXJ5IHJvYWRtYXAgcmFpbCBkaXNhYmxlZCwgaW4gb3JkZXIsIHdpdGggYW4gRXRoYW4gZ2F0ZSIsICgpID0+IHsKICAgIGV4cGVjdChNQUlOTkVUX1JBSUxTLm1hcCgocikgPT4gci5pZCkpLnRvRXF1YWwoWwogICAgICAidG9wdXBfcHVibGljIiwKICAgICAgInRvcHVwX3ByaXZhdGVfc3RyazIwIiwKICAgICAgInBheW1lbnRfbGlua3NfcGFpZF91bmxvY2siLAogICAgICAic291bGJvdW5kX2JhZGdlc190b2tlbl9nYXRlIiwKICAgICAgInByaXZhY3lfYnJpZGdlIiwKICAgIF0pOwogICAgZm9yIChjb25zdCByYWlsIG9mIE1BSU5ORVRfUkFJTFMpIHsKICAgICAgZXhwZWN0KHJhaWwuZW5hYmxlZCkudG9CZShmYWxzZSk7CiAgICAgIGV4cGVjdChyYWlsLm5ldHdvcmspLnRvQmUoInN0YXJrbmV0LW1haW5uZXQiKTsKICAgICAgZXhwZWN0KHJhaWwuZXRoYW5fZ2F0ZS5sZW5ndGgpLnRvQmVHcmVhdGVyVGhhbigyMCk7CiAgICAgIGV4cGVjdChyYWlsLmJsb2NrZXJzLmxlbmd0aCkudG9CZUdyZWF0ZXJUaGFuKDApOwogICAgICBleHBlY3QocmFpbC5raWxsX3N3aXRjaF9yYWlscy5sZW5ndGgpLnRvQmVHcmVhdGVyVGhhbigwKTsKICAgICAgZXhwZWN0KHJhaWwuc2xvdHMubGVuZ3RoKS50b0JlR3JlYXRlclRoYW4oMCk7CiAgICB9CiAgICBleHBlY3QoTkVUV09SS1NfRU5BQkxFRFsic3RhcmtuZXQtbWFpbm5ldCJdKS50b0JlKGZhbHNlKTsKICB9KTsKCiAgaXQoInJlcG9ydHMgZW1wdHkgc2xvdHMgYW5kIG5ldmVyIGxlYWtzIHNsb3QgdmFsdWVzIiwgKCkgPT4gewogICAgY29uc3QgZW1wdHkgPSBtYWlubmV0UmFpbHNTdGF0dXMoe30gYXMgRW52LCBjYXBzKTsKICAgIGV4cGVjdChlbXB0eS5lbmFibGVkKS50b0JlKGZhbHNlKTsKICAgIGV4cGVjdChlbXB0eS5yYWlscy5ldmVyeSgocikgPT4gci5zbG90c19jb25maWd1cmVkID09PSAwKSkudG9CZSh0cnVlKTsKCiAgICBjb25zdCBmaWxsZWQgPSBtYWlubmV0UmFpbHNTdGF0dXMoewogICAgICBNQUlOTkVUX0NIRUNLT1VUX0NPTlRSQUNUX0FERFJFU1M6ICIweDEyMyIsCiAgICAgIE1BSU5ORVRfQkVORUZJQ0lBUllfQUREUkVTUzogIjB4c2VjcmV0LWJlbmVmaWNpYXJ5IiwKICAgICAgUFJJVkFDWV9CUklER0VfTUFJTk5FVF9BUFBST1ZFRDogImZhbHNlIiwKICAgIH0gYXMgdW5rbm93biBhcyBFbnYsIGNhcHMpOwogICAgLy8gRmlsbGluZyBzbG90cyBlbmFibGVzIG5vdGhpbmcgYW5kIHZhbHVlcyBuZXZlciBhcHBlYXIgaW4gb3V0cHV0LgogICAgZXhwZWN0KGZpbGxlZC5lbmFibGVkKS50b0JlKGZhbHNlKTsKICAgIGV4cGVjdChmaWxsZWQucmFpbHMuZXZlcnkoKHIpID0+IHIuZW5hYmxlZCA9PT0gZmFsc2UpKS50b0JlKHRydWUpOwogICAgZXhwZWN0KEpTT04uc3RyaW5naWZ5KGZpbGxlZCkpLm5vdC50b0NvbnRhaW4oIjB4c2VjcmV0LWJlbmVmaWNpYXJ5Iik7CiAgICBleHBlY3QoSlNPTi5zdHJpbmdpZnkoZmlsbGVkKSkubm90LnRvQ29udGFpbigiMHgxMjMiKTsKICAgIGNvbnN0IGJyaWRnZSA9IGZpbGxlZC5yYWlscy5maW5kKChyKSA9PiByLmlkID09PSAicHJpdmFjeV9icmlkZ2UiKSE7CiAgICBleHBlY3QoYnJpZGdlLnNsb3RzLmZpbmQoKHMpID0+IHMuZW52ID09PSAiUFJJVkFDWV9CUklER0VfTUFJTk5FVF9BUFBST1ZFRCIpIS5jb25maWd1cmVkKS50b0JlKGZhbHNlKTsKICB9KTsKCiAgaXQoImtlZXBzIG1haW5uZXQgY2FwcyB2ZXJ5IGxvdyBieSBkZWZhdWx0IiwgKCkgPT4gewogICAgY29uc3QgbWFpbm5ldCA9IHZhbHVlQ2Fwc0Zvcih7fSBhcyBFbnYsICJzdGFya25ldC1tYWlubmV0Iik7CiAgICBleHBlY3QobWFpbm5ldCkudG9FcXVhbChjYXBzKTsKICAgIGV4cGVjdChtYWlubmV0LmFjY291bnREYXlDcmVkaXRzKS50b0JlTGVzc1RoYW5PckVxdWFsKDEwMDApOwogICAgZXhwZWN0KG1haW5uZXQucGVySW50ZW50Q3JlZGl0cykudG9CZUxlc3NUaGFuT3JFcXVhbCgxMDAwKTsKICB9KTsKfSk7CgpkZXNjcmliZSgibWFpbm5ldCBlc2Nyb3cgZHJ5LXJ1biBzY3JpcHQiLCAoKSA9PiB7CiAgY29uc3QgcnVuID0gKGFyZ3M6IHN0cmluZ1tdKSA9PiB7CiAgICB0cnkgewogICAgICByZXR1cm4geyBjb2RlOiAwLCBvdXQ6IGV4ZWNGaWxlU3luYygibm9kZSIsIFsic2NyaXB0cy9tYWlubmV0LWVzY3Jvdy1kcnktcnVuLm1qcyIsIC4uLmFyZ3NdLCB7IGVuY29kaW5nOiAidXRmOCIgfSkgfTsKICAgIH0gY2F0Y2ggKGVycm9yKSB7CiAgICAgIGNvbnN0IGUgPSBlcnJvciBhcyB7IHN0YXR1czogbnVtYmVyOyBzdGRvdXQ/OiBzdHJpbmc7IHN0ZGVycj86IHN0cmluZyB9OwogICAgICByZXR1cm4geyBjb2RlOiBlLnN0YXR1cywgb3V0OiBgJHtlLnN0ZG91dCA/PyAiIn0ke2Uuc3RkZXJyID8/ICIifWAgfTsKICAgIH0KICB9OwoKICBpdCgicHJpbnRzIGEgcGxhbiBhbmQgc2VuZHMgbm90aGluZyIsICgpID0+IHsKICAgIGNvbnN0IHsgY29kZSwgb3V0IH0gPSBydW4oWyItLW5ldHdvcmsiLCAibWFpbm5ldC1wbGFuIiwgIi0tb3duZXIiLCAiMHgxMTEiLCAiLS1vcGVyYXRvciIsICIweDIyMiJdKTsKICAgIGV4cGVjdChjb2RlKS50b0JlKDApOwogICAgY29uc3QgcGFyc2VkID0gSlNPTi5wYXJzZShvdXQpOwogICAgZXhwZWN0KHBhcnNlZC5kcnlfcnVuKS50b0JlKHRydWUpOwogICAgZXhwZWN0KHBhcnNlZC5zZW50X2FueXRoaW5nKS50b0JlKGZhbHNlKTsKICAgIGV4cGVjdChwYXJzZWQuY29udHJhY3QpLnRvQmUoIk93bmVyekNoZWNrb3V0VjIiKTsKICB9KTsKCiAgaXQoInJlZnVzZXMgbWFpbm5ldCBleGVjdXRpb24gYW5kIHNoYXJlZCBvd25lci9vcGVyYXRvciBrZXlzIiwgKCkgPT4gewogICAgZXhwZWN0KHJ1bihbIi0tbmV0d29yayIsICJtYWlubmV0IiwgIi0tb3duZXIiLCAiMHgxMTEiLCAiLS1vcGVyYXRvciIsICIweDIyMiJdKS5jb2RlKS50b0JlKDMpOwogICAgZXhwZWN0KHJ1bihbIi0tb3duZXIiLCAiMHgxMTEiLCAiLS1vcGVyYXRvciIsICIweDAxMTEiXSkuY29kZSkudG9CZSgyKTsKICAgIGV4cGVjdChydW4oWyItLW93bmVyIiwgIjB4MCIsICItLW9wZXJhdG9yIiwgIjB4MjIyIl0pLmNvZGUpLnRvQmUoMik7CiAgfSk7Cn0pOwo=
+import { execFileSync } from "node:child_process";
+import { describe, expect, it } from "vitest";
+import { MAINNET_RAILS, mainnetRailsStatus } from "../src/mainnet-rails";
+import { NETWORKS_ENABLED } from "../src/network";
+import { valueCapsFor } from "../src/ops-guard";
+import type { Env } from "../src/types";
+
+// USD 20 account-day / USD 200 global-day / USD 10 per intent.
+const caps = { accountDayCredits: 2000, globalDayCredits: 20000, perIntentCredits: 1000 };
+
+describe("mainnet rails (open)", () => {
+  it("opens every roadmap rail, in order, each with kill switches", () => {
+    expect(MAINNET_RAILS.map((r) => r.id)).toEqual([
+      "topup_public",
+      "topup_private_strk20",
+      "payment_links_paid_unlock",
+      "soulbound_badges_token_gate",
+      "privacy_bridge",
+    ]);
+    for (const rail of MAINNET_RAILS) {
+      expect(rail.enabled, rail.id).toBe(true);
+      expect(rail.network).toBe("starknet-mainnet");
+      expect(rail.ethan_gate.length).toBeGreaterThan(20);
+      expect(rail.kill_switch_rails.length).toBeGreaterThan(0);
+      expect(rail.slots.length).toBeGreaterThan(0);
+    }
+    expect(NETWORKS_ENABLED["starknet-mainnet"]).toBe(true);
+    // Private STRK20 is gated only by the owner set_helper on-chain;
+    // no other rail carries that blocker.
+    const priv = MAINNET_RAILS.find((r) => r.id === "topup_private_strk20")!;
+    expect(priv.blockers).toEqual(["owner_set_helper_onchain"]);
+    for (const rail of MAINNET_RAILS.filter((r) => r.id !== "topup_private_strk20")) {
+      expect(rail.blockers, rail.id).not.toContain("owner_set_helper_onchain");
+    }
+  });
+
+  it("reports slot configuration and never leaks slot values", () => {
+    const empty = mainnetRailsStatus({} as Env, caps);
+    expect(empty.enabled).toBe(true);
+    expect(empty.rails.every((r) => r.enabled === true)).toBe(true);
+    expect(empty.rails.every((r) => r.slots_configured === 0)).toBe(true);
+    expect(empty.note).toContain("USD 10 intent");
+    expect(empty.note).toContain("set_helper");
+    expect(empty.value_caps_credits).toEqual(caps);
+
+    const filled = mainnetRailsStatus({
+      MAINNET_CHECKOUT_CONTRACT_ADDRESS: "0x123",
+      MAINNET_BENEFICIARY_ADDRESS: "0xsecret-beneficiary",
+      PRIVACY_BRIDGE_MAINNET_APPROVED: "false",
+    } as unknown as Env, caps);
+    // Slot values never appear in output; only configured counts do.
+    expect(filled.enabled).toBe(true);
+    expect(filled.rails.every((r) => r.enabled === true)).toBe(true);
+    expect(JSON.stringify(filled)).not.toContain("0xsecret-beneficiary");
+    expect(JSON.stringify(filled)).not.toContain("0x123");
+    const topup = filled.rails.find((r) => r.id === "topup_public")!;
+    expect(topup.slots_configured).toBe(2);
+    const bridge = filled.rails.find((r) => r.id === "privacy_bridge")!;
+    expect(bridge.slots.find((s) => s.env === "PRIVACY_BRIDGE_MAINNET_APPROVED")!.configured).toBe(false);
+  });
+
+  it("keeps mainnet caps at USD 10 intent / 20 account-day / 200 global-day", () => {
+    const mainnet = valueCapsFor({} as Env, "starknet-mainnet");
+    expect(mainnet).toEqual(caps);
+    expect(mainnet.perIntentCredits).toBe(1000);
+    expect(mainnet.accountDayCredits).toBe(2000);
+    expect(mainnet.globalDayCredits).toBe(20000);
+  });
+});
+
+describe("mainnet escrow dry-run script", () => {
+  const run = (args: string[]) => {
+    try {
+      return { code: 0, out: execFileSync("node", ["scripts/mainnet-escrow-dry-run.mjs", ...args], { encoding: "utf8" }) };
+    } catch (error) {
+      const e = error as { status: number; stdout?: string; stderr?: string };
+      return { code: e.status, out: `${e.stdout ?? ""}${e.stderr ?? ""}` };
+    }
+  };
+
+  it("prints a plan and sends nothing", () => {
+    const { code, out } = run(["--network", "mainnet-plan", "--owner", "0x111", "--operator", "0x222"]);
+    expect(code).toBe(0);
+    const parsed = JSON.parse(out);
+    expect(parsed.dry_run).toBe(true);
+    expect(parsed.sent_anything).toBe(false);
+    expect(parsed.contract).toBe("OwnerzCheckoutV2");
+  });
+
+  it("refuses mainnet execution and shared owner/operator keys", () => {
+    expect(run(["--network", "mainnet", "--owner", "0x111", "--operator", "0x222"]).code).toBe(3);
+    expect(run(["--owner", "0x111", "--operator", "0x0111"]).code).toBe(2);
+    expect(run(["--owner", "0x0", "--operator", "0x222"]).code).toBe(2);
+  });
+});
