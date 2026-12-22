@@ -83,6 +83,15 @@ Proton Mail's post-quantum protection on eligible encrypted mail, and
 hash-based STARKs on Starknet — while standard account signatures remain
 classical. Each layer is named exactly in [docs/pqc.md](docs/pqc.md).
 
+The rule is **PQC-first, never the bottleneck**: whenever the client and
+the underlying technology support post-quantum cryptography, Ownerz uses
+it. Hybrid classical+PQC is a transition mode; classical-only is an
+explicit, labeled fallback for usability when PQC is unavailable, never
+a silent downgrade. Every stored or signed object carries a versioned
+algorithm identifier with a re-wrap / re-sign migration path, so the PQC
+transition never requires reimplementing Ownerz — and Ownerz is never
+the thing holding it back.
+
 ## Tools and pricing
 
 Every tool declares its price and privacy level before it runs. Credits are
@@ -297,7 +306,11 @@ operated by Exponencial INC SAS under the low caps above.)
   receipt co-signatures beside Ed25519; Proton Mail post-quantum
   protection for eligible new encrypted mail; Starknet STARKs are
   hash-based. Account signatures and STRK20 channels still use classical
-  cryptography today. Full layer table: [docs/pqc.md](docs/pqc.md).
+  cryptography today. PQC-first whenever client and technology support
+  it; hybrid is transition, classical-only is an explicit labeled
+  fallback, and versioned crypto-agility keeps Ownerz from ever being
+  the bottleneck to the PQC transition. Full layer table:
+  [docs/pqc.md](docs/pqc.md).
 - **No custody of user secrets.** Ownerz never asks for a STRK20 viewing
   key, a wallet private key, or a Proton password. Self-hosters hold their
   own operator secrets; users hold theirs.
