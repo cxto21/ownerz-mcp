@@ -1,1 +1,272 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgewogIGFzc2VydFJhaWxFbmFibGVkLCBhc3NlcnRWYWx1ZUNhcHMsIG9wZXJhdGlvbmFsU3RhdHVzLCByZWNvbmNpbGlhdGlvblJlcG9ydCwKICByZWNvcmRFc2Nyb3dSZWxlYXNlLCByZWxlYXNlT3dlZFJlcG9ydCwgdmFsdWVDYXBzRm9yLAp9IGZyb20gIi4uL3NyYy9vcHMtZ3VhcmQiOwppbXBvcnQgeyBydW5Ub29sIH0gZnJvbSAiLi4vc3JjL2NvcmUiOwppbXBvcnQgeyBkZWJpdENyZWRpdHMgfSBmcm9tICIuLi9zcmMvYmFsYW5jZXMiOwppbXBvcnQgeyBzZXRPcGVyYXRpb25hbEJsb2NrIH0gZnJvbSAiLi4vc3JjL3NlY3VyaXR5IjsKaW1wb3J0IHsgbmF2YmFySHRtbCwgTkFWQkFSX0NTUyB9IGZyb20gIi4uL3NyYy9uYXZiYXIiOwppbXBvcnQgdHlwZSB7IEF1dGhDb250ZXh0LCBFbnYgfSBmcm9tICIuLi9zcmMvdHlwZXMiOwoKLy8gTm9kZSdzIGJ1aWx0LWluIFNRTGl0ZSBhcyBhIEQxLXNoYXBlZCB0ZXN0IGRvdWJsZSAoc2FtZSBwYXR0ZXJuIGFzCi8vIHRlc3RzL3NlY3VyaXR5LnRlc3QudHMpLiBPbmx5IHRoZSB0YWJsZXMgdGhlIGd1YXJkIHRvdWNoZXMgYXJlIGNyZWF0ZWQuCmludGVyZmFjZSBEYXRhYmFzZVN5bmNJbnN0YW5jZSB7CiAgZXhlYyhzcWw6IHN0cmluZyk6IHZvaWQ7CiAgcHJlcGFyZShzcWw6IHN0cmluZyk6IHsKICAgIHJ1biguLi5wYXJhbXM6IHVua25vd25bXSk6IHsgY2hhbmdlczogbnVtYmVyIHwgYmlnaW50IH07CiAgICBnZXQoLi4ucGFyYW1zOiB1bmtub3duW10pOiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPiB8IHVuZGVmaW5lZDsKICAgIGFsbCguLi5wYXJhbXM6IHVua25vd25bXSk6IFJlY29yZDxzdHJpbmcsIHVua25vd24+W107CiAgfTsKfQp0eXBlIERhdGFiYXNlU3luY0NvbnN0cnVjdG9yID0gbmV3IChwYXRoOiBzdHJpbmcpID0+IERhdGFiYXNlU3luY0luc3RhbmNlOwpjb25zdCB7IERhdGFiYXNlU3luYyB9ID0gYXdhaXQgaW1wb3J0KCJub2RlOnNxbGl0ZSIgYXMgc3RyaW5nKSBhcyB7IERhdGFiYXNlU3luYzogRGF0YWJhc2VTeW5jQ29uc3RydWN0b3IgfTsKCmNsYXNzIEZha2VTdGF0ZW1lbnQgewogIHByaXZhdGUgcGFyYW1zOiB1bmtub3duW10gPSBbXTsKICBjb25zdHJ1Y3Rvcihwcml2YXRlIGRiOiBEYXRhYmFzZVN5bmNJbnN0YW5jZSwgcHJpdmF0ZSBzcWw6IHN0cmluZykge30KICBiaW5kKC4uLnBhcmFtczogdW5rbm93bltdKSB7IHRoaXMucGFyYW1zID0gcGFyYW1zOyByZXR1cm4gdGhpczsgfQogIGFzeW5jIGZpcnN0PFQ+KCkgeyByZXR1cm4gKHRoaXMuZGIucHJlcGFyZSh0aGlzLnNxbCkuZ2V0KC4uLnRoaXMucGFyYW1zKSA/PyBudWxsKSBhcyBUIHwgbnVsbDsgfQogIGFzeW5jIGFsbDxUPigpIHsgcmV0dXJuIHsgcmVzdWx0czogdGhpcy5kYi5wcmVwYXJlKHRoaXMuc3FsKS5hbGwoLi4udGhpcy5wYXJhbXMpIGFzIFRbXSB9OyB9CiAgYXN5bmMgcnVuKCkgewogICAgY29uc3QgcmVzdWx0ID0gdGhpcy5kYi5wcmVwYXJlKHRoaXMuc3FsKS5ydW4oLi4udGhpcy5wYXJhbXMpOwogICAgcmV0dXJuIHsgbWV0YTogeyBjaGFuZ2VzOiBOdW1iZXIocmVzdWx0LmNoYW5nZXMpIH0gfTsKICB9Cn0KY2xhc3MgRmFrZUQxIHsKICBjb25zdHJ1Y3Rvcihwcml2YXRlIGRiOiBEYXRhYmFzZVN5bmNJbnN0YW5jZSkge30KICBwcmVwYXJlKHNxbDogc3RyaW5nKSB7IHJldHVybiBuZXcgRmFrZVN0YXRlbWVudCh0aGlzLmRiLCBzcWwpOyB9CiAgYXN5bmMgYmF0Y2goc3RhdGVtZW50czogRmFrZVN0YXRlbWVudFtdKSB7CiAgICB0aGlzLmRiLmV4ZWMoIkJFR0lOIik7CiAgICB0cnkgewogICAgICBjb25zdCByZXN1bHRzID0gW107CiAgICAgIGZvciAoY29uc3Qgc3RhdGVtZW50IG9mIHN0YXRlbWVudHMpIHJlc3VsdHMucHVzaChhd2FpdCBzdGF0ZW1lbnQucnVuKCkpOwogICAgICB0aGlzLmRiLmV4ZWMoIkNPTU1JVCIpOwogICAgICByZXR1cm4gcmVzdWx0czsKICAgIH0gY2F0Y2ggKGVycm9yKSB7IHRoaXMuZGIuZXhlYygiUk9MTEJBQ0siKTsgdGhyb3cgZXJyb3I7IH0KICB9Cn0KCmZ1bmN0aW9uIG1ha2VFbnYoZXh0cmE6IFJlY29yZDxzdHJpbmcsIHN0cmluZz4gPSB7fSk6IHsgZW52OiBFbnY7IGRiOiBEYXRhYmFzZVN5bmNJbnN0YW5jZSB9IHsKICBjb25zdCBkYiA9IG5ldyBEYXRhYmFzZVN5bmMoIjptZW1vcnk6Iik7CiAgZGIuZXhlYyhgCiAgICBDUkVBVEUgVEFCTEUgb3BlcmF0aW9uYWxfZmxhZ3MgKGZsYWdfa2V5IFRFWFQgUFJJTUFSWSBLRVksIGJsb2NrZWQgSU5URUdFUiBOT1QgTlVMTCwKICAgICAgcmVhc29uX2NvZGUgVEVYVCBOT1QgTlVMTCwgdXBkYXRlZF9ieV9oYXNoIFRFWFQsIHVwZGF0ZWRfYXQgSU5URUdFUiBOT1QgTlVMTCk7CiAgICBDUkVBVEUgVEFCTEUgc2VjdXJpdHlfYXVkaXRfZXZlbnRzIChpZCBURVhUIFBSSU1BUlkgS0VZLCBhY2NvdW50X2lkIFRFWFQsIGFjdG9yX3R5cGUgVEVYVCwKICAgICAgZXZlbnRfdHlwZSBURVhULCBvdXRjb21lIFRFWFQsIHJlcXVlc3RfaWQgVEVYVCwgc3ViamVjdF9oYXNoIFRFWFQsIG1ldGFkYXRhX2pzb24gVEVYVCwKICAgICAgY3JlYXRlZF9hdCBJTlRFR0VSKTsKICAgIENSRUFURSBUQUJMRSBhY2NvdW50cyAoaWQgVEVYVCBQUklNQVJZIEtFWSwgd2FsbGV0X2FkZHJlc3MgVEVYVCwgYmFsYW5jZV9jcmVkaXRzIElOVEVHRVIgREVGQVVMVCAwLAogICAgICByZXNlcnZlZF9jcmVkaXRzIElOVEVHRVIgREVGQVVMVCAwLCBzcGVudF9jcmVkaXRzIElOVEVHRVIgREVGQVVMVCAwKTsKICAgIENSRUFURSBUQUJMRSBhY2NvdW50X2JhbGFuY2VzIChhY2NvdW50X2lkIFRFWFQsIG5ldHdvcmsgVEVYVCwgYXZhaWxhYmxlX2NyZWRpdHMgSU5URUdFUiBERUZBVUxUIDAsCiAgICAgIHJlc2VydmVkX2NyZWRpdHMgSU5URUdFUiBERUZBVUxUIDAsIHNwZW50X2NyZWRpdHMgSU5URUdFUiBERUZBVUxUIDAsCiAgICAgIFBSSU1BUlkgS0VZIChhY2NvdW50X2lkLCBuZXR3b3JrKSk7CiAgICBDUkVBVEUgVEFCTEUgbGVkZ2VyX2VudHJpZXMgKGlkIFRFWFQgUFJJTUFSWSBLRVksIGFjY291bnRfaWQgVEVYVCwga2luZCBURVhULAogICAgICBhbW91bnRfY3JlZGl0cyBJTlRFR0VSLCByZWZlcmVuY2VfaWQgVEVYVCwgY3JlYXRlZF9hdCBJTlRFR0VSLCBuZXR3b3JrIFRFWFQpOwogICAgQ1JFQVRFIFRBQkxFIHBheW1lbnRfaW50ZW50cyAoaWQgVEVYVCBQUklNQVJZIEtFWSwgYWNjb3VudF9pZCBURVhULCBjcmVkaXRzIElOVEVHRVIsCiAgICAgIHN0YXR1cyBURVhULCBjcmVhdGVkX2F0IElOVEVHRVIsIG5ldHdvcmsgVEVYVCwgYmVuZWZpY2lhcnlfYWRkcmVzcyBURVhULAogICAgICBpbnRlbnRfaGFzaCBURVhULCBwYXltZW50X2xpbmtfaWQgVEVYVCwgcmVsZWFzZWRfYXQgSU5URUdFUiwgcmVsZWFzZV90eF9oYXNoIFRFWFQsCiAgICAgIGN1cnJlbmN5IFRFWFQsIGFtb3VudF9hdG9taWMgVEVYVCwgY3JlZGl0ZWRfYXQgSU5URUdFUik7CiAgICBDUkVBVEUgVEFCTEUgam9icyAoaWQgVEVYVCBQUklNQVJZIEtFWSwgc3RhdHVzIFRFWFQsIHVwZGF0ZWRfYXQgSU5URUdFUik7CiAgICBJTlNFUlQgSU5UTyBhY2NvdW50cyAoaWQsIHdhbGxldF9hZGRyZXNzLCBiYWxhbmNlX2NyZWRpdHMpIFZBTFVFUyAoJ2FjY3RfMScsICcweDEyMycsIDEwMDAwMCk7CiAgICBJTlNFUlQgSU5UTyBhY2NvdW50X2JhbGFuY2VzIFZBTFVFUyAoJ2FjY3RfMScsICdzdGFya25ldC1zZXBvbGlhJywgMTAwMDAwLCAwLCAwKTsKICAgIElOU0VSVCBJTlRPIGFjY291bnRfYmFsYW5jZXMgVkFMVUVTICgnYWNjdF8xJywgJ3N0YXJrbmV0LW1haW5uZXQnLCAwLCAwLCAwKTsKICBgKTsKICBjb25zdCBlbnYgPSB7IERCOiBuZXcgRmFrZUQxKGRiKSwgS1Y6IHt9LCAuLi5leHRyYSB9IGFzIHVua25vd24gYXMgRW52OwogIHJldHVybiB7IGVudiwgZGIgfTsKfQoKY29uc3QgYXV0aDogQXV0aENvbnRleHQgPSB7CiAgYWNjb3VudElkOiAiYWNjdF8xIiwgYXBpS2V5SWQ6ICJrZXlfMSIsIHdhbGxldEFkZHJlc3M6ICIweDEyMyIsCiAgc2NvcGVzOiBbInRvb2xzOnJ1biIsICJ0b3B1cDpjcmVhdGUiXSwgc3BlbmRpbmdDYXBDcmVkaXRzOiAxMDAwMDAsCiAgbmV0d29yazogInN0YXJrbmV0LXNlcG9saWEiLAp9OwoKZGVzY3JpYmUoImNvcmUga2lsbCBzd2l0Y2ggKEhUVFArTUNQIHBhcml0eSkiLCAoKSA9PiB7CiAgaXQoImJsb2NrcyBNQ1AgcnVuX3Rvb2wgdmlhIHRoZSBzaGFyZWQgY29yZSBwYXRoIHdoZW4gYSBibG9jayBpcyBzZXQiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGVudiB9ID0gbWFrZUVudigpOwogICAgYXdhaXQgc2V0T3BlcmF0aW9uYWxCbG9jayhlbnYsIHsKICAgICAgb3BlcmF0aW9uOiAidG9vbF9leGVjdXRpb24iLCBibG9ja2VkOiB0cnVlLAogICAgICByZWFzb25Db2RlOiAiaW5jaWRlbnQiLCBhY3RvclN1YmplY3Q6ICJ0ZXN0LW9wZXJhdG9yIiwKICAgIH0pOwogICAgLy8gcnVuVG9vbCBpcyBleGFjdGx5IHdoYXQgdGhlIE1DUCBydW5fdG9vbCBoYW5kbGVyIGNhbGxzOiB0aGUgb2xkCiAgICAvLyBIVFRQLW9ubHkgZ3VhcmQgYnlwYXNzIGlzIGNsb3NlZC4KICAgIGF3YWl0IGV4cGVjdChydW5Ub29sKGVudiwgYXV0aCwgImhhc2hfdGV4dCIsIHsgdGV4dDogIngiIH0sICJpZGVtLTEiKSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJvcGVyYXRpb25fZGlzYWJsZWQiLCBzdGF0dXM6IDUwMyB9KTsKICAgIGF3YWl0IHNldE9wZXJhdGlvbmFsQmxvY2soZW52LCB7CiAgICAgIG9wZXJhdGlvbjogInRvb2xfZXhlY3V0aW9uIiwgYmxvY2tlZDogZmFsc2UsCiAgICAgIHJlYXNvbkNvZGU6ICJyZXNvbHZlZCIsIGFjdG9yU3ViamVjdDogInRlc3Qtb3BlcmF0b3IiLAogICAgfSk7CiAgICBhd2FpdCBleHBlY3QoYXNzZXJ0UmFpbEVuYWJsZWQoZW52LCAidG9vbF9leGVjdXRpb24iLCAic3RhcmtuZXQtc2Vwb2xpYSIpKQogICAgICAucmVzb2x2ZXMudG9CZVVuZGVmaW5lZCgpOwogIH0pOwoKICBpdCgia2lsbCBzd2l0Y2ggaXMgcGVyIHJhaWwgYW5kIHBlciBuZXR3b3JrIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyBlbnYgfSA9IG1ha2VFbnYoKTsKICAgIGF3YWl0IHNldE9wZXJhdGlvbmFsQmxvY2soZW52LCB7CiAgICAgIG9wZXJhdGlvbjogInRvcHVwX3ByaXZhdGU6c3RhcmtuZXQtc2Vwb2xpYSIsIGJsb2NrZWQ6IHRydWUsCiAgICAgIHJlYXNvbkNvZGU6ICJyYWlsX2luY2lkZW50IiwgYWN0b3JTdWJqZWN0OiAidGVzdC1vcGVyYXRvciIsCiAgICB9KTsKICAgIGF3YWl0IGV4cGVjdChhc3NlcnRSYWlsRW5hYmxlZChlbnYsICJ0b3B1cF9wcml2YXRlIiwgInN0YXJrbmV0LXNlcG9saWEiKSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJvcGVyYXRpb25fZGlzYWJsZWQiIH0pOwogICAgLy8gT3RoZXIgcmFpbHMgYW5kIHRoZSBsZWdhY3kgdG9wdXAgb3BlcmF0aW9uIHN0YXkgb3Blbi4KICAgIGF3YWl0IGV4cGVjdChhc3NlcnRSYWlsRW5hYmxlZChlbnYsICJ0b3B1cF9wdWJsaWMiLCAic3RhcmtuZXQtc2Vwb2xpYSIpKQogICAgICAucmVzb2x2ZXMudG9CZVVuZGVmaW5lZCgpOwogICAgYXdhaXQgZXhwZWN0KGFzc2VydFJhaWxFbmFibGVkKGVudiwgInBheW1lbnRfbGluayIsICJzdGFya25ldC1zZXBvbGlhIikpCiAgICAgIC5yZXNvbHZlcy50b0JlVW5kZWZpbmVkKCk7CiAgICBjb25zdCBzdGF0dXMgPSBhd2FpdCBvcGVyYXRpb25hbFN0YXR1cyhlbnYpOwogICAgZXhwZWN0KHN0YXR1cy5vcGVyYXRpb25hbF9ibG9ja3MubWFwKChiKSA9PiBiLmZsYWdfa2V5KSkudG9Db250YWluKCJ0b3B1cF9wcml2YXRlOnN0YXJrbmV0LXNlcG9saWEiKTsKICAgIGV4cGVjdCgoc3RhdHVzLnJhaWxzIGFzIGFueSlbInN0YXJrbmV0LXNlcG9saWEiXS50b3B1cF9wcml2YXRlKS50b0JlKCJibG9ja2VkIik7CiAgICBleHBlY3QoKHN0YXR1cy5yYWlscyBhcyBhbnkpWyJzdGFya25ldC1tYWlubmV0Il0udG9wdXBfcHJpdmF0ZSkudG9CZSgibmV0d29ya19kaXNhYmxlZCIpOwogICAgZXhwZWN0KHN0YXR1cy5tYWlubmV0X2VuYWJsZWQpLnRvQmUoZmFsc2UpOwogIH0pOwoKICBpdCgiZW52aXJvbm1lbnQga2lsbCBzd2l0Y2ggYmxvY2tzIGNvcmUgZGViaXRzOyBpbnZhbGlkIGZsYWcga2V5cyBmYWlsIGNsb3NlZCIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZW52IH0gPSBtYWtlRW52KHsgT1dORVJaX0tJTExfU1dJVENIOiAidHJ1ZSIgfSk7CiAgICBhd2FpdCBleHBlY3QoZGViaXRDcmVkaXRzKGVudiwgImFjY3RfMSIsICJzdGFya25ldC1zZXBvbGlhIiwgMTApKQogICAgICAucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogIm9wZXJhdGlvbl9kaXNhYmxlZCIgfSk7CiAgICBhd2FpdCBleHBlY3Qoc2V0T3BlcmF0aW9uYWxCbG9jayhlbnYsIHsKICAgICAgb3BlcmF0aW9uOiAibm90X2FfcmFpbCIsIGJsb2NrZWQ6IHRydWUsIHJlYXNvbkNvZGU6ICJ4IiwgYWN0b3JTdWJqZWN0OiAib3AiLAogICAgfSkpLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJpbnZhbGlkX3NlY3VyaXR5X2lkZW50aWZpZXIiIH0pOwogIH0pOwp9KTsKCmRlc2NyaWJlKCJ2YWx1ZSBjYXBzIiwgKCkgPT4gewogIGl0KCJtYWlubmV0IGRlZmF1bHRzIGFyZSB2ZXJ5IGxvdzsgc2Vwb2xpYSBkZWZhdWx0cyBkbyBub3QgYnJlYWsgY3VycmVudCB1c2UiLCAoKSA9PiB7CiAgICBjb25zdCB7IGVudiB9ID0gbWFrZUVudigpOwogICAgZXhwZWN0KHZhbHVlQ2Fwc0ZvcihlbnYsICJzdGFya25ldC1tYWlubmV0IikuYWNjb3VudERheUNyZWRpdHMpLnRvQmVMZXNzVGhhbk9yRXF1YWwoMTAwMCk7CiAgICBleHBlY3QodmFsdWVDYXBzRm9yKGVudiwgInN0YXJrbmV0LW1haW5uZXQiKS5nbG9iYWxEYXlDcmVkaXRzKS50b0JlTGVzc1RoYW5PckVxdWFsKDEwMDAwKTsKICAgIGV4cGVjdCh2YWx1ZUNhcHNGb3IoZW52LCAic3RhcmtuZXQtc2Vwb2xpYSIpLmFjY291bnREYXlDcmVkaXRzKS50b0JlR3JlYXRlclRoYW5PckVxdWFsKDEwMDAwMCk7CiAgfSk7CgogIGl0KCJhY2NvdW50L2RheSBjYXAgcmVqZWN0cyBiZWZvcmUgZGViaXQgYW5kIGNoYXJnZXMgbm90aGluZyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZW52LCBkYiB9ID0gbWFrZUVudih7IE9XTkVSWl9DQVBfU0VQT0xJQV9BQ0NPVU5UX0RBWV9DUkVESVRTOiAiMTAwIiB9KTsKICAgIGNvbnN0IG5vdyA9IE1hdGguZmxvb3IoRGF0ZS5ub3coKSAvIDEwMDApOwogICAgZGIucHJlcGFyZSgiSU5TRVJUIElOVE8gbGVkZ2VyX2VudHJpZXMgVkFMVUVTICgnbDEnLCdhY2N0XzEnLCd0b29sX3NwZW5kJywtOTAsJ2pvYjEnLD8sJ3N0YXJrbmV0LXNlcG9saWEnKSIpCiAgICAgIC5ydW4obm93KTsKICAgIGF3YWl0IGV4cGVjdChhc3NlcnRWYWx1ZUNhcHMoZW52LCB7CiAgICAgIGFjY291bnRJZDogImFjY3RfMSIsIG5ldHdvcms6ICJzdGFya25ldC1zZXBvbGlhIiwgY3JlZGl0czogMjAsIGtpbmQ6ICJzcGVuZCIsCiAgICB9KSkucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogInZhbHVlX2NhcF9leGNlZWRlZCIsIHN0YXR1czogNDI5IH0pOwogICAgYXdhaXQgZXhwZWN0KGRlYml0Q3JlZGl0cyhlbnYsICJhY2N0XzEiLCAic3RhcmtuZXQtc2Vwb2xpYSIsIDIwKSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJ2YWx1ZV9jYXBfZXhjZWVkZWQiIH0pOwogICAgY29uc3Qgcm93ID0gZGIucHJlcGFyZSgiU0VMRUNUIGF2YWlsYWJsZV9jcmVkaXRzIEZST00gYWNjb3VudF9iYWxhbmNlcyBXSEVSRSBuZXR3b3JrPSdzdGFya25ldC1zZXBvbGlhJyIpCiAgICAgIC5nZXQoKSBhcyBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPjsKICAgIGV4cGVjdChOdW1iZXIocm93LmF2YWlsYWJsZV9jcmVkaXRzKSkudG9CZSgxMDAwMDApOwogICAgLy8gVW5kZXIgdGhlIGNhcCBzdGlsbCB3b3Jrcy4KICAgIGF3YWl0IGV4cGVjdChhc3NlcnRWYWx1ZUNhcHMoZW52LCB7CiAgICAgIGFjY291bnRJZDogImFjY3RfMSIsIG5ldHdvcms6ICJzdGFya25ldC1zZXBvbGlhIiwgY3JlZGl0czogMTAsIGtpbmQ6ICJzcGVuZCIsCiAgICB9KSkucmVzb2x2ZXMudG9CZVVuZGVmaW5lZCgpOwogIH0pOwp9KTsKCmRlc2NyaWJlKCJyZWNvbmNpbGlhdGlvbiIsICgpID0+IHsKICBpdCgiY2xlYW4gc3RhdGUgcmVwb3J0cyBubyBhbGVydDsgbWlzbWF0Y2ggc2V0cyB0aGUgYWxlcnQgZmxhZyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZW52LCBkYiB9ID0gbWFrZUVudigpOwogICAgY29uc3QgY2xlYW4gPSBhd2FpdCByZWNvbmNpbGlhdGlvblJlcG9ydChlbnYpOwogICAgZXhwZWN0KGNsZWFuLmFsZXJ0KS50b0JlKGZhbHNlKTsKICAgIGV4cGVjdChjbGVhbi5vaykudG9CZSh0cnVlKTsKICAgIGRiLmV4ZWMoIlVQREFURSBhY2NvdW50cyBTRVQgYmFsYW5jZV9jcmVkaXRzID0gOTk5IFdIRVJFIGlkID0gJ2FjY3RfMSciKTsKICAgIGNvbnN0IGRpcnR5ID0gYXdhaXQgcmVjb25jaWxpYXRpb25SZXBvcnQoZW52KTsKICAgIGV4cGVjdChkaXJ0eS5hbGVydCkudG9CZSh0cnVlKTsKICAgIGV4cGVjdChkaXJ0eS5jaGVja3MuZmluZCgoYykgPT4gYy5jb2RlID09PSAic2Vwb2xpYV9taXJyb3JfbWlzbWF0Y2giKT8uY291bnQpLnRvQmUoMSk7CiAgfSk7CgogIGl0KCJub256ZXJvIG1haW5uZXQgYmFsYW5jZSBpcyBhbiBpbnZhcmlhbnQgbWlzbWF0Y2giLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGVudiwgZGIgfSA9IG1ha2VFbnYoKTsKICAgIGRiLmV4ZWMoIlVQREFURSBhY2NvdW50X2JhbGFuY2VzIFNFVCBhdmFpbGFibGVfY3JlZGl0cyA9IDUgV0hFUkUgbmV0d29yayA9ICdzdGFya25ldC1tYWlubmV0JyIpOwogICAgY29uc3QgcmVwb3J0ID0gYXdhaXQgcmVjb25jaWxpYXRpb25SZXBvcnQoZW52KTsKICAgIGV4cGVjdChyZXBvcnQuYWxlcnQpLnRvQmUodHJ1ZSk7CiAgICBleHBlY3QocmVwb3J0LmNoZWNrcy5maW5kKChjKSA9PiBjLmNvZGUgPT09ICJtYWlubmV0X25vbnplcm9fYmFsYW5jZXMiKT8uY291bnQpLnRvQmUoMSk7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoImVzY3JvdyByZWxlYXNlIHJlY29yZGluZyArIGJlbmVmaWNpYXJ5IGNoZWNrIiwgKCkgPT4gewogIGNvbnN0IGJlbmVmaWNpYXJ5ID0gIjB4MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhYiI7CiAgaXQoInJlZnVzZXMgYSBtaXNtYXRjaGVkIGJlbmVmaWNpYXJ5IGFuZCB3cml0ZXMgbm90aGluZyIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZW52LCBkYiB9ID0gbWFrZUVudigpOwogICAgZGIucHJlcGFyZShgSU5TRVJUIElOVE8gcGF5bWVudF9pbnRlbnRzIChpZCwgYWNjb3VudF9pZCwgY3JlZGl0cywgc3RhdHVzLCBjcmVhdGVkX2F0LCBuZXR3b3JrLAogICAgICBiZW5lZmljaWFyeV9hZGRyZXNzLCBpbnRlbnRfaGFzaCwgcGF5bWVudF9saW5rX2lkKSBWQUxVRVMgKCdwYXlfMScsJ2FjY3RfMScsNTAwLCdjcmVkaXRlZCcsMSwKICAgICAgJ3N0YXJrbmV0LXNlcG9saWEnLCA/LCAnMHhhYmMnLCAnbGlua18xJylgKS5ydW4oYmVuZWZpY2lhcnkpOwogICAgYXdhaXQgZXhwZWN0KHJlY29yZEVzY3Jvd1JlbGVhc2UoZW52LCB7CiAgICAgIGludGVudElkOiAicGF5XzEiLCBiZW5lZmljaWFyeTogIjB4Y2QiLCB0eEhhc2g6ICIweDEyMzQiLAogICAgfSkpLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJiZW5lZmljaWFyeV9taXNtYXRjaCIgfSk7CiAgICBjb25zdCByb3cgPSBkYi5wcmVwYXJlKCJTRUxFQ1QgcmVsZWFzZWRfYXQgRlJPTSBwYXltZW50X2ludGVudHMgV0hFUkUgaWQ9J3BheV8xJyIpCiAgICAgIC5nZXQoKSBhcyBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPjsKICAgIGV4cGVjdChyb3cucmVsZWFzZWRfYXQpLnRvQmVOdWxsKCk7CiAgfSk7CgogIGl0KCJyZWNvcmRzIHJlbGVhc2VkX2F0L3JlbGVhc2VfdHhfaGFzaCBleGFjdGx5IG9uY2U7IHJlcGxheSBpcyBhIG5vLW9wIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyBlbnYsIGRiIH0gPSBtYWtlRW52KCk7CiAgICBkYi5wcmVwYXJlKGBJTlNFUlQgSU5UTyBwYXltZW50X2ludGVudHMgKGlkLCBhY2NvdW50X2lkLCBjcmVkaXRzLCBzdGF0dXMsIGNyZWF0ZWRfYXQsIG5ldHdvcmssCiAgICAgIGJlbmVmaWNpYXJ5X2FkZHJlc3MsIGludGVudF9oYXNoLCBwYXltZW50X2xpbmtfaWQpIFZBTFVFUyAoJ3BheV8xJywnYWNjdF8xJyw1MDAsJ2NyZWRpdGVkJywxLAogICAgICAnc3RhcmtuZXQtc2Vwb2xpYScsID8sICcweGFiYycsICdsaW5rXzEnKWApLnJ1bihiZW5lZmljaWFyeSk7CiAgICBjb25zdCBkcnkgPSBhd2FpdCByZWNvcmRFc2Nyb3dSZWxlYXNlKGVudiwgewogICAgICBpbnRlbnRIYXNoOiAiMHhhYmMiLCBiZW5lZmljaWFyeTogIjB4YWIiLCB0eEhhc2g6ICIweDEyMzQiLCBkcnlSdW46IHRydWUsCiAgICB9KTsKICAgIGV4cGVjdChkcnkuc3RhdHVzKS50b0JlKCJiZW5lZmljaWFyeV92ZXJpZmllZCIpOwogICAgY29uc3QgcmVjb3JkZWQgPSBhd2FpdCByZWNvcmRFc2Nyb3dSZWxlYXNlKGVudiwgewogICAgICBpbnRlbnRJZDogInBheV8xIiwgYmVuZWZpY2lhcnk6ICIweGFiIiwgdHhIYXNoOiAiMHgxMjM0IiwKICAgIH0pOwogICAgZXhwZWN0KHJlY29yZGVkLnN0YXR1cykudG9CZSgicmVsZWFzZWQiKTsKICAgIGNvbnN0IHJvdyA9IGRiLnByZXBhcmUoIlNFTEVDVCByZWxlYXNlZF9hdCwgcmVsZWFzZV90eF9oYXNoIEZST00gcGF5bWVudF9pbnRlbnRzIFdIRVJFIGlkPSdwYXlfMSciKQogICAgICAuZ2V0KCkgYXMgUmVjb3JkPHN0cmluZywgdW5rbm93bj47CiAgICBleHBlY3QoTnVtYmVyKHJvdy5yZWxlYXNlZF9hdCkpLnRvQmVHcmVhdGVyVGhhbigwKTsKICAgIGV4cGVjdChyb3cucmVsZWFzZV90eF9oYXNoKS50b0JlKCIweDEyMzQiKTsKICAgIGNvbnN0IHJlcGxheSA9IGF3YWl0IHJlY29yZEVzY3Jvd1JlbGVhc2UoZW52LCB7CiAgICAgIGludGVudElkOiAicGF5XzEiLCBiZW5lZmljaWFyeTogIjB4YWIiLCB0eEhhc2g6ICIweDEyMzQiLAogICAgfSk7CiAgICBleHBlY3QocmVwbGF5LmFscmVhZHlfcmVjb3JkZWQpLnRvQmUodHJ1ZSk7CiAgICBhd2FpdCBleHBlY3QocmVjb3JkRXNjcm93UmVsZWFzZShlbnYsIHsKICAgICAgaW50ZW50SWQ6ICJwYXlfMSIsIGJlbmVmaWNpYXJ5OiAiMHhhYiIsIHR4SGFzaDogIjB4OTk5OSIsCiAgICB9KSkucmVqZWN0cy50b01hdGNoT2JqZWN0KHsgY29kZTogImFscmVhZHlfcmVsZWFzZWQiIH0pOwogIH0pOwp9KTsKCmRlc2NyaWJlKCJQaGFzZSAxIG5ldHdvcmsgc2VsZWN0b3IgcmVuZGVyaW5nIiwgKCkgPT4gewogIGl0KCJuYXZiYXIgY2FycmllcyB0aGUgcGVyc2lzdGVudCBwaWxsLCBzZWxlY3RvciwgbGFiZWxlZCBiYWxhbmNlcyBhbmQgcmVhZC1vbmx5IG1haW5uZXQgc3RhdGUiLCAoKSA9PiB7CiAgICBjb25zdCBodG1sID0gbmF2YmFySHRtbCgiL2FwcCIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiVEVTVE5FVCIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiTUFJTk5FVCIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigibmV0U2Vwb2xpYSIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigibmV0TWFpbm5ldCIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigiTWFpbm5ldCBub3Qgb3BlbiB5ZXQiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInJlYWQtb25seSIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigibm8gdG9wLXVwLCBubyBleGVjdXRpb24gYW5kIG5vIHNwZW5kIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCJmcmVzaCBzaWduYXR1cmUiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInNlc3Npb24gYW5kIGNyZWRlbnRpYWwgcmVtYWluIG9uIFNlcG9saWEiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oIjAgY3JlZGl0cyIpOwogICAgZXhwZWN0KGh0bWwpLnRvQ29udGFpbigib3duZXJ6X25ldHdvcmtfdmlldyIpOwogIH0pOwoKICBpdCgibW9iaWxlIENTUyBrZWVwcyB0aGUgc2VsZWN0b3IgYW5kIHBpbGwgYm91bmRlZCBhdCBzbWFsbCB3aWR0aHMiLCAoKSA9PiB7CiAgICBleHBlY3QoTkFWQkFSX0NTUykudG9Db250YWluKCJAbWVkaWEobWF4LXdpZHRoOjc2MHB4KSIpOwogICAgZXhwZWN0KE5BVkJBUl9DU1MpLnRvQ29udGFpbigiLm5ldC1zZWxlY3RvciIpOwogICAgZXhwZWN0KE5BVkJBUl9DU1MpLnRvQ29udGFpbigiZ3JpZC10ZW1wbGF0ZS1jb2x1bW5zOjFmciAxZnIiKTsKICAgIGV4cGVjdChOQVZCQVJfQ1NTKS50b0NvbnRhaW4oIi5uZXR3b3JrLWJhbm5lciIpOwogIH0pOwp9KTsKCmRlc2NyaWJlKCJyZWxlYXNlIG93ZWQgYXV0b21hdGlvbiBsaXN0IiwgKCkgPT4gewogIGl0KCJsaXN0cyBjcmVkaXRlZCB1bnJlbGVhc2VkIGludGVudHMgb2xkZXN0IGZpcnN0LCBib3VuZGVkIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyBlbnYsIGRiIH0gPSBtYWtlRW52KCk7CiAgICBjb25zdCBub3cgPSBNYXRoLmZsb29yKERhdGUubm93KCkgLyAxMDAwKTsKICAgIGRiLnByZXBhcmUoYElOU0VSVCBJTlRPIHBheW1lbnRfaW50ZW50cwogICAgICAoaWQsIGFjY291bnRfaWQsIGNyZWRpdHMsIHN0YXR1cywgY3JlYXRlZF9hdCwgbmV0d29yaywgYmVuZWZpY2lhcnlfYWRkcmVzcywKICAgICAgIGludGVudF9oYXNoLCBwYXltZW50X2xpbmtfaWQsIHJlbGVhc2VkX2F0LCByZWxlYXNlX3R4X2hhc2gsIGN1cnJlbmN5LCBhbW91bnRfYXRvbWljLCBjcmVkaXRlZF9hdCkKICAgICAgVkFMVUVTICg/LCAnYWNjdF8xJywgNTAwLCA/LCA/LCAnc3RhcmtuZXQtc2Vwb2xpYScsICcweGFiYycsID8sID8sID8sID8sICdVU0RDJywgJzUwMDAwMDAnLCA/KWApCiAgICAgIC5ydW4oImludF9vd2VkIiwgImNyZWRpdGVkIiwgbm93IC0gOTAwMDAsICIweGhhc2gxIiwgbnVsbCwgbnVsbCwgbnVsbCwgbm93IC0gOTAwMDApOwogICAgZGIucHJlcGFyZShgSU5TRVJUIElOVE8gcGF5bWVudF9pbnRlbnRzCiAgICAgIChpZCwgYWNjb3VudF9pZCwgY3JlZGl0cywgc3RhdHVzLCBjcmVhdGVkX2F0LCBuZXR3b3JrLCBiZW5lZmljaWFyeV9hZGRyZXNzLAogICAgICAgaW50ZW50X2hhc2gsIHBheW1lbnRfbGlua19pZCwgcmVsZWFzZWRfYXQsIHJlbGVhc2VfdHhfaGFzaCwgY3VycmVuY3ksIGFtb3VudF9hdG9taWMsIGNyZWRpdGVkX2F0KQogICAgICBWQUxVRVMgKD8sICdhY2N0XzEnLCA1MDAsID8sID8sICdzdGFya25ldC1zZXBvbGlhJywgJzB4YWJjJywgPywgPywgPywgPywgJ1VTREMnLCAnNTAwMDAwMCcsID8pYCkKICAgICAgLnJ1bigiaW50X2RvbmUiLCAiY3JlZGl0ZWQiLCBub3cgLSAxMDAwLCAiMHhoYXNoMiIsIG51bGwsIG5vdyAtIDUwMCwgIjB4dHgiLCBub3cgLSAxMDAwKTsKICAgIGNvbnN0IHJlcG9ydCA9IGF3YWl0IHJlbGVhc2VPd2VkUmVwb3J0KGVudik7CiAgICBleHBlY3QocmVwb3J0LmNvdW50KS50b0JlKDEpOwogICAgZXhwZWN0KHJlcG9ydC5yZWxlYXNlX293ZWRbMF0uaW50ZW50X2lkKS50b0JlKCJpbnRfb3dlZCIpOwogICAgZXhwZWN0KHJlcG9ydC5yZWxlYXNlX293ZWRbMF0uYWdlX3NlY29uZHMpLnRvQmVHcmVhdGVyVGhhbig4Nl80MDApOwogICAgZXhwZWN0KHJlcG9ydC5hdXRvbWF0aW9uKS50b0NvbnRhaW4oIndvcmtlcl9ob2xkc19ub19mdW5kX2tleSIpOwogICAgY29uc3QgcmVjb25jaWxpYXRpb24gPSBhd2FpdCByZWNvbmNpbGlhdGlvblJlcG9ydChlbnYpOwogICAgZXhwZWN0KHJlY29uY2lsaWF0aW9uLnJlbGVhc2Vfb3dlZF9jb3VudCkudG9CZSgxKTsKICAgIGV4cGVjdChyZWNvbmNpbGlhdGlvbi5yZWxlYXNlX293ZWRfb2xkZXN0X2FnZV9zZWNvbmRzKS50b0JlR3JlYXRlclRoYW4oODZfNDAwKTsKICB9KTsKfSk7Cg==
+import { describe, expect, it } from "vitest";
+import {
+  assertRailEnabled, assertValueCaps, operationalStatus, reconciliationReport,
+  recordEscrowRelease, releaseOwedReport, valueCapsFor,
+} from "../src/ops-guard";
+import { runTool } from "../src/core";
+import { debitCredits } from "../src/balances";
+import { setOperationalBlock } from "../src/security";
+import { navbarHtml, NAVBAR_CSS } from "../src/navbar";
+import type { AuthContext, Env } from "../src/types";
+
+// Node's built-in SQLite as a D1-shaped test double (same pattern as
+// tests/security.test.ts). Only the tables the guard touches are created.
+interface DatabaseSyncInstance {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    run(...params: unknown[]): { changes: number | bigint };
+    get(...params: unknown[]): Record<string, unknown> | undefined;
+    all(...params: unknown[]): Record<string, unknown>[];
+  };
+}
+type DatabaseSyncConstructor = new (path: string) => DatabaseSyncInstance;
+const { DatabaseSync } = await import("node:sqlite" as string) as { DatabaseSync: DatabaseSyncConstructor };
+
+class FakeStatement {
+  private params: unknown[] = [];
+  constructor(private db: DatabaseSyncInstance, private sql: string) {}
+  bind(...params: unknown[]) { this.params = params; return this; }
+  async first<T>() { return (this.db.prepare(this.sql).get(...this.params) ?? null) as T | null; }
+  async all<T>() { return { results: this.db.prepare(this.sql).all(...this.params) as T[] }; }
+  async run() {
+    const result = this.db.prepare(this.sql).run(...this.params);
+    return { meta: { changes: Number(result.changes) } };
+  }
+}
+class FakeD1 {
+  constructor(private db: DatabaseSyncInstance) {}
+  prepare(sql: string) { return new FakeStatement(this.db, sql); }
+  async batch(statements: FakeStatement[]) {
+    this.db.exec("BEGIN");
+    try {
+      const results = [];
+      for (const statement of statements) results.push(await statement.run());
+      this.db.exec("COMMIT");
+      return results;
+    } catch (error) { this.db.exec("ROLLBACK"); throw error; }
+  }
+}
+
+function makeEnv(extra: Record<string, string> = {}): { env: Env; db: DatabaseSyncInstance } {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE operational_flags (flag_key TEXT PRIMARY KEY, blocked INTEGER NOT NULL,
+      reason_code TEXT NOT NULL, updated_by_hash TEXT, updated_at INTEGER NOT NULL);
+    CREATE TABLE security_audit_events (id TEXT PRIMARY KEY, account_id TEXT, actor_type TEXT,
+      event_type TEXT, outcome TEXT, request_id TEXT, subject_hash TEXT, metadata_json TEXT,
+      created_at INTEGER);
+    CREATE TABLE accounts (id TEXT PRIMARY KEY, wallet_address TEXT, balance_credits INTEGER DEFAULT 0,
+      reserved_credits INTEGER DEFAULT 0, spent_credits INTEGER DEFAULT 0);
+    CREATE TABLE account_balances (account_id TEXT, network TEXT, available_credits INTEGER DEFAULT 0,
+      reserved_credits INTEGER DEFAULT 0, spent_credits INTEGER DEFAULT 0,
+      PRIMARY KEY (account_id, network));
+    CREATE TABLE ledger_entries (id TEXT PRIMARY KEY, account_id TEXT, kind TEXT,
+      amount_credits INTEGER, reference_id TEXT, created_at INTEGER, network TEXT);
+    CREATE TABLE payment_intents (id TEXT PRIMARY KEY, account_id TEXT, credits INTEGER,
+      status TEXT, created_at INTEGER, network TEXT, beneficiary_address TEXT,
+      intent_hash TEXT, payment_link_id TEXT, released_at INTEGER, release_tx_hash TEXT,
+      currency TEXT, amount_atomic TEXT, credited_at INTEGER);
+    CREATE TABLE jobs (id TEXT PRIMARY KEY, status TEXT, updated_at INTEGER);
+    INSERT INTO accounts (id, wallet_address, balance_credits) VALUES ('acct_1', '0x123', 100000);
+    INSERT INTO account_balances VALUES ('acct_1', 'starknet-sepolia', 100000, 0, 0);
+    INSERT INTO account_balances VALUES ('acct_1', 'starknet-mainnet', 0, 0, 0);
+  `);
+  const env = { DB: new FakeD1(db), KV: {}, ...extra } as unknown as Env;
+  return { env, db };
+}
+
+const auth: AuthContext = {
+  accountId: "acct_1", apiKeyId: "key_1", walletAddress: "0x123",
+  scopes: ["tools:run", "topup:create"], spendingCapCredits: 100000,
+  network: "starknet-sepolia",
+};
+
+describe("core kill switch (HTTP+MCP parity)", () => {
+  it("blocks MCP run_tool via the shared core path when a block is set", async () => {
+    const { env } = makeEnv();
+    await setOperationalBlock(env, {
+      operation: "tool_execution", blocked: true,
+      reasonCode: "incident", actorSubject: "test-operator",
+    });
+    // runTool is exactly what the MCP run_tool handler calls: the old
+    // HTTP-only guard bypass is closed.
+    await expect(runTool(env, auth, "hash_text", { text: "x" }, "idem-1"))
+      .rejects.toMatchObject({ code: "operation_disabled", status: 503 });
+    await setOperationalBlock(env, {
+      operation: "tool_execution", blocked: false,
+      reasonCode: "resolved", actorSubject: "test-operator",
+    });
+    await expect(assertRailEnabled(env, "tool_execution", "starknet-sepolia"))
+      .resolves.toBeUndefined();
+  });
+
+  it("kill switch is per rail and per network", async () => {
+    const { env } = makeEnv();
+    await setOperationalBlock(env, {
+      operation: "topup_private:starknet-sepolia", blocked: true,
+      reasonCode: "rail_incident", actorSubject: "test-operator",
+    });
+    await expect(assertRailEnabled(env, "topup_private", "starknet-sepolia"))
+      .rejects.toMatchObject({ code: "operation_disabled" });
+    // Other rails and the legacy topup operation stay open.
+    await expect(assertRailEnabled(env, "topup_public", "starknet-sepolia"))
+      .resolves.toBeUndefined();
+    await expect(assertRailEnabled(env, "payment_link", "starknet-sepolia"))
+      .resolves.toBeUndefined();
+    const status = await operationalStatus(env);
+    expect(status.operational_blocks.map((b) => b.flag_key)).toContain("topup_private:starknet-sepolia");
+    expect((status.rails as any)["starknet-sepolia"].topup_private).toBe("blocked");
+    expect((status.rails as any)["starknet-mainnet"].topup_private).toBe("network_disabled");
+    expect(status.mainnet_enabled).toBe(false);
+  });
+
+  it("environment kill switch blocks core debits; invalid flag keys fail closed", async () => {
+    const { env } = makeEnv({ OWNERZ_KILL_SWITCH: "true" });
+    await expect(debitCredits(env, "acct_1", "starknet-sepolia", 10))
+      .rejects.toMatchObject({ code: "operation_disabled" });
+    await expect(setOperationalBlock(env, {
+      operation: "not_a_rail", blocked: true, reasonCode: "x", actorSubject: "op",
+    })).rejects.toMatchObject({ code: "invalid_security_identifier" });
+  });
+});
+
+describe("value caps", () => {
+  it("mainnet defaults are very low; sepolia defaults do not break current use", () => {
+    const { env } = makeEnv();
+    expect(valueCapsFor(env, "starknet-mainnet").accountDayCredits).toBeLessThanOrEqual(1000);
+    expect(valueCapsFor(env, "starknet-mainnet").globalDayCredits).toBeLessThanOrEqual(10000);
+    expect(valueCapsFor(env, "starknet-sepolia").accountDayCredits).toBeGreaterThanOrEqual(100000);
+  });
+
+  it("account/day cap rejects before debit and charges nothing", async () => {
+    const { env, db } = makeEnv({ OWNERZ_CAP_SEPOLIA_ACCOUNT_DAY_CREDITS: "100" });
+    const now = Math.floor(Date.now() / 1000);
+    db.prepare("INSERT INTO ledger_entries VALUES ('l1','acct_1','tool_spend',-90,'job1',?,'starknet-sepolia')")
+      .run(now);
+    await expect(assertValueCaps(env, {
+      accountId: "acct_1", network: "starknet-sepolia", credits: 20, kind: "spend",
+    })).rejects.toMatchObject({ code: "value_cap_exceeded", status: 429 });
+    await expect(debitCredits(env, "acct_1", "starknet-sepolia", 20))
+      .rejects.toMatchObject({ code: "value_cap_exceeded" });
+    const row = db.prepare("SELECT available_credits FROM account_balances WHERE network='starknet-sepolia'")
+      .get() as Record<string, unknown>;
+    expect(Number(row.available_credits)).toBe(100000);
+    // Under the cap still works.
+    await expect(assertValueCaps(env, {
+      accountId: "acct_1", network: "starknet-sepolia", credits: 10, kind: "spend",
+    })).resolves.toBeUndefined();
+  });
+});
+
+describe("reconciliation", () => {
+  it("clean state reports no alert; mismatch sets the alert flag", async () => {
+    const { env, db } = makeEnv();
+    const clean = await reconciliationReport(env);
+    expect(clean.alert).toBe(false);
+    expect(clean.ok).toBe(true);
+    db.exec("UPDATE accounts SET balance_credits = 999 WHERE id = 'acct_1'");
+    const dirty = await reconciliationReport(env);
+    expect(dirty.alert).toBe(true);
+    expect(dirty.checks.find((c) => c.code === "sepolia_mirror_mismatch")?.count).toBe(1);
+  });
+
+  it("nonzero mainnet balance is an invariant mismatch", async () => {
+    const { env, db } = makeEnv();
+    db.exec("UPDATE account_balances SET available_credits = 5 WHERE network = 'starknet-mainnet'");
+    const report = await reconciliationReport(env);
+    expect(report.alert).toBe(true);
+    expect(report.checks.find((c) => c.code === "mainnet_nonzero_balances")?.count).toBe(1);
+  });
+});
+
+describe("escrow release recording + beneficiary check", () => {
+  const beneficiary = "0x00000000000000000000000000000000000000000000000000000000000000ab";
+  it("refuses a mismatched beneficiary and writes nothing", async () => {
+    const { env, db } = makeEnv();
+    db.prepare(`INSERT INTO payment_intents (id, account_id, credits, status, created_at, network,
+      beneficiary_address, intent_hash, payment_link_id) VALUES ('pay_1','acct_1',500,'credited',1,
+      'starknet-sepolia', ?, '0xabc', 'link_1')`).run(beneficiary);
+    await expect(recordEscrowRelease(env, {
+      intentId: "pay_1", beneficiary: "0xcd", txHash: "0x1234",
+    })).rejects.toMatchObject({ code: "beneficiary_mismatch" });
+    const row = db.prepare("SELECT released_at FROM payment_intents WHERE id='pay_1'")
+      .get() as Record<string, unknown>;
+    expect(row.released_at).toBeNull();
+  });
+
+  it("records released_at/release_tx_hash exactly once; replay is a no-op", async () => {
+    const { env, db } = makeEnv();
+    db.prepare(`INSERT INTO payment_intents (id, account_id, credits, status, created_at, network,
+      beneficiary_address, intent_hash, payment_link_id) VALUES ('pay_1','acct_1',500,'credited',1,
+      'starknet-sepolia', ?, '0xabc', 'link_1')`).run(beneficiary);
+    const dry = await recordEscrowRelease(env, {
+      intentHash: "0xabc", beneficiary: "0xab", txHash: "0x1234", dryRun: true,
+    });
+    expect(dry.status).toBe("beneficiary_verified");
+    const recorded = await recordEscrowRelease(env, {
+      intentId: "pay_1", beneficiary: "0xab", txHash: "0x1234",
+    });
+    expect(recorded.status).toBe("released");
+    const row = db.prepare("SELECT released_at, release_tx_hash FROM payment_intents WHERE id='pay_1'")
+      .get() as Record<string, unknown>;
+    expect(Number(row.released_at)).toBeGreaterThan(0);
+    expect(row.release_tx_hash).toBe("0x1234");
+    const replay = await recordEscrowRelease(env, {
+      intentId: "pay_1", beneficiary: "0xab", txHash: "0x1234",
+    });
+    expect(replay.already_recorded).toBe(true);
+    await expect(recordEscrowRelease(env, {
+      intentId: "pay_1", beneficiary: "0xab", txHash: "0x9999",
+    })).rejects.toMatchObject({ code: "already_released" });
+  });
+});
+
+describe("Phase 1 network selector rendering", () => {
+  it("navbar carries the persistent pill, selector, labeled balances and read-only mainnet state", () => {
+    const html = navbarHtml("/app");
+    expect(html).toContain("TESTNET");
+    expect(html).toContain("MAINNET");
+    expect(html).toContain("netSepolia");
+    expect(html).toContain("netMainnet");
+    expect(html).toContain("Mainnet not open yet");
+    expect(html).toContain("read-only");
+    expect(html).toContain("no top-up, no execution and no spend");
+    expect(html).toContain("fresh signature");
+    expect(html).toContain("session and credential remain on Sepolia");
+    expect(html).toContain("0 credits");
+    expect(html).toContain("ownerz_network_view");
+  });
+
+  it("mobile CSS keeps the selector and pill bounded at small widths", () => {
+    expect(NAVBAR_CSS).toContain("@media(max-width:760px)");
+    expect(NAVBAR_CSS).toContain(".net-selector");
+    expect(NAVBAR_CSS).toContain("grid-template-columns:1fr 1fr");
+    expect(NAVBAR_CSS).not.toContain(".network-banner");
+    expect(NAVBAR_CSS).toContain(".net-dot");
+  });
+});
+
+describe("release owed automation list", () => {
+  it("lists credited unreleased intents oldest first, bounded", async () => {
+    const { env, db } = makeEnv();
+    const now = Math.floor(Date.now() / 1000);
+    db.prepare(`INSERT INTO payment_intents
+      (id, account_id, credits, status, created_at, network, beneficiary_address,
+       intent_hash, payment_link_id, released_at, release_tx_hash, currency, amount_atomic, credited_at)
+      VALUES (?, 'acct_1', 500, ?, ?, 'starknet-sepolia', '0xabc', ?, ?, ?, ?, 'USDC', '5000000', ?)`)
+      .run("int_owed", "credited", now - 90000, "0xhash1", null, null, null, now - 90000);
+    db.prepare(`INSERT INTO payment_intents
+      (id, account_id, credits, status, created_at, network, beneficiary_address,
+       intent_hash, payment_link_id, released_at, release_tx_hash, currency, amount_atomic, credited_at)
+      VALUES (?, 'acct_1', 500, ?, ?, 'starknet-sepolia', '0xabc', ?, ?, ?, ?, 'USDC', '5000000', ?)`)
+      .run("int_done", "credited", now - 1000, "0xhash2", null, now - 500, "0xtx", now - 1000);
+    const report = await releaseOwedReport(env);
+    expect(report.count).toBe(1);
+    expect(report.release_owed[0].intent_id).toBe("int_owed");
+    expect(report.release_owed[0].age_seconds).toBeGreaterThan(86_400);
+    expect(report.automation).toContain("worker_holds_no_fund_key");
+    const reconciliation = await reconciliationReport(env);
+    expect(reconciliation.release_owed_count).toBe(1);
+    expect(reconciliation.release_owed_oldest_age_seconds).toBeGreaterThan(86_400);
+  });
+});

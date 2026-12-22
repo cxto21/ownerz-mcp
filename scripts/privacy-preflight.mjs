@@ -121,7 +121,8 @@ const roles = {
   checkout: vars.CHECKOUT_CONTRACT_ADDRESS,
   pool: vars.STRK20_POOL_ADDRESS,
   helper: vars.STRK20_HELPER_ADDRESS,
-  beneficiary: vars.BENEFICIARY_ADDRESS,
+  // BENEFICIARY_ADDRESS is a dashboard secret, never a repo var; it is
+  // validated below only if it wrongly appears in committed config.
   soulbound_badge: vars.SOULBOUND_BADGE_CONTRACT_ADDRESS,
   token_gate_strk: vars.TOKEN_GATE_ANONYMIZER_STRK_ADDRESS,
   token_gate_usdc: vars.TOKEN_GATE_ANONYMIZER_USDC_ADDRESS,
@@ -136,7 +137,11 @@ for (const [role, value] of Object.entries(roles)) {
 }
 // Money-moving roles must never collapse onto one address by a config
 // typo: escrow, helper, pool, and beneficiary are separate contracts.
-const moneyRoles = ["checkout", "pool", "helper", "beneficiary"];
+const beneficiaryInConfig = vars.BENEFICIARY_ADDRESS !== undefined;
+if (beneficiaryInConfig) parsed.beneficiary = parseFelt(vars.BENEFICIARY_ADDRESS);
+const moneyRoles = beneficiaryInConfig
+  ? ["checkout", "pool", "helper", "beneficiary"]
+  : ["checkout", "pool", "helper"];
 for (let i = 0; i < moneyRoles.length; i++) {
   for (let j = i + 1; j < moneyRoles.length; j++) {
     const a = moneyRoles[i], b = moneyRoles[j];
@@ -184,6 +189,7 @@ check("truth_sheet_mainnet_blocked", /Mainnet[^\n]*Blocked/.test(truthSheet));
 // Explicit skips: a preflight that cannot check something says so.
 // These need a live RPC or a real wallet and stay human/E2E steps.
 const skipped = [
+  ...(beneficiaryInConfig ? [] : ["beneficiary_role_distinctness:secret_not_in_repo_config"]),
   "onchain_class_existence:needs_rpc",
   "pool_fee_and_note_maturity:needs_rpc_or_wallet",
   "shielded_balance_and_nonce:needs_wallet",

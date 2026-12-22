@@ -24,9 +24,38 @@ function runPreflight(wranglerPath?: string): { status: number; json: any } {
   }
 }
 
+// wrangler.jsonc carries comments; strip them outside strings the
+// same way scripts/privacy-preflight.mjs does before parsing.
+function stripJsoncComments(text: string): string {
+  let out = "";
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1] ?? "";
+    if (inString) {
+      out += ch;
+      if (ch === "\\") out += text[++i] ?? "";
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') {
+      inString = true;
+      out += ch;
+    } else if (ch === "/" && next === "/") {
+      while (i < text.length && text[i] !== "\n") i++;
+      out += "\n";
+    } else if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i++;
+      i++;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
 function tamperedConfig(mutate: (vars: Record<string, string>) => void): string {
   const dir = mkdtempSync(join(tmpdir(), "ownerz-preflight-test-"));
-  const config = JSON.parse(readFileSync(join(root, "wrangler.jsonc"), "utf8"));
+  const config = JSON.parse(stripJsoncComments(readFileSync(join(root, "wrangler.jsonc"), "utf8")));
   mutate(config.vars);
   const path = join(dir, "wrangler.jsonc");
   writeFileSync(path, JSON.stringify(config));

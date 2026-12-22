@@ -8,6 +8,15 @@ import { SITE_TITLE, pageTitle, siteHeadHtml, webManifest } from "../src/site-me
 import { LLMS_TXT, homePage } from "../src/web";
 
 describe("site identity", () => {
+  it("every shell carries exactly one viewport meta (no 980px phone shrink)", () => {
+    const count = (html: string) => html.split('name="viewport"').length - 1;
+    expect(count(siteHeadHtml({}))).toBe(1);
+    expect(count(homePage("https://ownerz.naiamstudio.com"))).toBe(1);
+    expect(count(appPage("https://ownerz.naiamstudio.com"))).toBe(1);
+    expect(count(pricingPage({ origin: "https://ownerz.naiamstudio.com" }))).toBe(1);
+    expect(count(channelPage("chan_test"))).toBe(1);
+  });
+
   it("uses Ownerz - Post Quantum Sovereign as the site title everywhere", () => {
     expect(SITE_TITLE).toBe("Ownerz - Post Quantum Sovereign");
     expect(pageTitle()).toBe(SITE_TITLE);

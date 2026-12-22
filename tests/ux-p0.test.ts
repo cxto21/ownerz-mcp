@@ -147,11 +147,17 @@ describe("signing sheet + preflight (P0-7/P0-8)", () => {
 });
 
 describe("network pill + mobile targets (P0-2/P0-6)", () => {
-  it("pill is always present with the 125 free hook when logged out", () => {
+  it("pill is a compact network flag with compact balance, detail in title/modal only", () => {
     const html = navbarHtml("/app");
     expect(html).toContain("TESTNET");
-    expect(html).toContain("125 free credits");
-    expect(html).toContain("reserved");
+    expect(html).toContain("net-dot");
+    expect(html).toContain("125 cr");
+    expect(html).toContain("never summed");
+    expect(html).not.toContain("creditsUsd");
+    expect(html).not.toContain("network-banner");
+    expect(html).not.toContain("networkBanner");
+    expect(NAVBAR_CSS).not.toContain(".network-banner");
     expect(NAVBAR_CSS).toContain("min-height:44px");
+    expect(NAVBAR_CSS).toContain("tabular-nums");
   });
 });

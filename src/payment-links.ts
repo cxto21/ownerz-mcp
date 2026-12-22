@@ -451,7 +451,7 @@ label{display:block;margin-top:14px;font-size:13px;color:#b8c3e8}
 `;
 
 export function pageShell(title: string, active: string, body: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  return `<!doctype html><html lang="en"><head>
 ${siteHeadHtml({ page: title, noindex: true })}<style>${NAVBAR_CSS}${PAGE_CSS}${SIGNING_SHEET_CSS}</style></head>
 <body><div class="wrap">${navbarHtml(active)}${body}${footerHtml()}</div>${COPY_SCRIPT}</body></html>`;
 }
