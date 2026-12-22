@@ -207,7 +207,7 @@ describe("payment link lifecycle", () => {
   it("releasing an unpaid attempt frees the link for another payer", async () => {
     const { env, db, auth } = makeEnv();
     const link = await createPaymentLink(env, auth, { amount_usd: "0.01", mode: "both" }, ORIGIN);
-    expect(link.amount_display).toBe("$0.01 in USDC");
+    expect(link.amount_display).toBe("0.01 USDC");
     const intent = await createPaymentLinkIntent(
       env, String(link.payment_link_id), { payer_address: PAYER, mode: "private" },
     ) as Record<string, any>;
