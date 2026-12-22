@@ -170,7 +170,7 @@ const WEB_ONLY_TOOLS = [
     id: "responsive_preview", family: "media", title: "Responsive preview",
     description: "See a website side by side at real phone, tablet, laptop, and desktop widths. Frames load directly in your browser; Ownerz does not proxy the site.",
     taskKeywords: ["responsive", "preview", "mobile", "viewport", "screen", "website", "design"],
-    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
+    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free (~$0)",
     execution: "local", availability: "live", privacyLevel: "local",
     provider: "your-browser", retention: "none", runMode: "local", runLabel: "Preview",
     params: [
@@ -185,7 +185,7 @@ const WEB_ONLY_TOOLS = [
     id: "mp4_to_mp3", family: "media", title: "MP4 to MP3",
     description: "Extract MP3 audio from a video locally in this tab; the converter loads on demand (about 31 MB). Your video never uploads; only the converter code downloads.",
     taskKeywords: ["mp4", "mp3", "audio", "video", "convert", "extract"],
-    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
+    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free (~$0)",
     execution: "local", availability: "live", privacyLevel: "local",
     provider: "your-browser", retention: "none", runMode: "local", runLabel: "Run locally",
     params: [{ name: "file", type: "file", label: "Video file", accept: "video/mp4,.mp4,.mov,.webm", hint: "Local only, maximum 200 MB / 30 minutes. Never uploads." }] as WebParam[],
@@ -194,7 +194,7 @@ const WEB_ONLY_TOOLS = [
     id: "local_node", family: "documents", title: "Ownerz Node",
     description: "Run your own Node-style JavaScript locally in this tab with Ownerz Node, loaded on demand. Experimental. Only run code you wrote or trust: it executes on this page.",
     taskKeywords: ["node", "javascript", "code", "run", "npm", "script"],
-    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
+    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free (~$0)",
     execution: "local", availability: "live", privacyLevel: "local",
     provider: "your-browser", retention: "none", runMode: "local", runLabel: "Run locally",
     params: [{ name: "code", type: "code", label: "Your code", defaultValue: "const fs = require('fs');\nfs.writeFileSync('/hello.txt', 'Hello from Ownerz Node. Nothing uploaded.');\nconsole.log(fs.readFileSync('/hello.txt', 'utf8'));\nmodule.exports = { ok: true };" }] as WebParam[],
@@ -209,7 +209,7 @@ const ACCOUNT_TOOLS = [
     id: "payment_links", family: "payments", title: "Payment links",
     description: "Request a payment: set an amount, choose public, private STRK20, or both, and share the link or QR. The payout goes to your wallet address via escrow; no credits are issued. Created on your selected network: Sepolia testnet or mainnet.",
     taskKeywords: ["payment", "link", "pay", "collect", "charge", "invoice", "qr", "strk20", "private"],
-    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
+    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free (~$0)",
     execution: "hosted", availability: "live", privacyLevel: "account",
     provider: "ownerz", retention: "account_record", runMode: "panel", runLabel: "Create payment link",
     params: [
@@ -253,7 +253,7 @@ const ACCOUNT_TOOLS = [
     id: "soulbound_badges", family: "credentials", title: "Soulbound badges",
     description: "Create a claimable soulbound badge for event attendance or credentials. Share the claim link or QR; each wallet mints one non-transferable token. Public on-chain. Created on your selected network: Sepolia testnet or mainnet.",
     taskKeywords: ["soulbound", "badge", "event", "attendance", "credential", "claim", "nft", "proof"],
-    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
+    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free (~$0)",
     execution: "hosted", availability: "live", privacyLevel: "account",
     provider: "ownerz", retention: "account_record", runMode: "panel", runLabel: "Create badge claim link",
     params: [
@@ -344,7 +344,7 @@ const ACCOUNT_TOOLS = [
     id: "season_1", family: "community", title: "Season 1 points",
     description: "Earn points for using Ownerz on Starknet Sepolia testnet: discover free tools, share your work with a verifiable post or tracked link, bring referrals who really use tools, and join the community. Points are a loyalty and reputation record inside Ownerz. They are not a token, not an investment, cannot be bought, sold, or transferred, and do not promise any future token, airdrop, payment, conversion, or profit. Social + community points are capped at 1,500 of the 10,000 season total (30/day, 120/week), so real use matters most. Telegram missions are gated until the group and bot are configured.",
     taskKeywords: ["season", "points", "missions", "referral", "share", "community", "telegram", "loyalty"],
-    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free ($0)",
+    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free (~$0)",
     execution: "hosted", availability: "live", privacyLevel: "account",
     provider: "ownerz", retention: "account_record", runMode: "panel", runLabel: "Open Season 1",
     params: [
@@ -399,7 +399,7 @@ export function webCatalog() {
       id: tool.id, family: tool.family, title: tool.title, description: tool.description,
       taskKeywords: tool.taskKeywords, baseCredits: tool.baseCredits,
       variableCredits: tool.variableCredits, variableUnit: tool.variableUnit,
-      priceLabel: tool.id === "image_resize" ? "Free ($0) in web app" : tool.priceLabel,
+      priceLabel: tool.id === "image_resize" ? "Free (~$0) in web app" : tool.priceLabel,
       // In the web app the palette runs locally for any image format.
       execution: isLocalWeb ? "local" : (tool.execution ?? "hosted"),
       availability: tool.availability ?? "live",
