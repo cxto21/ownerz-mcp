@@ -1,1 +1,120 @@
-IyBPd25lcnogU2Vhc29uIDEgcG9pbnRzICh2MC4zMi41MCkKClBvaW50cyBmb3IgdXNpbmcgT3duZXJ6IG9uIFN0YXJrbmV0IFNlcG9saWEgdGVzdG5ldC4gUG9pbnRzIGFyZSBhCmxveWFsdHkgYW5kIHJlcHV0YXRpb24gcmVjb3JkIGluc2lkZSBPd25lcnouIFRoZXkgYXJlIG5vdCBhIHRva2VuLCBub3QKYW4gaW52ZXN0bWVudCwgY2Fubm90IGJlIGJvdWdodCwgc29sZCwgb3IgdHJhbnNmZXJyZWQsIGFuZCBkbyBub3QKcHJvbWlzZSBhbnkgZnV0dXJlIHRva2VuLCBhaXJkcm9wLCBwYXltZW50LCBjb252ZXJzaW9uLCBvciBwcm9maXQuCk93bmVyeiBtYXkgdXNlIHBvaW50cyBmb3IgdGllcnMsIGRpc2NvdW50cywgYW5kIGFjY2VzcywgYW5kIG1heSBjaGFuZ2UKb3IgZW5kIHRoZSBwcm9ncmFtLgoKIyMgTGVkZ2VyCgotIE1pZ3JhdGlvbiBgMDAzN19zZWFzb24xX3BvaW50cy5zcWxgLiBPbmUgcm93IHBlciBwb2ludHMgZXZlbnQgd2l0aCBhCiAgZ2xvYmFsbHkgdW5pcXVlIGlkZW1wb3RlbmN5IGtleTsgc3RhdGVzIGBwZW5kaW5nYCwgYG1hdHVyZWRgLAogIGBjbGF3ZWRfYmFja2AsIGByZWplY3RlZGAuIFRoZSBiYWxhbmNlIGlzIHRoZSBzdW0gb2YgbWF0dXJlZCByb3dzLAogIG5ldmVyIGEgbXV0YWJsZSBjb3VudGVyLgotIENhcHMgYXJlIGVuZm9yY2VkIGluc2lkZSB0aGUgc2FtZSBgSU5TRVJUIC4uLiBTRUxFQ1RgIHRoYXQgY3JlYXRlcwogIHRoZSBldmVudCwgb3ZlciBwZW5kaW5nICsgbWF0dXJlZCBwb2ludHM6ICoqMTAsMDAwL3NlYXNvbiB0b3RhbCwKICBzb2NpYWwgKyBjb21tdW5pdHkgMSw1MDAvc2Vhc29uLCAzMC9kYXksIDEyMC93ZWVrKiogKFVUQyBkYXksIElTTwogIHdlZWspLiBBIGNsYWltIHRoYXQgd291bGQgZXhjZWVkIGEgY2FwIGF3YXJkcyBub3RoaW5nLgotIFRoZSB0ZXN0bmV0IGxlZGdlciBpcyBzZXBhcmF0ZSBmcm9tIGNyZWRpdHMgYW5kIGZyb20gYW55IGZ1dHVyZQogIG1haW5uZXQgc2Vhc29uLiBObyBjb252ZXJzaW9uIGJldHdlZW4gdGhlbSBpcyBwcm9taXNlZCBvciBpbXBsaWVkLgoKIyMgTWlzc2lvbnMKCkRhaWx5OiBkaXNjb3ZlciBhIGRpZmZlcmVudCBmcmVlIHRvb2wgKDIsIG1heCAzIHRvb2xzL2RheSwgMzAvc2Vhc29uLAphY2NvdW50IGF0IGxlYXN0IDcgZGF5cyBvbGQsIGRlcml2ZWQgZnJvbSBzZXR0bGVkIGZyZWUgam9icyk7IHRyYWNrZWQKc2hhcmUtbGluayBjbGlja3MgKDEgcGVyIDMgdW5pcXVlIHZpc2l0b3JzLCBtYXggNS9kYXk7IG93biBjbGlja3MgYW5kCmtub3duIGJvdHMgZXhjbHVkZWQsIHZpc2l0b3JzIGRlZHVwZWQgYnkgYSBkYWlseS1zYWx0ZWQgaGFzaCwgbm8gcmF3IElQCnN0b3JlZCk7IHZlcmlmaWVkIHNoYXJlIHBvc3QgKDEwLCAxL2RheSk7IFRlbGVncmFtIGNoZWNrLWluICgyLCBnYXRlZCkuCldlZWtseTogdmVyaWZpZWQgcG9zdCBhYm91dCBhIHRvb2wgdXNlZCBpbiB0aGUgbGFzdCA3IGRheXMgKDI1LCAxL3dlZWspOwpyZWZlcnJhbCB3aG8gc2V0dGxlcyBhIHRvb2wgcnVuICgxMCwgbWF4IDUvd2Vlayk7IHJlZmVycmFsIHdobyBjb25zdW1lcwpwYWlkIGNyZWRpdHMgKDMwLCBwZW5kaW5nLCBtYXR1cmVzIGFmdGVyIDE0IGRheXMsIG1heCAyMC9zZWFzb24pLgpPbmNlOiBwcml2YXRlIEB1c2VybmFtZSByZWdpc3RlcmVkICgxMCk7IFRlbGVncmFtIGpvaW4gKyBzdGF5IDcgZGF5cwooMjUsIHBlbmRpbmcgdW50aWwgdGhlIG1lbWJlcnNoaXAgcmUtY2hlY2ssIGdhdGVkKS4KClNvY2lhbCBwcm9vZiBpcyB2ZXJpZmlhYmxlIG9yIGl0IHBheXMgbm90aGluZzogdGhlIHB1YmxpYyBwb3N0IChYLApUZWxlZ3JhbSwgRGlzY29yZCwgSW5zdGFncmFtKSBtdXN0IGNvbnRhaW4gdGhlIGFjY291bnQncyBTZWFzb24gMSBjb2RlCm9yIHRyYWNrZWQgYC9zL2AgbGluayBhbmQgT3duZXJ6IG11c3QgZmV0Y2ggaXQgYW5kIHNlZSB0aGUgY29kZS4KVW5mZXRjaGFibGUgcG9zdHMgc3RheSBgcGVuZGluZ192ZXJpZmljYXRpb25gIGF0IHplcm8gcG9pbnRzLiBPbmUgcG9zdApVUkwgY2FuIGJlIGNsYWltZWQgb25jZSwgZXZlciwgYnkgYW55b25lLiBWZXJpZmllZC1wb3N0IG1pc3Npb25zIG5lZWQKYW4gYWNjb3VudCBhdCBsZWFzdCA3IGRheXMgb2xkIG9yIG9uZSBzZXR0bGVkIHBhaWQgcnVuLiBPcmlnaW5hbCBwb3N0cwpvbmx5LCB3aXRoIFNlYXNvbiAxIGRpc2Nsb3NlZDsgc3BhbSwgY29waWVkIHRleHQsIGFuZCBib3VnaHQKZW5nYWdlbWVudCBlYXJuIG5vdGhpbmcuIFdoYXRzQXBwIHNoYXJlcyBlYXJuIHRocm91Z2ggdHJhY2tlZC1saW5rCmNsaWNrcyBvbmx5IChubyBzaGFyZSBwcm9vZiBleGlzdHMgdGhlcmUpLgoKUmVmZXJyYWxzIHBheSBmb3IgcmVhbCB1c2UsIG5vdCByZWdpc3RyYXRpb246IHNlbGYtcmVmZXJyYWwgaXMgYmxvY2tlZCwKb25lIHJlZmVycmVyIHBlciBhY2NvdW50IGV2ZXIsIGNsYWltIHdpbmRvdyAzMCBkYXlzIGZyb20gYWNjb3VudApjcmVhdGlvbiwgd2Vla2x5L3NlYXNvbi90b3RhbCBjYXBzIGxlYXZlIGV4Y2VzcyByZWZlcnJhbHMgYHBlbmRpbmdgCmZvciBhIGxhdGVyIHdpbmRvdyBpbnN0ZWFkIG9mIHBheWluZyBwYXN0IGEgY2FwLgoKIyMgVGVsZWdyYW0gKGdhdGVkKQoKVGhlIHdlYmhvb2sgKGBQT1NUIC9hcGkvdGVsZWdyYW0vd2ViaG9va2ApIHJldHVybnMgYW4gZXhwbGljaXQKYDUwMyB7InN0YXR1cyI6ImdhdGVkIiwgLi4ufWAgYW5kIGF3YXJkcyBub3RoaW5nIHVudGlsIGFsbCBvZiB0aGVzZSBhcmUKY29uZmlndXJlZCBpbiBDbG91ZGZsYXJlIGJ5IHRoZSBvd25lcjogYFRFTEVHUkFNX0JPVF9UT0tFTmAgKFdvcmtlcgpzZWNyZXQpLCBgVEVMRUdSQU1fV0VCSE9PS19TRUNSRVRgIChXb3JrZXIgc2VjcmV0KSwKYFRFTEVHUkFNX0dST1VQX0NIQVRfSURgICh2YXIpLCBhbmQgb3B0aW9uYWxseQpgVEVMRUdSQU1fQk9UX1VTRVJOQU1FYCAodmFyKSBmb3IgZGVlcCBsaW5rcy4gVGhlIHRva2VuIG5ldmVyIGxpdmVzIGluCmNvZGUsIHRoZSByZXBvLCBvciBjaGF0LgoKQWN0aXZhdGlvbiBydW5ib29rIChvd25lcik6IGNyZWF0ZSB0aGUgZ3JvdXAgYW5kIHRoZSBib3Qgd2l0aApAQm90RmF0aGVyLCBtYWtlIHRoZSBib3QgYSBncm91cCBhZG1pbiB3aXRoIG1pbmltYWwgcGVybWlzc2lvbnMKKHByaXZhY3kgbW9kZSBvbiksIGxvYWQgdGhlIHR3byBzZWNyZXRzIGFuZCB0aGUgZ3JvdXAgY2hhdCBpZCBpbgpDbG91ZGZsYXJlLCB0aGVuIGNhbGwgYHNldFdlYmhvb2tgIGZvcgpgaHR0cHM6Ly9vd25lcnoubmFpYW1zdHVkaW8uY29tL2FwaS90ZWxlZ3JhbS93ZWJob29rYCB3aXRoIHRoZSBzYW1lCmBzZWNyZXRfdG9rZW5gIGFuZCBgYWxsb3dlZF91cGRhdGVzOiBbIm1lc3NhZ2UiLCAiY2hhdF9tZW1iZXIiXWAuCgpXaGVuIGNvbmZpZ3VyZWQ6IGNvbnN0YW50LXRpbWUgd2ViaG9vay1zZWNyZXQgY2hlY2ssIGB1cGRhdGVfaWRgCmRlZHVwZSwgYWxsb3dsaXN0ZWQgY29tbWFuZHMgKGAvc3RhcnQgbGlua188Y29kZT5gLCBgL2NoZWNraW5gLApgL3BvaW50c2AsIGAvbWlzc2lvbnNgLCBgL2hlbHBgKSwgdHdvLXNpZGVkIGxpbmtpbmcgKG9uZS10aW1lIGhhc2hlZApjb2RlLCAxMCBtaW51dGVzLCB3ZWIgY29uZmlybWF0aW9uIHJlcXVpcmVkLCAxIFRlbGVncmFtIHBlciBhY2NvdW50KSwKYW5kIG1lbWJlcnNoaXAgdHJ1dGggdmlhIGBnZXRDaGF0TWVtYmVyYCBhdCBjbGFpbSBhbmQgYXQgbWF0dXJpdHkg4oCUCmV2ZW50cyBhbG9uZSBuZXZlciBhd2FyZC4gVGhlIFRlbGVncmFtIHVzZXIgaWQgaXMgc3RvcmVkIGFzIGEgU0hBLTUxMgpoYXNoIHBsdXMgYW4gQUVTLTI1Ni1HQ00gY2lwaGVydGV4dCAoSEtERi1TSEEtNTEyIGtleSBmcm9tIHRoZSB3ZWJob29rCnNlY3JldDsgcm90YXRpbmcgdGhhdCBzZWNyZXQgcmVxdWlyZXMgcmUtbGlua2luZykuIFRoZSBib3QgZG9lcyBub3QKcmVhZCBncm91cCBtZXNzYWdlcyAocHJpdmFjeSBtb2RlKSBhbmQgbmV2ZXIgc2hvd3Mgd2FsbGV0IG9yIGNyZWRpdHMuCgojIyBTdXJmYWNlcwoKLSBDYXRhbG9nIHRvb2wgY2FyZCBgc2Vhc29uXzFgIGluIGAvYXBwYCAocG9wdXAgd29ya3NwYWNlOyBuZXZlciBhCiAgbmF2YmFyIGl0ZW0pLCBkZWVwIGxpbmsgYC9hcHA/dG9vbD1zZWFzb25fMWAsIFNFTyBsYW5kaW5nCiAgYC9vd25lcnotc2Vhc29uLTFgLgotIGBHRVQgL2FwaS9zZWFzb24vc3RhdHVzYCwgYEdFVCAvYXBpL3NlYXNvbi9oaXN0b3J5YCAoYm91bmRlZCwKICBwYWdpbmF0ZWQsIG1heCA1MCksIGBQT1NUIC9hcGkvc2Vhc29uL3NvY2lhbC1wcm9vZmAsCiAgYFBPU1QgL2FwaS9zZWFzb24vcmVmZXJyYWxzL2NsYWltYCwgYEdFVCAvYXBpL3NlYXNvbi90ZWxlZ3JhbS9zdGF0dXNgLAogIGBQT1NUIC9hcGkvc2Vhc29uL3RlbGVncmFtL2xpbmstY29kZWAsCiAgYFBPU1QgL2FwaS9zZWFzb24vdGVsZWdyYW0vY29uZmlybWAsIGBQT1NUIC9hcGkvdGVsZWdyYW0vd2ViaG9va2AsCiAgYEdFVCAvcy88Y29kZT5gICh0cmFja2VkIHNoYXJlIGxpbmssIHJlZGlyZWN0cyB0byB0aGUgU2Vhc29uIDEgY2FyZCkuCgojIyBLbm93biBsaW1pdHMKCi0gWC9JbnN0YWdyYW0gcG9zdHMgdGhhdCBibG9jayBzZXJ2ZXIgZmV0Y2hlcyBzdGF5CiAgYHBlbmRpbmdfdmVyaWZpY2F0aW9uYDsgdGhlcmUgaXMgbm8gcGFpZCBYIEFQSSB2ZXJpZmljYXRpb24gb3IgbWFudWFsCiAgcmV2aWV3IHF1ZXVlIGluIHRoaXMgc2xpY2UuCi0gUG9pbnRzIGFyZSBwcml2YXRlIHRvIHRoZSBhY2NvdW50IChub3QgYW5vbnltb3VzIGFnYWluc3QgT3duZXJ6LAogIGxpa2UgY3JlZGl0IGNvbnN1bXB0aW9uKTsgdGhlcmUgaXMgbm8gbGVhZGVyYm9hcmQgaW4gdGhpcyBzbGljZS4KLSBUZWxlZ3JhbSBqb2luIG1hdHVyaXR5IGlzIGRlY2lkZWQgb24gc3RhdHVzIHJlYWRzIGFuZCB3ZWJob29rCiAgYWN0aXZpdHksIG5vdCBieSBhIGNyb247IGEgZHVlIGpvaW4gc2V0dGxlcyB0aGUgbmV4dCB0aW1lIHRoZSBhY2NvdW50CiAgb3BlbnMgU2Vhc29uIDEuCg==
+# Ownerz Season 1 points (v0.32.52)
+
+Points for using Ownerz on Starknet Sepolia testnet. Points are a
+loyalty and reputation record inside Ownerz. They are not a token, not
+an investment, cannot be bought, sold, or transferred, and do not
+promise any future token, airdrop, payment, conversion, or profit.
+Ownerz may use points for tiers, discounts, and access, and may change
+or end the program.
+
+## Ledger
+
+- Migration `0037_season1_points.sql`. One row per points event with a
+  globally unique idempotency key; states `pending`, `matured`,
+  `clawed_back`, `rejected`. The balance is the sum of matured rows,
+  never a mutable counter.
+- Caps are enforced inside the same `INSERT ... SELECT` that creates
+  the event, over pending + matured points: **10,000/season total,
+  social + community 1,500/season, 30/day, 120/week** (UTC day, ISO
+  week). A claim that would exceed a cap awards nothing.
+- The testnet ledger is separate from credits and from any future
+  mainnet season. No conversion between them is promised or implied.
+
+## Missions
+
+Daily: discover a different free tool (2, max 3 tools/day, 30/season,
+account at least 7 days old, derived from settled free jobs); tracked
+share-link clicks (1 per 3 unique visitors, max 5/day; own clicks and
+known bots excluded, visitors deduped by a daily-salted hash, no raw IP
+stored); verified share post (10, 1/day); Telegram check-in (2, gated).
+Weekly: verified post about a tool used in the last 7 days (25, 1/week);
+referral who settles a tool run (10, max 5/week); referral who consumes
+paid credits (30, pending, matures after 14 days, max 20/season).
+Once: private @username registered (10); Telegram join + stay 7 days
+(25, pending until the membership re-check, gated).
+
+Social proof is verifiable or it pays nothing: the public post (X,
+Telegram, Discord, Instagram) must contain the account's Season 1 code
+or tracked `/s/` link and Ownerz must fetch it and see the code.
+Unfetchable posts stay `pending_verification` at zero points. One post
+URL can be claimed once, ever, by anyone. Verified-post missions need
+an account at least 7 days old or one settled paid run. Original posts
+only, with Season 1 disclosed; spam, copied text, and bought
+engagement earn nothing. WhatsApp shares earn through tracked-link
+clicks only (no share proof exists there).
+
+Referrals pay for real use, not registration: self-referral is blocked,
+one referrer per account ever, claim window 30 days from account
+creation, weekly/season/total caps leave excess referrals `pending`
+for a later window instead of paying past a cap.
+
+## Telegram (gated)
+
+The webhook (`POST /api/telegram/webhook`) returns an explicit
+`503 {"status":"gated", ...}` and awards nothing until all of these are
+configured in Cloudflare by the owner: `TELEGRAM_BOT_TOKEN` (Worker
+secret), `TELEGRAM_WEBHOOK_SECRET` (Worker secret),
+`TELEGRAM_GROUP_CHAT_ID` (var), and optionally
+`TELEGRAM_BOT_USERNAME` (var) for deep links. The token never lives in
+code, the repo, or chat.
+
+Activation runbook (owner): create the group and the bot with
+@BotFather, make the bot a group admin with minimal permissions
+(privacy mode on), and load the three values in Cloudflare (Worker
+`ownerz-mcp`, account naiam.founders@gmail.com):
+`TELEGRAM_BOT_TOKEN` as a secret, `TELEGRAM_WEBHOOK_SECRET` as a
+secret (invent a long random value; it is also the subject-encryption
+key material, so rotating it later requires re-linking), and
+`TELEGRAM_GROUP_CHAT_ID` as a plain variable (not a secret; the group
+id can be shared with the operator to load). Never paste either secret
+in chat or anywhere else. Then register the webhook with one call that
+needs no values from anyone:
+
+```sh
+curl -X POST https://ownerz.naiamstudio.com/api/telegram/setup-webhook
+curl https://ownerz.naiamstudio.com/api/telegram/setup-status
+```
+
+`POST /api/telegram/setup-webhook` reads no caller input: the webhook
+URL is hardcoded, the bot token and webhook secret come only from
+Worker env, `allowed_updates` is fixed to `["message", "chat_member"]`,
+and the response contains only status fields, never secret values.
+Calling it again is idempotent (rate-limited per IP). While any value
+is missing it returns `503` naming exactly which names are absent.
+`GET /api/telegram/setup-status` is the secret-free getWebhookInfo
+equivalent: gate status plus webhook URL match, pending count, and
+allowed updates.
+
+When configured: constant-time webhook-secret check, `update_id`
+dedupe, allowlisted commands (`/start link_<code>`, `/checkin`,
+`/points`, `/missions`, `/help`), two-sided linking (one-time hashed
+code, 10 minutes, web confirmation required, 1 Telegram per account),
+and membership truth via `getChatMember` at claim and at maturity —
+events alone never award. The Telegram user id is stored as a SHA-512
+hash plus an AES-256-GCM ciphertext (HKDF-SHA-512 key from the webhook
+secret; rotating that secret requires re-linking). The bot does not
+read group messages (privacy mode) and never shows wallet or credits.
+
+## Surfaces
+
+- Catalog tool card `season_1` in `/app` (popup workspace; never a
+  navbar item), deep link `/app?tool=season_1`, SEO landing
+  `/ownerz-season-1`.
+- `GET /api/season/status`, `GET /api/season/history` (bounded,
+  paginated, max 50), `POST /api/season/social-proof`,
+  `POST /api/season/referrals/claim`, `GET /api/season/telegram/status`,
+  `POST /api/season/telegram/link-code`,
+  `POST /api/season/telegram/confirm`, `POST /api/telegram/webhook`,
+  `POST /api/telegram/setup-webhook`, `GET /api/telegram/setup-status`,
+  `GET /s/<code>` (tracked share link, redirects to the Season 1 card).
+
+## Known limits
+
+- X/Instagram posts that block server fetches stay
+  `pending_verification`; there is no paid X API verification or manual
+  review queue in this slice.
+- Points are private to the account (not anonymous against Ownerz,
+  like credit consumption); there is no leaderboard in this slice.
+- Telegram join maturity is decided on status reads and webhook
+  activity, not by a cron; a due join settles the next time the account
+  opens Season 1.

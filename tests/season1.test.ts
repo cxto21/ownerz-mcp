@@ -1,1 +1,474 @@
-aW1wb3J0IHsgZGVzY3JpYmUsIGV4cGVjdCwgaXQgfSBmcm9tICJ2aXRlc3QiOwppbXBvcnQgewogIGF3YXJkU2Vhc29uUG9pbnRzLCBjbGFpbVJlZmVycmFsLCBjbGF3YmFja1NlYXNvblBvaW50cywKICBjb25maXJtVGVsZWdyYW1MaW5rLCBjcmVhdGVUZWxlZ3JhbUxpbmtDb2RlLCBtYXR1cmVTZWFzb25Qb2ludHMsCiAgcmVjb3JkU2hhcmVDbGljaywgc2Vhc29uRGF5S2V5LCBzZWFzb25IaXN0b3J5LCBzZWFzb25TdGF0dXMsCiAgc2Vhc29uV2Vla0tleSwgc3VibWl0U29jaWFsUHJvb2YsIHN5bmNSZWZlcnJhbHMsIHRlbGVncmFtR2F0ZSwKICB0ZWxlZ3JhbVdlYmhvb2ssIFNFQVNPTl9ESVNDTEFJTUVSLAp9IGZyb20gIi4uL3NyYy9zZWFzb24iOwppbXBvcnQgeyB3ZWJDYXRhbG9nIH0gZnJvbSAiLi4vc3JjL2FwcC1jYXRhbG9nIjsKaW1wb3J0IHsgYXBwUGFnZSB9IGZyb20gIi4uL3NyYy9hcHAtcGFnZSI7CmltcG9ydCB0eXBlIHsgQXV0aENvbnRleHQsIEVudiB9IGZyb20gIi4uL3NyYy90eXBlcyI7CgovLyBJbi1tZW1vcnkgU1FMaXRlIGFzIGEgRDEgZG91YmxlLiBObyBuZXR3b3JrLCBubyBUZWxlZ3JhbSwgbm8gZnVuZHMuCmNvbnN0IHNxbGl0ZVNwZWNpZmllciA9ICJub2RlOnNxbGl0ZSI7CmNvbnN0IGZzU3BlY2lmaWVyID0gIm5vZGU6ZnMiOwpjb25zdCBwYXRoU3BlY2lmaWVyID0gIm5vZGU6cGF0aCI7CmNvbnN0IHsgRGF0YWJhc2VTeW5jIH0gPSAoYXdhaXQgaW1wb3J0KHNxbGl0ZVNwZWNpZmllcikpIGFzIGFueTsKY29uc3QgeyByZWFkRmlsZVN5bmMgfSA9IChhd2FpdCBpbXBvcnQoZnNTcGVjaWZpZXIpKSBhcyBhbnk7CmNvbnN0IHsgam9pbiB9ID0gKGF3YWl0IGltcG9ydChwYXRoU3BlY2lmaWVyKSkgYXMgYW55OwpkZWNsYXJlIGNvbnN0IHByb2Nlc3M6IHsgY3dkKCk6IHN0cmluZyB9OwoKY2xhc3MgRmFrZVN0YXRlbWVudCB7CiAgcHJpdmF0ZSBwYXJhbXM6IHVua25vd25bXSA9IFtdOwogIGNvbnN0cnVjdG9yKHByaXZhdGUgZGI6IGFueSwgcHJpdmF0ZSBzcWw6IHN0cmluZykge30KICBiaW5kKC4uLnBhcmFtczogdW5rbm93bltdKSB7IHRoaXMucGFyYW1zID0gcGFyYW1zOyByZXR1cm4gdGhpczsgfQogIGFzeW5jIGZpcnN0PFQ+KCkgeyByZXR1cm4gKHRoaXMuZGIucHJlcGFyZSh0aGlzLnNxbCkuZ2V0KC4uLnRoaXMucGFyYW1zKSA/PyBudWxsKSBhcyBUIHwgbnVsbDsgfQogIGFzeW5jIGFsbDxUPigpIHsgcmV0dXJuIHsgcmVzdWx0czogdGhpcy5kYi5wcmVwYXJlKHRoaXMuc3FsKS5hbGwoLi4udGhpcy5wYXJhbXMpIGFzIFRbXSB9OyB9CiAgYXN5bmMgcnVuKCkgewogICAgY29uc3QgcmVzdWx0ID0gdGhpcy5kYi5wcmVwYXJlKHRoaXMuc3FsKS5ydW4oLi4udGhpcy5wYXJhbXMpOwogICAgcmV0dXJuIHsgbWV0YTogeyBjaGFuZ2VzOiBOdW1iZXIocmVzdWx0LmNoYW5nZXMpIH0gfTsKICB9Cn0KY2xhc3MgRmFrZUQxIHsKICBjb25zdHJ1Y3Rvcihwcml2YXRlIGRiOiBhbnkpIHt9CiAgcHJlcGFyZShzcWw6IHN0cmluZykgeyByZXR1cm4gbmV3IEZha2VTdGF0ZW1lbnQodGhpcy5kYiwgc3FsKTsgfQogIGFzeW5jIGJhdGNoKHN0YXRlbWVudHM6IEZha2VTdGF0ZW1lbnRbXSkgewogICAgY29uc3QgcmVzdWx0cyA9IFtdOwogICAgZm9yIChjb25zdCBzdGF0ZW1lbnQgb2Ygc3RhdGVtZW50cykgcmVzdWx0cy5wdXNoKGF3YWl0IHN0YXRlbWVudC5ydW4oKSk7CiAgICByZXR1cm4gcmVzdWx0czsKICB9Cn0KCmNvbnN0IE5PVyA9IE1hdGguZmxvb3IoRGF0ZS5VVEMoMjAyNiwgMTEsIDIxLCAxMiwgMCwgMCkgLyAxMDAwKTsgLy8gTW9uZGF5CmNvbnN0IERBWSA9IDg2XzQwMDsKCmZ1bmN0aW9uIG1ha2VFbnYoZXh0cmE6IFJlY29yZDxzdHJpbmcsIHVua25vd24+ID0ge30pIHsKICBjb25zdCBkYiA9IG5ldyBEYXRhYmFzZVN5bmMoIjptZW1vcnk6Iik7CiAgY29uc3Qgcm9vdCA9IHByb2Nlc3MuY3dkKCk7CiAgZm9yIChjb25zdCBtaWdyYXRpb24gb2YgWwogICAgIjAwMDFfaW5pdC5zcWwiLCAiMDAzMl9hY2NvdW50X2JhbGFuY2VzX2J5X25ldHdvcmsuc3FsIiwKICAgICIwMDMzX2xlZGdlcl9qb2JzX3JlY2VpcHRzX2J5X25ldHdvcmsuc3FsIiwgIjAwMjFfdXNlcm5hbWVzLnNxbCIsCiAgICAiMDAzN19zZWFzb24xX3BvaW50cy5zcWwiLAogIF0pIHsKICAgIGRiLmV4ZWMocmVhZEZpbGVTeW5jKGpvaW4ocm9vdCwgIm1pZ3JhdGlvbnMiLCBtaWdyYXRpb24pLCAidXRmOCIpKTsKICB9CiAgY29uc3QgZW52ID0gewogICAgREI6IG5ldyBGYWtlRDEoZGIpLAogICAgS1Y6IHsgZ2V0OiBhc3luYyAoKSA9PiBudWxsLCBwdXQ6IGFzeW5jICgpID0+IHVuZGVmaW5lZCB9LAogICAgU1RBUktORVRfUlBDX1VSTDogImh0dHBzOi8vZXhhbXBsZS5pbnZhbGlkL3JwYyIsCiAgICBTVEFSS05FVF9DSEFJTl9JRDogIlNOX1NFUE9MSUEiLAogICAgVVNEQ19BRERSRVNTOiBgMHgkeyIxMSIucmVwZWF0KDMyKX1gLAogICAgLi4uZXh0cmEsCiAgfSBhcyB1bmtub3duIGFzIEVudjsKICByZXR1cm4geyBkYiwgZW52IH07Cn0KCmZ1bmN0aW9uIGFkZEFjY291bnQoZGI6IGFueSwgaWQ6IHN0cmluZywgY3JlYXRlZEF0ID0gTk9XIC0gMzAgKiBEQVkpIHsKICBkYi5wcmVwYXJlKAogICAgIklOU0VSVCBJTlRPIGFjY291bnRzIChpZCwgd2FsbGV0X2FkZHJlc3MsIGJhbGFuY2VfY3JlZGl0cywgcmVzZXJ2ZWRfY3JlZGl0cywgc3BlbnRfY3JlZGl0cywgY3JlYXRlZF9hdCkgVkFMVUVTICg/LCA/LCAwLCAwLCAwLCA/KSIsCiAgKS5ydW4oaWQsIGAweCR7aWQucGFkRW5kKDY0LCAiMCIpLnNsaWNlKDAsIDY0KX1gLCBjcmVhdGVkQXQpOwogIGRiLnByZXBhcmUoCiAgICAiSU5TRVJUIElOVE8gYXBpX2tleXMgKGlkLCBhY2NvdW50X2lkLCBrZXlfaGFzaCwga2V5X3ByZWZpeCwgc2NvcGVzLCBzcGVuZGluZ19jYXBfY3JlZGl0cywgZXhwaXJlc19hdCwgY3JlYXRlZF9hdCkgVkFMVUVTICg/LCA/LCA/LCAndGVzdCcsICdbXScsIDAsID8sID8pIiwKICApLnJ1bihga2V5XyR7aWR9YCwgaWQsIGBoYXNoXyR7aWR9YCwgY3JlYXRlZEF0ICsgMzY1ICogREFZLCBjcmVhdGVkQXQpOwp9CmZ1bmN0aW9uIGF1dGgoYWNjb3VudElkOiBzdHJpbmcpOiBBdXRoQ29udGV4dCB7CiAgcmV0dXJuIHsKICAgIGFjY291bnRJZCwgYXBpS2V5SWQ6ICJrZXlfdGVzdCIsIHdhbGxldEFkZHJlc3M6ICIweDAiLAogICAgc2NvcGVzOiBbInRvb2xzOnJ1biJdLCBzcGVuZGluZ0NhcENyZWRpdHM6IDAsIGF1dGhNZXRob2Q6ICJzZXNzaW9uIiwKICB9Owp9CmZ1bmN0aW9uIGFkZEpvYihkYjogYW55LCBhY2NvdW50SWQ6IHN0cmluZywgdG9vbElkOiBzdHJpbmcsIGNyZWRpdHM6IG51bWJlciwgY3JlYXRlZEF0OiBudW1iZXIpIHsKICBkYi5wcmVwYXJlKAogICAgYElOU0VSVCBJTlRPIGpvYnMgKGlkLCBhY2NvdW50X2lkLCBhcGlfa2V5X2lkLCB0b29sX2lkLCBxdW90ZV9jcmVkaXRzLCBzdGF0dXMsCiAgICAgICBpZGVtcG90ZW5jeV9rZXksIGlucHV0X2hhc2gsIGNyZWF0ZWRfYXQsIHVwZGF0ZWRfYXQsIG5ldHdvcmspCiAgICAgVkFMVUVTICg/LCA/LCA/LCA/LCA/LCAnZGVsaXZlcmVkJywgPywgJ2hhc2gnLCA/LCA/LCAnc3RhcmtuZXQtc2Vwb2xpYScpYCwKICApLnJ1bigKICAgIGBqb2JfJHthY2NvdW50SWR9XyR7dG9vbElkfV8ke2NyZWF0ZWRBdH1fJHtjcmVkaXRzfWAsIGFjY291bnRJZCwgYGtleV8ke2FjY291bnRJZH1gLCB0b29sSWQsIGNyZWRpdHMsCiAgICBgaWRlbV8ke2FjY291bnRJZH1fJHt0b29sSWR9XyR7Y3JlYXRlZEF0fWAsIGNyZWF0ZWRBdCwgY3JlYXRlZEF0LAogICk7Cn0KY29uc3QgcG9pbnRzVG90YWwgPSAoZGI6IGFueSwgYWNjb3VudElkOiBzdHJpbmcpID0+IE51bWJlcihkYi5wcmVwYXJlKAogICJTRUxFQ1QgQ09BTEVTQ0UoU1VNKHBvaW50cyksMCkgQVMgbiBGUk9NIHNlYXNvbl9wb2ludHNfZXZlbnRzIFdIRVJFIGFjY291bnRfaWQ9PyBBTkQgc3RhdGUgSU4gKCdwZW5kaW5nJywnbWF0dXJlZCcpIiwKKS5nZXQoYWNjb3VudElkKS5uKTsKCmRlc2NyaWJlKCJzZWFzb24gMSBsZWRnZXIgaWRlbXBvdGVuY3kgYW5kIGNhcHMiLCAoKSA9PiB7CiAgaXQoImF3YXJkcyBvbmNlIHBlciBpZGVtcG90ZW5jeSBrZXk7IHJlcGxheXMgcmV0dXJuIHRoZSBmaXJzdCBldmVudCIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZGIsIGVudiB9ID0gbWFrZUVudigpOwogICAgYWRkQWNjb3VudChkYiwgImFjY3RfYSIpOwogICAgY29uc3QgaW5wdXQgPSB7CiAgICAgIGFjY291bnRJZDogImFjY3RfYSIsIGtpbmQ6ICJkYWlseV9zaGFyZSIsIGNhdGVnb3J5OiAic29jaWFsIiBhcyBjb25zdCwKICAgICAgcG9pbnRzOiAxMCwgaWRlbXBvdGVuY3lLZXk6ICJhY2N0X2F8c2Vhc29uMXxkYWlseV9zaGFyZXwyMDI2LTEyLTIxIiwgbm93OiBOT1csCiAgICB9OwogICAgY29uc3QgZmlyc3QgPSBhd2FpdCBhd2FyZFNlYXNvblBvaW50cyhlbnYsIGlucHV0KTsKICAgIGNvbnN0IHJlcGxheSA9IGF3YWl0IGF3YXJkU2Vhc29uUG9pbnRzKGVudiwgaW5wdXQpOwogICAgZXhwZWN0KGZpcnN0LmF3YXJkZWQpLnRvQmUodHJ1ZSk7CiAgICBleHBlY3QocmVwbGF5LmF3YXJkZWQpLnRvQmUoZmFsc2UpOwogICAgZXhwZWN0KHJlcGxheS5kdXBsaWNhdGUpLnRvQmUodHJ1ZSk7CiAgICBleHBlY3QocmVwbGF5LmV2ZW50LmlkKS50b0JlKGZpcnN0LmV2ZW50LmlkKTsKICAgIGV4cGVjdChwb2ludHNUb3RhbChkYiwgImFjY3RfYSIpKS50b0JlKDEwKTsKICB9KTsKCiAgaXQoImVuZm9yY2VzIHNvY2lhbCtjb21tdW5pdHkgY2FwczogMzAvZGF5LCAxMjAvd2VlaywgMTUwMC9zZWFzb24gb2YgMTAwMDAiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGRiLCBlbnYgfSA9IG1ha2VFbnYoKTsKICAgIGFkZEFjY291bnQoZGIsICJhY2N0X2NhcCIpOwogICAgLy8gRGFpbHkgY2FwOiAzMCBpbiBvbmUgZGF5LCB0aGUgbmV4dCBwb2ludCBpcyByZWZ1c2VkIGF0b21pY2FsbHkuCiAgICBhd2FpdCBhd2FyZFNlYXNvblBvaW50cyhlbnYsIHsKICAgICAgYWNjb3VudElkOiAiYWNjdF9jYXAiLCBraW5kOiAiZGFpbHlfc2hhcmUiLCBjYXRlZ29yeTogInNvY2lhbCIsIHBvaW50czogMzAsCiAgICAgIGlkZW1wb3RlbmN5S2V5OiAiY2FwfGRheTEiLCBub3c6IE5PVywKICAgIH0pOwogICAgYXdhaXQgZXhwZWN0KGF3YXJkU2Vhc29uUG9pbnRzKGVudiwgewogICAgICBhY2NvdW50SWQ6ICJhY2N0X2NhcCIsIGtpbmQ6ICJ0ZWxlZ3JhbV9jaGVja2luIiwgY2F0ZWdvcnk6ICJjb21tdW5pdHkiLCBwb2ludHM6IDIsCiAgICAgIGlkZW1wb3RlbmN5S2V5OiAiY2FwfGRheTEtZXh0cmEiLCBub3c6IE5PVywKICAgIH0pKS5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAic2Vhc29uX2NhcF9yZWFjaGVkIiB9KTsKICAgIGV4cGVjdChwb2ludHNUb3RhbChkYiwgImFjY3RfY2FwIikpLnRvQmUoMzApOwogICAgLy8gV2Vla2x5IGNhcDogMzAvZGF5IE1vbi1UaHUgPSAxMjAsIEZyaWRheSBzb2NpYWwgaXMgcmVmdXNlZC4KICAgIGZvciAobGV0IGQgPSAxOyBkIDw9IDM7IGQrKykgewogICAgICBhd2FpdCBhd2FyZFNlYXNvblBvaW50cyhlbnYsIHsKICAgICAgICBhY2NvdW50SWQ6ICJhY2N0X2NhcCIsIGtpbmQ6ICJkYWlseV9zaGFyZSIsIGNhdGVnb3J5OiAic29jaWFsIiwgcG9pbnRzOiAzMCwKICAgICAgICBpZGVtcG90ZW5jeUtleTogYGNhcHxkYXkke2QgKyAxfWAsIG5vdzogTk9XICsgZCAqIERBWSwKICAgICAgfSk7CiAgICB9CiAgICBhd2FpdCBleHBlY3QoYXdhcmRTZWFzb25Qb2ludHMoZW52LCB7CiAgICAgIGFjY291bnRJZDogImFjY3RfY2FwIiwga2luZDogImRhaWx5X3NoYXJlIiwgY2F0ZWdvcnk6ICJzb2NpYWwiLCBwb2ludHM6IDEsCiAgICAgIGlkZW1wb3RlbmN5S2V5OiAiY2FwfGZyaWRheSIsIG5vdzogTk9XICsgNCAqIERBWSwKICAgIH0pKS5yZWplY3RzLnRvTWF0Y2hPYmplY3QoeyBjb2RlOiAic2Vhc29uX2NhcF9yZWFjaGVkIiB9KTsKICAgIC8vIFByb2R1Y3QgcG9pbnRzIGFyZSBub3QgYmxvY2tlZCBieSB0aGUgc29jaWFsIGNhcHMuCiAgICBhd2FpdCBhd2FyZFNlYXNvblBvaW50cyhlbnYsIHsKICAgICAgYWNjb3VudElkOiAiYWNjdF9jYXAiLCBraW5kOiAiZGlzY292ZXJfZnJlZV90b29sIiwgY2F0ZWdvcnk6ICJwcm9kdWN0IiwgcG9pbnRzOiAyLAogICAgICBpZGVtcG90ZW5jeUtleTogImNhcHxwcm9kdWN0Iiwgbm93OiBOT1cgKyA0ICogREFZLAogICAgfSk7CiAgICAvLyBTZWFzb24gc29jaWFsK2NvbW11bml0eSBjYXAgMTUwMDogZmlsbCBhY3Jvc3Mgd2Vla3MsIHRoZW4gcmVmdXNlLgogICAgbGV0IHdlZWsgPSAxOwogICAgd2hpbGUgKHBvaW50c1RvdGFsKGRiLCAiYWNjdF9jYXAiKSA8IDE1MDIpIHsKICAgICAgY29uc3QgYmFzZSA9IE5PVyArIHdlZWsgKiA3ICogREFZOwogICAgICBmb3IgKGxldCBkID0gMDsgZCA8IDQgJiYgcG9pbnRzVG90YWwoZGIsICJhY2N0X2NhcCIpIDwgMTUwMjsgZCsrKSB7CiAgICAgICAgY29uc3QgcmVtYWluaW5nID0gMTUwMCAtIChwb2ludHNUb3RhbChkYiwgImFjY3RfY2FwIikgLSAyKTsKICAgICAgICBhd2FpdCBhd2FyZFNlYXNvblBvaW50cyhlbnYsIHsKICAgICAgICAgIGFjY291bnRJZDogImFjY3RfY2FwIiwga2luZDogImRhaWx5X3NoYXJlIiwgY2F0ZWdvcnk6ICJzb2NpYWwiLAogICAgICAgICAgcG9pbnRzOiBNYXRoLm1pbigzMCwgcmVtYWluaW5nKSwKICAgICAgICAgIGlkZW1wb3RlbmN5S2V5OiBgY2FwfHcke3dlZWt9ZCR7ZH1gLCBub3c6IGJhc2UgKyBkICogREFZLAogICAgICAgIH0pOwogICAgICB9CiAgICAgIHdlZWsrKzsKICAgICAgaWYgKHdlZWsgPiAyMCkgdGhyb3cgbmV3IEVycm9yKCJjYXAgZmlsbCBsb29wIGRpZCBub3QgY29udmVyZ2UiKTsKICAgIH0KICAgIGNvbnN0IHNvY2lhbCA9IE51bWJlcihkYi5wcmVwYXJlKAogICAgICBgU0VMRUNUIENPQUxFU0NFKFNVTShwb2ludHMpLDApIEFTIG4gRlJPTSBzZWFzb25fcG9pbnRzX2V2ZW50cwogICAgICAgV0hFUkUgYWNjb3VudF9pZD0nYWNjdF9jYXAnIEFORCBjYXRlZ29yeSBJTiAoJ3NvY2lhbCcsJ2NvbW11bml0eScpCiAgICAgICAgIEFORCBzdGF0ZSBJTiAoJ3BlbmRpbmcnLCdtYXR1cmVkJylgLAogICAgKS5nZXQoKS5uKTsKICAgIGV4cGVjdChzb2NpYWwpLnRvQmUoMTUwMCk7CiAgICBhd2FpdCBleHBlY3QoYXdhcmRTZWFzb25Qb2ludHMoZW52LCB7CiAgICAgIGFjY291bnRJZDogImFjY3RfY2FwIiwga2luZDogImRhaWx5X3NoYXJlIiwgY2F0ZWdvcnk6ICJzb2NpYWwiLCBwb2ludHM6IDEsCiAgICAgIGlkZW1wb3RlbmN5S2V5OiAiY2FwfHNlYXNvbi1vdmVyZmxvdyIsIG5vdzogTk9XICsgMjAwICogREFZLAogICAgfSkpLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJzZWFzb25fY2FwX3JlYWNoZWQiIH0pOwogIH0pOwoKICBpdCgicGVuZGluZyBtYXR1cmVzIG9uIHRpbWU7IGNsYXdiYWNrIHJlbW92ZXMgaXQgZnJvbSB0aGUgYmFsYW5jZSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZGIsIGVudiB9ID0gbWFrZUVudigpOwogICAgYWRkQWNjb3VudChkYiwgImFjY3RfbSIpOwogICAgYXdhaXQgYXdhcmRTZWFzb25Qb2ludHMoZW52LCB7CiAgICAgIGFjY291bnRJZDogImFjY3RfbSIsIGtpbmQ6ICJyZWZlcnJhbF9wYWlkIiwgY2F0ZWdvcnk6ICJyZWZlcnJhbCIsIHBvaW50czogMzAsCiAgICAgIHN0YXRlOiAicGVuZGluZyIsIG1hdHVyZXNBdDogTk9XICsgMTQgKiBEQVksCiAgICAgIGlkZW1wb3RlbmN5S2V5OiAiYWNjdF9tfHNlYXNvbjF8cGFpZCIsIG5vdzogTk9XLAogICAgfSk7CiAgICBleHBlY3QoYXdhaXQgbWF0dXJlU2Vhc29uUG9pbnRzKGVudiwgTk9XICsgMTMgKiBEQVkpKS50b0JlKDApOwogICAgZXhwZWN0KGF3YWl0IG1hdHVyZVNlYXNvblBvaW50cyhlbnYsIE5PVyArIDE0ICogREFZKSkudG9CZSgxKTsKICAgIGV4cGVjdChhd2FpdCBjbGF3YmFja1NlYXNvblBvaW50cyhlbnYsICJhY2N0X218c2Vhc29uMXxwYWlkIiwgImFidXNlX3JldmlldyIsIE5PVyArIDE1ICogREFZKSkudG9CZSh0cnVlKTsKICAgIGV4cGVjdChwb2ludHNUb3RhbChkYiwgImFjY3RfbSIpKS50b0JlKDApOwogIH0pOwoKICBpdCgibWlzc2lvbiB3aW5kb3dzIHJlc2V0IGJ5IFVUQyBkYXkgYW5kIElTTyB3ZWVrIiwgKCkgPT4gewogICAgZXhwZWN0KHNlYXNvbkRheUtleShOT1cpKS50b0JlKCIyMDI2LTEyLTIxIik7CiAgICBleHBlY3Qoc2Vhc29uRGF5S2V5KE5PVyArIERBWSkpLnRvQmUoIjIwMjYtMTItMjIiKTsKICAgIGV4cGVjdChzZWFzb25XZWVrS2V5KE5PVykpLnRvQmUoc2Vhc29uV2Vla0tleShOT1cgKyA2ICogREFZKSk7IC8vIE1vbi4uU3VuCiAgICBleHBlY3Qoc2Vhc29uV2Vla0tleShOT1cgKyA3ICogREFZKSkubm90LnRvQmUoc2Vhc29uV2Vla0tleShOT1cpKTsKICB9KTsKfSk7CgpkZXNjcmliZSgic2Vhc29uIDEgcHJvZHVjdCBtaXNzaW9ucywgc2hhcmUgY2xpY2tzLCBzb2NpYWwgcHJvb2YiLCAoKSA9PiB7CiAgaXQoImRpc2NvdmVyeSBwYXlzIDIgcGVyIGRpc3RpbmN0IGZyZWUgdG9vbCBwZXIgZGF5LCBpZGVtcG90ZW50bHksIGFnZS1nYXRlZCIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZGIsIGVudiB9ID0gbWFrZUVudigpOwogICAgYWRkQWNjb3VudChkYiwgImFjY3Rfb2xkIik7CiAgICBhZGRBY2NvdW50KGRiLCAiYWNjdF9uZXciLCBOT1cgLSBEQVkpOwogICAgZm9yIChjb25zdCB0b29sIG9mIFsicXJfZ2VuZXJhdGUiLCAic3VtbWFyaXplIiwgInJlZGFjdF9waWkiLCAiZGV0ZWN0X3BpaSJdKSB7CiAgICAgIGFkZEpvYihkYiwgImFjY3Rfb2xkIiwgdG9vbCwgMCwgTk9XIC0gMzYwMCk7CiAgICAgIGFkZEpvYihkYiwgImFjY3RfbmV3IiwgdG9vbCwgMCwgTk9XIC0gMzYwMCk7CiAgICB9CiAgICBjb25zdCBzdGF0dXMgPSBhd2FpdCBzZWFzb25TdGF0dXMoZW52LCBhdXRoKCJhY2N0X29sZCIpLCAiaHR0cHM6Ly9vd25lcnouZXhhbXBsZSIsIE5PVyk7CiAgICBleHBlY3Qoc3RhdHVzLnBvaW50c19tYXR1cmVkKS50b0JlKDYpOyAvLyAzIHRvb2xzL2RheSBjYXAKICAgIGNvbnN0IGFnYWluID0gYXdhaXQgc2Vhc29uU3RhdHVzKGVudiwgYXV0aCgiYWNjdF9vbGQiKSwgImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUiLCBOT1cpOwogICAgZXhwZWN0KGFnYWluLnBvaW50c19tYXR1cmVkKS50b0JlKDYpOyAvLyByZWFkaW5nIG5ldmVyIGZhcm1zCiAgICBjb25zdCBmcmVzaCA9IGF3YWl0IHNlYXNvblN0YXR1cyhlbnYsIGF1dGgoImFjY3RfbmV3IiksICJodHRwczovL293bmVyei5leGFtcGxlIiwgTk9XKTsKICAgIGV4cGVjdChmcmVzaC5wb2ludHNfbWF0dXJlZCkudG9CZSgwKTsgLy8gYWNjb3VudCB5b3VuZ2VyIHRoYW4gNyBkYXlzCiAgICBleHBlY3Qoc3RhdHVzLmRpc2NsYWltZXIpLnRvQmUoU0VBU09OX0RJU0NMQUlNRVIpOwogICAgZXhwZWN0KHN0YXR1cy5jYXBzLnNvY2lhbF9jb21tdW5pdHkpLnRvQmUoMTUwMCk7CiAgICBleHBlY3Qoc3RhdHVzLmNhcHMudG90YWwpLnRvQmUoMTAwMDApOwogIH0pOwoKICBpdCgic2hhcmUgY2xpY2tzOiB1bmlxdWUgdmlzaXRvcnMgb25seSwgb3duL2JvdC9kdXBsaWNhdGUgZXhjbHVkZWQsIDEgcGVyIDMsIGNhcCA1L2RheSIsIGFzeW5jICgpID0+IHsKICAgIGNvbnN0IHsgZGIsIGVudiB9ID0gbWFrZUVudigpOwogICAgYWRkQWNjb3VudChkYiwgImFjY3Rfc2hhcmUiKTsKICAgIGNvbnN0IHN0YXR1cyA9IGF3YWl0IHNlYXNvblN0YXR1cyhlbnYsIGF1dGgoImFjY3Rfc2hhcmUiKSwgImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUiLCBOT1cpOwogICAgY29uc3QgY29kZSA9IHN0YXR1cy5zaGFyZS50cmFja2VkX2xpbmsuc3BsaXQoIi9zLyIpWzFdOwogICAgY29uc3QgdmlzaXRvciA9IChuOiBudW1iZXIpID0+ICh7IGlwOiBgMjAzLjAuMTEzLiR7bn1gLCB1c2VyQWdlbnQ6ICJNb3ppbGxhLzUuMCIgfSk7CiAgICBleHBlY3QoKGF3YWl0IHJlY29yZFNoYXJlQ2xpY2soZW52LCBjb2RlLCB7IC4uLnZpc2l0b3IoMSksIGFjY291bnRJZDogImFjY3Rfc2hhcmUiIH0sIE5PVykpLmNvdW50ZWQpLnRvQmUoZmFsc2UpOwogICAgZXhwZWN0KChhd2FpdCByZWNvcmRTaGFyZUNsaWNrKGVudiwgY29kZSwgeyBpcDogIjIwMy4wLjExMy4yIiwgdXNlckFnZW50OiAiR29vZ2xlYm90LzIuMSIgfSwgTk9XKSkuY291bnRlZCkudG9CZShmYWxzZSk7CiAgICBmb3IgKGxldCBuID0gMTA7IG4gPCA0MDsgbisrKSBhd2FpdCByZWNvcmRTaGFyZUNsaWNrKGVudiwgY29kZSwgdmlzaXRvcihuKSwgTk9XKTsKICAgIGV4cGVjdCgoYXdhaXQgcmVjb3JkU2hhcmVDbGljayhlbnYsIGNvZGUsIHZpc2l0b3IoMTApLCBOT1cpKS5jb3VudGVkKS50b0JlKGZhbHNlKTsKICAgIGV4cGVjdChwb2ludHNUb3RhbChkYiwgImFjY3Rfc2hhcmUiKSkudG9CZSg1KTsgLy8gZGFpbHkgY2xpY2sgY2FwCiAgfSk7CgogIGl0KCJzb2NpYWwgcHJvb2YgbmVlZHMgdGhlIGFjY291bnQgY29kZSBpbiBhIGZldGNoYWJsZSBwdWJsaWMgcG9zdDsgb25lIGNsYWltIHBlciBVUkwiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGRiLCBlbnYgfSA9IG1ha2VFbnYoKTsKICAgIGFkZEFjY291bnQoZGIsICJhY2N0X3Bvc3QiKTsKICAgIGFkZEFjY291bnQoZGIsICJhY2N0X3RoaWVmIik7CiAgICBjb25zdCBzdGF0dXMgPSBhd2FpdCBzZWFzb25TdGF0dXMoZW52LCBhdXRoKCJhY2N0X3Bvc3QiKSwgImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUiLCBOT1cpOwogICAgY29uc3QgZmV0Y2hlciA9IGFzeW5jICgpID0+ICh7IG9rOiB0cnVlLCB0ZXh0OiBgSSBidWlsdCB0aGlzIHdpdGggT3duZXJ6ICR7c3RhdHVzLnNoYXJlLmNvZGV9ICNPd25lcnpTZWFzb24xYCB9KTsKICAgIGNvbnN0IHByb29mID0gYXdhaXQgc3VibWl0U29jaWFsUHJvb2YoZW52LCBhdXRoKCJhY2N0X3Bvc3QiKSwKICAgICAgeyBraW5kOiAiZGFpbHlfc2hhcmUiLCB1cmw6ICJodHRwczovL3guY29tL3NvbWVvbmUvc3RhdHVzLzEyMyIgfSwKICAgICAgeyBub3c6IE5PVywgZmV0Y2hlciB9KTsKICAgIGV4cGVjdChwcm9vZi5zdGF0dXMpLnRvQmUoInZlcmlmaWVkIik7CiAgICBleHBlY3QocHJvb2YucG9pbnRzX2F3YXJkZWQpLnRvQmUoMTApOwogICAgLy8gU2FtZSBVUkwgYnkgYW5vdGhlciBhY2NvdW50OiByZWZ1c2VkLCBubyBkb3VibGUgYXdhcmQuCiAgICBhd2FpdCBleHBlY3Qoc3VibWl0U29jaWFsUHJvb2YoZW52LCBhdXRoKCJhY2N0X3RoaWVmIiksCiAgICAgIHsga2luZDogImRhaWx5X3NoYXJlIiwgdXJsOiAiaHR0cHM6Ly94LmNvbS9zb21lb25lL3N0YXR1cy8xMjMiIH0sCiAgICAgIHsgbm93OiBOT1csIGZldGNoZXIgfSkpLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJzb2NpYWxfcHJvb2ZfYWxyZWFkeV9jbGFpbWVkIiB9KTsKICAgIC8vIFVuZmV0Y2hhYmxlIC8gY29kZSBtaXNzaW5nOiBwZW5kaW5nLCB6ZXJvIHBvaW50cy4KICAgIGNvbnN0IHBlbmRpbmcgPSBhd2FpdCBzdWJtaXRTb2NpYWxQcm9vZihlbnYsIGF1dGgoImFjY3RfcG9zdCIpLAogICAgICB7IGtpbmQ6ICJkYWlseV9zaGFyZSIsIHVybDogImh0dHBzOi8veC5jb20vc29tZW9uZS9zdGF0dXMvNDU2IiB9LAogICAgICB7IG5vdzogTk9XICsgREFZLCBmZXRjaGVyOiBhc3luYyAoKSA9PiAoeyBvazogZmFsc2UsIHRleHQ6ICIiIH0pIH0pOwogICAgZXhwZWN0KHBlbmRpbmcuc3RhdHVzKS50b0JlKCJwZW5kaW5nX3ZlcmlmaWNhdGlvbiIpOwogICAgZXhwZWN0KHBlbmRpbmcucG9pbnRzX2F3YXJkZWQpLnRvQmUoMCk7CiAgICAvLyBXaGF0c0FwcCBhbmQgbm9uLWFsbG93bGlzdGVkIGhvc3RzIG5ldmVyIHZlcmlmeS4KICAgIGF3YWl0IGV4cGVjdChzdWJtaXRTb2NpYWxQcm9vZihlbnYsIGF1dGgoImFjY3RfcG9zdCIpLAogICAgICB7IGtpbmQ6ICJkYWlseV9zaGFyZSIsIHVybDogImh0dHBzOi8vZXZpbC5leGFtcGxlL3Bvc3QiIH0sCiAgICAgIHsgbm93OiBOT1csIGZldGNoZXIgfSkpLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJ1bnN1cHBvcnRlZF9zb2NpYWxfcHJvb2YiIH0pOwogICAgZXhwZWN0KHBvaW50c1RvdGFsKGRiLCAiYWNjdF9wb3N0IikpLnRvQmUoMTApOwogIH0pOwp9KTsKCmRlc2NyaWJlKCJzZWFzb24gMSByZWZlcnJhbHMgYW50aS1zeWJpbCBhbmQgY2FwcyIsICgpID0+IHsKICBpdCgic2VsZi1yZWZlcnJhbCBibG9ja2VkLCBvbmUgcmVmZXJyZXIgZXZlciwgcGF5cyBvbmx5IGFmdGVyIHJlYWwgdXNlIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyBkYiwgZW52IH0gPSBtYWtlRW52KCk7CiAgICBhZGRBY2NvdW50KGRiLCAiYWNjdF9yZWYiKTsKICAgIGFkZEFjY291bnQoZGIsICJhY2N0X2ZyaWVuZCIsIE5PVyAtIERBWSk7CiAgICBjb25zdCBzdGF0dXMgPSBhd2FpdCBzZWFzb25TdGF0dXMoZW52LCBhdXRoKCJhY2N0X3JlZiIpLCAiaHR0cHM6Ly9vd25lcnouZXhhbXBsZSIsIE5PVyk7CiAgICBjb25zdCBjb2RlID0gc3RhdHVzLnJlZmVycmFscy5jb2RlOwogICAgYXdhaXQgZXhwZWN0KGNsYWltUmVmZXJyYWwoZW52LCBhdXRoKCJhY2N0X3JlZiIpLCB7IGNvZGUgfSwgTk9XKSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJzZWxmX3JlZmVycmFsX2Jsb2NrZWQiIH0pOwogICAgY29uc3QgY2xhaW1lZCA9IGF3YWl0IGNsYWltUmVmZXJyYWwoZW52LCBhdXRoKCJhY2N0X2ZyaWVuZCIpLCB7IGNvZGUgfSwgTk9XKTsKICAgIGV4cGVjdChjbGFpbWVkLnN0YXR1cykudG9CZSgicGVuZGluZyIpOyAvLyByZWdpc3RyYXRpb24gYWxvbmUgcGF5cyBub3RoaW5nCiAgICBleHBlY3QocG9pbnRzVG90YWwoZGIsICJhY2N0X3JlZiIpKS50b0JlKDApOwogICAgYXdhaXQgZXhwZWN0KGNsYWltUmVmZXJyYWwoZW52LCBhdXRoKCJhY2N0X2ZyaWVuZCIpLCB7IGNvZGUgfSwgTk9XKSkKICAgICAgLnJlamVjdHMudG9NYXRjaE9iamVjdCh7IGNvZGU6ICJyZWZlcnJhbF9hbHJlYWR5X2NsYWltZWQiIH0pOwogICAgYWRkSm9iKGRiLCAiYWNjdF9mcmllbmQiLCAicXJfZ2VuZXJhdGUiLCAwLCBOT1cgKyA2MCk7CiAgICBhd2FpdCBzeW5jUmVmZXJyYWxzKGVudiwgTk9XICsgMTIwKTsKICAgIGV4cGVjdChwb2ludHNUb3RhbChkYiwgImFjY3RfcmVmIikpLnRvQmUoMTApOwogICAgYXdhaXQgc3luY1JlZmVycmFscyhlbnYsIE5PVyArIDE4MCk7IC8vIGlkZW1wb3RlbnQKICAgIGV4cGVjdChwb2ludHNUb3RhbChkYiwgImFjY3RfcmVmIikpLnRvQmUoMTApOwogICAgLy8gUGFpZCBjb25zdW1wdGlvbjogKzMwIHBlbmRpbmcsIG1hdHVyZXMgYWZ0ZXIgMTQgZGF5cy4KICAgIGFkZEpvYihkYiwgImFjY3RfZnJpZW5kIiwgInN1bW1hcml6ZSIsIDUsIE5PVyArIDI0MCk7CiAgICBhd2FpdCBzeW5jUmVmZXJyYWxzKGVudiwgTk9XICsgMzAwKTsKICAgIGNvbnN0IHJvdyA9IGRiLnByZXBhcmUoCiAgICAgICJTRUxFQ1Qgc3RhdGUsIHBvaW50cyBGUk9NIHNlYXNvbl9wb2ludHNfZXZlbnRzIFdIRVJFIGtpbmQ9J3JlZmVycmFsX3BhaWQnIiwKICAgICkuZ2V0KCk7CiAgICBleHBlY3Qocm93KS50b01hdGNoT2JqZWN0KHsgc3RhdGU6ICJwZW5kaW5nIiwgcG9pbnRzOiAzMCB9KTsKICAgIGF3YWl0IG1hdHVyZVNlYXNvblBvaW50cyhlbnYsIE5PVyArIDMwMCArIDE0ICogREFZKTsKICAgIGV4cGVjdChkYi5wcmVwYXJlKAogICAgICAiU0VMRUNUIHN0YXRlIEZST00gc2Vhc29uX3BvaW50c19ldmVudHMgV0hFUkUga2luZD0ncmVmZXJyYWxfcGFpZCciLAogICAgKS5nZXQoKS5zdGF0ZSkudG9CZSgibWF0dXJlZCIpOwogIH0pOwoKICBpdCgid2Vla2x5IHJlZmVycmFsIGNhcCBsZWF2ZXMgZXhjZXNzIHBlbmRpbmcgZm9yIGEgbGF0ZXIgd2luZG93IiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyBkYiwgZW52IH0gPSBtYWtlRW52KCk7CiAgICBhZGRBY2NvdW50KGRiLCAiYWNjdF9wb3B1bGFyIik7CiAgICBjb25zdCBzdGF0dXMgPSBhd2FpdCBzZWFzb25TdGF0dXMoZW52LCBhdXRoKCJhY2N0X3BvcHVsYXIiKSwgImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUiLCBOT1cpOwogICAgZm9yIChsZXQgbiA9IDA7IG4gPCA3OyBuKyspIHsKICAgICAgYWRkQWNjb3VudChkYiwgYGFjY3RfciR7bn1gLCBOT1cgLSBEQVkpOwogICAgICBhd2FpdCBjbGFpbVJlZmVycmFsKGVudiwgYXV0aChgYWNjdF9yJHtufWApLCB7IGNvZGU6IHN0YXR1cy5yZWZlcnJhbHMuY29kZSB9LCBOT1cpOwogICAgICBhZGRKb2IoZGIsIGBhY2N0X3Ike259YCwgInFyX2dlbmVyYXRlIiwgMCwgTk9XICsgNjApOwogICAgfQogICAgYXdhaXQgc3luY1JlZmVycmFscyhlbnYsIE5PVyArIDEyMCk7CiAgICBleHBlY3QocG9pbnRzVG90YWwoZGIsICJhY2N0X3BvcHVsYXIiKSkudG9CZSg1MCk7IC8vIDUvd2VlayB4IDEwCiAgICBjb25zdCBjb3VudHMgPSBkYi5wcmVwYXJlKAogICAgICAiU0VMRUNUIHN0YXR1cywgQ09VTlQoKikgQVMgbiBGUk9NIHNlYXNvbl9yZWZlcnJhbHMgR1JPVVAgQlkgc3RhdHVzIiwKICAgICkuYWxsKCk7CiAgICBleHBlY3QoY291bnRzKS50b0NvbnRhaW5FcXVhbCh7IHN0YXR1czogInZlcmlmaWVkIiwgbjogNSB9KTsKICAgIGV4cGVjdChjb3VudHMpLnRvQ29udGFpbkVxdWFsKHsgc3RhdHVzOiAicGVuZGluZyIsIG46IDIgfSk7CiAgICBhd2FpdCBzeW5jUmVmZXJyYWxzKGVudiwgTk9XICsgNyAqIERBWSk7IC8vIG5leHQgd2VlayB2ZXJpZmllcyB0aGUgcmVzdAogICAgZXhwZWN0KHBvaW50c1RvdGFsKGRiLCAiYWNjdF9wb3B1bGFyIikpLnRvQmUoNzApOwogIH0pOwp9KTsKCmRlc2NyaWJlKCJzZWFzb24gMSB0ZWxlZ3JhbSBnYXRlIGFuZCB3ZWJob29rIiwgKCkgPT4gewogIGl0KCJnYXRlZCBieSBkZWZhdWx0OiBzdGF0dXMsIGxpbmsgY29kZSwgYW5kIHdlYmhvb2sgc2F5IHNvLCBhd2FyZCBub3RoaW5nIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyBkYiwgZW52IH0gPSBtYWtlRW52KCk7CiAgICBhZGRBY2NvdW50KGRiLCAiYWNjdF90ZyIpOwogICAgY29uc3QgZ2F0ZSA9IHRlbGVncmFtR2F0ZShlbnYpOwogICAgZXhwZWN0KGdhdGUuY29uZmlndXJlZCkudG9CZShmYWxzZSk7CiAgICBleHBlY3QoZ2F0ZS5taXNzaW5nKS50b0VxdWFsKFsKICAgICAgIlRFTEVHUkFNX0JPVF9UT0tFTiIsICJURUxFR1JBTV9XRUJIT09LX1NFQ1JFVCIsICJURUxFR1JBTV9HUk9VUF9DSEFUX0lEIiwKICAgIF0pOwogICAgY29uc3QgbGluayA9IGF3YWl0IGNyZWF0ZVRlbGVncmFtTGlua0NvZGUoZW52LCBhdXRoKCJhY2N0X3RnIiksIE5PVyk7CiAgICBleHBlY3QobGluay5zdGF0dXMpLnRvQmUoImdhdGVkIik7CiAgICBjb25zdCB3ZWJob29rID0gYXdhaXQgdGVsZWdyYW1XZWJob29rKGVudiwgbmV3IFJlcXVlc3QoImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUvYXBpL3RlbGVncmFtL3dlYmhvb2siLCB7IG1ldGhvZDogIlBPU1QiIH0pLAogICAgICB7IHVwZGF0ZV9pZDogMSwgbWVzc2FnZTogeyBmcm9tOiB7IGlkOiA0MiB9LCBjaGF0OiB7IGlkOiA0MiB9LCB0ZXh0OiAiL2NoZWNraW4iIH0gfSwgeyBub3c6IE5PVyB9KTsKICAgIGV4cGVjdCh3ZWJob29rLnN0YXR1cykudG9CZSg1MDMpOwogICAgZXhwZWN0KHdlYmhvb2sucGF5bG9hZC5zdGF0dXMpLnRvQmUoImdhdGVkIik7CiAgICBleHBlY3QocG9pbnRzVG90YWwoZGIsICJhY2N0X3RnIikpLnRvQmUoMCk7CiAgICBjb25zdCBzdGF0dXMgPSBhd2FpdCBzZWFzb25TdGF0dXMoZW52LCBhdXRoKCJhY2N0X3RnIiksICJodHRwczovL293bmVyei5leGFtcGxlIiwgTk9XKTsKICAgIGV4cGVjdChzdGF0dXMudGVsZWdyYW0uc3RhdHVzKS50b0JlKCJnYXRlZCIpOwogICAgZXhwZWN0KHN0YXR1cy5taXNzaW9ucy5maW5kKChtKSA9PiBtLmlkID09PSAidGVsZWdyYW1fam9pbiIpPy5nYXRlZCkudG9CZSh0cnVlKTsKICB9KTsKCiAgaXQoImNvbmZpZ3VyZWQ6IHNlY3JldCBjaGVjaywgdXBkYXRlIGRlZHVwZSwgdHdvLXNpZGVkIGxpbmssIG1lbWJlcnNoaXAtZ2F0ZWQgcG9pbnRzIiwgYXN5bmMgKCkgPT4gewogICAgY29uc3QgeyBkYiwgZW52IH0gPSBtYWtlRW52KHsKICAgICAgVEVMRUdSQU1fQk9UX1RPS0VOOiAidGVzdC10b2tlbi1ub3QtcmVhbCIsCiAgICAgIFRFTEVHUkFNX1dFQkhPT0tfU0VDUkVUOiAidGVzdC13ZWJob29rLXNlY3JldCIsCiAgICAgIFRFTEVHUkFNX0dST1VQX0NIQVRfSUQ6ICItMTAwMTIzIiwKICAgICAgVEVMRUdSQU1fQk9UX1VTRVJOQU1FOiAib3duZXJ6X3Rlc3RfYm90IiwKICAgIH0pOwogICAgYWRkQWNjb3VudChkYiwgImFjY3RfdGcyIik7CiAgICBjb25zdCBjYWxsczogc3RyaW5nW10gPSBbXTsKICAgIGNvbnN0IGZldGNoZXIgPSBhc3luYyAobWV0aG9kOiBzdHJpbmcpID0+IHsKICAgICAgY2FsbHMucHVzaChtZXRob2QpOwogICAgICBpZiAobWV0aG9kID09PSAiZ2V0Q2hhdE1lbWJlciIpIHJldHVybiB7IG9rOiB0cnVlLCByZXN1bHQ6IHsgc3RhdHVzOiAibWVtYmVyIiB9IH07CiAgICAgIHJldHVybiB7IG9rOiB0cnVlLCByZXN1bHQ6IHt9IH07CiAgICB9OwogICAgY29uc3QgcmVxID0gKHNlY3JldDogc3RyaW5nKSA9PiBuZXcgUmVxdWVzdCgiaHR0cHM6Ly9vd25lcnouZXhhbXBsZS9hcGkvdGVsZWdyYW0vd2ViaG9vayIsIHsKICAgICAgbWV0aG9kOiAiUE9TVCIsIGhlYWRlcnM6IHsgIngtdGVsZWdyYW0tYm90LWFwaS1zZWNyZXQtdG9rZW4iOiBzZWNyZXQgfSwKICAgIH0pOwogICAgY29uc3QgYmFkID0gYXdhaXQgdGVsZWdyYW1XZWJob29rKGVudiwgcmVxKCJ3cm9uZyIpLAogICAgICB7IHVwZGF0ZV9pZDogMSwgbWVzc2FnZTogeyBmcm9tOiB7IGlkOiA3IH0sIGNoYXQ6IHsgaWQ6IDcgfSwgdGV4dDogIi9jaGVja2luIiB9IH0sCiAgICAgIHsgbm93OiBOT1csIGZldGNoZXIgfSk7CiAgICBleHBlY3QoYmFkLnN0YXR1cykudG9CZSg0MDEpOwoKICAgIGNvbnN0IGxpbmsgPSBhd2FpdCBjcmVhdGVUZWxlZ3JhbUxpbmtDb2RlKGVudiwgYXV0aCgiYWNjdF90ZzIiKSwgTk9XKSBhcyBhbnk7CiAgICBleHBlY3QobGluay5zdGF0dXMpLnRvQmUoInJlYWR5Iik7CiAgICBjb25zdCBzdGFydCA9IHsgdXBkYXRlX2lkOiAyLCBtZXNzYWdlOiB7IGZyb206IHsgaWQ6IDcgfSwgY2hhdDogeyBpZDogNyB9LCB0ZXh0OiBgL3N0YXJ0IGxpbmtfJHtsaW5rLmNvZGV9YCB9IH07CiAgICBjb25zdCBzdGFydGVkID0gYXdhaXQgdGVsZWdyYW1XZWJob29rKGVudiwgcmVxKCJ0ZXN0LXdlYmhvb2stc2VjcmV0IiksIHN0YXJ0LCB7IG5vdzogTk9XLCBmZXRjaGVyIH0pOwogICAgZXhwZWN0KHN0YXJ0ZWQucGF5bG9hZC5zdGF0dXMpLnRvQmUoImxpbmtfcGVuZGluZ19jb25maXJtYXRpb24iKTsKICAgIGNvbnN0IHJlcGxheSA9IGF3YWl0IHRlbGVncmFtV2ViaG9vayhlbnYsIHJlcSgidGVzdC13ZWJob29rLXNlY3JldCIpLCBzdGFydCwgeyBub3c6IE5PVywgZmV0Y2hlciB9KTsKICAgIGV4cGVjdChyZXBsYXkucGF5bG9hZC5zdGF0dXMpLnRvQmUoImR1cGxpY2F0ZV91cGRhdGUiKTsKICAgIC8vIENoZWNrLWluIGJlZm9yZSB3ZWIgY29uZmlybWF0aW9uIGVhcm5zIG5vdGhpbmcuCiAgICBjb25zdCBlYXJseSA9IGF3YWl0IHRlbGVncmFtV2ViaG9vayhlbnYsIHJlcSgidGVzdC13ZWJob29rLXNlY3JldCIpLAogICAgICB7IHVwZGF0ZV9pZDogMywgbWVzc2FnZTogeyBmcm9tOiB7IGlkOiA3IH0sIGNoYXQ6IHsgaWQ6IDcgfSwgdGV4dDogIi9jaGVja2luIiB9IH0sCiAgICAgIHsgbm93OiBOT1csIGZldGNoZXIgfSk7CiAgICBleHBlY3QoZWFybHkucGF5bG9hZC5zdGF0dXMpLnRvQmUoIm5vdF9saW5rZWQiKTsKICAgIGNvbnN0IGNvbmZpcm1lZCA9IGF3YWl0IGNvbmZpcm1UZWxlZ3JhbUxpbmsoZW52LCBhdXRoKCJhY2N0X3RnMiIpLCB7IGNvbmZpcm06IHRydWUgfSwgeyBub3c6IE5PVywgZmV0Y2hlciB9KSBhcyBhbnk7CiAgICBleHBlY3QoY29uZmlybWVkLnN0YXR1cykudG9CZSgiYWN0aXZlIik7CiAgICBleHBlY3QoY29uZmlybWVkLmdyb3VwX21lbWJlcikudG9CZSh0cnVlKTsKICAgIGV4cGVjdChjb25maXJtZWQuam9pbl9wb2ludHNfcGVuZGluZykudG9CZSgyNSk7CiAgICBjb25zdCBjaGVja2luID0gYXdhaXQgdGVsZWdyYW1XZWJob29rKGVudiwgcmVxKCJ0ZXN0LXdlYmhvb2stc2VjcmV0IiksCiAgICAgIHsgdXBkYXRlX2lkOiA0LCBtZXNzYWdlOiB7IGZyb206IHsgaWQ6IDcgfSwgY2hhdDogeyBpZDogNyB9LCB0ZXh0OiAiL2NoZWNraW4iIH0gfSwKICAgICAgeyBub3c6IE5PVywgZmV0Y2hlciB9KTsKICAgIGV4cGVjdChjaGVja2luLnBheWxvYWQuc3RhdHVzKS50b0JlKCJjaGVja2VkX2luIik7CiAgICBjb25zdCBhZ2FpbiA9IGF3YWl0IHRlbGVncmFtV2ViaG9vayhlbnYsIHJlcSgidGVzdC13ZWJob29rLXNlY3JldCIpLAogICAgICB7IHVwZGF0ZV9pZDogNSwgbWVzc2FnZTogeyBmcm9tOiB7IGlkOiA3IH0sIGNoYXQ6IHsgaWQ6IDcgfSwgdGV4dDogIi9jaGVja2luIiB9IH0sCiAgICAgIHsgbm93OiBOT1csIGZldGNoZXIgfSk7CiAgICBleHBlY3QoYWdhaW4ucGF5bG9hZC5zdGF0dXMpLnRvQmUoImFscmVhZHlfY2hlY2tlZF9pbiIpOwogICAgZXhwZWN0KHBvaW50c1RvdGFsKGRiLCAiYWNjdF90ZzIiKSkudG9CZSgyNyk7IC8vIDI1IHBlbmRpbmcgam9pbiArIDIgY2hlY2staW4KICAgIGV4cGVjdChjYWxscykudG9Db250YWluKCJnZXRDaGF0TWVtYmVyIik7CiAgICAvLyBSYXcgVGVsZWdyYW0gaWQgaXMgbm90IHN0b3JlZCBpbiBwbGFpbnRleHQgYW55d2hlcmUuCiAgICBjb25zdCBzdG9yZWQgPSBkYi5wcmVwYXJlKCJTRUxFQ1Qgc3ViamVjdF9oYXNoLCBzdWJqZWN0X2VuYyBGUk9NIHNlYXNvbl9zb2NpYWxfbGlua3MiKS5nZXQoKTsKICAgIGV4cGVjdChzdG9yZWQuc3ViamVjdF9oYXNoKS50b0hhdmVMZW5ndGgoMTI4KTsgLy8gU0hBLTUxMiwgbm90IHRoZSByYXcgaWQKICAgIGV4cGVjdChzdG9yZWQuc3ViamVjdF9lbmMpLm5vdC50b0JlKCI3Iik7CiAgfSk7Cn0pOwoKZGVzY3JpYmUoInNlYXNvbiAxIGNhdGFsb2cgY2FyZCBhbmQgYm91bmRlZCBoaXN0b3J5IiwgKCkgPT4gewogIGl0KCJpcyBhIGNhdGFsb2cgdG9vbCBjYXJkIHdpdGggaG9uZXN0IGNvcHk7IGhpc3RvcnkgaXMgcGFnaW5hdGVkIGFuZCBjYXBwZWQiLCBhc3luYyAoKSA9PiB7CiAgICBjb25zdCB7IGRiLCBlbnYgfSA9IG1ha2VFbnYoKTsKICAgIGFkZEFjY291bnQoZGIsICJhY2N0X2hpc3QiKTsKICAgIGNvbnN0IHRvb2wgPSB3ZWJDYXRhbG9nKCkuZmluZCgodCkgPT4gdC5pZCA9PT0gInNlYXNvbl8xIik7CiAgICBleHBlY3QodG9vbCkudG9CZVRydXRoeSgpOwogICAgZXhwZWN0KHRvb2w/LnJ1bk1vZGUpLnRvQmUoInBhbmVsIik7CiAgICBleHBlY3QodG9vbD8uZGVzY3JpcHRpb24pLnRvQ29udGFpbigibm90IGEgdG9rZW4iKTsKICAgIGV4cGVjdCh0b29sPy5kZXNjcmlwdGlvbikudG9Db250YWluKCIxLDUwMCBvZiB0aGUgMTAsMDAwIik7CiAgICBleHBlY3QodG9vbD8uZGVzY3JpcHRpb24pLnRvQ29udGFpbigiZG8gbm90IHByb21pc2UgYW55IGZ1dHVyZSB0b2tlbiwgYWlyZHJvcCIpOwogICAgY29uc3QgaHRtbCA9IGFwcFBhZ2UoImh0dHBzOi8vb3duZXJ6LmV4YW1wbGUiKTsKICAgIGV4cGVjdChodG1sKS50b0NvbnRhaW4oInNlYXNvbl8xIik7CiAgICBleHBlY3QoaHRtbCkudG9Db250YWluKCIvYXBpL3NlYXNvbi9zdGF0dXMiKTsKICAgIGZvciAobGV0IG4gPSAwOyBuIDwgMzsgbisrKSB7CiAgICAgIGF3YWl0IGF3YXJkU2Vhc29uUG9pbnRzKGVudiwgewogICAgICAgIGFjY291bnRJZDogImFjY3RfaGlzdCIsIGtpbmQ6ICJkaXNjb3Zlcl9mcmVlX3Rvb2wiLCBjYXRlZ29yeTogInByb2R1Y3QiLAogICAgICAgIHBvaW50czogMiwgaWRlbXBvdGVuY3lLZXk6IGBhY2N0X2hpc3R8c2Vhc29uMXwke259YCwgbm93OiBOT1cgKyBuLAogICAgICB9KTsKICAgIH0KICAgIGNvbnN0IHBhZ2UgPSBhd2FpdCBzZWFzb25IaXN0b3J5KGVudiwgYXV0aCgiYWNjdF9oaXN0IiksIHsgbGltaXQ6IDk5OTksIG9mZnNldDogMCB9KTsKICAgIGV4cGVjdChwYWdlLmxpbWl0KS50b0JlKDUwKTsKICAgIGV4cGVjdChwYWdlLmV2ZW50cykudG9IYXZlTGVuZ3RoKDMpOwogICAgY29uc3QgZmlyc3QgPSBhd2FpdCBzZWFzb25IaXN0b3J5KGVudiwgYXV0aCgiYWNjdF9oaXN0IiksIHsgbGltaXQ6IDIsIG9mZnNldDogMCB9KTsKICAgIGV4cGVjdChmaXJzdC5oYXNfbW9yZSkudG9CZSh0cnVlKTsKICB9KTsKfSk7Cg==
+import { describe, expect, it } from "vitest";
+import {
+  awardSeasonPoints, claimReferral, clawbackSeasonPoints,
+  confirmTelegramLink, createTelegramLinkCode, matureSeasonPoints,
+  recordShareClick, seasonDayKey, seasonHistory, seasonStatus,
+  seasonWeekKey, submitSocialProof, syncReferrals, telegramGate,
+  telegramSetupStatus, telegramWebhook, setupTelegramWebhook,
+  TELEGRAM_WEBHOOK_URL, SEASON_DISCLAIMER,
+} from "../src/season";
+import { webCatalog } from "../src/app-catalog";
+import { appPage } from "../src/app-page";
+import type { AuthContext, Env } from "../src/types";
+
+// In-memory SQLite as a D1 double. No network, no Telegram, no funds.
+const sqliteSpecifier = "node:sqlite";
+const fsSpecifier = "node:fs";
+const pathSpecifier = "node:path";
+const { DatabaseSync } = (await import(sqliteSpecifier)) as any;
+const { readFileSync } = (await import(fsSpecifier)) as any;
+const { join } = (await import(pathSpecifier)) as any;
+declare const process: { cwd(): string };
+
+class FakeStatement {
+  private params: unknown[] = [];
+  constructor(private db: any, private sql: string) {}
+  bind(...params: unknown[]) { this.params = params; return this; }
+  async first<T>() { return (this.db.prepare(this.sql).get(...this.params) ?? null) as T | null; }
+  async all<T>() { return { results: this.db.prepare(this.sql).all(...this.params) as T[] }; }
+  async run() {
+    const result = this.db.prepare(this.sql).run(...this.params);
+    return { meta: { changes: Number(result.changes) } };
+  }
+}
+class FakeD1 {
+  constructor(private db: any) {}
+  prepare(sql: string) { return new FakeStatement(this.db, sql); }
+  async batch(statements: FakeStatement[]) {
+    const results = [];
+    for (const statement of statements) results.push(await statement.run());
+    return results;
+  }
+}
+
+const NOW = Math.floor(Date.UTC(2026, 11, 21, 12, 0, 0) / 1000); // Monday
+const DAY = 86_400;
+
+function makeEnv(extra: Record<string, unknown> = {}) {
+  const db = new DatabaseSync(":memory:");
+  const root = process.cwd();
+  for (const migration of [
+    "0001_init.sql", "0032_account_balances_by_network.sql",
+    "0033_ledger_jobs_receipts_by_network.sql", "0021_usernames.sql",
+    "0037_season1_points.sql",
+  ]) {
+    db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
+  }
+  const env = {
+    DB: new FakeD1(db),
+    KV: { get: async () => null, put: async () => undefined },
+    STARKNET_RPC_URL: "https://example.invalid/rpc",
+    STARKNET_CHAIN_ID: "SN_SEPOLIA",
+    USDC_ADDRESS: `0x${"11".repeat(32)}`,
+    ...extra,
+  } as unknown as Env;
+  return { db, env };
+}
+
+function addAccount(db: any, id: string, createdAt = NOW - 30 * DAY) {
+  db.prepare(
+    "INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, 0, 0, 0, ?)",
+  ).run(id, `0x${id.padEnd(64, "0").slice(0, 64)}`, createdAt);
+  db.prepare(
+    "INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, expires_at, created_at) VALUES (?, ?, ?, 'test', '[]', 0, ?, ?)",
+  ).run(`key_${id}`, id, `hash_${id}`, createdAt + 365 * DAY, createdAt);
+}
+function auth(accountId: string): AuthContext {
+  return {
+    accountId, apiKeyId: "key_test", walletAddress: "0x0",
+    scopes: ["tools:run"], spendingCapCredits: 0, authMethod: "session",
+  };
+}
+function addJob(db: any, accountId: string, toolId: string, credits: number, createdAt: number) {
+  db.prepare(
+    `INSERT INTO jobs (id, account_id, api_key_id, tool_id, quote_credits, status,
+       idempotency_key, input_hash, created_at, updated_at, network)
+     VALUES (?, ?, ?, ?, ?, 'delivered', ?, 'hash', ?, ?, 'starknet-sepolia')`,
+  ).run(
+    `job_${accountId}_${toolId}_${createdAt}_${credits}`, accountId, `key_${accountId}`, toolId, credits,
+    `idem_${accountId}_${toolId}_${createdAt}`, createdAt, createdAt,
+  );
+}
+const pointsTotal = (db: any, accountId: string) => Number(db.prepare(
+  "SELECT COALESCE(SUM(points),0) AS n FROM season_points_events WHERE account_id=? AND state IN ('pending','matured')",
+).get(accountId).n);
+
+describe("season 1 ledger idempotency and caps", () => {
+  it("awards once per idempotency key; replays return the first event", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_a");
+    const input = {
+      accountId: "acct_a", kind: "daily_share", category: "social" as const,
+      points: 10, idempotencyKey: "acct_a|season1|daily_share|2026-12-21", now: NOW,
+    };
+    const first = await awardSeasonPoints(env, input);
+    const replay = await awardSeasonPoints(env, input);
+    expect(first.awarded).toBe(true);
+    expect(replay.awarded).toBe(false);
+    expect(replay.duplicate).toBe(true);
+    expect(replay.event.id).toBe(first.event.id);
+    expect(pointsTotal(db, "acct_a")).toBe(10);
+  });
+
+  it("enforces social+community caps: 30/day, 120/week, 1500/season of 10000", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_cap");
+    // Daily cap: 30 in one day, the next point is refused atomically.
+    await awardSeasonPoints(env, {
+      accountId: "acct_cap", kind: "daily_share", category: "social", points: 30,
+      idempotencyKey: "cap|day1", now: NOW,
+    });
+    await expect(awardSeasonPoints(env, {
+      accountId: "acct_cap", kind: "telegram_checkin", category: "community", points: 2,
+      idempotencyKey: "cap|day1-extra", now: NOW,
+    })).rejects.toMatchObject({ code: "season_cap_reached" });
+    expect(pointsTotal(db, "acct_cap")).toBe(30);
+    // Weekly cap: 30/day Mon-Thu = 120, Friday social is refused.
+    for (let d = 1; d <= 3; d++) {
+      await awardSeasonPoints(env, {
+        accountId: "acct_cap", kind: "daily_share", category: "social", points: 30,
+        idempotencyKey: `cap|day${d + 1}`, now: NOW + d * DAY,
+      });
+    }
+    await expect(awardSeasonPoints(env, {
+      accountId: "acct_cap", kind: "daily_share", category: "social", points: 1,
+      idempotencyKey: "cap|friday", now: NOW + 4 * DAY,
+    })).rejects.toMatchObject({ code: "season_cap_reached" });
+    // Product points are not blocked by the social caps.
+    await awardSeasonPoints(env, {
+      accountId: "acct_cap", kind: "discover_free_tool", category: "product", points: 2,
+      idempotencyKey: "cap|product", now: NOW + 4 * DAY,
+    });
+    // Season social+community cap 1500: fill across weeks, then refuse.
+    let week = 1;
+    while (pointsTotal(db, "acct_cap") < 1502) {
+      const base = NOW + week * 7 * DAY;
+      for (let d = 0; d < 4 && pointsTotal(db, "acct_cap") < 1502; d++) {
+        const remaining = 1500 - (pointsTotal(db, "acct_cap") - 2);
+        await awardSeasonPoints(env, {
+          accountId: "acct_cap", kind: "daily_share", category: "social",
+          points: Math.min(30, remaining),
+          idempotencyKey: `cap|w${week}d${d}`, now: base + d * DAY,
+        });
+      }
+      week++;
+      if (week > 20) throw new Error("cap fill loop did not converge");
+    }
+    const social = Number(db.prepare(
+      `SELECT COALESCE(SUM(points),0) AS n FROM season_points_events
+       WHERE account_id='acct_cap' AND category IN ('social','community')
+         AND state IN ('pending','matured')`,
+    ).get().n);
+    expect(social).toBe(1500);
+    await expect(awardSeasonPoints(env, {
+      accountId: "acct_cap", kind: "daily_share", category: "social", points: 1,
+      idempotencyKey: "cap|season-overflow", now: NOW + 200 * DAY,
+    })).rejects.toMatchObject({ code: "season_cap_reached" });
+  });
+
+  it("pending matures on time; clawback removes it from the balance", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_m");
+    await awardSeasonPoints(env, {
+      accountId: "acct_m", kind: "referral_paid", category: "referral", points: 30,
+      state: "pending", maturesAt: NOW + 14 * DAY,
+      idempotencyKey: "acct_m|season1|paid", now: NOW,
+    });
+    expect(await matureSeasonPoints(env, NOW + 13 * DAY)).toBe(0);
+    expect(await matureSeasonPoints(env, NOW + 14 * DAY)).toBe(1);
+    expect(await clawbackSeasonPoints(env, "acct_m|season1|paid", "abuse_review", NOW + 15 * DAY)).toBe(true);
+    expect(pointsTotal(db, "acct_m")).toBe(0);
+  });
+
+  it("mission windows reset by UTC day and ISO week", () => {
+    expect(seasonDayKey(NOW)).toBe("2026-12-21");
+    expect(seasonDayKey(NOW + DAY)).toBe("2026-12-22");
+    expect(seasonWeekKey(NOW)).toBe(seasonWeekKey(NOW + 6 * DAY)); // Mon..Sun
+    expect(seasonWeekKey(NOW + 7 * DAY)).not.toBe(seasonWeekKey(NOW));
+  });
+});
+
+describe("season 1 product missions, share clicks, social proof", () => {
+  it("discovery pays 2 per distinct free tool per day, idempotently, age-gated", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_old");
+    addAccount(db, "acct_new", NOW - DAY);
+    for (const tool of ["qr_generate", "summarize", "redact_pii", "detect_pii"]) {
+      addJob(db, "acct_old", tool, 0, NOW - 3600);
+      addJob(db, "acct_new", tool, 0, NOW - 3600);
+    }
+    const status = await seasonStatus(env, auth("acct_old"), "https://ownerz.example", NOW);
+    expect(status.points_matured).toBe(6); // 3 tools/day cap
+    const again = await seasonStatus(env, auth("acct_old"), "https://ownerz.example", NOW);
+    expect(again.points_matured).toBe(6); // reading never farms
+    const fresh = await seasonStatus(env, auth("acct_new"), "https://ownerz.example", NOW);
+    expect(fresh.points_matured).toBe(0); // account younger than 7 days
+    expect(status.disclaimer).toBe(SEASON_DISCLAIMER);
+    expect(status.caps.social_community).toBe(1500);
+    expect(status.caps.total).toBe(10000);
+  });
+
+  it("share clicks: unique visitors only, own/bot/duplicate excluded, 1 per 3, cap 5/day", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_share");
+    const status = await seasonStatus(env, auth("acct_share"), "https://ownerz.example", NOW);
+    const code = status.share.tracked_link.split("/s/")[1];
+    const visitor = (n: number) => ({ ip: `203.0.113.${n}`, userAgent: "Mozilla/5.0" });
+    expect((await recordShareClick(env, code, { ...visitor(1), accountId: "acct_share" }, NOW)).counted).toBe(false);
+    expect((await recordShareClick(env, code, { ip: "203.0.113.2", userAgent: "Googlebot/2.1" }, NOW)).counted).toBe(false);
+    for (let n = 10; n < 40; n++) await recordShareClick(env, code, visitor(n), NOW);
+    expect((await recordShareClick(env, code, visitor(10), NOW)).counted).toBe(false);
+    expect(pointsTotal(db, "acct_share")).toBe(5); // daily click cap
+  });
+
+  it("social proof needs the account code in a fetchable public post; one claim per URL", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_post");
+    addAccount(db, "acct_thief");
+    const status = await seasonStatus(env, auth("acct_post"), "https://ownerz.example", NOW);
+    const fetcher = async () => ({ ok: true, text: `I built this with Ownerz ${status.share.code} #OwnerzSeason1` });
+    const proof = await submitSocialProof(env, auth("acct_post"),
+      { kind: "daily_share", url: "https://x.com/someone/status/123" },
+      { now: NOW, fetcher });
+    expect(proof.status).toBe("verified");
+    expect(proof.points_awarded).toBe(10);
+    // Same URL by another account: refused, no double award.
+    await expect(submitSocialProof(env, auth("acct_thief"),
+      { kind: "daily_share", url: "https://x.com/someone/status/123" },
+      { now: NOW, fetcher })).rejects.toMatchObject({ code: "social_proof_already_claimed" });
+    // Unfetchable / code missing: pending, zero points.
+    const pending = await submitSocialProof(env, auth("acct_post"),
+      { kind: "daily_share", url: "https://x.com/someone/status/456" },
+      { now: NOW + DAY, fetcher: async () => ({ ok: false, text: "" }) });
+    expect(pending.status).toBe("pending_verification");
+    expect(pending.points_awarded).toBe(0);
+    // WhatsApp and non-allowlisted hosts never verify.
+    await expect(submitSocialProof(env, auth("acct_post"),
+      { kind: "daily_share", url: "https://evil.example/post" },
+      { now: NOW, fetcher })).rejects.toMatchObject({ code: "unsupported_social_proof" });
+    expect(pointsTotal(db, "acct_post")).toBe(10);
+  });
+});
+
+describe("season 1 referrals anti-sybil and caps", () => {
+  it("self-referral blocked, one referrer ever, pays only after real use", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_ref");
+    addAccount(db, "acct_friend", NOW - DAY);
+    const status = await seasonStatus(env, auth("acct_ref"), "https://ownerz.example", NOW);
+    const code = status.referrals.code;
+    await expect(claimReferral(env, auth("acct_ref"), { code }, NOW))
+      .rejects.toMatchObject({ code: "self_referral_blocked" });
+    const claimed = await claimReferral(env, auth("acct_friend"), { code }, NOW);
+    expect(claimed.status).toBe("pending"); // registration alone pays nothing
+    expect(pointsTotal(db, "acct_ref")).toBe(0);
+    await expect(claimReferral(env, auth("acct_friend"), { code }, NOW))
+      .rejects.toMatchObject({ code: "referral_already_claimed" });
+    addJob(db, "acct_friend", "qr_generate", 0, NOW + 60);
+    await syncReferrals(env, NOW + 120);
+    expect(pointsTotal(db, "acct_ref")).toBe(10);
+    await syncReferrals(env, NOW + 180); // idempotent
+    expect(pointsTotal(db, "acct_ref")).toBe(10);
+    // Paid consumption: +30 pending, matures after 14 days.
+    addJob(db, "acct_friend", "summarize", 5, NOW + 240);
+    await syncReferrals(env, NOW + 300);
+    const row = db.prepare(
+      "SELECT state, points FROM season_points_events WHERE kind='referral_paid'",
+    ).get();
+    expect(row).toMatchObject({ state: "pending", points: 30 });
+    await matureSeasonPoints(env, NOW + 300 + 14 * DAY);
+    expect(db.prepare(
+      "SELECT state FROM season_points_events WHERE kind='referral_paid'",
+    ).get().state).toBe("matured");
+  });
+
+  it("weekly referral cap leaves excess pending for a later window", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_popular");
+    const status = await seasonStatus(env, auth("acct_popular"), "https://ownerz.example", NOW);
+    for (let n = 0; n < 7; n++) {
+      addAccount(db, `acct_r${n}`, NOW - DAY);
+      await claimReferral(env, auth(`acct_r${n}`), { code: status.referrals.code }, NOW);
+      addJob(db, `acct_r${n}`, "qr_generate", 0, NOW + 60);
+    }
+    await syncReferrals(env, NOW + 120);
+    expect(pointsTotal(db, "acct_popular")).toBe(50); // 5/week x 10
+    const counts = db.prepare(
+      "SELECT status, COUNT(*) AS n FROM season_referrals GROUP BY status",
+    ).all();
+    expect(counts).toContainEqual({ status: "verified", n: 5 });
+    expect(counts).toContainEqual({ status: "pending", n: 2 });
+    await syncReferrals(env, NOW + 7 * DAY); // next week verifies the rest
+    expect(pointsTotal(db, "acct_popular")).toBe(70);
+  });
+});
+
+describe("season 1 telegram gate and webhook", () => {
+  it("gated by default: status, link code, and webhook say so, award nothing", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_tg");
+    const gate = telegramGate(env);
+    expect(gate.configured).toBe(false);
+    expect(gate.missing).toEqual([
+      "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "TELEGRAM_GROUP_CHAT_ID",
+    ]);
+    const link = await createTelegramLinkCode(env, auth("acct_tg"), NOW);
+    expect(link.status).toBe("gated");
+    const webhook = await telegramWebhook(env, new Request("https://ownerz.example/api/telegram/webhook", { method: "POST" }),
+      { update_id: 1, message: { from: { id: 42 }, chat: { id: 42 }, text: "/checkin" } }, { now: NOW });
+    expect(webhook.status).toBe(503);
+    expect(webhook.payload.status).toBe("gated");
+    expect(pointsTotal(db, "acct_tg")).toBe(0);
+    const status = await seasonStatus(env, auth("acct_tg"), "https://ownerz.example", NOW);
+    expect(status.telegram.status).toBe("gated");
+    expect(status.missions.find((m) => m.id === "telegram_join")?.gated).toBe(true);
+  });
+
+  it("configured: secret check, update dedupe, two-sided link, membership-gated points", async () => {
+    const { db, env } = makeEnv({
+      TELEGRAM_BOT_TOKEN: "test-token-not-real",
+      TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
+      TELEGRAM_GROUP_CHAT_ID: "-100123",
+      TELEGRAM_BOT_USERNAME: "ownerz_test_bot",
+    });
+    addAccount(db, "acct_tg2");
+    const calls: string[] = [];
+    const fetcher = async (method: string) => {
+      calls.push(method);
+      if (method === "getChatMember") return { ok: true, result: { status: "member" } };
+      return { ok: true, result: {} };
+    };
+    const req = (secret: string) => new Request("https://ownerz.example/api/telegram/webhook", {
+      method: "POST", headers: { "x-telegram-bot-api-secret-token": secret },
+    });
+    const bad = await telegramWebhook(env, req("wrong"),
+      { update_id: 1, message: { from: { id: 7 }, chat: { id: 7 }, text: "/checkin" } },
+      { now: NOW, fetcher });
+    expect(bad.status).toBe(401);
+
+    const link = await createTelegramLinkCode(env, auth("acct_tg2"), NOW) as any;
+    expect(link.status).toBe("ready");
+    const start = { update_id: 2, message: { from: { id: 7 }, chat: { id: 7 }, text: `/start link_${link.code}` } };
+    const started = await telegramWebhook(env, req("test-webhook-secret"), start, { now: NOW, fetcher });
+    expect(started.payload.status).toBe("link_pending_confirmation");
+    const replay = await telegramWebhook(env, req("test-webhook-secret"), start, { now: NOW, fetcher });
+    expect(replay.payload.status).toBe("duplicate_update");
+    // Check-in before web confirmation earns nothing.
+    const early = await telegramWebhook(env, req("test-webhook-secret"),
+      { update_id: 3, message: { from: { id: 7 }, chat: { id: 7 }, text: "/checkin" } },
+      { now: NOW, fetcher });
+    expect(early.payload.status).toBe("not_linked");
+    const confirmed = await confirmTelegramLink(env, auth("acct_tg2"), { confirm: true }, { now: NOW, fetcher }) as any;
+    expect(confirmed.status).toBe("active");
+    expect(confirmed.group_member).toBe(true);
+    expect(confirmed.join_points_pending).toBe(25);
+    const checkin = await telegramWebhook(env, req("test-webhook-secret"),
+      { update_id: 4, message: { from: { id: 7 }, chat: { id: 7 }, text: "/checkin" } },
+      { now: NOW, fetcher });
+    expect(checkin.payload.status).toBe("checked_in");
+    const again = await telegramWebhook(env, req("test-webhook-secret"),
+      { update_id: 5, message: { from: { id: 7 }, chat: { id: 7 }, text: "/checkin" } },
+      { now: NOW, fetcher });
+    expect(again.payload.status).toBe("already_checked_in");
+    expect(pointsTotal(db, "acct_tg2")).toBe(27); // 25 pending join + 2 check-in
+    expect(calls).toContain("getChatMember");
+    // Raw Telegram id is not stored in plaintext anywhere.
+    const stored = db.prepare("SELECT subject_hash, subject_enc FROM season_social_links").get();
+    expect(stored.subject_hash).toHaveLength(128); // SHA-512, not the raw id
+    expect(stored.subject_enc).not.toBe("7");
+  });
+});
+
+describe("season 1 telegram safe self-setup", () => {
+  it("missing config: explicit 503 names, Telegram never called", async () => {
+    const { env } = makeEnv({ TELEGRAM_BOT_TOKEN: "test-token-not-real" });
+    let called = false;
+    const fetcher = async () => { called = true; return { ok: true, result: {} }; };
+    const setup = await setupTelegramWebhook(env, { fetcher });
+    expect(setup.status).toBe(503);
+    expect(setup.payload.missing).toEqual(["TELEGRAM_WEBHOOK_SECRET", "TELEGRAM_GROUP_CHAT_ID"]);
+    const status = await telegramSetupStatus(env, { fetcher });
+    expect(status.status).toBe(503);
+    expect(called).toBe(false);
+    expect(JSON.stringify(setup.payload)).not.toContain("test-token-not-real");
+  });
+
+  it("success: hardcoded URL, env secret only to Telegram, nothing secret returned", async () => {
+    const { env } = makeEnv({
+      TELEGRAM_BOT_TOKEN: "test-token-not-real",
+      TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
+      TELEGRAM_GROUP_CHAT_ID: "-100123",
+    });
+    const calls: Array<[string, Record<string, unknown>]> = [];
+    const fetcher = async (method: string, payload: Record<string, unknown>) => {
+      calls.push([method, payload]);
+      if (method === "getWebhookInfo") return { ok: true, result: {
+        url: TELEGRAM_WEBHOOK_URL, pending_update_count: 0,
+        allowed_updates: ["message", "chat_member"], last_error_message: "must not leak",
+      } };
+      return { ok: true, result: true };
+    };
+    // Caller-supplied redirect attempts are not part of the API and are ignored.
+    const setup = await setupTelegramWebhook(env, { fetcher, url: "https://evil.example/hook",
+      secret_token: "attacker" } as any);
+    expect(setup.status).toBe(200);
+    expect(setup.payload.status).toBe("webhook_registered");
+    expect(setup.payload.webhook_url_matches).toBe(true);
+    expect(calls[0][0]).toBe("setWebhook");
+    expect(calls[0][1]).toEqual({
+      url: "https://ownerz.naiamstudio.com/api/telegram/webhook",
+      secret_token: "test-webhook-secret",
+      allowed_updates: ["message", "chat_member"],
+    });
+    const serialized = JSON.stringify(setup.payload);
+    expect(serialized).not.toContain("test-token-not-real");
+    expect(serialized).not.toContain("test-webhook-secret");
+    expect(serialized).not.toContain("must not leak");
+    expect(serialized).not.toContain("evil.example");
+    const status = await telegramSetupStatus(env, { fetcher });
+    expect(status.status).toBe(200);
+    expect(status.payload.webhook_url_matches).toBe(true);
+    expect(JSON.stringify(status.payload)).not.toContain("test-webhook-secret");
+  });
+
+  it("telegram rejection: bounded error code, no description or secret echoed", async () => {
+    const { env } = makeEnv({
+      TELEGRAM_BOT_TOKEN: "test-token-not-real",
+      TELEGRAM_WEBHOOK_SECRET: "test-webhook-secret",
+      TELEGRAM_GROUP_CHAT_ID: "-100123",
+    });
+    const fetcher = async () => ({ ok: false, error_code: 401, description: "Unauthorized test-token-not-real" });
+    const setup = await setupTelegramWebhook(env, { fetcher });
+    expect(setup.status).toBe(502);
+    expect(setup.payload.telegram_error_code).toBe(401);
+    expect(JSON.stringify(setup.payload)).not.toContain("test-token-not-real");
+    expect(JSON.stringify(setup.payload)).not.toContain("Unauthorized");
+  });
+});
+
+describe("season 1 catalog card and bounded history", () => {
+  it("is a catalog tool card with honest copy; history is paginated and capped", async () => {
+    const { db, env } = makeEnv();
+    addAccount(db, "acct_hist");
+    const tool = webCatalog().find((t) => t.id === "season_1");
+    expect(tool).toBeTruthy();
+    expect(tool?.runMode).toBe("panel");
+    expect(tool?.description).toContain("not a token");
+    expect(tool?.description).toContain("1,500 of the 10,000");
+    expect(tool?.description).toContain("do not promise any future token, airdrop");
+    const html = appPage("https://ownerz.example");
+    expect(html).toContain("season_1");
+    expect(html).toContain("/api/season/status");
+    for (let n = 0; n < 3; n++) {
+      await awardSeasonPoints(env, {
+        accountId: "acct_hist", kind: "discover_free_tool", category: "product",
+        points: 2, idempotencyKey: `acct_hist|season1|${n}`, now: NOW + n,
+      });
+    }
+    const page = await seasonHistory(env, auth("acct_hist"), { limit: 9999, offset: 0 });
+    expect(page.limit).toBe(50);
+    expect(page.events).toHaveLength(3);
+    const first = await seasonHistory(env, auth("acct_hist"), { limit: 2, offset: 0 });
+    expect(first.has_more).toBe(true);
+  });
+});
