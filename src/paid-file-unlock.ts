@@ -17,7 +17,8 @@ import { assertRailEnabled } from "./ops-guard";
 import { assertObjectNetwork, assertSameObjectNetwork, authNetwork, creationNetwork, objectNetwork } from "./network";
 
 /**
- * Paid file unlock (Starknet Sepolia only, mainnet disabled).
+ * Paid file unlock (Starknet Sepolia and mainnet; each listing binds
+ * the network it was created on and can only be paid on that network).
  *
  * Honest design: this is NOT end-to-end encrypted against Ownerz. The
  * seller's client encrypts the file (AES-256-GCM chunks, filename/type
@@ -262,7 +263,7 @@ async function publicView(env: Env, row: Record<string, unknown>, origin: string
     network: objectNetwork(row) === "starknet-mainnet"
       ? "Starknet mainnet" : "Starknet Sepolia testnet",
     network_id: objectNetwork(row),
-    mainnet_enabled: false,
+    mainnet_enabled: true,
     marginal_cost: "storage",
     crypto: CRYPTO_NOTE,
     escrow_note: link.escrow_note,
@@ -281,7 +282,7 @@ export async function quotePaidFileUnlock(input: Record<string, unknown>) {
     chunk_count: Math.ceil(size / PAID_FILE_UNLOCK.chunkBytes),
     storage_credits: credits, usd_reference: credits / 100,
     marginal_cost: "storage", networks: ["starknet-sepolia", "starknet-mainnet"],
-    testnet_cap: "File up to 5 MB, listing up to 30 days on Sepolia testnet.",
+    testnet_cap: "File up to 5 MB, listing up to 30 days, on Sepolia testnet or mainnet. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day; private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper).",
     pricing: "Seller storage listing fee: 2 credits base + 1 per started MiB per day listed. The sale price itself is paid by the buyer to the seller address via escrow; no credits are issued for the sale.",
     crypto: CRYPTO_NOTE,
   };
@@ -776,14 +777,17 @@ function esc(value: string): string {
 export function unlockPage(view: Awaited<ReturnType<typeof publicView>>): string {
   const allowed = view.allowed_modes as "public" | "private" | "both";
   const active = view.status === "active";
+  const networkLabel = view.network === "Starknet mainnet" ? "Starknet mainnet" : "Starknet Sepolia testnet";
+  const networkShort = networkLabel === "Starknet mainnet" ? "Mainnet" : "Sepolia";
+  const networkId = view.network_id === "starknet-mainnet" ? "starknet-mainnet" : "starknet-sepolia";
   const buttons = !active ? "" : `
     ${modeAllowed(allowed, "public") ? `<button id="payPublic" type="button">Pay ${esc(view.amount_display)} · Public and unlock<small>Approve + pay the escrow in one wallet transaction</small></button>` : ""}
     ${modeAllowed(allowed, "private") ? `<button id="payPrivate" class="secondary" type="button">Pay ${esc(view.amount_display)} · Private STRK20 and unlock<small>Shielded balance to escrow, payer hidden. Needs shielded funds + 2 STRK pool fee</small></button>` : ""}`;
   const body = `<main class="card center">
-    <p class="eyebrow">// Paid file unlock · Starknet Sepolia testnet</p>
+    <p class="eyebrow">// Paid file unlock · ${networkLabel}</p>
     <h1>${esc(view.title)}</h1>
     ${view.description ? `<p>${esc(view.description)}</p>` : ""}
-    <div class="amount">${esc(view.amount_display)} <span class="small">Sepolia</span></div>
+    <div class="amount">${esc(view.amount_display)} <span class="small">${networkShort}</span></div>
     <p class="small">${Math.max(1, Math.round(view.plaintext_size / 1024))} KB encrypted file · seller ${esc(String(view.recipient ?? ""))} · ${view.status} · expires ${new Date(view.expires_at * 1000).toUTCString()}</p>
     <p class="small">${esc(view.crypto)}</p>
     <p class="small">${esc(view.escrow_note)}</p>
@@ -791,10 +795,10 @@ export function unlockPage(view: Awaited<ReturnType<typeof publicView>>): string
     <label style="text-align:left">Password<input id="unlockPassword" type="password" autocomplete="current-password" placeholder="Password from the seller"></label>` : ""}
     ${active ? `<div class="qr">${qrSvg(view.url)}</div>
     <p class="small"><code>${esc(view.url)}</code> <button type="button" class="copy-btn" data-copy="${esc(view.url)}" style="width:auto;margin:0">Copy link</button></p>
-    ${paymentSigningHtml(allowed)}
+    ${paymentSigningHtml(allowed, networkLabel)}
     ${buttons}
     <div id="downloadMount"></div>
-    <p id="payStatus" class="status" role="status">Connect Ready, Bramble (desktop), or Xverse on Starknet Sepolia to pay. After verified payment, the file decrypts and downloads in this tab, and your claim token is shown here to save for re-downloads.</p>
+    <p id="payStatus" class="status" role="status">Connect Ready, Bramble (desktop), or Xverse on ${networkLabel} to pay${networkShort === "Mainnet" ? " (real money: check network, token and amount before signing)" : ""}. After verified payment, the file decrypts and downloads in this tab, and your claim token is shown here to save for re-downloads.</p>
     <div id="claimBox" hidden>
       <p class="small"><strong>Save your claim token.</strong> It is your receipt for re-downloading this file within the download window (until expiry or 7 days after payment). Ownerz stores only its hash and cannot re-issue it, especially after a private STRK20 payment. Copy it somewhere safe now.</p>
       <p><code id="claimTokenText" style="overflow-wrap:anywhere"></code></p>
@@ -822,12 +826,14 @@ export function unlockPage(view: Awaited<ReturnType<typeof publicView>>): string
       Number.isInteger(view.password_iterations)
         && Number(view.password_iterations) >= PAID_FILE_UNLOCK.passwordIterationsMin
         && Number(view.password_iterations) <= PAID_FILE_UNLOCK.passwordIterationsMax
-        ? Number(view.password_iterations) : 0))}</script>` : ""}`;
+        ? Number(view.password_iterations) : 0))
+    .replaceAll('"__NETWORK_ID__"', JSON.stringify(networkId))}</script>` : ""}`;
   return pageShell("Paid file unlock", "/unlock", body);
 }
 
 const UNLOCK_PAGE_JS = PRIVATE_PAY_JS + DOWNLOAD_CLIENT_JS + `
 const UNLOCK_ID="__UNLOCK_ID__";
+const OBJECT_NET=ownerzNetInfo("__NETWORK_ID__");
 const PASSWORD_SALT="__PASSWORD_SALT__";
 const PASSWORD_ITERATIONS=Number("__PASSWORD_ITERATIONS__")||0;
 function b64(bytes){let out="";const v=new Uint8Array(bytes);for(let i=0;i<v.length;i+=0x8000)out+=String.fromCharCode(...v.subarray(i,i+0x8000));return btoa(out)}
@@ -862,7 +868,7 @@ async function connect(){
   wallets=ownerzMergeBramble(mod,wallets);
   const wallet=wallets[0];
   if(!wallet)throw new Error("No Starknet wallet detected. Unlock Ready, Bramble (desktop), or Xverse, allow this site, then retry.");
-  const provider=new mod.RpcProvider({nodeUrl:"https://starknet-sepolia-rpc.publicnode.com"});
+  const provider=new mod.RpcProvider({nodeUrl:OBJECT_NET.rpc});
   say("Approve the connection in "+(wallet.name||"your wallet")+". This only connects the site.");
   account=await mod.WalletAccountV6.connect(provider,wallet);
   if(!account?.address)throw new Error("Wallet connected without an address.");
@@ -870,13 +876,14 @@ async function connect(){
     const request=wallet.features?.["starknet:walletApi"]?.request?.bind(wallet.features["starknet:walletApi"]);
     if(request){
       const chainId=await request({type:"wallet_requestChainId"});
-      const sepolia="0x534e5f5345504f4c4941";
-      if(String(chainId).toLowerCase()!==sepolia&&String(chainId)!=="SN_SEPOLIA"){
-        say("Approve switching to Starknet Sepolia...");
-        await request({type:"wallet_switchStarknetChain",params:{chainId:sepolia}});
+      if(String(chainId).toLowerCase()!==OBJECT_NET.chainId&&String(chainId)!==OBJECT_NET.chainName){
+        say("Approve switching to "+OBJECT_NET.label+"...");
+        await request({type:"wallet_switchStarknetChain",params:{chainId:OBJECT_NET.chainId}});
+        const after=await request({type:"wallet_requestChainId"});
+        if(String(after).toLowerCase()!==OBJECT_NET.chainId&&String(after)!==OBJECT_NET.chainName)throw new Error("Wallet is not on "+OBJECT_NET.label+". Switch network in your wallet, then retry. No funds moved.");
       }
     }
-  }catch(e){if(/Sepolia/.test(String(e?.message||e)))throw e}
+  }catch(e){if(/Wallet is not on Starknet/.test(String(e?.message||e)))throw e}
   say("Connected "+account.address.slice(0,10)+"...");
   return account;
 }
@@ -925,6 +932,7 @@ async function pay(mode){
       if(!r.ok)throw new Error(d.detail||"Could not create payment intent");
       intent=d;pending={intent_id:intent.intent_id,claim_token:intent.claim_token,mode,intent,payer_address:acct.address};save();showClaimToken();
     }
+    if(intent.network_id&&intent.network_id!==OBJECT_NET.id)throw new Error("Payment intent network does not match this listing ("+OBJECT_NET.label+"). Nothing was submitted; reload and retry.");
     let txHash="";
     if(mode==="public"){
       const amount=BigInt(intent.amount_atomic);

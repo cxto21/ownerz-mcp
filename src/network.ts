@@ -47,7 +47,7 @@ export const NETWORKS: Record<Network, NetworkInfo> = {
  */
 export const NETWORKS_ENABLED: Record<Network, boolean> = {
   "starknet-sepolia": true,
-  "starknet-mainnet": false,
+  "starknet-mainnet": true,
 };
 
 export function isNetwork(value: unknown): value is Network {
@@ -132,7 +132,7 @@ export function resolveNetworkConfig(env: Env, network: Network): NetworkConfig 
     return {
       network,
       chainId: NETWORKS[network].chainId,
-      enabled: false,
+      enabled: true,
       rpcUrl: clean(env.STARKNET_MAINNET_RPC_URL),
       checkoutContractAddress: clean(env.MAINNET_CHECKOUT_CONTRACT_ADDRESS),
       beneficiaryAddress: clean(env.MAINNET_BENEFICIARY_ADDRESS),
