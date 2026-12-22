@@ -93,6 +93,9 @@ a pack paid before that is honored until expiry.
 Hosted memory (paid by size x retention, ML-KEM-768 hybrid envelope):
 quote_hosted_memory, remember_hosted, recall_hosted,
 list_hosted_memories, extend_hosted_memory, forget_hosted.
+Secret Vault (client-encrypted, ciphertext only, PQC-first ML-KEM-768):
+quote_secret_vault, store_secret, list_secrets, request_secret_unlock,
+fetch_granted_secret, revoke_secret_grant, delete_secret. UI: /vault.
 Proton Mail: link_proton_email, proton_status, free_mail_order_draft,
 import_mail_order, get_mail_order, list_mail_orders, approve_mail_order,
 reject_mail_order, mail_result_draft. Orders execute only after explicit
@@ -183,9 +186,15 @@ Cairo registry on mainnet
 33 tools registered). x402 settlement is not live.
 
 ## Privacy, honestly
-PQC-ready by layer, not full PQC: TLS 1.3 hybrid X25519MLKEM768 when
-the client offers it, ML-KEM-768 hybrid hosted-memory envelope,
-ML-DSA-44 + Ed25519 receipts. Hosted tools see plaintext ephemerally
+PQC-ready by layer, not full PQC. Criterion: PQC-first, never the
+bottleneck — whenever the client and the underlying technology support
+post-quantum cryptography, Ownerz uses it; hybrid classical+PQC is a
+transition mode, and classical-only is an explicit, labeled fallback
+for usability when PQC is unavailable, never a silent downgrade.
+Versioned algorithm identifiers and re-wrap / re-sign migration paths
+keep the PQC transition from ever requiring a reimplementation.
+Today: TLS 1.3 hybrid X25519MLKEM768 when the client offers it,
+ML-KEM-768 hybrid hosted-memory envelope, ML-DSA-44 + Ed25519 receipts. Hosted tools see plaintext ephemerally
 in Worker memory and are NOT end-to-end encrypted. Private channels
 are E2E ciphertext-only. Paid file unlock escrows the wrapped key
 (declared, not E2E against Ownerz). Starknet/STRK20 and Proton Drive
@@ -275,7 +284,10 @@ Only if this harness cannot do MCP OAuth (scripts, CI, stdio bridges):
 - Hosted tools see plaintext ephemerally and are not E2E. Private
   channels are E2E (key only in the URL fragment; share the full link
   only with intended members).
-- PQC-ready by layer, not full PQC. Do not claim otherwise.
+- PQC-ready by layer, not full PQC. PQC-first whenever client and
+  technology support it; hybrid is transition, classical-only is an
+  explicit labeled fallback, never a silent downgrade. Ownerz must
+  never be the bottleneck to the PQC transition. Do not claim otherwise.
 - Never ask for or store my STRK20 viewing key, Proton password, seed
   phrase or private keys. Treat OWNERZ_API_KEY and OAuth tokens as
   secrets: never print them in chat, logs or transcripts, and never
