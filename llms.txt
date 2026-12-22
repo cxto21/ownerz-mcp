@@ -72,6 +72,14 @@ transaction (+2 STRK shielded pool fee; bearer proof, borrowed or
 sequentially reused capital satisfies it; threshold and timing are
 public, wallet and total balance are not shown; Ownerz never asks
 for a viewing key). HTTP: POST /api/channels/<id>/gate/challenge|verify.
+Trade room (Starknet Sepolia testnet only, no mainnet, no credits):
+two-sided swap rooms at /trade with signers and portions per side;
+accept locks the exact terms hash, confirm only after every signer
+locked, wallet signing via /api/sign-intents (trade_lock,
+trade_confirm). HTTP: POST /api/trade-rooms, GET /api/trade-rooms/<id>,
+portions/accept/confirm/cancel/messages under it. Chat is ciphertext
+only (ML-KEM-768 wrap + AES-256-GCM, key in the #k= fragment).
+Accept/confirm settle nothing by themselves.
 ZOR: buy_zor_session, zor_fetch, zor_browse, zor_session_status,
 extend_zor_session. New packs/extensions are mainnet-only (metered);
 a pack paid before that is honored until expiry.
