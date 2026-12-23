@@ -52,6 +52,8 @@ export const PAID_FILE_UNLOCK = {
   // stays far below the D1 ceiling), and legacy single-buyer downloads
   // are capped instead of effectively unlimited.
   listedPremiumCreditsPerDay: 2,
+  extensionDayOptions: [1, 7, 30] as const,
+  maxExtensionHorizonSeconds: 90 * 86_400,
   maxGlobalStoredCiphertextBytes: 512 * 1024 * 1024,
   maxBuyerDownloads: 100,
   // Optional password gate: client-side PBKDF2-HMAC-SHA-512 derivation,
@@ -67,6 +69,49 @@ const now = () => Math.floor(Date.now() / 1000);
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
 const CRYPTO_NOTE =
   "File encrypted in the seller's browser (AES-256-GCM chunks, filename included); plaintext never uploads. Ownerz escrows the file key wrapped by its master key and releases it only after verified payment: key escrow, not end-to-end encryption against Ownerz.";
+
+export function paidFileUnlockExtensionCredits(sizeBytes: number, days: number, visibility?: unknown): number {
+  if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > PAID_FILE_UNLOCK.maxFileBytes) {
+    throw new OwnerzError("invalid_input", `File size must be 1-${PAID_FILE_UNLOCK.maxFileBytes} bytes`);
+  }
+  if (!(PAID_FILE_UNLOCK.extensionDayOptions as readonly number[]).includes(days)) {
+    throw new OwnerzError("invalid_input", "days must be 1, 7, or 30");
+  }
+  // Extension pays only the added size x time (plus listed premium);
+  // the 2-credit creation base is not charged again.
+  return Math.ceil(sizeBytes / (1024 * 1024)) * days
+    + (visibility === "listed" ? PAID_FILE_UNLOCK.listedPremiumCreditsPerDay * days : 0);
+}
+
+/** Transparent listing reputation: age, completed sales, disputes.
+ * Age is measured from the original listed_at and extensions never
+ * move it, so paid time cannot manufacture or reset reputation. */
+export function listingAgeReputation(input: {
+  listedAt?: unknown; createdAt?: unknown; salesCount?: unknown;
+  disputeCount?: unknown; disputeStatus?: unknown;
+}, nowSeconds = now()) {
+  const listedAtRaw = Number(input.listedAt ?? input.createdAt ?? nowSeconds);
+  const listedAt = Number.isFinite(listedAtRaw) && listedAtRaw > 0
+    ? Math.min(Math.floor(listedAtRaw), nowSeconds) : nowSeconds;
+  const ageSeconds = Math.max(0, nowSeconds - listedAt);
+  const ageDays = Math.floor(ageSeconds / 86_400);
+  const sales = Math.max(0, Math.floor(Number(input.salesCount ?? 0)) || 0);
+  const disputes = Math.max(0, Math.floor(Number(input.disputeCount ?? 0)) || 0)
+    + (["reported", "blocked"].includes(String(input.disputeStatus ?? "")) ? 1 : 0);
+  const agePoints = Math.min(40, Math.floor(ageDays / 7) * 5);
+  const salesPoints = Math.min(40, sales * 8);
+  const disputePenalty = Math.min(60, disputes * 20);
+  const score = Math.max(0, Math.min(100, 20 + agePoints + salesPoints - disputePenalty));
+  const badge = ageDays >= 90 ? "Veteran listing"
+    : ageDays >= 30 ? "Established listing"
+    : ageDays >= 7 ? "Seasoned listing" : "New listing";
+  return {
+    listed_at: listedAt, listed_since: new Date(listedAt * 1000).toISOString(),
+    age_days: ageDays, age_badge: badge, sales_count: sales,
+    dispute_count: disputes, reputation_score: score,
+    reputation_formula: "20 + age up to 40 + sales up to 40 - 20/dispute (0-100)",
+  };
+}
 
 export function paidFileUnlockCredits(sizeBytes: number, ttlSeconds: number, visibility?: unknown): number {
   if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > PAID_FILE_UNLOCK.maxFileBytes) {
@@ -196,25 +241,25 @@ async function requirePasswordProof(row: Record<string, unknown>, input: Record<
   }
 }
 
-async function charge(env: Env, auth: AuthContext, credits: number, reference: string, ts: number) {
+async function charge(env: Env, auth: AuthContext, credits: number, reference: string, ts: number, kind = "paid_file_unlock") {
   if (!Number.isInteger(credits) || credits <= 0) {
     throw new OwnerzError("invalid_input", "Listing fee must be a positive integer number of credits");
   }
   await debitCredits(env, auth.accountId, authNetwork(auth), credits, {
     apiKeyId: auth.apiKeyId,
     timestamp: ts,
-    ledger: { kind: "paid_file_unlock", reference, timestamp: ts },
+    ledger: { kind, reference, timestamp: ts },
     insufficientMessage: "Insufficient Ownerz credits for the storage listing fee",
   });
 }
 
-async function refund(env: Env, auth: AuthContext, credits: number, reference: string, ts: number) {
+async function refund(env: Env, auth: AuthContext, credits: number, reference: string, ts: number, kind = "paid_file_unlock_refund") {
   // Guards keep a replayed or raced refund from driving spent counters
   // negative; the ledger row still records the attempted reversal.
   await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
     apiKeyId: auth.apiKeyId,
     guardSpent: true,
-    ledger: { kind: "paid_file_unlock_refund", reference, timestamp: ts },
+    ledger: { kind, reference, timestamp: ts },
   });
 }
 
@@ -266,6 +311,7 @@ async function publicView(env: Env, row: Record<string, unknown>, origin: string
     recipient: link.recipient,
     expires_at: Number(row.expires_at),
     created_at: Number(row.created_at),
+    ...listingAgeReputation({ listedAt: row.listed_at, createdAt: row.created_at, salesCount: row.sales_count, disputeCount: row.dispute_count, disputeStatus: row.dispute_status }),
     paid_at: row.link_paid_at ? Number(row.link_paid_at) : null,
     downloads: Number(row.downloads ?? 0),
     password_protected: Boolean(row.password_verifier), sale_mode: row.sale_mode ?? "sale", visibility: row.visibility ?? "unlisted", preview_text: row.preview_text ?? null, license_terms: row.license_terms ?? null, file_sha256: row.file_sha256 ?? null, commission_percent: 0, commission_note: COMMISSION_NOTE, dispute_status: row.dispute_status ?? "none", dispute_until: row.dispute_until ?? null,
@@ -516,15 +562,15 @@ export async function createPaidFileUnlock(
            (id, seller_account_id, payment_link_id, idempotency_key, input_hash, title, description,
             plaintext_size, ciphertext_size, chunk_count, metadata_ciphertext, metadata_iv,
             wrapped_key_ciphertext, wrapped_key_iv, credits_paid, created_at, expires_at,
-            password_salt, password_verifier, password_iterations, network, sale_mode, visibility, preview_text, license_terms, file_sha256, commission_bps)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0
+            password_salt, password_verifier, password_iterations, network, sale_mode, visibility, preview_text, license_terms, file_sha256, commission_bps, listed_at)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?
           WHERE (SELECT COALESCE(SUM(ciphertext_size), 0) FROM paid_file_unlocks
                   WHERE wrapped_key_ciphertext IS NOT NULL) + ? <= ?`,
       ).bind(unlockId, auth.accountId, paymentLinkId, idempotencyKey, inputHash, title, description,
         size, ciphertextBytes, cleanChunks.length, metadataCiphertext, metadataIv,
         wrapped.ciphertext, wrapped.iv, credits, ts, ts + ttl,
         passwordGate?.salt ?? null, passwordGate?.verifier ?? null, passwordGate?.iterations ?? null, network, saleMode, visibility, previewText, licenseTerms, fileSha256,
-        ciphertextBytes, PAID_FILE_UNLOCK.maxGlobalStoredCiphertextBytes),
+        visibility === "listed" ? ts : null, ciphertextBytes, PAID_FILE_UNLOCK.maxGlobalStoredCiphertextBytes),
       ...cleanChunks.map((chunk, index) => env.DB.prepare(
         `INSERT INTO paid_file_unlock_chunks (unlock_id, chunk_index, ciphertext, iv, byte_size)
          SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM paid_file_unlocks WHERE id = ?)`,
@@ -562,6 +608,186 @@ export async function createPaidFileUnlock(
   };
 }
 
+
+function extensionDays(input: Record<string, unknown>): number {
+  const days = numericInput(input.days ?? 7);
+  if (!(PAID_FILE_UNLOCK.extensionDayOptions as readonly number[]).includes(days)) {
+    throw new OwnerzError("invalid_input", "days must be 1, 7, or 30");
+  }
+  return days;
+}
+
+async function sellerUnlockRow(env: Env, auth: AuthContext, unlockId: string) {
+  const row = await getUnlockRow(env, unlockId);
+  if (!row || String(row.seller_account_id) !== auth.accountId) {
+    throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
+  }
+  assertUnlockNetwork(row, auth);
+  return row;
+}
+
+function extensionQuoteView(row: Record<string, unknown>, days: number, ts = now()) {
+  const previousExpiresAt = Number(row.expires_at);
+  const newExpiresAt = previousExpiresAt + days * 86_400;
+  const credits = paidFileUnlockExtensionCredits(
+    Number(row.plaintext_size), days, row.visibility);
+  const extendable = previousExpiresAt > ts
+    && String(row.link_status) === "active"
+    && Boolean(row.wrapped_key_ciphertext)
+    && newExpiresAt <= ts + PAID_FILE_UNLOCK.maxExtensionHorizonSeconds;
+  return {
+    unlock_id: String(row.id), days, credits,
+    usd_reference: credits / 100,
+    size_bytes: Number(row.plaintext_size),
+    visibility: String(row.visibility ?? "unlisted"),
+    pricing: "Added size x time: 1 credit per started MiB per day"
+      + (row.visibility === "listed" ? " + 2 credits/day listed premium" : "")
+      + "; no creation base fee.",
+    previous_expires_at: previousExpiresAt,
+    new_expires_at: newExpiresAt,
+    max_expires_at: ts + PAID_FILE_UNLOCK.maxExtensionHorizonSeconds,
+    extendable,
+    reason: extendable ? null
+      : previousExpiresAt <= ts ? "Listing already expired; create a new listing."
+      : String(row.link_status) !== "active" ? `Listing is ${String(row.link_status)} and cannot be extended.`
+      : !row.wrapped_key_ciphertext ? "Listing ciphertext was cleaned up; create a new listing."
+      : "Extension would exceed the 90-day listing horizon cap.",
+    ...listingAgeReputation({ listedAt: row.listed_at, createdAt: row.created_at,
+      salesCount: row.sales_count, disputeCount: row.dispute_count,
+      disputeStatus: row.dispute_status }, ts),
+  };
+}
+
+export async function quotePaidFileUnlockExtension(
+  env: Env, auth: AuthContext, unlockId: string, input: Record<string, unknown>,
+) {
+  const row = await sellerUnlockRow(env, auth, unlockId);
+  return extensionQuoteView(row, extensionDays(input));
+}
+
+export async function extendPaidFileUnlock(
+  env: Env, auth: AuthContext, unlockId: string,
+  input: Record<string, unknown>, origin: string,
+) {
+  if (!auth.scopes.includes("topup:create")) {
+    throw new OwnerzError("forbidden", "API key cannot extend paid file unlocks (topup:create scope required)", 403);
+  }
+  const days = extensionDays(input);
+  if (typeof input.idempotency_key !== "string" || !input.idempotency_key
+      || input.idempotency_key.length > 128) {
+    throw new OwnerzError("invalid_input", "idempotency_key is required (string, at most 128 characters)");
+  }
+  const idempotencyKey = input.idempotency_key;
+  const replay = await env.DB.prepare(
+    "SELECT * FROM paid_file_unlock_extensions WHERE seller_account_id = ? AND idempotency_key = ?",
+  ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
+  if (replay) {
+    if (String(replay.unlock_id) !== unlockId || Number(replay.days) !== days) {
+      throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
+    }
+    if (String(replay.status) === "completed") {
+      const row = await sellerUnlockRow(env, auth, unlockId);
+      return { ...(await publicView(env, row, origin)), extended: true,
+        already_extended: true, extension_id: String(replay.id),
+        days, credits_charged: 0,
+        previous_expires_at: Number(replay.previous_expires_at),
+        new_expires_at: Number(replay.new_expires_at),
+        balance_credits: await balanceOf(env, auth) };
+    }
+    throw new OwnerzError("extension_in_progress",
+      "This extension is already in progress or failed; retry with a new idempotency key if it did not complete.", 409);
+  }
+  const row = await sellerUnlockRow(env, auth, unlockId);
+  await assertRailEnabled(env, "paid_file_unlock", assertUnlockNetwork(row, auth),
+    { accountId: auth.accountId });
+  const ts = now();
+  const quote = extensionQuoteView(row, days, ts);
+  if (!quote.extendable) {
+    throw new OwnerzError("listing_not_extendable", String(quote.reason), 409);
+  }
+  const extensionId = id("ext");
+  try {
+    await env.DB.prepare(
+      `INSERT INTO paid_file_unlock_extensions
+         (id, unlock_id, seller_account_id, idempotency_key, days, credits,
+          previous_expires_at, new_expires_at, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+    ).bind(extensionId, unlockId, auth.accountId, idempotencyKey, days,
+      quote.credits, quote.previous_expires_at, quote.new_expires_at, ts).run();
+  } catch {
+    throw new OwnerzError("extension_in_progress",
+      "This extension was already submitted; check the listing expiry before retrying.", 409);
+  }
+  try {
+    await charge(env, auth, quote.credits, extensionId, ts, "paid_file_unlock_extend");
+  } catch (error) {
+    await env.DB.prepare(
+      "UPDATE paid_file_unlock_extensions SET status = 'failed' WHERE id = ? AND status = 'pending'",
+    ).bind(extensionId).run().catch(() => undefined);
+    throw error;
+  }
+  // CAS on the exact expiry/status read before charging. Listing and
+  // its template payment link move together; listed_at is untouched,
+  // preserving original age/reputation. A lost race refunds exactly.
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE paid_file_unlocks
+          SET expires_at = ?, credits_paid = credits_paid + ?
+        WHERE id = ? AND seller_account_id = ? AND expires_at = ?
+          AND expires_at > ? AND wrapped_key_ciphertext IS NOT NULL`,
+    ).bind(quote.new_expires_at, quote.credits, unlockId, auth.accountId,
+      quote.previous_expires_at, ts),
+    env.DB.prepare(
+      `UPDATE payment_links SET expires_at = ?
+        WHERE id = ? AND status = 'active' AND expires_at = ?
+          AND EXISTS (SELECT 1 FROM paid_file_unlocks
+                       WHERE id = ? AND expires_at = ?)`,
+    ).bind(quote.new_expires_at, String(row.payment_link_id),
+      quote.previous_expires_at, unlockId, quote.new_expires_at),
+    env.DB.prepare(
+      `UPDATE paid_file_unlock_extensions
+          SET status = 'completed', completed_at = ?
+        WHERE id = ? AND status = 'pending'
+          AND EXISTS (SELECT 1 FROM paid_file_unlocks
+                       WHERE id = ? AND expires_at = ?)`,
+    ).bind(ts, extensionId, unlockId, quote.new_expires_at),
+  ]).catch(async (error) => {
+    await refund(env, auth, quote.credits, extensionId, ts, "paid_file_unlock_extend_refund")
+      .catch(() => undefined);
+    await env.DB.prepare(
+      "UPDATE paid_file_unlock_extensions SET status = 'failed' WHERE id = ? AND status = 'pending'",
+    ).bind(extensionId).run().catch(() => undefined);
+    throw error;
+  });
+  if (!results[0]?.meta?.changes || !results[1]?.meta?.changes
+      || !results[2]?.meta?.changes) {
+    // If the listing moved but a later guard failed, roll expiry back
+    // only while it still equals our target, then refund.
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE paid_file_unlocks SET expires_at = ?, credits_paid = credits_paid - ? WHERE id = ? AND expires_at = ?",
+      ).bind(quote.previous_expires_at, quote.credits, unlockId, quote.new_expires_at),
+      env.DB.prepare(
+        "UPDATE payment_links SET expires_at = ? WHERE id = ? AND expires_at = ?",
+      ).bind(quote.previous_expires_at, String(row.payment_link_id), quote.new_expires_at),
+      env.DB.prepare(
+        "UPDATE paid_file_unlock_extensions SET status = 'failed' WHERE id = ? AND status = 'pending'",
+      ).bind(extensionId),
+    ]).catch(() => undefined);
+    await refund(env, auth, quote.credits, extensionId, ts, "paid_file_unlock_extend_refund");
+    throw new OwnerzError("extension_conflict",
+      "Listing changed concurrently or expired; credits refunded, quote again and retry.", 409);
+  }
+  const fresh = await getUnlockRow(env, unlockId);
+  return { ...(await publicView(env, fresh!, origin)), extended: true,
+    already_extended: false, extension_id: extensionId, days,
+    credits_charged: quote.credits, usd_reference: quote.credits / 100,
+    previous_expires_at: quote.previous_expires_at,
+    new_expires_at: quote.new_expires_at,
+    balance_credits: await balanceOf(env, auth),
+    note: "Listing extended before expiry. Original listed_at and age reputation were preserved." };
+}
+
 export async function listPaidFileUnlocks(env: Env, auth: AuthContext, origin: string) {
   const rows = await env.DB.prepare(
     "SELECT id FROM paid_file_unlocks WHERE seller_account_id = ? ORDER BY created_at DESC LIMIT 50",
@@ -583,7 +809,13 @@ export async function listPaidFileUnlocks(env: Env, auth: AuthContext, origin: s
         ? "private STRK20 payer (hidden)"
         : payer ? `${payer.slice(0, 10)}...${payer.slice(-4)}` : "paid (payer not recorded)";
     }
-    unlocks.push({ ...view, paid_by: paidBy });
+    const extension_options = PAID_FILE_UNLOCK.extensionDayOptions.map((days) => {
+      const q = extensionQuoteView(row, days);
+      return { days, credits: q.credits, new_expires_at: q.new_expires_at,
+        extendable: q.extendable, reason: q.reason };
+    });
+    unlocks.push({ ...view, paid_by: paidBy, extension_options,
+      extendable: extension_options.some((o) => o.extendable) });
   }
   return { paid_file_unlocks: unlocks, count: unlocks.length };
 }
