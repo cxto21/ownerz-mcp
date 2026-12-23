@@ -458,7 +458,7 @@ export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWN
  .ownerz-backdrop[hidden]{display:none}
  .ownerz-sidebar{z-index:95}
 }
-@media(max-width:640px){.nav-connect{padding:9px 10px;font-size:11px}}
+@media(max-width:640px){.nav-connect{padding:9px 8px;font-size:11px}header.brand .wallet-cluster{gap:5px}header.brand .credits-pill{padding:6px 7px}}
 
 header.brand .wallet-cluster{grid-area:credits;display:flex;align-items:center;gap:8px;justify-self:end}
 `;
