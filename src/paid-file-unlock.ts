@@ -3,12 +3,13 @@ import {
   timingSafeEqual, toBase64, tokenHashCandidates, tokenHashHex,
 } from "./crypto";
 import {
-  createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, modeAllowed,
+  assetSelectorHtml, createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, modeAllowed, quotePaymentLinkAsset,
   normalizePaymentLinkMode, pageShell, parseDecimalToAtomic, parseUsdAmountToCents,
   PAYMENT_LINK_MAX_ACTIVE, PAYMENT_LINK_MAX_REFERENCE_CENTS, PRIVATE_PAY_JS, qrSvg,
   releasePaymentLinkIntent, verifyPaymentLink,
 } from "./payment-links";
 import { normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./payments";
+import { normalizeAcceptedAssets, storedAcceptedAssets, type AcceptedAsset } from "./accepted-assets";
 import { DOWNLOAD_CLIENT_JS } from "./download-client";
 import { paymentSigningHtml } from "./ux-p0";
 import { OwnerzError, type AuthContext, type Env } from "./types";
@@ -271,7 +272,7 @@ async function getUnlockRow(env: Env, unlockId: string) {
   if (!/^unlock_[a-f0-9]{32}$/.test(unlockId)) return null;
   return env.DB.prepare(
     `SELECT u.*, l.status AS link_status, l.paid_at AS link_paid_at, l.allowed_modes,
-            l.currency, l.credits AS link_credits, l.amount_atomic, l.beneficiary_address,
+            l.currency, l.accepted_assets, l.credits AS link_credits, l.amount_atomic, l.beneficiary_address,
             l.paid_intent_id, l.active_intent_id, l.active_intent_expires_at,
             l.network AS link_network
        FROM paid_file_unlocks u JOIN payment_links l ON l.id = u.payment_link_id
@@ -306,6 +307,9 @@ async function publicView(env: Env, row: Record<string, unknown>, origin: string
     chunk_count: Number(row.chunk_count),
     amount_display: link.amount_display,
     currency: link.currency,
+    accepted_assets: link.accepted_assets,
+    price_usd: link.price_usd,
+    accepted_assets_note: link.accepted_assets_note,
     allowed_modes: link.allowed_modes,
     status: unlockStatus(row),
     recipient: link.recipient,
@@ -362,10 +366,16 @@ export async function quotePaidFileUnlock(input: Record<string, unknown>) {
  * hard atomic bound no valid rate can bring under the USD cap.
  * Returns the normalized amount identity for the idempotency hash.
  */
-function validateSaleAmount(input: Record<string, unknown>): { currency: string; amountKey: string } {
+function validateSaleAmount(input: Record<string, unknown>): { currency: string; acceptedAssets: AcceptedAsset[]; amountKey: string } {
   let currency: string;
   try { currency = normalizeTopupCurrency(input.currency ?? "USDC"); }
   catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
+  const acceptedAssets = normalizeAcceptedAssets(input.accepted_assets, currency);
+  if (input.amount_token !== undefined && acceptedAssets.length > 1) {
+    throw new OwnerzError("invalid_assets",
+      "A fixed amount_token listing accepts one asset; use amount_usd to accept USDC and STRK");
+  }
+  if (!acceptedAssets.includes(currency as AcceptedAsset)) currency = acceptedAssets[0];
   for (const field of ["amount_usd", "amount_token"] as const) {
     const value = input[field];
     if (value !== undefined && typeof value !== "number"
@@ -391,9 +401,9 @@ function validateSaleAmount(input: Record<string, unknown>): { currency: string;
       throw new OwnerzError("invalid_amount",
         `Amount must be at most USD ${PAYMENT_LINK_MAX_REFERENCE_CENTS / 100} reference value`);
     }
-    return { currency, amountKey: `token:${atomic.toString()}` };
+    return { currency, acceptedAssets, amountKey: `token:${atomic.toString()}` };
   }
-  return { currency, amountKey: `usd_cents:${parseUsdAmountToCents(input.amount_usd)}` };
+  return { currency, acceptedAssets, amountKey: `usd_cents:${parseUsdAmountToCents(input.amount_usd)}` };
 }
 
 export async function createPaidFileUnlock(
@@ -416,7 +426,7 @@ export async function createPaidFileUnlock(
   const ttl = numericInput(input.expires_in_seconds ?? 604_800);
   paidFileUnlockCredits(size, ttl); // validates size + ttl before any charge
   const mode = normalizePaymentLinkMode(input.mode);
-  const { currency, amountKey } = validateSaleAmount(input);
+  const { currency, acceptedAssets, amountKey } = validateSaleAmount(input);
   const passwordGate = parsePasswordGate(input);
   const saleMode = input.sale_mode === "transfer" ? "transfer" : "sale";
   const visibility = ["listed","unlisted","private"].includes(String(input.visibility)) ? String(input.visibility) : (passwordGate ? "private" : "unlisted");
@@ -486,7 +496,8 @@ export async function createPaidFileUnlock(
   // v3 binds visibility/sale_mode (listed premium): replaying a key
   // with different visibility conflicts instead of silently returning
   // the cheaper listing. v2 rows still replay on identical input.
-  const inputHash = await sha512Hex(JSON.stringify({ v: 3, ...hashBase, saleMode, visibility }));
+  const inputHash = await sha512Hex(JSON.stringify({ v: 4, ...hashBase, saleMode, visibility, acceptedAssets }));
+  const v3InputHash = await sha512Hex(JSON.stringify({ v: 3, ...hashBase, saleMode, visibility }));
   const v2InputHash = await sha512Hex(JSON.stringify({ v: 2, ...hashBase }));
   // Legacy v1 hash, accepted only when matching a pre-v2 stored row so
   // an in-flight replay still resolves instead of conflicting. New
@@ -504,9 +515,10 @@ export async function createPaidFileUnlock(
   const hashMatches = (stored: unknown) => {
     const value = String(stored ?? "");
     const current = timingSafeEqual(value, inputHash);
+    const v3 = acceptedAssets.length === 1 && timingSafeEqual(value, v3InputHash);
     const v2 = timingSafeEqual(value, v2InputHash);
     const legacy = timingSafeEqual(value, legacyInputHash);
-    return current || v2 || legacy;
+    return current || v3 || v2 || legacy;
   };
   const existingReplay = async () => {
     if (!idempotencyKey) return null;
@@ -548,7 +560,7 @@ export async function createPaidFileUnlock(
   try {
     const link = await createPaymentLink(env, auth, {
       amount_usd: input.amount_usd, amount_token: input.amount_token,
-      currency, mode, note: title, expires_in_seconds: ttl,
+      currency, accepted_assets: acceptedAssets, mode, note: title, expires_in_seconds: ttl,
     }, origin) as Record<string, unknown>;
     paymentLinkId = String(link.payment_link_id);
     // Atomic global byte cap: the listing row only inserts while total
@@ -826,8 +838,21 @@ export async function getPublicPaidFileUnlock(env: Env, unlockId: string, origin
   return publicView(env, row, origin);
 }
 
+export async function quotePaidFileUnlockAsset(
+  env: Env, unlockId: string, input: Record<string, unknown>,
+) {
+  const row = await getUnlockRow(env, unlockId);
+  if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
+  if (unlockStatus(row) !== "active") {
+    throw new OwnerzError("unlock_not_active", `This file unlock is ${unlockStatus(row)}`, 409);
+  }
+  await requirePasswordProof(row, input);
+  const quote = await quotePaymentLinkAsset(env, String(row.payment_link_id), input);
+  return { unlock_id: unlockId, ...quote };
+}
+
 export async function createPaidFileUnlockIntent(
-  env: Env, unlockId: string, input: { payer_address?: unknown; mode?: unknown; password_proof?: unknown },
+  env: Env, unlockId: string, input: { payer_address?: unknown; mode?: unknown; password_proof?: unknown; asset?: unknown; payment_asset?: unknown; currency?: unknown },
 ) {
   const row = await getUnlockRow(env, unlockId);
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
@@ -1106,6 +1131,7 @@ export function unlockPage(view: Awaited<ReturnType<typeof publicView>>): string
     <label style="text-align:left">Password<input id="unlockPassword" type="password" autocomplete="current-password" placeholder="Password from the seller"></label>` : ""}
     ${active ? `<div class="qr">${qrSvg(view.url)}</div>
     <p class="small"><code>${esc(view.url)}</code> <button type="button" class="copy-btn" data-copy="${esc(view.url)}" style="width:auto;margin:0">Copy link</button></p>
+    ${assetSelectorHtml(view.accepted_assets, view.price_usd)}
     ${paymentSigningHtml(allowed, networkLabel)}
     ${buttons}
     <div id="downloadMount"></div>
@@ -1236,12 +1262,13 @@ async function pay(mode){
     if(pending?.tx_hash){say("A payment is already submitted. Checking it instead of paying again...");await verifyPolling(pending.intent_id,pending.tx_hash);return}
     const acct=await connect();
     let intent=null;
-    if(pending?.intent&&pending.mode===mode&&pending.intent.expires_at>Date.now()/1000+60){intent=pending.intent;say("Reusing your pending "+mode+" payment intent. Checking balances before paying...")}
+    const asset=document.querySelector("#payAsset")?.value||undefined;
+    if(pending?.intent&&pending.mode===mode&&(!asset||pending.asset===asset)&&pending.intent.expires_at>Date.now()/1000+60){intent=pending.intent;say("Reusing your pending "+mode+" payment intent. Checking balances before paying...")}
     else{
       say("Creating "+mode+" payment intent...");
-      const {r,d}=await api("/api/unlock/"+UNLOCK_ID+"/intent",{payer_address:acct.address,mode,password_proof:await passwordProof()});
+      const {r,d}=await api("/api/unlock/"+UNLOCK_ID+"/intent",{payer_address:acct.address,mode,asset,password_proof:await passwordProof()});
       if(!r.ok)throw new Error(d.detail||"Could not create payment intent");
-      intent=d;pending={intent_id:intent.intent_id,claim_token:intent.claim_token,mode,intent,payer_address:acct.address};save();showClaimToken();
+      intent=d;pending={intent_id:intent.intent_id,claim_token:intent.claim_token,mode,asset:intent.asset||asset,intent,payer_address:acct.address};save();showClaimToken();
     }
     if(intent.network_id&&intent.network_id!==OBJECT_NET.id)throw new Error("Payment intent network does not match this listing ("+OBJECT_NET.label+"). Nothing was submitted; reload and retry.");
     let txHash="";
@@ -1269,6 +1296,16 @@ async function releasePendingIntent(){
   try{await api("/api/unlock/"+UNLOCK_ID+"/intent/release",{intent_id:pending.intent_id,payer_address:pending.payer_address||account?.address||""})}catch{}
   pending=null;save();
 }
+async function refreshAssetQuote(){
+  const sel=document.querySelector("#payAsset");const out=document.querySelector("#assetQuote");
+  if(!sel||!out)return;
+  out.textContent="Quoting exact "+sel.value+" amount...";
+  try{const r=await fetch("/api/unlock/"+UNLOCK_ID+"/quote?asset="+encodeURIComponent(sel.value));const d=await r.json();
+    out.textContent=r.ok?("Exact quote: "+d.amount_display+" for $"+Number(d.price_usd).toFixed(2)+" USD. "+d.note):(d.detail||"Quote unavailable");}
+  catch{out.textContent="Quote unavailable; exact amount is shown in the intent before signing."}
+}
+document.querySelector("#payAsset")?.addEventListener("change",refreshAssetQuote);
+refreshAssetQuote();
 document.querySelector("#payPublic")?.addEventListener("click",()=>pay("public"));
 document.querySelector("#payPrivate")?.addEventListener("click",()=>pay("private"));
 document.querySelector("#manualVerify")?.addEventListener("click",async()=>{

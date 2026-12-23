@@ -1,6 +1,7 @@
 import QRCodeCore from "qrcode/lib/core/qrcode.js";
 import { createPrivateTopup, createTopup, id, now, requireScope } from "./core";
-import { formatAtomicAmount, getStrkRateQuote, normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./payments";
+import { amountAtomicForCredits, formatAtomicAmount, getStrkRateQuote, normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./payments";
+import { ACCEPTED_ASSETS_NOTE, chooseAcceptedAsset, normalizeAcceptedAssets, storedAcceptedAssets, type AcceptedAsset } from "./accepted-assets";
 import { verifyTopup } from "./wallet";
 import { COPY_SCRIPT, NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
@@ -98,8 +99,13 @@ function publicLink(row: Record<string, unknown>, origin: string) {
     amount_atomic: row.amount_atomic ? String(row.amount_atomic) : null,
     amount_display: row.amount_atomic
       ? `${formatAtomicAmount(BigInt(String(row.amount_atomic)), String(row.currency) as "USDC" | "STRK")} ${row.currency}`
-      : row.currency === "USDC" ? `${(Number(row.credits) / 100).toFixed(2)} USDC` : `~$${(Number(row.credits) / 100).toFixed(2)} in STRK (exact STRK amount quoted before signing)`,
+      : storedAcceptedAssets(row.accepted_assets, row.currency).length > 1
+        ? `$${(Number(row.credits) / 100).toFixed(2)} · pay in ${storedAcceptedAssets(row.accepted_assets, row.currency).join(" or ")} (exact token amount quoted before signing)`
+        : row.currency === "USDC" ? `${(Number(row.credits) / 100).toFixed(2)} USDC` : `~$${(Number(row.credits) / 100).toFixed(2)} in STRK (exact STRK amount quoted before signing)`,
     currency: row.currency,
+    accepted_assets: storedAcceptedAssets(row.accepted_assets, row.currency),
+    price_usd: Number(row.credits) / 100,
+    accepted_assets_note: ACCEPTED_ASSETS_NOTE,
     allowed_modes: row.allowed_modes,
     note: row.note ?? null,
     status: linkStatus(row),
@@ -120,7 +126,7 @@ function publicLink(row: Record<string, unknown>, origin: string) {
 export async function createPaymentLink(
   env: Env,
   auth: AuthContext,
-  input: { amount_usd?: unknown; amount_token?: unknown; currency?: unknown; mode?: unknown; note?: unknown; expires_in_seconds?: unknown },
+  input: { amount_usd?: unknown; amount_token?: unknown; currency?: unknown; accepted_assets?: unknown; mode?: unknown; note?: unknown; expires_in_seconds?: unknown },
   origin: string,
 ) {
   requireScope(auth, "topup:create");
@@ -131,6 +137,12 @@ export async function createPaymentLink(
   let currency: string;
   try { currency = normalizeTopupCurrency(input.currency ?? "USDC"); }
   catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
+  const acceptedAssets = normalizeAcceptedAssets(input.accepted_assets, currency);
+  if (input.amount_token !== undefined && acceptedAssets.length > 1) {
+    throw new OwnerzError("invalid_assets",
+      "A fixed amount_token listing accepts one asset; use amount_usd to accept USDC and STRK");
+  }
+  if (!acceptedAssets.includes(currency as AcceptedAsset)) currency = acceptedAssets[0];
   // Fixed token amount (e.g. exactly 6 STRK): the payer pays that exact
   // amount; the internal reference value only sizes the USD cap. The
   // payout is the token amount itself, released to the creator address.
@@ -178,9 +190,9 @@ export async function createPaymentLink(
   const createdAt = now();
   await env.DB.prepare(
     `INSERT INTO payment_links
-       (id, creator_account_id, credits, currency, allowed_modes, note, beneficiary_address, status, expires_at, created_at, amount_atomic, network)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`,
-  ).bind(linkId, auth.accountId, referenceCents, currency, mode, note, beneficiary, createdAt + ttl, createdAt, amountAtomic?.toString() ?? null, network).run();
+       (id, creator_account_id, credits, currency, allowed_modes, note, beneficiary_address, status, expires_at, created_at, amount_atomic, network, accepted_assets)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
+  ).bind(linkId, auth.accountId, referenceCents, currency, mode, note, beneficiary, createdAt + ttl, createdAt, amountAtomic?.toString() ?? null, network, JSON.stringify(acceptedAssets)).run();
   const row = await getLinkRow(env, linkId);
   return { ...publicLink(row!, origin), qr_svg: qrSvg(`${origin}/pay/${linkId}`) };
 }
@@ -224,6 +236,48 @@ export async function getPublicPaymentLink(env: Env, linkId: string, origin: str
   return publicLink(row, origin);
 }
 
+
+/** Exact token quote for one accepted asset, before any intent or
+ * wallet prompt. No shielded balance is read; STRK rate + 1% buffer
+ * disclosed. The intent re-quotes at creation and binds that amount. */
+export async function quotePaymentLinkAsset(
+  env: Env, linkId: string, input: Record<string, unknown>,
+) {
+  const row = await getLinkRow(env, linkId);
+  if (!row) throw new OwnerzError("payment_link_not_found", "Payment link not found", 404);
+  const accepted = storedAcceptedAssets(row.accepted_assets, row.currency);
+  const asset = chooseAcceptedAsset(accepted, input);
+  const referenceCents = Number(row.credits);
+  let amountAtomic: bigint;
+  let rate: Awaited<ReturnType<typeof getStrkRateQuote>> | null = null;
+  if (row.amount_atomic) {
+    if (asset !== row.currency) {
+      throw new OwnerzError("asset_not_accepted",
+        `This fixed-amount listing accepts ${String(row.currency)} only; no payment was started.`, 403);
+    }
+    amountAtomic = BigInt(String(row.amount_atomic));
+  } else if (asset === "USDC") {
+    amountAtomic = BigInt(referenceCents) * 10_000n;
+  } else {
+    rate = await getStrkRateQuote(env);
+    if (!Number.isFinite(rate.rateUsd) || rate.rateUsd <= 0) {
+      throw new OwnerzError("rate_unavailable", "STRK rate unavailable; retry shortly", 503);
+    }
+    amountAtomic = amountAtomicForCredits(referenceCents, "STRK", rate.rateUsd);
+  }
+  return {
+    payment_link_id: linkId, asset, currency: asset,
+    accepted_assets: accepted, price_usd: referenceCents / 100,
+    amount_atomic: amountAtomic.toString(),
+    amount_display: `${formatAtomicAmount(amountAtomic, asset)} ${asset}`,
+    rate: rate ? { pair: "STRK/USD", rate_usd: rate.rateUsd, source: rate.source,
+      buffer_bps: rate.bufferBps, fetched_at: rate.fetchedAt, expires_at: rate.expiresAt } : null,
+    note: asset === "STRK" && !row.amount_atomic
+      ? "Exact STRK amount includes a disclosed 1% buffer over spot at quote time; the payment intent re-quotes and binds its amount before signing."
+      : "Exact token amount; the payment intent binds this amount before signing.",
+  };
+}
+
 /**
  * Create the checkout intent for a payer. The link claims a single active
  * intent slot so two payers cannot both pay the same link; the slot frees
@@ -249,7 +303,7 @@ async function assertNotMarketplaceOrderLink(env: Env, linkId: string) {
 export async function createPaymentLinkIntent(
   env: Env,
   linkId: string,
-  input: { payer_address?: unknown; mode?: unknown },
+  input: { payer_address?: unknown; mode?: unknown; asset?: unknown; payment_asset?: unknown; currency?: unknown },
 ) {
   const row = await getLinkRow(env, linkId);
   if (!row) throw new OwnerzError("payment_link_not_found", "Payment link not found", 404);
@@ -270,6 +324,12 @@ export async function createPaymentLinkIntent(
   }
   const payerAddress = normalizeStarknetAddressOrNull(String(input.payer_address ?? ""));
   if (!payerAddress) throw new OwnerzError("invalid_payer", "A valid Starknet payer address is required");
+  const acceptedAssets = storedAcceptedAssets(row.accepted_assets, row.currency);
+  const asset = chooseAcceptedAsset(acceptedAssets, input as Record<string, unknown>);
+  if (row.amount_atomic && asset !== row.currency) {
+    throw new OwnerzError("asset_not_accepted",
+      `This fixed-amount listing accepts ${String(row.currency)} only; no payment was started.`, 403);
+  }
   const creator = await env.DB.prepare("SELECT wallet_address FROM accounts WHERE id = ?")
     .bind(String(row.creator_account_id)).first<Record<string, unknown>>();
   const creatorAuth: AuthContext = {
@@ -326,11 +386,11 @@ export async function createPaymentLinkIntent(
       fixedAmountAtomic: row.amount_atomic ? BigInt(String(row.amount_atomic)) : undefined,
     };
     const intent = requested === "private"
-      ? await createPrivateTopup(env, creatorAuth, Number(row.credits), row.currency, opts)
-      : await createTopup(env, creatorAuth, Number(row.credits), row.currency, opts);
+      ? await createPrivateTopup(env, creatorAuth, Number(row.credits), asset, opts)
+      : await createTopup(env, creatorAuth, Number(row.credits), asset, opts);
     await env.DB.prepare("UPDATE payment_links SET active_intent_id = ? WHERE id = ?")
       .bind(String((intent as Record<string, unknown>).intent_id), linkId).run();
-    return { payment_link_id: linkId, mode: requested, ...intent };
+    return { payment_link_id: linkId, mode: requested, asset, accepted_assets: acceptedAssets, price_usd: Number(row.credits) / 100, ...intent };
   } catch (error) {
     await env.DB.prepare(
       "UPDATE payment_links SET active_intent_id = NULL, active_intent_expires_at = NULL WHERE id = ? AND active_intent_id = 'claiming'",
@@ -477,6 +537,16 @@ ${siteHeadHtml({ page: title, noindex: true })}<style>${NAVBAR_CSS}${PAGE_CSS}${
 <body>${navbarHtml(active)}<div class="wrap">${body}${footerHtml()}</div>${COPY_SCRIPT}</body></html>`;
 }
 
+
+export function assetSelectorHtml(accepted: string[] | undefined, priceUsd: number | undefined): string {
+  if (!accepted || accepted.length < 2) return "";
+  priceUsd = priceUsd ?? 0;
+  const options = accepted.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+  return `<label style="text-align:left">Pay with (price $${priceUsd.toFixed(2)} USD; seller accepts ${esc(accepted.join(" or "))})
+    <select id="payAsset" aria-label="Asset to pay with">${options}</select></label>
+    <p class="small" id="assetQuote" role="status">Exact token amount quoted before signing.</p>`;
+}
+
 export function payPage(link: ReturnType<typeof publicLink>, origin: string): string {
   const allowed = link.allowed_modes as PaymentLinkMode;
   const active = link.status === "active";
@@ -495,6 +565,7 @@ export function payPage(link: ReturnType<typeof publicLink>, origin: string): st
     <p class="small">${esc(link.escrow_note)}</p>
     ${active ? `<div class="qr">${qrSvg(link.url)}</div>
     <p class="small"><code>${esc(link.url)}</code> <button type="button" class="copy-btn" data-copy="${esc(link.url)}" style="width:auto;margin:0">Copy link</button></p>
+    ${assetSelectorHtml(link.accepted_assets, link.price_usd)}
     ${paymentSigningHtml(allowed, networkLabel)}
     ${buttons}
     <p id="payStatus" class="status" role="status">Connect Ready, Bramble (desktop), or Xverse on ${networkLabel} to pay${networkShort === "Mainnet" ? " (real money: check network, token and amount before signing)" : ""}. No signature is needed to view this page.</p>
@@ -513,7 +584,7 @@ export function paymentLinksPage(): string {
     <p class="small">Set an amount, choose how the payer can pay, and share the link or QR. The link is created on your session network (use the network selector to switch between Sepolia testnet and mainnet) and can only be paid on that network. Funds go to the Ownerz Checkout escrow first; on verified payment the payout is owed to your wallet address and released from escrow. Release is currently operator-executed, not automatic. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day. Private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper); public payment is open. Operated by Exponencial INC SAS.</p>
     <form id="createForm">
       <label>Amount (USD, 0.01 to 100)<input id="amountUsd" type="number" min="0.01" max="100" step="0.01" value="5" required></label>
-      <label>Currency<select id="currency"><option>USDC</option><option>STRK</option></select></label>
+      <label>Accepted assets<select id="acceptedAssets"><option value="USDC,STRK" selected>USDC and STRK — payer chooses</option><option value="USDC">USDC only</option><option value="STRK">STRK only</option></select></label>
       <label>Payment mode<select id="mode">
         <option value="both">Both — payer chooses public or private</option>
         <option value="public">Public only</option>
@@ -551,7 +622,7 @@ document.querySelector("#createForm").addEventListener("submit",async(e)=>{
   statusEl.textContent="Creating link...";
   const {r,d}=await api("/api/payment-links",{method:"POST",body:JSON.stringify({
     amount_usd:amountUsd,
-    currency:document.querySelector("#currency").value,
+    accepted_assets:document.querySelector("#acceptedAssets").value.split(","),
     mode:document.querySelector("#mode").value,
     note:document.querySelector("#note").value,
     expires_in_seconds:Number(document.querySelector("#ttl").value)})});
@@ -605,29 +676,9 @@ function humanPrivatePayError(e,intent){
   return text;
 }
 async function preflightPrivatePayment(acct,intent,say){
-  const currency=intent.currency||"USDC";
-  const net=ownerzIntentNet(intent);
-  const tokens=strk20Tokens(intent);
-  if(typeof acct.strk20Balances!=="function")throw new Error("This wallet does not expose the STRK20 shielded-balance read. Update Ready/Xverse or Bramble and reconnect, then click Pay private again. No funds moved.");
-  say("Checking shielded balance in your wallet (approve the balance read). Private payment needs "+intent.amount_display+" shielded plus 2 STRK shielded for the pool fee...");
-  let entries;
-  try{
-    const wanted=[...new Set([canonFelt(tokens[currency]),canonFelt(tokens.STRK)])];
-    entries=await Promise.race([acct.strk20Balances(wanted),new Promise((_,rej)=>setTimeout(()=>rej(new Error("Shielded balance check timed out. Approve the balance read in your wallet, then click Pay private again. No funds moved.")),120000))]);
-  }catch(e){
-    if(/timed out/i.test(walletErrText(e)))throw e;
-    throw new Error(humanPrivatePayError(e,intent).startsWith("Not enough")||/not registered/i.test(walletErrText(e))?humanPrivatePayError(e,intent):"Could not read shielded balance ("+walletErrText(e)+"). Approve the balance read in your wallet and click Pay private again. No funds moved.");
-  }
-  const byToken=new Map((entries||[]).map(en=>[canonFelt(en.token),BigInt(en.balance)]));
-  const shielded={USDC:byToken.get(canonFelt(tokens.USDC))??0n,STRK:byToken.get(canonFelt(tokens.STRK))??0n};
-  const required=BigInt(intent.shielded_required_atomic||intent.amount_atomic);
-  const poolFee=BigInt(intent.pool_fee_strk_atomic||"2000000000000000000");
-  if(shielded[currency]<required)throw new Error("Not enough shielded "+currency+": you have "+fmtAtomic(shielded[currency],currency)+" "+currency+" shielded, need "+intent.amount_display+" plus 1 atomic unit of open-note dust. Shield "+currency+" "+net.shieldPhrase+" in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
-  if(currency!=="STRK"&&shielded.STRK<poolFee)throw new Error("Not enough shielded STRK for the pool fee: you have "+fmtAtomic(shielded.STRK,"STRK")+" STRK shielded, the pool fee is 2 STRK from shielded STRK. Shield at least 2 STRK "+net.shieldPhrase+" in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
-  if(currency==="STRK"&&shielded.STRK<required+poolFee)throw new Error("Not enough shielded STRK: paying "+intent.amount_display+" privately needs that amount plus the 2 STRK pool fee shielded, and you have "+fmtAtomic(shielded.STRK,"STRK")+" STRK shielded. Shield more STRK "+net.shieldPhrase+" in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
-  say("Shielded balance OK: "+fmtAtomic(shielded[currency],currency)+" "+currency+" shielded, "+fmtAtomic(shielded.STRK,"STRK")+" STRK shielded for the pool fee.");
+  say("Private payment needs "+intent.amount_display+" shielded plus the pool fee in shielded STRK. Ownerz does not read your shielded balance; your wallet checks internally when you sign.");
   if(typeof acct.strk20PrepareInvoke==="function"){
-    say("Checking the private payment shape with your wallet (simulate, no proof, no funds)...");
+    say("Checking the private payment shape with your wallet (simulate, no proof, no funds, no balance reveal)...");
     try{await acct.strk20PrepareInvoke(intent.wallet_api_actions,true)}
     catch(e){throw new Error(humanPrivatePayError(e,intent))}
   }
@@ -710,12 +761,13 @@ async function pay(mode){
     if(pending?.tx_hash){say("A payment is already submitted. Checking it instead of paying again...");await verifyPolling(pending.intent_id,pending.tx_hash);return}
     const acct=await connect();
     let intent=null;
-    if(pending?.intent&&pending.mode===mode&&pending.intent.expires_at>Date.now()/1000+60){intent=pending.intent;say("Reusing your pending "+mode+" payment intent. Checking balances before paying...")}
+    const asset=document.querySelector("#payAsset")?.value||undefined;
+    if(pending?.intent&&pending.mode===mode&&(!asset||pending.asset===asset)&&pending.intent.expires_at>Date.now()/1000+60){intent=pending.intent;say("Reusing your pending "+mode+" payment intent. Checking balances before paying...")}
     else{
       say("Creating "+mode+" payment intent...");
-      const {r,d}=await api("/api/pay/"+LINK_ID+"/intent",{payer_address:acct.address,mode});
+      const {r,d}=await api("/api/pay/"+LINK_ID+"/intent",{payer_address:acct.address,mode,asset});
       if(!r.ok)throw new Error(d.detail||"Could not create payment intent");
-      intent=d;pending={intent_id:intent.intent_id,mode,intent,payer_address:acct.address};try{sessionStorage.setItem("ownerz_pay_"+LINK_ID,JSON.stringify(pending))}catch{}
+      intent=d;pending={intent_id:intent.intent_id,mode,asset:intent.asset||asset,intent,payer_address:acct.address};try{sessionStorage.setItem("ownerz_pay_"+LINK_ID,JSON.stringify(pending))}catch{}
     }
     if(intent.network_id&&intent.network_id!==OBJECT_NET.id)throw new Error("Payment intent network does not match this link ("+OBJECT_NET.label+"). Nothing was submitted; reload and retry.");
     let txHash="";
@@ -743,6 +795,16 @@ async function releasePendingIntent(){
   try{await api("/api/pay/"+LINK_ID+"/intent/release",{intent_id:pending.intent_id,payer_address:pending.payer_address||account?.address||""})}catch{}
   pending=null;try{sessionStorage.removeItem("ownerz_pay_"+LINK_ID)}catch{}
 }
+async function refreshAssetQuote(){
+  const sel=document.querySelector("#payAsset");const out=document.querySelector("#assetQuote");
+  if(!sel||!out)return;
+  out.textContent="Quoting exact "+sel.value+" amount...";
+  try{const r=await fetch("/api/pay/"+LINK_ID+"/quote?asset="+encodeURIComponent(sel.value));const d=await r.json();
+    out.textContent=r.ok?("Exact quote: "+d.amount_display+" for $"+Number(d.price_usd).toFixed(2)+" USD. "+d.note):(d.detail||"Quote unavailable");}
+  catch{out.textContent="Quote unavailable; exact amount is shown in the intent before signing."}
+}
+document.querySelector("#payAsset")?.addEventListener("change",refreshAssetQuote);
+refreshAssetQuote();
 document.querySelector("#payPublic")?.addEventListener("click",()=>pay("public"));
 document.querySelector("#payPrivate")?.addEventListener("click",()=>pay("private"));
 document.querySelector("#manualVerify")?.addEventListener("click",async()=>{
