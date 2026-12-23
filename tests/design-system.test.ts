@@ -45,7 +45,7 @@ describe("original Ownerz design system", () => {
     expect(DESIGN_SYSTEM_CSS).toContain("@media(min-width:1024px) and (max-width:1279px)");
     expect(DESIGN_SYSTEM_CSS).toContain("@media(min-width:768px) and (max-width:1023px)");
     expect(DESIGN_SYSTEM_CSS).toContain("@media(max-width:767px)");
-    expect(DESIGN_SYSTEM_CSS).toContain("nav a:nth-child(n+7){display:none}");
+    expect(DESIGN_SYSTEM_CSS).not.toContain("nav a:nth-child(n+7)");
     expect(DESIGN_SYSTEM_CSS).toContain("content-visibility:auto");
   });
   it("v5: wider collapsible desktop sidebar, large logo inside, logo by burger when collapsed", () => {
@@ -151,6 +151,14 @@ describe("original Ownerz design system", () => {
     expect(appPage(origin)).toContain("(~USD estimated)");
     // The one trial entry is the gift menu in the shared navbar.
     expect(navbarHtml("/")).toContain('id="giftClaimItem"');
+  });
+  it("desktop sidebar shows at least the mobile drawer items", () => {
+    // Regression: nth-child(n+7) hid Agents/Tools/etc on desktop only.
+    expect(DESIGN_SYSTEM_CSS).not.toContain("nth-child(n+7)");
+    const nav = navbarHtml("/");
+    for (const label of ["Catalog", "Private agent", "Private chats", "Secret Vault", "Season 1", "Agents · ERC-8004", "Tools · ERC-8257", "Free tools", "Pricing", "Developers", "Status", "Support"]) {
+      expect(nav).toContain(">" + label + "</a>");
+    }
   });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
