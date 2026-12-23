@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   checkUsername, listUsernames, normalizeUsername, registerUsername, resolveUsername,
-  usernameChallenge, usernameCredits, usernameProfilePage, verifyUsername,
+  usernameChallenge, usernameCredits, usernameRegistrationChallenge, usernameProfilePage, verifyUsername,
 } from "../src/usernames";
 import { webCatalog } from "../src/app-catalog";
 import type { AuthContext, Env } from "../src/types";
@@ -91,6 +91,13 @@ async function signMlDsa(pair: CryptoKeyPair, message: string) {
   return Buffer.from(signature).toString("base64");
 }
 
+async function registerWithProof(env: Env, auth: AuthContext, input: any, pair: CryptoKeyPair, pqcPair?: CryptoKeyPair) {
+  const challenge = await usernameRegistrationChallenge(env, auth, input);
+  return registerUsername(env, auth, { ...input, challenge_id: challenge.challenge_id,
+    signature_base64: await signEcdsa(pair, challenge.sign_this),
+    ...(pqcPair ? { pqc_signature_base64: await signMlDsa(pqcPair, challenge.sign_this) } : {}) }, ORIGIN);
+}
+
 describe("private username credential", () => {
   it("validates names and prices by length", () => {
     expect(normalizeUsername("@Ethan_Dev")).toBe("ethan_dev");
@@ -108,11 +115,21 @@ describe("private username credential", () => {
     expect(check.registration_credits).toBe(200);
   });
 
+  it("registration without proof of possession is rejected without charge", async () => {
+    const { env, db, auth } = makeEnv();
+    const { publicJwk } = await keypair();
+    await expect(registerUsername(env, auth,
+      { username: "noprooffox", public_key_jwk: publicJwk }, ORIGIN))
+      .rejects.toMatchObject({ code: "registration_proof_required" });
+    expect(Number(db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_1'").get().balance_credits)).toBe(1000);
+    expect((await checkUsername(env, "noprooffox", ORIGIN)).available).toBe(true);
+  });
+
   it("full flow", async () => {
     const { env, db, auth } = makeEnv();
     const { pair, publicJwk } = await keypair();
-    const created: any = await registerUsername(env, auth,
-      { username: "shadowfox", public_key_jwk: publicJwk, idempotency_key: "k1" }, ORIGIN);
+    const created: any = await registerWithProof(env, auth,
+      { username: "shadowfox", public_key_jwk: publicJwk, idempotency_key: "k1" }, pair);
     expect(created.username).toBe("@shadowfox");
     expect(created.soulbound).toBe(false);
     expect(created.delivered_via_strk20_pool).toBe(false);
@@ -173,8 +190,8 @@ describe("private username credential", () => {
   it("legacy ECDSA-only credential reports no PQC requirement", async () => {
     const { env, auth } = makeEnv();
     const { pair, publicJwk } = await keypair();
-    const created: any = await registerUsername(env, auth,
-      { username: "legacyfox", public_key_jwk: publicJwk }, ORIGIN);
+    const created: any = await registerWithProof(env, auth,
+      { username: "legacyfox", public_key_jwk: publicJwk }, pair);
     expect(created.credential).toBe("private_bearer_ecdsa_p256");
     expect(created.pqc_required).toBe(false);
     expect(created.pqc_algorithm).toBeNull();
@@ -195,8 +212,8 @@ describe("private username credential", () => {
   it("legacy registration and proof work before migration 0022 is applied", async () => {
     const { env, auth } = makeEnv(1000, false);
     const { pair, publicJwk } = await keypair();
-    const created: any = await registerUsername(env, auth,
-      { username: "premigration", public_key_jwk: publicJwk }, ORIGIN);
+    const created: any = await registerWithProof(env, auth,
+      { username: "premigration", public_key_jwk: publicJwk }, pair);
     expect(created.pqc_required).toBe(false);
     const challenge = await usernameChallenge(env, "premigration");
     expect(challenge.pqc_required).toBe(false);
@@ -233,10 +250,10 @@ describe("private username credential", () => {
     expect(pqc.spki.length).toBe(1334);
     const { env, db, auth } = makeEnv();
     const { pair, publicJwk } = await keypair();
-    const created: any = await registerUsername(env, auth, {
+    const created: any = await registerWithProof(env, auth, {
       username: "dualfoxname", public_key_jwk: publicJwk,
       pqc_public_key_spki: pqc.spkiBase64, idempotency_key: "dual1",
-    }, ORIGIN);
+    }, pair, pqc.pair);
     expect(created.credential).toBe("private_bearer_ecdsa_p256_ml_dsa_44_dual");
     expect(created.pqc_required).toBe(true);
     expect(created.pqc_algorithm).toBe("ML-DSA-44");
@@ -318,9 +335,9 @@ describe("private username credential", () => {
     if (!pqc) return;
     const { env, auth } = makeEnv();
     const { pair, publicJwk } = await keypair();
-    await registerUsername(env, auth, {
+    await registerWithProof(env, auth, {
       username: "closedfox", public_key_jwk: publicJwk, pqc_public_key_spki: pqc.spkiBase64,
-    }, ORIGIN);
+    }, pair, pqc.pair);
     const challenge = await usernameChallenge(env, "closedfox");
     const input = {
       challenge_id: challenge.challenge_id,
