@@ -2,8 +2,17 @@
 
 Dynamically generated group-chat links where only holders of the full
 link can converse. Workspace subroute `/chats` (sidebar entry; lists the
-channels this account created, without fragment secrets, which are never
-stored; the old `/app?tool=private_channels` deep link redirects there,
+channels this account created; fragment secrets are never stored
+server-side. When the web app creates a channel or this browser opens a
+full `#k=` link, the full link is saved only in that browser's
+localStorage, scoped to the signed-in account and channel
+(`ownerz_channel_links_v1`, at most 100 per account), so `/chats` Open
+works. It can be removed per channel, cleared for the account, or
+removed from channel Parameters; anyone using that browser profile
+could read localStorage, and reopening the full link saves it again.
+Cards without a saved link say so and accept the original full link
+once (Save & open) instead of pretending the bare address can open.
+The old `/app?tool=private_channels` deep link redirects there,
 and creation keeps the quote-gated catalog form via `?create=1`), HTTP
 `/api/private-channels`, MCP `create_private_channel` /
 `list_private_channels`, chat page `/channel/<id>#k=<secret>`.

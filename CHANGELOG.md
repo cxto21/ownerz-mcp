@@ -4,6 +4,9 @@ One entry per release. Tag `vX.Y.Z` must equal `package.json`
 version (`npm run check:version`). See `docs/devops.md`.
 
 ## Unreleased
+- Fixed: private chats list now opens channels. Creating or opening a full `#k=` link saves it only in that browser, scoped to the account (`ownerz_channel_links_v1`, bounded, removable per channel or clear-all); the secret still never reaches Ownerz servers. Cards without a saved link say so honestly and accept the original full link once (Save & open) instead of linking to the bare channel address.
+- Added: Project Memory stable human ids (`TASK-1`, `DECISION-1`, `DOC-1`, `MILESTONE-1`, `QUESTION-1`) assigned once per project/kind, shown on kanban cards with Copy ID and an expandable detail (display id + full `item_id`), searchable, and used in markdown export frontmatter/file names. Deletes never renumber or reuse an id.
+- Migrations: `0054_project_item_display_seq.sql` (apply before/with deploy).
 
 ## v0.32.68 - 2026-12-22
 - Added: external registered-tool payments on Starknet mainnet, public mode only server-enforced (creator-issued quote verified against mainnet registry, escrow v2 payment link, one-time invocation token hash-only, payout to creator, never Ownerz credits; ~USD 10/invocation plus mainnet caps). Sepolia keeps public/private STRK20. Private mainnet awaits helper v3 estimate/approval.

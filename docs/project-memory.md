@@ -94,16 +94,30 @@ same key with different input is a 409, replay never recharges).
 Updates accept `expected_version` as a compare-and-swap guard;
 a stale version is a 409 with no charge.
 
+## Item ids
+
+Every item gets a stable human id at creation, numbered per project
+and kind: `TASK-1`, `DECISION-1`, `DOC-1`, `MILESTONE-1`,
+`QUESTION-1` (migration `0054_project_item_display_seq.sql`, backfilled
+in creation order). It is returned as `display_id` (with
+`display_seq`) by create/list/board/search/inbox/detail/update/move/
+answer, shown on kanban cards with Copy ID and in the expandable card
+detail next to the full `item_id`, and search matches it (for example
+`TASK-1`). Deletes never renumber surviving items and a deleted number
+is never reused. The full `item_id` remains the API/MCP identifier for
+update/move/delete/answer calls.
+
 ## Export format
 
 Each item becomes a markdown file with YAML frontmatter (`id` like
-`task-1`, `title`, `status` — task columns export as `Backlog`,
+`task-1`, `display_id: "TASK-1"`, `title`, `status` — task columns export as `Backlog`,
 `To Do`, `In Progress`, `Review`, `Done` — dates, labels, priority,
 assignee, milestone, due date, and the Ownerz id), a Description
 section, an Acceptance Criteria checklist for tasks, and an Answer
 section for answered questions. File names are
 `backlog/tasks/task-1 - <slug>.md` and likewise for the other kinds,
-numbered in creation order per kind.
+using the stable display sequence, so paged exports and exports after
+deletes keep the same file identity as the board.
 
 ## Project journal (hash chain)
 
