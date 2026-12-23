@@ -90,6 +90,22 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
     { name: "domain", type: "input", label: "Domain", placeholder: "example.com", hint: "Public Certificate Transparency records via crt.sh, queried from Ownerz. Free, cached 1 hour." },
     { name: "limit", type: "number", label: "Certificates (1-200)", optional: true, defaultValue: "50" , min: 1, max: 200, step: 1 },
   ],
+  invoice_pdf: [
+    { name: "seller", type: "input", label: "Seller", placeholder: "Name / business" },
+    { name: "client", type: "input", label: "Client", placeholder: "Name / business" },
+    { name: "invoice_number", type: "input", label: "Invoice number", placeholder: "INV-001" },
+    { name: "date", type: "input", label: "Date", placeholder: "2026-12-23" },
+    { name: "due_date", type: "input", label: "Due date", optional: true, placeholder: "2027-01-06" },
+    { name: "currency", type: "input", label: "Currency", defaultValue: "USD" },
+    { name: "items", type: "text", label: "Items JSON", placeholder: '[{"description":"Design","quantity":"2","unit_price":"50.00"}]', hint: "Exact decimal totals. Not tax or legal advice." },
+    { name: "tax_percent", type: "input", label: "Tax %", optional: true, defaultValue: "0", min: 0, max: 100, step: 0.01 },
+    { name: "discount_percent", type: "input", label: "Discount %", optional: true, defaultValue: "0", min: 0, max: 100, step: 0.01 },
+    { name: "payment_link", type: "input", label: "Payment link (optional)", optional: true, placeholder: "https://..." },
+    { name: "notes", type: "input", label: "Notes (optional)", optional: true },
+  ],
+  file_reputation: [
+    { name: "sha256", type: "input", label: "SHA-256 hash", placeholder: "64 hex characters", hint: "Hash only, never the file. A hash can identify a known file. Unknown does not mean safe: new or modified malware will not match. No guarantee; you remain responsible before opening or executing." },
+  ],
   wikipedia_search: [
     { name: "query", type: "input", label: "Search Wikipedia", placeholder: "Starknet, photosynthesis, black holes…",
       hint: "Official Wikimedia API via Ownerz proxy: the query leaves from Ownerz, not your IP. Free, cached 1 hour. Extracts are CC BY-SA 4.0." },
@@ -233,7 +249,7 @@ const ACCOUNT_TOOLS = [
     execution: "hosted", availability: "live", privacyLevel: "account",
     provider: "ownerz", retention: "ciphertext_until_expiry", runMode: "panel", runLabel: "Create paid file unlock",
     params: [
-      { name: "file", type: "file", label: "File to sell (up to 5 MB)", hint: "Encrypted in this tab before upload. Filename stays encrypted until the buyer pays." },
+      { name: "file", type: "file", label: "File to sell (up to 5 MB)", hint: "Before encryption, this tab sends only the SHA-256 fingerprint for a best-effort known-malware check and blocks known matches. A hash can identify a known file. Unknown does not mean safe; you remain responsible for what you sell. Filename stays encrypted until the buyer pays." },
       { name: "title", type: "input", label: "Public title", placeholder: "What the buyer sees before paying" },
       { name: "password", type: "password", label: "Password (optional)", optional: true, placeholder: "Share it through a different channel than the link",
         hint: "Optional. Only password holders can pay or download. Derived locally with PBKDF2-HMAC-SHA-512; Ownerz stores only a SHA-512 verifier, never the password." },
