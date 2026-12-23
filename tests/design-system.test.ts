@@ -160,6 +160,11 @@ describe("original Ownerz design system", () => {
       expect(nav).toContain(">" + label + "</a>");
     const bottom = nav.slice(nav.indexOf("ownerz-bottomnav"));
     expect(bottom.indexOf("Menu")).toBeLessThan(bottom.indexOf("Catalog"));
+    expect(nav).toContain('id="navConnect">Connect wallet</button>');
+    expect(nav).toContain('id="walletConnectBtn"');
+    expect(nav).toContain('id="ownerzSideClose" aria-label="Close menu"');
+    expect(nav).toContain('id="ownerzBackdrop"');
+    expect(nav).toContain("bd.addEventListener('click',closeDrawer)");
     }
   });
   it("ships inside the shared navbar CSS for every route", () => {
