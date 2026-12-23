@@ -17,7 +17,16 @@ import { authNetwork } from "./network";
 // 100 KB memory for a year is 3 + 10 x 13 = 133 credits (USD 1.33),
 // margin above 99.9% over storage even with the free quota exhausted.
 // Account caps bound total hosted bytes so storage can never grow
-// unbounded: 5 MB and 500 memories per account.
+// unbounded: 5 MB and 500 memories per account per network.
+//
+// Network isolation (CFO P0): credits are per network, so a memory is
+// bound to the network that paid for it. There is no network column
+// yet (migration is a separate coordinated change), so the binding is
+// stored as a plaintext `network` field in the envelope JSON wrapper
+// next to input_hash and every read/write filters on it. Legacy rows
+// without the field predate mainnet and are treated as Sepolia-only:
+// Sepolia-funded memory can never be recalled/extended on mainnet,
+// and a corrupt/unknown network value matches neither network.
 //
 // Honest crypto: AES-256-GCM envelope at rest (fresh data key per
 // memory, wrapped by the server master key, versioned so the wrap layer
@@ -40,6 +49,16 @@ export const HOSTED_MEMORY = {
 const now = () => Math.floor(Date.now() / 1000);
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
 const DAY = 86_400;
+
+/** SQL predicate: row belongs to the bound network (legacy = Sepolia). */
+const NETWORK_PREDICATE =
+  "COALESCE(CASE WHEN json_valid(ciphertext) THEN json_extract(ciphertext, '$.network') END, 'starknet-sepolia') = ?";
+function rowNetwork(row: Record<string, unknown>): string {
+  try {
+    const parsed = JSON.parse(String(row.ciphertext)) as Record<string, unknown>;
+    return typeof parsed.network === "string" ? parsed.network : "starknet-sepolia";
+  } catch { return "starknet-sepolia"; }
+}
 
 export function hostedMemoryCredits(byteSize: number, retentionDays: number): number {
   // Fail closed on corrupt size/retention instead of pricing NaN credits.
@@ -136,7 +155,7 @@ export function quoteHostedMemory(input: Record<string, unknown>) {
     quote_credits: credits, usd_reference: credits / 100, byte_size: byteSize,
     retention_days: days, grace_days: HOSTED_MEMORY.graceDays,
     marginal_cost: "storage",
-    testnet_cap: "100,000 characters per memory, 5 MB and 500 memories per account, retention up to 365 days on Sepolia testnet.",
+    testnet_cap: "100,000 characters per memory, 5 MB and 500 memories per account per network, retention up to 365 days. A memory is bound to the network that paid for it and is only visible there.",
     pricing: "3 credits base + 1 credit per started 10 KB per started 30 days",
     local_alternative: "Local Private Brain remember is free in your own vault; hosted pays for Ownerz storage time.",
     crypto: "AES-256-GCM envelope at rest, PQC-ready versioned wrap layer (not full PQC). Worker sees plaintext in memory on write/recall; not end-to-end encrypted.",
@@ -162,6 +181,7 @@ function memoryView(row: Record<string, unknown>, at = now()) {
   const extendCredits = hostedMemoryCredits(Number(row.byte_size), 30);
   return {
     memory_id: String(row.id),
+    network: rowNetwork(row),
     status,
     byte_size: Number(row.byte_size),
     credits_paid: Number(row.credits_paid),
@@ -217,12 +237,15 @@ async function balanceOf(env: Env, auth: AuthContext): Promise<number | null> {
 
 /** Delete ciphertext past the grace period. Called by the daily cron and
  * opportunistically on list/notifications so warnings never outlive data. */
-export async function cleanupHostedMemories(env: Env, accountId?: string): Promise<number> {
+export async function cleanupHostedMemories(env: Env, accountId?: string, network?: string): Promise<number> {
   const timestamp = now();
-  const result = accountId
-    ? await env.DB.prepare("DELETE FROM hosted_memories WHERE account_id = ? AND grace_until <= ?")
-      .bind(accountId, timestamp).run()
-    : await env.DB.prepare("DELETE FROM hosted_memories WHERE grace_until <= ?").bind(timestamp).run();
+  const result = accountId && network
+    ? await env.DB.prepare(`DELETE FROM hosted_memories WHERE account_id = ? AND grace_until <= ? AND ${NETWORK_PREDICATE}`)
+      .bind(accountId, timestamp, network).run()
+    : accountId
+      ? await env.DB.prepare("DELETE FROM hosted_memories WHERE account_id = ? AND grace_until <= ?")
+        .bind(accountId, timestamp).run()
+      : await env.DB.prepare("DELETE FROM hosted_memories WHERE grace_until <= ?").bind(timestamp).run();
   return Number(result.meta.changes ?? 0);
 }
 
@@ -238,13 +261,18 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
   // New input commitments are SHA-512; legacy rows carry SHA-256 (64 hex)
   // and are still verified, constant-time, until they expire. A row with
   // no commitment cannot prove same-input replay, so it fails closed.
-  const commitment = JSON.stringify({ payload, days });
+  const network = authNetwork(auth);
+  const commitment = JSON.stringify({ payload, days, network });
   const inputHash = await sha512Hex(commitment);
   const replayView = async (existing: Record<string, unknown>) => {
     const stored = parseStoredEnvelope(existing);
     const storedHash = typeof stored.input_hash === "string" ? stored.input_hash : "";
-    const expected = storedHash.length === 64 ? await sha256Hex(commitment) : inputHash;
-    if (!storedHash || !timingSafeEqual(storedHash, expected)) {
+    const legacyCommitment = JSON.stringify({ payload, days });
+    const expected = storedHash.length === 64 ? await sha256Hex(legacyCommitment) : inputHash;
+    const legacyExpected = await sha512Hex(legacyCommitment);
+    const hashOk = storedHash && (timingSafeEqual(storedHash, expected)
+      || (rowNetwork(existing) === "starknet-sepolia" && timingSafeEqual(storedHash, legacyExpected)));
+    if (!hashOk) {
       throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
     }
     return { ...memoryView(existing), already_stored: true, credits_charged: 0,
@@ -252,19 +280,19 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
   };
   if (idempotencyKey) {
     const existing = await env.DB.prepare(
-      "SELECT * FROM hosted_memories WHERE account_id = ? AND idempotency_key = ?",
-    ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
+      `SELECT * FROM hosted_memories WHERE account_id = ? AND idempotency_key = ? AND ${NETWORK_PREDICATE}`,
+    ).bind(auth.accountId, idempotencyKey, network).first<Record<string, unknown>>();
     if (existing) return replayView(existing);
   }
   const totals = await env.DB.prepare(
-    "SELECT COUNT(*) AS n, COALESCE(SUM(byte_size), 0) AS bytes FROM hosted_memories WHERE account_id = ?",
-  ).bind(auth.accountId).first<Record<string, number>>();
+    `SELECT COUNT(*) AS n, COALESCE(SUM(byte_size), 0) AS bytes FROM hosted_memories WHERE account_id = ? AND ${NETWORK_PREDICATE}`,
+  ).bind(auth.accountId, network).first<Record<string, number>>();
   if (Number(totals?.n ?? 0) >= HOSTED_MEMORY.maxAccountMemories ||
       Number(totals?.bytes ?? 0) + byteSize > HOSTED_MEMORY.maxAccountBytes) {
     throw new OwnerzError("hosted_memory_cap_reached",
       `Hosted memory account cap reached (${HOSTED_MEMORY.maxAccountMemories} memories / 5 MB). Forget or let memories expire, or use free local Private Brain. No credits were charged.`, 429);
   }
-  for (const [subject, limit] of [[auth.accountId, HOSTED_MEMORY.dailyCap.account], ["global", HOSTED_MEMORY.dailyCap.global]] as const) {
+  for (const [subject, limit] of [[`${auth.accountId}:${network}`, HOSTED_MEMORY.dailyCap.account], ["global", HOSTED_MEMORY.dailyCap.global]] as const) {
     const result = await consumeRateLimit(env, { scope: "daily:hosted_memory", subject, limit, windowSeconds: DAY });
     if (!result.allowed) throw new OwnerzError("daily_cap_reached", "Hosted memory daily cap reached; no credits were charged.", 429);
   }
@@ -282,13 +310,13 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
          (id, account_id, api_key_id, idempotency_key, ciphertext, iv, envelope_version,
           byte_size, credits_paid, retention_days, status, created_at, expires_at, grace_until)
        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?
-        WHERE (SELECT COUNT(*) FROM hosted_memories WHERE account_id = ?) < ?
-          AND (SELECT COALESCE(SUM(byte_size), 0) FROM hosted_memories WHERE account_id = ?) + ? <= ?`,
+        WHERE (SELECT COUNT(*) FROM hosted_memories WHERE account_id = ? AND ${NETWORK_PREDICATE}) < ?
+          AND (SELECT COALESCE(SUM(byte_size), 0) FROM hosted_memories WHERE account_id = ? AND ${NETWORK_PREDICATE}) + ? <= ?`,
     ).bind(memoryId, auth.accountId, auth.apiKeyId, idempotencyKey,
-      JSON.stringify({ ...envelope, input_hash: inputHash }), envelope.iv, envelope.v,
+      JSON.stringify({ ...envelope, input_hash: inputHash, network }), envelope.iv, envelope.v,
       byteSize, credits, days, timestamp, expiresAt, expiresAt + HOSTED_MEMORY.graceDays * DAY,
-      auth.accountId, HOSTED_MEMORY.maxAccountMemories,
-      auth.accountId, byteSize, HOSTED_MEMORY.maxAccountBytes).run();
+      auth.accountId, network, HOSTED_MEMORY.maxAccountMemories,
+      auth.accountId, network, byteSize, HOSTED_MEMORY.maxAccountBytes).run();
     if (!inserted.meta.changes) {
       await refund(env, auth, credits, "hosted_memory_refund", memoryId, timestamp);
       throw new OwnerzError("hosted_memory_cap_reached",
@@ -301,8 +329,8 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
     // (already refunded) instead of surfacing a raw constraint error.
     if (idempotencyKey) {
       const raced = await env.DB.prepare(
-        "SELECT * FROM hosted_memories WHERE account_id = ? AND idempotency_key = ?",
-      ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
+        `SELECT * FROM hosted_memories WHERE account_id = ? AND idempotency_key = ? AND ${NETWORK_PREDICATE}`,
+      ).bind(auth.accountId, idempotencyKey, network).first<Record<string, unknown>>();
       if (raced) return replayView(raced);
     }
     throw error;
@@ -319,10 +347,11 @@ export async function rememberHosted(env: Env, auth: AuthContext, input: Record<
 }
 
 export async function listHostedMemories(env: Env, auth: AuthContext, input: { query?: unknown } = {}) {
-  await cleanupHostedMemories(env, auth.accountId);
+  const network = authNetwork(auth);
+  await cleanupHostedMemories(env, auth.accountId, network);
   const rows = await env.DB.prepare(
-    "SELECT * FROM hosted_memories WHERE account_id = ? ORDER BY expires_at ASC LIMIT 500",
-  ).bind(auth.accountId).all<Record<string, unknown>>();
+    `SELECT * FROM hosted_memories WHERE account_id = ? AND ${NETWORK_PREDICATE} ORDER BY expires_at ASC LIMIT 500`,
+  ).bind(auth.accountId, network).all<Record<string, unknown>>();
   const query = scalarText(input.query, "query").trim().toLowerCase();
   if (query.length > 1_000) throw new OwnerzError("invalid_input", "query is too long");
   const memories = [];
@@ -351,13 +380,13 @@ export async function listHostedMemories(env: Env, auth: AuthContext, input: { q
 }
 
 export async function recallHosted(env: Env, auth: AuthContext, input: { memory_id?: unknown; query?: unknown }) {
-  await cleanupHostedMemories(env, auth.accountId);
+  await cleanupHostedMemories(env, auth.accountId, authNetwork(auth));
   const memoryId = scalarText(input.memory_id, "memory_id");
   if (memoryId.length > 128) throw new OwnerzError("invalid_input", "memory_id is too long");
   if (memoryId) {
-    const row = await env.DB.prepare("SELECT * FROM hosted_memories WHERE id = ? AND account_id = ?")
-      .bind(memoryId, auth.accountId).first<Record<string, unknown>>();
-    if (!row) throw new OwnerzError("memory_not_found", "Hosted memory not found for this account (it may have expired past grace and been deleted)", 404);
+    const row = await env.DB.prepare(`SELECT * FROM hosted_memories WHERE id = ? AND account_id = ? AND ${NETWORK_PREDICATE}`)
+      .bind(memoryId, auth.accountId, authNetwork(auth)).first<Record<string, unknown>>();
+    if (!row) throw new OwnerzError("memory_not_found", "Hosted memory not found for this account on this network (it may have expired past grace and been deleted, or was stored on the other network)", 404);
     const payload = await decryptStored(env, row);
     return { ...memoryView(row), text: payload.text, source: payload.source, tags: payload.tags, credits_charged: 0 };
   }
@@ -369,11 +398,12 @@ export async function extendHostedMemory(env: Env, auth: AuthContext, input: Rec
   const memoryId = memoryIdOf(input.memory_id);
   const days = retentionDays(input.days ?? input.retention_days, HOSTED_MEMORY.extendOptionsDays, "days");
   const timestamp = now();
-  const row = await env.DB.prepare("SELECT * FROM hosted_memories WHERE id = ? AND account_id = ?")
-    .bind(memoryId, auth.accountId).first<Record<string, unknown>>();
-  if (!row) throw new OwnerzError("memory_not_found", "Hosted memory not found for this account", 404);
+  const network = authNetwork(auth);
+  const row = await env.DB.prepare(`SELECT * FROM hosted_memories WHERE id = ? AND account_id = ? AND ${NETWORK_PREDICATE}`)
+    .bind(memoryId, auth.accountId, network).first<Record<string, unknown>>();
+  if (!row) throw new OwnerzError("memory_not_found", "Hosted memory not found for this account on this network", 404);
   if (Number(row.grace_until) <= timestamp) {
-    await cleanupHostedMemories(env, auth.accountId);
+    await cleanupHostedMemories(env, auth.accountId, network);
     throw new OwnerzError("memory_expired", "Hosted memory expired past its grace period and was deleted; store it again", 410);
   }
   const extendedCount = Number(row.extended_count ?? 0);
@@ -392,9 +422,9 @@ export async function extendHostedMemory(env: Env, auth: AuthContext, input: Rec
         SET expires_at = MAX(?, expires_at) + ?,
             grace_until = MAX(?, expires_at) + ? + ?, status = 'active',
             credits_paid = credits_paid + ?, extended_count = extended_count + 1, last_extended_at = ?
-      WHERE id = ? AND account_id = ? AND grace_until > ? AND extended_count = ?`,
+      WHERE id = ? AND account_id = ? AND grace_until > ? AND extended_count = ? AND ${NETWORK_PREDICATE}`,
   ).bind(timestamp, extendSeconds, timestamp, extendSeconds, graceSeconds,
-    credits, timestamp, memoryId, auth.accountId, timestamp, extendedCount).run();
+    credits, timestamp, memoryId, auth.accountId, timestamp, extendedCount, network).run();
   if (!update.meta.changes) {
     await refund(env, auth, credits, "hosted_memory_extend_refund", memoryId, timestamp);
     throw new OwnerzError("memory_extend_conflict", "Hosted memory changed concurrently or expired; credits refunded, retry the extend", 409);
@@ -410,17 +440,18 @@ export async function extendHostedMemory(env: Env, auth: AuthContext, input: Rec
 
 export async function forgetHosted(env: Env, auth: AuthContext, input: { memory_id?: unknown }) {
   const memoryId = memoryIdOf(input.memory_id);
-  const result = await env.DB.prepare("DELETE FROM hosted_memories WHERE id = ? AND account_id = ?")
-    .bind(memoryId, auth.accountId).run();
-  if (!result.meta.changes) throw new OwnerzError("memory_not_found", "Hosted memory not found for this account", 404);
+  const result = await env.DB.prepare(`DELETE FROM hosted_memories WHERE id = ? AND account_id = ? AND ${NETWORK_PREDICATE}`)
+    .bind(memoryId, auth.accountId, authNetwork(auth)).run();
+  if (!result.meta.changes) throw new OwnerzError("memory_not_found", "Hosted memory not found for this account on this network", 404);
   return { forgotten: memoryId, credits_charged: 0, note: "Ciphertext deleted. Retention already paid is not refunded." };
 }
 
 export async function hostedMemoryNotifications(env: Env, auth: AuthContext) {
-  await cleanupHostedMemories(env, auth.accountId);
+  const network = authNetwork(auth);
+  await cleanupHostedMemories(env, auth.accountId, network);
   const rows = await env.DB.prepare(
-    "SELECT * FROM hosted_memories WHERE account_id = ? ORDER BY expires_at ASC LIMIT 500",
-  ).bind(auth.accountId).all<Record<string, unknown>>();
+    `SELECT * FROM hosted_memories WHERE account_id = ? AND ${NETWORK_PREDICATE} ORDER BY expires_at ASC LIMIT 500`,
+  ).bind(auth.accountId, network).all<Record<string, unknown>>();
   const notes = notifications(rows.results);
   return {
     notifications: notes, expiring_soon: notes, count: notes.length,

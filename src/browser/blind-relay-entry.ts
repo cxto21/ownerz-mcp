@@ -236,9 +236,11 @@ export async function runPdfToTextViaRelay(opts: {
           }));
           break;
         case "job.accepted":
-          onStatus(frame.node_online
+          onStatus((frame.node_online
             ? "Job accepted; node online. Sending ciphertext chunks…"
-            : "Job accepted; node offline, ciphertext queued until expiry.");
+            : "Job accepted; node offline, ciphertext queued until expiry.")
+            + (Number.isInteger(frame.credits_charged)
+              ? ` ${frame.credits_charged} credits charged.` : ""));
           sealed.chunks.forEach((data, seq) => {
             ws.send(JSON.stringify({ type: "job.chunk", job_id: jobId, seq, data }));
           });
