@@ -1,4 +1,4 @@
-import { fromBase64, randomToken, sha256Hex, toBase64 } from "./crypto";
+import { fromBase64, randomToken, sha512Hex, toBase64 } from "./crypto";
 import { normalizeStarknetAddressOrNull } from "./payments";
 import { pageShell, qrSvg } from "./payment-links";
 import { FAVICON_VERSION } from "./site-meta";
@@ -103,8 +103,8 @@ async function validatePublicKeyJwk(raw: unknown): Promise<string> {
   const canonical = { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y };
   // Prove the point is on the P-256 curve before charging: coordinates
   // that merely decode to 32 bytes can otherwise register a name to a
-  // key nobody can ever sign with. (This is not proof of possession;
-  // see the registration protocol note in the module header.)
+  // key nobody can ever sign with. Registration additionally requires
+  // proof of possession over a server challenge (see below).
   try {
     await crypto.subtle.importKey("jwk", canonical, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
   } catch {
@@ -207,7 +207,7 @@ async function refund(env: Env, auth: AuthContext, credits: number, reference: s
 }
 
 async function fingerprint(jwkJson: string): Promise<string> {
-  return (await sha256Hex(jwkJson)).slice(0, 16);
+  return (await sha512Hex(jwkJson)).slice(0, 32);
 }
 
 async function publicView(row: Record<string, unknown>, origin: string) {
@@ -260,6 +260,37 @@ export async function checkUsername(env: Env, raw: unknown, origin: string) {
   };
 }
 
+
+async function registrationMessage(auth: AuthContext, username: string, publicKey: string, pqcPublicKey: string | null, nonce: string) {
+  return `OWNERZ_USERNAME_REGISTER_V1:${auth.accountId}:${username}:${await sha512Hex(publicKey)}:${pqcPublicKey ? await sha512Hex(pqcPublicKey) : "-"}:${nonce}`;
+}
+
+/** Issue a single-use registration proof-of-possession challenge. */
+export async function usernameRegistrationChallenge(env: Env, auth: AuthContext, input: Record<string, unknown>) {
+  const username = normalizeUsername(input.username);
+  const publicKey = await validatePublicKeyJwk(input.public_key_jwk);
+  const pqcPublicKey = await validatePqcPublicKeySpki(input.pqc_public_key_spki);
+  const existing = await env.DB.prepare("SELECT username FROM usernames WHERE username = ?").bind(username).first();
+  if (existing) throw new OwnerzError("username_taken", `@${username} is already registered`, 409);
+  const challengeId = id("uchal"); const nonce = randomToken(24); const ts = now();
+  await env.DB.prepare("DELETE FROM username_challenges WHERE username = ? AND expires_at <= ?").bind(username, ts).run();
+  const issued = await env.DB.prepare(
+    `INSERT INTO username_challenges (id, username, nonce, expires_at, created_at)
+     SELECT ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM username_challenges
+       WHERE username = ? AND used_at IS NULL AND expires_at > ?) < 20`,
+  ).bind(challengeId, username, nonce, ts + 300, ts, username, ts).run();
+  if (!issued.meta.changes) throw new OwnerzError("rate_limited", "Too many registration challenges for this username; wait and retry", 429);
+  return {
+    username: `@${username}`, challenge_id: challengeId, nonce, expires_at: ts + 300,
+    sign_this: await registrationMessage(auth, username, publicKey, pqcPublicKey, nonce),
+    algorithm: pqcPublicKey
+      ? "ECDSA P-256 with SHA-256, signature_base64 (raw r||s), AND ML-DSA-44, pqc_signature_base64; both over sign_this"
+      : "ECDSA P-256 with SHA-256, signature_base64 (raw r||s) over sign_this",
+    pqc_required: Boolean(pqcPublicKey),
+    required_signatures: pqcPublicKey ? ["ecdsa_p256", "ml_dsa_44"] : ["ecdsa_p256"],
+  };
+}
+
 export async function registerUsername(env: Env, auth: AuthContext, input: Record<string, unknown>, origin: string) {
   const username = normalizeUsername(input.username);
   const publicKey = await validatePublicKeyJwk(input.public_key_jwk);
@@ -291,6 +322,22 @@ export async function registerUsername(env: Env, auth: AuthContext, input: Recor
   if (existing) throw new OwnerzError("username_taken", `@${username} is already registered`, 409);
   const owned = await env.DB.prepare("SELECT COUNT(*) AS n FROM usernames WHERE account_id = ?").bind(auth.accountId).first<Record<string, number>>();
   if (Number(owned?.n ?? 0) >= 5) throw new OwnerzError("too_many_usernames", "At most 5 usernames per account in the lab", 429);
+  // Proof of possession is mandatory for every new registration and is
+  // verified before charging. The challenge binds account, username,
+  // and both public keys, so a proof cannot be replayed for another
+  // name, account, or key. Idempotent replays above need no new proof.
+  const challengeId = typeof input.challenge_id === "string" && input.challenge_id.length <= 128 ? input.challenge_id : "";
+  const challenge = challengeId
+    ? await env.DB.prepare("SELECT * FROM username_challenges WHERE id = ? AND username = ?").bind(challengeId, username).first<Record<string, unknown>>()
+    : null;
+  const challengeExpires = Number(challenge?.expires_at);
+  if (!challenge || challenge.used_at || !Number.isFinite(challengeExpires) || challengeExpires <= now()
+      || typeof challenge.nonce !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(challenge.nonce)) {
+    throw new OwnerzError("registration_proof_required", "Registration requires proof of possession: request a registration challenge, sign sign_this with the private key(s), then retry with challenge_id and signature_base64 (plus pqc_signature_base64 for a dual credential). No credits were charged.", 409);
+  }
+  await verifyUsernameProof(
+    { public_key_jwk: publicKey, pqc_public_key_spki: pqcPublicKey },
+    await registrationMessage(auth, username, publicKey, pqcPublicKey, challenge.nonce), input);
   const ts = now();
   await charge(env, auth, credits, `username:${username}`, ts);
   let inserted;
@@ -335,6 +382,7 @@ export async function registerUsername(env: Env, auth: AuthContext, input: Recor
     await refund(env, auth, credits, `username:${username}`, ts);
     throw new OwnerzError("too_many_usernames", "At most 5 usernames per account in the lab; credits refunded", 429);
   }
+  await env.DB.prepare("UPDATE username_challenges SET used_at = ? WHERE id = ? AND used_at IS NULL").bind(now(), challengeId).run();
   const row = await env.DB.prepare("SELECT * FROM usernames WHERE username = ?").bind(username).first<Record<string, unknown>>();
   const view = await publicView(row!, origin);
   const balanceCredits = await availableCredits(env, auth);
