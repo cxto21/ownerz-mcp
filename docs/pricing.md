@@ -115,7 +115,14 @@ deleted by the daily cron.
 Marketplace / paid file unlock pricing: listing fee 2 credits base +
 1 per started MiB per day (1/7/30 days), plus a listed-visibility
 premium of 2 credits per day; the fee includes retention through the
-7-day post-payment download window. Stored listing ciphertext is
+7-day post-payment download window. Sellers can extend before expiry
+by 1, 7, or 30 days at the same added size x time rate plus listed
+premium (no creation base fee), up to a 90-day horizon cap; extension
+preserves the original listed_at, so age badge/reputation cannot be
+reset or manufactured by paying for more time. Listing reputation is
+transparent: 20 base + up to 40 age (5/week) + up to 40 sales
+(8/sale) - 20 per dispute, clamped 0-100, sortable/filterable in
+/marketplace and list_marketplace. Stored listing ciphertext is
 globally capped at 512 MiB. Legacy single-buyer downloads cap at 100;
 marketplace orders default to 5 downloads per order, seller-settable
 up to 100. Commission honesty: the legacy checkout on both networks
