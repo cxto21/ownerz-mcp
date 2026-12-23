@@ -133,7 +133,6 @@ body::before{filter:blur(22px) saturate(1.3) brightness(1.02)}
 .home-filters{-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
 @media(min-width:1280px){
  .ownerz-sidebar{width:208px}body{padding-left:208px}
- .ownerz-sidebar nav a:nth-child(n+7){display:none}
  main{padding:8px 14px 48px!important}
  header.brand{min-height:52px;padding:5px 12px!important}
  header.brand img{width:128px!important;height:38px!important}
@@ -148,7 +147,6 @@ body::before{filter:blur(22px) saturate(1.3) brightness(1.02)}
 }
 @media(min-width:1024px) and (max-width:1279px){
  .ownerz-sidebar{width:188px;padding:14px 12px 24px}body{padding-left:188px}
- .ownerz-sidebar nav a:nth-child(n+7){display:none}
  .ownerz-sidebar .side-note{font-size:12px}
  main{padding:8px 12px 44px!important}
  header.brand{min-height:52px;padding:5px 12px!important}
@@ -174,7 +172,6 @@ body::before{filter:blur(22px) saturate(1.3) brightness(1.02)}
  .ownerz-sidebar .side-kick{display:none}
  .ownerz-sidebar nav a{font-size:0;text-align:center;padding:11px 0;letter-spacing:0}
  .ownerz-sidebar nav a::first-letter{font-size:14px;font-family:var(--font-display)}
- .ownerz-sidebar nav a:nth-child(n+7){display:none}
  main{padding:8px 12px 44px!important}
  .hero{min-height:116px;padding:14px 18px!important;margin:8px 0 10px!important}
  .hero>*{max-width:72%}
