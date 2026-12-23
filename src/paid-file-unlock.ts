@@ -47,6 +47,13 @@ export const PAID_FILE_UNLOCK = {
   maxCiphertextChunkChars: 360_000,
   ttlOptions: [86_400, 604_800, 2_592_000] as const,
   downloadWindowAfterPaidSeconds: 7 * 86_400,
+  // CFO P0 caps: listed visibility is a paid premium, stored listing
+  // ciphertext is globally bounded (D1 holds base64 chunks, so this
+  // stays far below the D1 ceiling), and legacy single-buyer downloads
+  // are capped instead of effectively unlimited.
+  listedPremiumCreditsPerDay: 2,
+  maxGlobalStoredCiphertextBytes: 512 * 1024 * 1024,
+  maxBuyerDownloads: 100,
   // Optional password gate: client-side PBKDF2-HMAC-SHA-512 derivation,
   // server stores only SHA-512(derived key) as verifier. PQC-ready by
   // layer: SHA-512 and AES-256-GCM are PQ-resistant; no password or
@@ -61,7 +68,7 @@ const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", 
 const CRYPTO_NOTE =
   "File encrypted in the seller's browser (AES-256-GCM chunks, filename included); plaintext never uploads. Ownerz escrows the file key wrapped by its master key and releases it only after verified payment: key escrow, not end-to-end encryption against Ownerz.";
 
-export function paidFileUnlockCredits(sizeBytes: number, ttlSeconds: number): number {
+export function paidFileUnlockCredits(sizeBytes: number, ttlSeconds: number, visibility?: unknown): number {
   if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > PAID_FILE_UNLOCK.maxFileBytes) {
     throw new OwnerzError("invalid_input", `File size must be 1-${PAID_FILE_UNLOCK.maxFileBytes} bytes`);
   }
@@ -69,8 +76,16 @@ export function paidFileUnlockCredits(sizeBytes: number, ttlSeconds: number): nu
     throw new OwnerzError("invalid_expiry", "expires_in_seconds must be 86400, 604800, or 2592000 (1, 7, or 30 days)");
   }
   const days = ttlSeconds / 86_400;
-  return 2 + Math.ceil(sizeBytes / (1024 * 1024)) * days;
+  const listedPremium = visibility === "listed"
+    ? PAID_FILE_UNLOCK.listedPremiumCreditsPerDay * days : 0;
+  return 2 + Math.ceil(sizeBytes / (1024 * 1024)) * days + listedPremium;
 }
+
+/** Honest commission copy: the legacy single-buyer checkout (both
+ * networks, incl. mainnet) pays the seller 100% via escrow; the 2.1%
+ * split exists only on Sepolia CheckoutV3 marketplace orders. */
+export const COMMISSION_NOTE =
+  "No Ownerz commission on this checkout: the seller receives 100% via escrow (operator release). The 2.1% split applies only to Sepolia CheckoutV3 marketplace orders, never to legacy or mainnet unlocks.";
 
 /**
  * Strict canonical base64 (standard or URL-safe, never mixed).
@@ -253,7 +268,7 @@ async function publicView(env: Env, row: Record<string, unknown>, origin: string
     created_at: Number(row.created_at),
     paid_at: row.link_paid_at ? Number(row.link_paid_at) : null,
     downloads: Number(row.downloads ?? 0),
-    password_protected: Boolean(row.password_verifier), sale_mode: row.sale_mode ?? "sale", visibility: row.visibility ?? "unlisted", preview_text: row.preview_text ?? null, license_terms: row.license_terms ?? null, file_sha256: row.file_sha256 ?? null, commission_percent: Number(row.commission_bps ?? 210)/100, dispute_status: row.dispute_status ?? "none", dispute_until: row.dispute_until ?? null,
+    password_protected: Boolean(row.password_verifier), sale_mode: row.sale_mode ?? "sale", visibility: row.visibility ?? "unlisted", preview_text: row.preview_text ?? null, license_terms: row.license_terms ?? null, file_sha256: row.file_sha256 ?? null, commission_percent: 0, commission_note: COMMISSION_NOTE, dispute_status: row.dispute_status ?? "none", dispute_until: row.dispute_until ?? null,
     // Canonical salt only; a malformed stored salt is never reflected
     // into the page or API response.
     password_salt: row.password_verifier
@@ -275,15 +290,19 @@ export async function quotePaidFileUnlock(input: Record<string, unknown>) {
   // input, not a smaller file than the seller declared.
   const size = numericInput(input.plaintext_size);
   const ttl = numericInput(input.expires_in_seconds ?? 604_800);
-  const credits = paidFileUnlockCredits(size, ttl);
+  const visibility = ["listed", "unlisted", "private"].includes(String(input.visibility))
+    ? String(input.visibility) : "unlisted";
+  const credits = paidFileUnlockCredits(size, ttl, visibility);
   return {
-    plaintext_size: size, expires_in_seconds: ttl,
+    plaintext_size: size, expires_in_seconds: ttl, visibility,
     chunk_bytes: PAID_FILE_UNLOCK.chunkBytes,
     chunk_count: Math.ceil(size / PAID_FILE_UNLOCK.chunkBytes),
     storage_credits: credits, usd_reference: credits / 100,
     marginal_cost: "storage", networks: ["starknet-sepolia", "starknet-mainnet"],
     testnet_cap: "File up to 5 MB, listing up to 30 days, on Sepolia testnet or mainnet. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper).",
-    pricing: "Transfer: size × TTL. Sale: listing size × time + margin, plus 2.1% commission. Seller storage listing fee: 2 credits base + 1 per started MiB per day listed. The sale price itself is paid by the buyer to the seller address via escrow; no credits are issued for the sale.",
+    pricing: "Seller storage listing fee: 2 credits base + 1 per started MiB per day listed, plus a listed-visibility premium of 2 credits per day. The fee includes retention through the 7-day post-payment download window. No Ownerz commission on this checkout (seller receives 100% via escrow); the 2.1% split applies only to Sepolia CheckoutV3 marketplace orders. The sale price itself is paid by the buyer to the seller address via escrow; no credits are issued for the sale.",
+    commission_percent: 0, commission_note: COMMISSION_NOTE,
+    max_buyer_downloads: PAID_FILE_UNLOCK.maxBuyerDownloads,
     crypto: CRYPTO_NOTE,
   };
 }
@@ -349,12 +368,13 @@ export async function createPaidFileUnlock(
   const description = boundedText(input.description, 5_000, "description").trim().slice(0, 500) || null;
   const size = numericInput(input.plaintext_size);
   const ttl = numericInput(input.expires_in_seconds ?? 604_800);
-  const credits = paidFileUnlockCredits(size, ttl); // validates size + ttl before any charge
+  paidFileUnlockCredits(size, ttl); // validates size + ttl before any charge
   const mode = normalizePaymentLinkMode(input.mode);
   const { currency, amountKey } = validateSaleAmount(input);
   const passwordGate = parsePasswordGate(input);
   const saleMode = input.sale_mode === "transfer" ? "transfer" : "sale";
   const visibility = ["listed","unlisted","private"].includes(String(input.visibility)) ? String(input.visibility) : (passwordGate ? "private" : "unlisted");
+  const credits = paidFileUnlockCredits(size, ttl, visibility);
   if (visibility === "private" && !passwordGate) throw new OwnerzError("invalid_input", "Private listings require a password gate");
   const previewText = boundedText(input.preview_text, 2000, "preview_text").trim().slice(0,500) || null;
   const licenseTerms = boundedText(input.license_terms, 4000, "license_terms").trim().slice(0,1000) || null;
@@ -406,8 +426,8 @@ export async function createPaidFileUnlock(
   // Idempotency hash v2 (SHA-512): every field that changes the stored
   // listing is covered, including IVs and the full password gate, with
   // the amount normalized so "5" and "5.00" replay instead of conflict.
-  const inputHash = await sha512Hex(JSON.stringify({
-    v: 2, title, description, size, ttl, mode, currency, amount: amountKey,
+  const hashBase = {
+    title, description, size, ttl, mode, currency, amount: amountKey,
     metadataCiphertext, metadataIv,
     passwordGate: passwordGate
       ? { salt: passwordGate.salt, verifier: passwordGate.verifier, iterations: passwordGate.iterations }
@@ -416,7 +436,12 @@ export async function createPaidFileUnlock(
     chunks: await Promise.all(cleanChunks.map(async (c) => ({
       ciphertext: await sha512Hex(c.ciphertext), iv: c.iv,
     }))),
-  }));
+  };
+  // v3 binds visibility/sale_mode (listed premium): replaying a key
+  // with different visibility conflicts instead of silently returning
+  // the cheaper listing. v2 rows still replay on identical input.
+  const inputHash = await sha512Hex(JSON.stringify({ v: 3, ...hashBase, saleMode, visibility }));
+  const v2InputHash = await sha512Hex(JSON.stringify({ v: 2, ...hashBase }));
   // Legacy v1 hash, accepted only when matching a pre-v2 stored row so
   // an in-flight replay still resolves instead of conflicting. New
   // rows always store v2.
@@ -433,8 +458,9 @@ export async function createPaidFileUnlock(
   const hashMatches = (stored: unknown) => {
     const value = String(stored ?? "");
     const current = timingSafeEqual(value, inputHash);
+    const v2 = timingSafeEqual(value, v2InputHash);
     const legacy = timingSafeEqual(value, legacyInputHash);
-    return current || legacy;
+    return current || v2 || legacy;
   };
   const existingReplay = async () => {
     if (!idempotencyKey) return null;
@@ -461,6 +487,13 @@ export async function createPaidFileUnlock(
   if (Number(active?.n ?? 0) >= PAYMENT_LINK_MAX_ACTIVE) {
     throw new OwnerzError("too_many_active_links", `At most ${PAYMENT_LINK_MAX_ACTIVE} active payment links per account`, 429);
   }
+  const stored = await env.DB.prepare(
+    "SELECT COALESCE(SUM(ciphertext_size), 0) AS bytes FROM paid_file_unlocks WHERE wrapped_key_ciphertext IS NOT NULL",
+  ).bind().first<Record<string, number>>();
+  if (Number(stored?.bytes ?? 0) + ciphertextBytes > PAID_FILE_UNLOCK.maxGlobalStoredCiphertextBytes) {
+    throw new OwnerzError("listing_storage_cap_reached",
+      "Global listing ciphertext storage cap reached; retry after expired listings are cleaned up. No credits were charged.", 429);
+  }
   const wrapped = await encryptResult(env, { file_key_base64: fileKey });
   const ts = now();
   const unlockId = id("unlock");
@@ -472,22 +505,35 @@ export async function createPaidFileUnlock(
       currency, mode, note: title, expires_in_seconds: ttl,
     }, origin) as Record<string, unknown>;
     paymentLinkId = String(link.payment_link_id);
-    await env.DB.batch([
+    // Atomic global byte cap: the listing row only inserts while total
+    // stored ciphertext stays under the cap; chunks insert only if the
+    // listing row exists, so a raced cap rejection leaves no orphans.
+    // commission_bps is 0 on this legacy checkout (seller gets 100%);
+    // the 2.1% CheckoutV3 split is snapshotted per marketplace order.
+    const batchResults = await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO paid_file_unlocks
            (id, seller_account_id, payment_link_id, idempotency_key, input_hash, title, description,
             plaintext_size, ciphertext_size, chunk_count, metadata_ciphertext, metadata_iv,
             wrapped_key_ciphertext, wrapped_key_iv, credits_paid, created_at, expires_at,
             password_salt, password_verifier, password_iterations, network, sale_mode, visibility, preview_text, license_terms, file_sha256, commission_bps)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0
+          WHERE (SELECT COALESCE(SUM(ciphertext_size), 0) FROM paid_file_unlocks
+                  WHERE wrapped_key_ciphertext IS NOT NULL) + ? <= ?`,
       ).bind(unlockId, auth.accountId, paymentLinkId, idempotencyKey, inputHash, title, description,
         size, ciphertextBytes, cleanChunks.length, metadataCiphertext, metadataIv,
         wrapped.ciphertext, wrapped.iv, credits, ts, ts + ttl,
-        passwordGate?.salt ?? null, passwordGate?.verifier ?? null, passwordGate?.iterations ?? null, network, saleMode, visibility, previewText, licenseTerms, fileSha256, saleMode === "sale" ? 210 : 0),
+        passwordGate?.salt ?? null, passwordGate?.verifier ?? null, passwordGate?.iterations ?? null, network, saleMode, visibility, previewText, licenseTerms, fileSha256,
+        ciphertextBytes, PAID_FILE_UNLOCK.maxGlobalStoredCiphertextBytes),
       ...cleanChunks.map((chunk, index) => env.DB.prepare(
-        "INSERT INTO paid_file_unlock_chunks (unlock_id, chunk_index, ciphertext, iv, byte_size) VALUES (?, ?, ?, ?, ?)",
-      ).bind(unlockId, index, chunk.ciphertext, chunk.iv, chunk.ciphertext.length)),
+        `INSERT INTO paid_file_unlock_chunks (unlock_id, chunk_index, ciphertext, iv, byte_size)
+         SELECT ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM paid_file_unlocks WHERE id = ?)`,
+      ).bind(unlockId, index, chunk.ciphertext, chunk.iv, chunk.ciphertext.length, unlockId)),
     ]);
+    if (!batchResults[0]?.meta?.changes) {
+      throw new OwnerzError("listing_storage_cap_reached",
+        "Global listing ciphertext storage cap reached; retry after expired listings are cleaned up. Listing fee refunded.", 429);
+    }
   } catch (error) {
     if (paymentLinkId) {
       await env.DB.prepare("DELETE FROM payment_links WHERE id = ?").bind(paymentLinkId).run().catch(() => undefined);
@@ -627,7 +673,7 @@ export async function releasePaidFileUnlockIntent(
   return { unlock_id: unlockId, ...released, claim_cleared: Boolean(cleared.meta.changes) };
 }
 
-async function downloadPayload(env: Env, row: Record<string, unknown>) {
+async function downloadPayload(env: Env, row: Record<string, unknown>, countBuyerDownload = true) {
   if (!row.wrapped_key_ciphertext || !row.wrapped_key_iv) {
     throw new OwnerzError("unlock_expired", "This file unlock expired and its ciphertext and wrapped key were deleted", 410);
   }
@@ -659,9 +705,15 @@ async function downloadPayload(env: Env, row: Record<string, unknown>) {
     throw new OwnerzError("invalid_state",
       "This file unlock's escrowed key is malformed; the seller must recreate the listing.", 409);
   }
-  await env.DB.prepare(
-    "UPDATE paid_file_unlocks SET downloads = downloads + 1 WHERE id = ? AND downloads < 1000000",
-  ).bind(String(row.id)).run();
+  if (countBuyerDownload) {
+    const counted = await env.DB.prepare(
+      "UPDATE paid_file_unlocks SET downloads = downloads + 1 WHERE id = ? AND downloads < ?",
+    ).bind(String(row.id), PAID_FILE_UNLOCK.maxBuyerDownloads).run();
+    if (!counted.meta.changes) {
+      throw new OwnerzError("download_limit_reached",
+        `This unlock reached its ${PAID_FILE_UNLOCK.maxBuyerDownloads} download limit`, 429);
+    }
+  }
   return {
     unlock_id: String(row.id),
     file_key_base64: unwrapped.file_key_base64,
@@ -686,7 +738,7 @@ export async function downloadPaidFileUnlock(
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
   assertUnlockNetwork(row, auth ?? null);
   const isSeller = Boolean(auth && String(row.seller_account_id) === auth.accountId);
-  if (isSeller) return { ...(await downloadPayload(env, row)), released_to: "seller" };
+  if (isSeller) return { ...(await downloadPayload(env, row, false)), released_to: "seller" };
   if (row.link_status !== "paid") {
     throw new OwnerzError("payment_required", "Pay the seller's price first: the decryption key is released only after verified payment", 402);
   }
@@ -760,13 +812,33 @@ export async function cleanupPaidFileUnlocks(env: Env): Promise<number> {
   const ts = now();
   // Unpaid and expired, or paid past the download window: delete
   // ciphertext and the wrapped key, keep only listing metadata.
-  const stale = await env.DB.prepare(
+  // Marketplace orders are protected independently of the template
+  // link: a listing with a paid/disputed order or a live per-order
+  // download window is never cleaned, even after listing expiry.
+  const orderGuard = `AND NOT EXISTS (
+        SELECT 1 FROM marketplace_orders o WHERE o.unlock_id = u.id AND (
+          o.status IN ('paid_hold', 'disputed')
+          OR COALESCE(o.download_until, 0) > ?
+        ))`;
+  const query = (guard: string) => env.DB.prepare(
     `SELECT u.id FROM paid_file_unlocks u JOIN payment_links l ON l.id = u.payment_link_id
       WHERE u.wrapped_key_ciphertext IS NOT NULL AND (
         (l.status != 'paid' AND u.expires_at <= ?)
         OR (l.status = 'paid' AND MAX(u.expires_at, COALESCE(l.paid_at, 0) + ?) <= ?)
-      ) LIMIT 200`,
-  ).bind(ts, PAID_FILE_UNLOCK.downloadWindowAfterPaidSeconds, ts).all<Record<string, unknown>>();
+      ) ${guard} LIMIT 200`,
+  );
+  let stale;
+  try {
+    stale = await query(orderGuard)
+      .bind(ts, PAID_FILE_UNLOCK.downloadWindowAfterPaidSeconds, ts, ts)
+      .all<Record<string, unknown>>();
+  } catch (error) {
+    // Pre-0045 databases have no orders table to protect.
+    if (!/no such table: marketplace_orders/i.test(String((error as Error)?.message ?? error))) throw error;
+    stale = await query("")
+      .bind(ts, PAID_FILE_UNLOCK.downloadWindowAfterPaidSeconds, ts)
+      .all<Record<string, unknown>>();
+  }
   for (const row of stale.results) {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM paid_file_unlock_chunks WHERE unlock_id = ?").bind(String(row.id)),

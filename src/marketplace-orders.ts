@@ -62,7 +62,8 @@ export { marketplaceCheckoutV3Config };
 export const MARKETPLACE_TAKE_RATE_BPS = 210; // 2.1% Ownerz, 97.9% seller
 export const MARKETPLACE_ORDER_TTL_SECONDS = 3600;
 export const MARKETPLACE_MAX_UNPAID_ORDERS_PER_LISTING = 100;
-export const MARKETPLACE_DEFAULT_MAX_DOWNLOADS = 10;
+export const MARKETPLACE_DEFAULT_MAX_DOWNLOADS = 5;
+export const MARKETPLACE_MAX_DOWNLOADS_CAP = 100;
 export const MARKETPLACE_DOWNLOAD_WINDOW_SECONDS = 7 * 86_400;
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -286,7 +287,7 @@ export async function updateMarketplaceListingTerms(
     return n;
   };
   const maxSales = boundedInt(input.max_sales, "max_sales", 1, 10_000);
-  const maxDownloads = boundedInt(input.max_downloads_per_order, "max_downloads_per_order", 1, 1000);
+  const maxDownloads = boundedInt(input.max_downloads_per_order, "max_downloads_per_order", 1, MARKETPLACE_MAX_DOWNLOADS_CAP);
   const disputeHours = boundedInt(input.dispute_window_hours, "dispute_window_hours", 1, 168);
   if (disputeHours === null) {
     throw new OwnerzError("invalid_input", "dispute_window_hours cannot be null");
@@ -446,7 +447,7 @@ export async function createMarketplaceOrder(
         split ? split.feeAtomic.toString() : null,
         split ? split.sellerAtomic.toString() : null,
         MARKETPLACE_TAKE_RATE_BPS, String(policyId), licenseSnapshotHash,
-        Number(row.max_downloads_per_order ?? MARKETPLACE_DEFAULT_MAX_DOWNLOADS),
+        Math.min(MARKETPLACE_MAX_DOWNLOADS_CAP, Math.max(1, Number(row.max_downloads_per_order ?? MARKETPLACE_DEFAULT_MAX_DOWNLOADS))),
         ts, expiresAt, config.escrow_address, config.helper_address,
         sellerAddress, tokenAddress),
     ]);

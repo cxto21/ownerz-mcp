@@ -170,7 +170,7 @@ ${navbarHtml("/projects")}
 <div class="content">
 <p class="tag">// Project Memory</p>
 <h1>Projects your agents remember.</h1>
-<p class="lede">Tasks, decisions, docs, milestones, and questions in one board. Small writes free; reads, search, and export free. Account-private, not for secrets.</p>
+<p class="lede">Tasks, decisions, docs, milestones, and questions in one board. 256 KB free, then size×time. Reads, search, and export free. Account-private, not for secrets.</p>
 <section class="panel"><h2>Projects</h2><div class="chips" id="projects"></div>
 <div class="row"><div><label for="projectName">Project name</label><input id="projectName" maxlength="120" placeholder="e.g. Golden" autocomplete="off"></div>
 <div><label for="projectDesc">Description (optional)</label><input id="projectDesc" maxlength="2000" placeholder="What is this project about?" autocomplete="off"></div>
