@@ -6,7 +6,15 @@
 // (unpdf, MIT/Apache-2.0 pdf.js build) runs locally in this tab:
 // plaintext PDF and extracted text never leave the browser except as
 // ML-KEM-768-sealed ciphertext to the requester's ephemeral key.
-import { extractText, getDocumentProxy } from "unpdf";
+// unpdf loads lazily from the pinned CDN build so the Worker bundle
+// stays deployable; parsing still runs locally in this tab.
+type UnpdfModule = typeof import("unpdf");
+let unpdfModule: Promise<UnpdfModule> | undefined;
+function loadUnpdf(): Promise<UnpdfModule> {
+  const specifier: string = "https://esm.sh/unpdf@3.1.0";
+  unpdfModule ??= import(/* @vite-ignore */ specifier) as Promise<UnpdfModule>;
+  return unpdfModule;
+}
 import {
   blindRelayNonce, decodeBlindRelayResult, encodeBlindRelayResult,
   encryptBlindRelayPayload, decryptBlindRelayPayload, generateBlindRelayKeypair,
@@ -37,6 +45,7 @@ function randomJobId(): string {
 
 async function pdfToTextLocal(bytes: Uint8Array): Promise<{ text: string; pages: number }> {
   if (bytes.length > BLIND_RELAY_MAX_REQUEST_PLAINTEXT_BYTES) throw new Error("pdf_too_large");
+  const { extractText, getDocumentProxy } = await loadUnpdf();
   let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
   try {
     pdf = await getDocumentProxy(bytes);
