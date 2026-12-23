@@ -29,7 +29,7 @@ const INTENT: Record<string, { slug: string; h1: string; query: string }> = {
   json_validate_repair: { slug: "json-validator", h1: "Validate and repair JSON online, free", query: "json validator" },
   summarize: { slug: "summarize-text-online", h1: "Summarize text online", query: "text summarizer" },
   wikipedia_search: { slug: "wikipedia-search", h1: "Search Wikipedia, free", query: "wikipedia search" },
-  file_reputation: { slug: "file-hash-reputation-check", h1: "File hash reputation check, free", query: "sha256 malware hash check" },
+  file_reputation: { slug: "file-hash-reputation-check", h1: "Ownerz Hashlookup, free", query: "sha256 malware hash check" },
   cert_search: { slug: "certificate-transparency-search", h1: "Certificate transparency search, free", query: "certificate transparency search" },
   proton_translate: { slug: "private-translate", h1: "Translate text privately with Proton Lumo", query: "private translator" },
   private_agent: { slug: "private-ai-agent", h1: "Private AI agent chat with Proton Lumo", query: "private ai agent" },

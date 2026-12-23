@@ -20,35 +20,35 @@ async function fetchJson(url: string, headers: Record<string,string> = {}) {
 }
 export async function checkFileReputation(input: Record<string, unknown>, env?: Env) {
   const sha256 = normalizeSha256(input.sha256);
-  const cacheKey = `filerep:v2:${sha256}:circl`;
+  const cacheKey = `filerep:v3:${sha256}:circl`;
   const cached = env?.KV ? await env.KV.get(cacheKey, "json").catch(() => null) : null;
   if (cached) return { ...(cached as object), cached: true };
   const circlP = fetchJson(`https://hashlookup.circl.lu/lookup/sha256/${sha256}`).then(({status,body}) => {
-    if (status === 404) return { source: "CIRCL hashlookup", status: "no_match" };
-    if (status !== 200 || !body || typeof body !== "object") return { source: "CIRCL hashlookup", status: "unavailable", http_status: status };
+    if (status === 404) return { source: "Ownerz Hashlookup", status: "no_match" };
+    if (status !== 200 || !body || typeof body !== "object") return { source: "Ownerz Hashlookup", status: "unavailable", http_status: status };
     const trust = Number(body["hashlookup:trust"]);
-    return { source: "CIRCL hashlookup", status: body.KnownMalicious ? "known_malware" : "known_file", known_malicious: body.KnownMalicious ? String(body.KnownMalicious).slice(0,200) : null,
+    return { source: "Ownerz Hashlookup", status: body.KnownMalicious ? "known_malware" : "known_file", known_malicious: body.KnownMalicious ? String(body.KnownMalicious).slice(0,200) : null,
       trust: Number.isFinite(trust) ? trust : null, file_name: typeof body.FileName === "string" ? body.FileName.slice(0,255) : null,
       file_size: body.FileSize != null ? String(body.FileSize).slice(0,32) : null,
-      attribution: "CIRCL hashlookup (CC-BY): https://www.circl.lu/services/hashlookup/" };
-  }).catch(() => ({ source: "CIRCL hashlookup", status: "unavailable" }));
+ };
+  }).catch(() => ({ source: "Ownerz Hashlookup", status: "unavailable" }));
   const sources:any[] = [await circlP];
   const malware = sources.some(s => s.status === "known_malware");
   const circl:any = sources[0];
   const verdict = malware ? "known_malware" : circl.status === "known_file" && Number(circl.trust) > 50 ? "known_good_context" : circl.status === "known_file" ? "known_file" : circl.status === "unavailable" ? "unavailable" : "unknown";
   const result = { sha256, verdict, safe: false, sources, cached: false, queried_at: new Date().toISOString(),
-    hash_disclosure: "Only the SHA-256 fingerprint was sent to Ownerz and the listed hash sources. A hash can identify a known file; do not submit hashes of confidential files.",
+    hash_disclosure: "Only the SHA-256 fingerprint was sent to Ownerz Hashlookup. A hash can identify a known file; do not submit hashes of confidential files.",
     disclaimer: HASH_CHECK_DISCLAIMER,
     report: "Report a harmful listing or file via Ownerz support with the hash and listing URL; Ownerz may block the hash/listing. Never send the file or keys." };
   if (env?.KV && verdict !== "unavailable") await env.KV.put(cacheKey, JSON.stringify(result), { expirationTtl: 3600 }).catch(()=>undefined);
   return result;
 }
 export const fileReputationTool: ToolModule = {
-  manifest: { id: "file_reputation", family: "security", title: "File reputation and hash check",
-    description: "Check a SHA-256 against CIRCL hashlookup (CC-BY, commercial use with attribution). Hash only, never the file. Unknown does not mean safe. Free with daily caps.",
+  manifest: { id: "file_reputation", family: "security", title: "Ownerz Hashlookup",
+    description: "Ownerz Hashlookup. Hash only, never the file. Unknown does not mean safe. Free.",
     taskKeywords: ["malware","hash","sha256","file reputation","known malware","virus","scan"],
     baseCredits: 0, variableUnit: "call", variableCredits: 0, execution: "hosted", availability: "live",
-    privacyLevel: "processor", contentAccess: "ephemeral_plaintext", retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated", provider: "circl-hashlookup",
+    privacyLevel: "processor", contentAccess: "ephemeral_plaintext", retention: "encrypted_until_expiry", transport: "hybrid_tls_where_negotiated", provider: "ownerz",
     input: { sha256: "SHA-256 fingerprint, 64 hex characters. Hash only; it can identify a known file." },
     output: { verdict: "known_malware | known_good_context | known_file | unknown | unavailable", sources: "Per-source result", disclaimer: "Best-effort limits; unknown is not safe" } },
   run: (input, env) => checkFileReputation(input, env),

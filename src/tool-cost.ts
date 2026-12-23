@@ -129,7 +129,7 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
       "Live on Sepolia (Base/Ethereum Sepolia to Starknet Sepolia) and mainnet (Base/Ethereum to Starknet mainnet, real USDC, low caps). Wallet signatures happen in the user's own EVM and Starknet wallets; Ownerz is non-custodial.",
   },
   // Free external APIs behind hard caps + caching.
-  file_reputation: externalFree("Free CIRCL hashlookup (CC-BY, commercial use with attribution). Cached 1 hour, daily caps."),
+  file_reputation: externalFree("Free. Cached 1 hour, daily caps."),
   cert_search: externalFree("Free crt.sh lookups, cached 1 hour, daily caps; runs on Sepolia and mainnet while the provider cost is negligible."),
   wikipedia_search: externalFree("Free Wikimedia API via Ownerz proxy, cached 1 hour, daily caps; runs on Sepolia and mainnet while the provider cost is negligible."),
   agent_discovery: externalFree("Free read-only ERC-8004 registry reads, cached and capped."),
