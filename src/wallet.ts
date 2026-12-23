@@ -3,7 +3,7 @@ import { getMessageHash } from "./starknet-hash";
 import { creditTopup, id, issueSessionCredential, now } from "./core";
 import { recordAuditEvent } from "./security";
 import { createWebSession } from "./session";
-import { decryptResult, sha256Hex, timingSafeEqual } from "./crypto";
+import { decryptResult, hashMatchesStored, timingSafeEqual } from "./crypto";
 import { OwnerzError, type Env } from "./types";
 import {
   assertNetworkMatchesChainId,
@@ -419,7 +419,7 @@ export async function verifyTopup(
     }
     if (!decrypted || typeof decrypted.secret !== "string" || !decrypted.secret
         || decrypted.secret.length > 256 || decrypted.intent_id !== intentId
-        || !timingSafeEqual(await sha256Hex(decrypted.secret), intent.secret_hash)) {
+        || !(await hashMatchesStored(decrypted.secret, intent.secret_hash))) {
       throw new OwnerzError("private_secret_mismatch", "Private intent secret does not match its stored hash", 409);
     }
     const beneficiaryForCommitment = normalizeStarknetAddressOrNull(storedField(intent.beneficiary_address)) ?? resolvePaymentConfig(env, network).beneficiaryAddress;
