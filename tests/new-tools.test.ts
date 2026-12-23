@@ -92,7 +92,7 @@ describe("/app modal workspace", () => {
     expect(html).toContain("openModal()");
     // Modal opens without scroll jump; the only scrollIntoView is the gift
     // trial handler scrolling to the wallet panel after a network switch.
-    expect(html.match(/scrollIntoView/g)?.length ?? 0).toBe(1);
+    expect(html.match(/scrollIntoView/g)?.length ?? 0).toBe(2); // + Connect wallet scroll (v0.32.78)
     expect(html).toContain("panel.scrollIntoView");
     expect(html).toContain('event.key === "Escape"');
     expect(html).toContain("popstate");
