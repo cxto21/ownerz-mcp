@@ -12,22 +12,31 @@
 // internal headers the Worker overwrites on the forwarded request
 // (a DO is reachable solely through its binding).
 import {
-  BLIND_RELAY_ALG, BLIND_RELAY_CHUNK_PLAINTEXT_BYTES, BLIND_RELAY_JOB_ID_RE,
-  BLIND_RELAY_MAX_ACTIVE_JOBS, BLIND_RELAY_MAX_NODE_SOCKETS,
-  BLIND_RELAY_MAX_REQUEST_PLAINTEXT_BYTES, BLIND_RELAY_MAX_REQUESTER_SOCKETS,
-  BLIND_RELAY_MAX_TTL_SECONDS, BLIND_RELAY_NODE_ERRORS, BLIND_RELAY_NODE_ID_RE,
-  BLIND_RELAY_TOOL, ML_KEM_768_PUBLIC_KEY_BYTES, clampBlindRelayTtl,
+  BLIND_RELAY_ALG, BLIND_RELAY_BASE_CREDITS, BLIND_RELAY_CHUNK_PLAINTEXT_BYTES,
+  BLIND_RELAY_CREDITS_PER_MIB, BLIND_RELAY_DAILY_JOBS_GLOBAL,
+  BLIND_RELAY_DAILY_JOBS_PER_ACCOUNT,
+  BLIND_RELAY_DAILY_REQUEST_BYTES_PER_ACCOUNT, BLIND_RELAY_JOB_ID_RE,
+  BLIND_RELAY_MAX_ACTIVE_JOBS, BLIND_RELAY_MAX_CREDITS,
+  BLIND_RELAY_MAX_NODE_SOCKETS, BLIND_RELAY_MAX_REQUEST_PLAINTEXT_BYTES,
+  BLIND_RELAY_MAX_REQUESTER_SOCKETS, BLIND_RELAY_MAX_TTL_SECONDS,
+  BLIND_RELAY_NODE_ERRORS, BLIND_RELAY_NODE_ID_RE, BLIND_RELAY_TOOL,
+  ML_KEM_768_PUBLIC_KEY_BYTES, blindRelayJobCredits, clampBlindRelayTtl,
   isBase64OfBytes, isBlindRelayNonce, parseBlindRelayFrame,
   validateBlindRelayChunk, validateBlindRelayHeader,
   type BlindRelayHeader, type BlindRelayJobStatus,
 } from "./blind-relay-protocol";
+import { debitCredits, refundCredits } from "./balances";
+import { isNetwork, type Network } from "./network";
 import { DurableObject } from "cloudflare:workers";
-import type { Env } from "./types";
+import { OwnerzError, type Env } from "./types";
 
 export interface BlindRelaySocketAttachment {
   role: "node" | "requester";
   accountId: string;
   nodeId?: string;
+  /** Credential network: jobs charge this network's balance only. */
+  network: Network;
+  apiKeyId?: string;
   violations: number;
 }
 
@@ -48,6 +57,10 @@ interface JobMeta {
   resultReceived: boolean[];
   resultCommitted: boolean;
   errorCode?: string;
+  creditsCharged: number;
+  network: Network;
+  apiKeyId?: string;
+  refunded?: boolean;
 }
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -73,7 +86,9 @@ export class BlindRelayDO extends DurableObject<Env> {
     const accountId = request.headers.get("x-ownerz-account-id") ?? "";
     const role = request.headers.get("x-ownerz-role");
     const nodeId = request.headers.get("x-ownerz-node-id") ?? undefined;
-    if (!accountId || (role !== "node" && role !== "requester")) {
+    const network = request.headers.get("x-ownerz-network") ?? "";
+    const apiKeyId = request.headers.get("x-ownerz-api-key-id") ?? undefined;
+    if (!accountId || (role !== "node" && role !== "requester") || !isNetwork(network)) {
       return Response.json({ error: "unauthorized" }, { status: 401 });
     }
     if (role === "node" && (!nodeId || !BLIND_RELAY_NODE_ID_RE.test(nodeId))) {
@@ -87,7 +102,9 @@ export class BlindRelayDO extends DurableObject<Env> {
     const [client, server] = [pair[0], pair[1]] as [WebSocket, RelaySocket];
     const tags = role === "node" ? [`role:node`, `node:${nodeId}`] : ["role:requester"];
     this.ctx.acceptWebSocket(server, tags);
-    const attachment: BlindRelaySocketAttachment = { role, accountId, nodeId, violations: 0 };
+    const attachment: BlindRelaySocketAttachment = {
+      role, accountId, nodeId, network, apiKeyId, violations: 0,
+    };
     server.serializeAttachment?.(attachment);
     this.send(server, {
       type: "hello", role, node_id: nodeId ?? null, alg: BLIND_RELAY_ALG,
@@ -97,6 +114,13 @@ export class BlindRelayDO extends DurableObject<Env> {
         max_request_plaintext_bytes: BLIND_RELAY_MAX_REQUEST_PLAINTEXT_BYTES,
         max_ttl_seconds: BLIND_RELAY_MAX_TTL_SECONDS,
         max_active_jobs: BLIND_RELAY_MAX_ACTIVE_JOBS,
+        daily_jobs_per_account: BLIND_RELAY_DAILY_JOBS_PER_ACCOUNT,
+        daily_request_bytes_per_account: BLIND_RELAY_DAILY_REQUEST_BYTES_PER_ACCOUNT,
+      },
+      pricing: {
+        base_credits: BLIND_RELAY_BASE_CREDITS,
+        credits_per_started_mib: BLIND_RELAY_CREDITS_PER_MIB,
+        max_credits: BLIND_RELAY_MAX_CREDITS,
       },
     });
     if (role === "node" && nodeId) {
@@ -182,25 +206,69 @@ export class BlindRelayDO extends DurableObject<Env> {
 
     const header = frame.header as BlindRelayHeader;
     const ts = now();
+    const credits = blindRelayJobCredits(header.plaintext_bytes);
     const meta: JobMeta = {
       id: jobId, accountId: att.accountId, nodeId, nonce: frame.nonce,
       replyPublicKey: frame.reply_public_key, header, status: "queued",
       createdAt: ts, expiresAt: ts + ttl,
       requestReceived: Array(header.total_chunks).fill(false),
       committed: false, resultReceived: [], resultCommitted: false,
+      creditsCharged: credits, network: att.network, apiKeyId: att.apiKeyId,
     };
-    // D1 insert is the durable nonce authority (UNIQUE account+nonce);
-    // if it fails the job does not exist and no ciphertext is accepted.
+    // Charge before any ciphertext is accepted, on the credential
+    // network only. Trial credits never fund relay jobs.
+    let balanceCredits: number | undefined;
     try {
-      await this.env.DB.prepare(
+      const debit = await debitCredits(this.env, att.accountId, att.network, credits, {
+        apiKeyId: att.apiKeyId, timestamp: ts, reverseOnLedgerFailure: true,
+        ledger: { kind: "blind_relay", reference: jobId, timestamp: ts },
+      });
+      balanceCredits = debit.available_credits;
+    } catch (error) {
+      const code = error instanceof OwnerzError ? error.code : "billing_failed";
+      this.send(ws, {
+        type: "error", code, job_id: jobId, credits_required: credits,
+      });
+      return;
+    }
+    // D1 insert is the durable nonce authority (UNIQUE account+nonce)
+    // and the atomic daily-cap gate: account jobs, global jobs, and
+    // account request bytes for the UTC day are checked in the same
+    // statement that creates the job row, so concurrent creates
+    // cannot overshoot. If it does not land, credits are refunded
+    // and no ciphertext is accepted.
+    const dayStart = Math.floor(ts / 86_400) * 86_400;
+    let inserted: { meta: { changes: number } };
+    try {
+      inserted = await this.env.DB.prepare(
         `INSERT INTO blind_relay_jobs
            (id, account_id, node_id, tool, alg, nonce, status,
             request_plaintext_bytes, request_chunks, created_at, expires_at)
-         VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)`,
+         SELECT ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?
+          WHERE (SELECT COUNT(*) FROM blind_relay_jobs
+                  WHERE account_id = ? AND created_at >= ?) < ?
+            AND (SELECT COUNT(*) FROM blind_relay_jobs
+                  WHERE created_at >= ?) < ?
+            AND (SELECT COALESCE(SUM(request_plaintext_bytes), 0)
+                   FROM blind_relay_jobs
+                  WHERE account_id = ? AND created_at >= ?) + ? <= ?`,
       ).bind(jobId, att.accountId, nodeId, BLIND_RELAY_TOOL, BLIND_RELAY_ALG,
-        meta.nonce, header.plaintext_bytes, header.total_chunks, ts, meta.expiresAt).run();
+        meta.nonce, header.plaintext_bytes, header.total_chunks, ts, meta.expiresAt,
+        att.accountId, dayStart, BLIND_RELAY_DAILY_JOBS_PER_ACCOUNT,
+        dayStart, BLIND_RELAY_DAILY_JOBS_GLOBAL,
+        att.accountId, dayStart, header.plaintext_bytes,
+        BLIND_RELAY_DAILY_REQUEST_BYTES_PER_ACCOUNT).run();
     } catch {
+      await this.refundJob(meta);
       return fail("nonce_reused");
+    }
+    if (!inserted.meta.changes) {
+      await this.refundJob(meta);
+      this.send(ws, {
+        type: "error", code: "daily_cap_reached", job_id: jobId,
+        credits_refunded: credits,
+      });
+      return;
     }
     await this.ctx.storage.put(metaKey(jobId), meta);
     await this.ctx.storage.put(`nonce:${meta.nonce}`, jobId);
@@ -209,6 +277,7 @@ export class BlindRelayDO extends DurableObject<Env> {
     this.send(ws, {
       type: "job.accepted", job_id: jobId, expires_at: meta.expiresAt,
       node_online: nodeSockets.length > 0,
+      credits_charged: credits, balance_credits: balanceCredits,
     });
     if (nodeSockets.length) {
       meta.status = "delivered";
@@ -422,6 +491,7 @@ export class BlindRelayDO extends DurableObject<Env> {
       ? String(frame.code) : "extraction_failed";
     meta.status = "failed";
     meta.errorCode = code;
+    await this.refundJob(meta);
     await this.saveMeta(meta);
     await this.updateJobRow(meta);
     // Ciphertext is no longer needed once the node has failed the job.
@@ -528,8 +598,19 @@ export class BlindRelayDO extends DurableObject<Env> {
     if (keys.length) await this.ctx.storage.delete(keys);
   }
 
+  /** Refund a job that never produced a committed result, once. */
+  private async refundJob(meta: JobMeta): Promise<void> {
+    if (meta.refunded || meta.resultCommitted || !(meta.creditsCharged > 0)) return;
+    meta.refunded = true;
+    await refundCredits(this.env, meta.accountId, meta.network, meta.creditsCharged, {
+      apiKeyId: meta.apiKeyId,
+      ledger: { kind: "blind_relay_refund", reference: meta.id, timestamp: now() },
+    }).catch(() => undefined);
+  }
+
   private async finishJob(meta: JobMeta, status: BlindRelayJobStatus): Promise<void> {
     meta.status = status;
+    if (status === "expired" || status === "cancelled") await this.refundJob(meta);
     await this.deleteChunks(meta);
     await this.ctx.storage.delete([metaKey(meta.id), `nonce:${meta.nonce}`]);
     await this.updateJobRow(meta, true);
