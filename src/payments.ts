@@ -37,6 +37,8 @@ export interface PaymentEnv {
   /** Mainnet slots: unset in production; setting them enables nothing. */
   MAINNET_CHECKOUT_CONTRACT_ADDRESS?: string;
   MAINNET_BENEFICIARY_ADDRESS?: string;
+  MAINNET_STRK20_POOL_ADDRESS?: string;
+  STARKNET_MAINNET_RPC_URL?: string;
   KV?: KVNamespace;
 }
 
@@ -125,7 +127,7 @@ export interface PoolFeeReading {
   pool_fee_strk_atomic: string;
   pool_fee_strk: string;
   source: "live_rpc" | "last_verified";
-  network: "starknet-sepolia";
+  network: Network;
   note: string;
 }
 
@@ -142,19 +144,26 @@ function formatStrkAtomic(atomic: bigint): string {
  * such — never presented as live. The wallet remains the authority at
  * signing time; a changed fee must be re-shown before signing.
  */
+export const MAINNET_POOL_FEE_FALLBACK_ATOMIC = 4_500_000_000_000_000_000n;
+
 export async function readPoolFee(
   env: PaymentEnv,
+  network: Network = DEFAULT_NETWORK,
   fetchFn: typeof fetch = fetch,
 ): Promise<PoolFeeReading> {
+  const mainnet = network === "starknet-mainnet";
+  const fallbackAtomic = mainnet ? MAINNET_POOL_FEE_FALLBACK_ATOMIC : STRK20_POOL_FEE_STRK_ATOMIC;
   const fallback = (note: string): PoolFeeReading => ({
-    pool_fee_strk_atomic: STRK20_POOL_FEE_STRK_ATOMIC.toString(),
-    pool_fee_strk: formatStrkAtomic(STRK20_POOL_FEE_STRK_ATOMIC),
+    pool_fee_strk_atomic: fallbackAtomic.toString(),
+    pool_fee_strk: formatStrkAtomic(fallbackAtomic),
     source: "last_verified",
-    network: "starknet-sepolia",
+    network,
     note,
   });
-  const pool = normalizeStarknetAddressOrNull(env.STRK20_POOL_ADDRESS);
-  const rpc = (env.STARKNET_RPC_URL ?? "").trim();
+  const pool = normalizeStarknetAddressOrNull(
+    mainnet ? env.MAINNET_STRK20_POOL_ADDRESS : env.STRK20_POOL_ADDRESS,
+  );
+  const rpc = ((mainnet ? env.STARKNET_MAINNET_RPC_URL : env.STARKNET_RPC_URL) ?? "").trim();
   if (!pool || !/^https:\/\//.test(rpc) || rpc.length > 2048) {
     return fallback("Pool fee last verified on-chain 2026-12-19; live read not configured. The wallet shows the fee before you sign.");
   }
@@ -186,8 +195,8 @@ export async function readPoolFee(
       pool_fee_strk_atomic: atomic.toString(),
       pool_fee_strk: formatStrkAtomic(atomic),
       source: "live_rpc",
-      network: "starknet-sepolia",
-      note: "Read live from the STRK20 pool (get_fee_amount) on Starknet Sepolia. Paid from shielded STRK on top of the amount; the wallet re-checks before signing.",
+      network,
+      note: `Read live from the STRK20 pool (get_fee_amount) on Starknet ${mainnet ? "mainnet" : "Sepolia"}. Paid from shielded STRK on top of the amount; the wallet re-checks before signing.`,
     };
   } catch {
     return fallback("Live pool-fee read failed; showing the fee last verified on-chain 2026-12-19. The wallet shows the fee before you sign.");

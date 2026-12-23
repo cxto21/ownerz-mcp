@@ -278,7 +278,7 @@ export function paymentSigningHtml(allowed: string, networkLabel?: string): stri
     .map((rung) => `<li>${rung.replace(/^\d+ · /, "")}</li>`).join("");
   const preflight = allowed === "public" ? "" :
     `<div class="preflight-ladder"><strong>Private payment preflight</strong><ol>${ladder}</ol><p class="small" id="poolFeeLive" role="status">Pool fee: 2 STRK shielded (last verified on-chain; checking live…)</p></div>
-<script>fetch("/api/pool-fee").then(function(r){return r.json()}).then(function(d){var el=document.getElementById("poolFeeLive");if(el)el.textContent="Pool fee: "+d.pool_fee_strk+" STRK shielded · "+(d.source==="live_rpc"?"read live from the pool":"last verified on-chain")+". "+d.note}).catch(function(){})</script>`;
+<script>fetch("/api/pool-fee?network="+(localStorage.getItem("ownerz_network_view")==="mainnet"?"starknet-mainnet":"starknet-sepolia")).then(function(r){return r.json()}).then(function(d){var el=document.getElementById("poolFeeLive");if(el)el.textContent="Pool fee: "+d.pool_fee_strk+" STRK shielded · "+(d.source==="live_rpc"?"read live from the pool":"last verified on-chain")+". "+d.note}).catch(function(){})</script>`;
   return `${signingSheetHtml("payment", networkLabel)}
 <div class="mode-consequence" style="border:1px solid rgba(112,145,255,.35);border-radius:2px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6;color:#d2ddf7;background:rgba(10,16,48,.38);text-align:left">${paymentModeConsequence(allowed, "2 STRK", networkLabel)}</div>
 ${preflight}`;

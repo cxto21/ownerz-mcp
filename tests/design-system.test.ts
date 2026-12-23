@@ -95,10 +95,11 @@ describe("original Ownerz design system", () => {
     expect(html).toContain('<b id="giftClaimTitle">Claim free trial</b>');
     expect(html).toContain('href="/season-1"');
     expect(html).toContain("25 credits · Sepolia testnet · once per wallet");
-    // Dynamic network labels: mainnet never shows a bare testnet claim.
-    expect(html).toContain("Trial lives on Sepolia");
-    expect(html).toContain("Switch to Sepolia to claim");
-    expect(html).toContain("__ownerzSetNetworkView('sepolia')");
+    // Network purity: in mainnet view the Sepolia trial and Season 1
+    // hide entirely instead of naming the other network.
+    expect(html).not.toContain("Trial lives on Sepolia");
+    expect(html).toContain("claim.style.display=main?'none':''");
+    expect(html).toContain('data-net-only="sepolia" href="/season-1"');
     expect(html).toContain("ownerz:network");
     expect(html).toContain("d.trial_claimed");
     expect(DESIGN_SYSTEM_CSS).toContain(".earn-cluster{grid-area:earn");

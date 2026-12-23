@@ -52,7 +52,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha256Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.75";
+const VERSION = "0.32.76";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -1540,7 +1540,7 @@ app.post("/api/quote", async (c) => {
     return c.json(quote(String(body.tool_id ?? ""), body.input ?? {}, auth ? authNetwork(auth) : undefined));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
-app.get("/api/pool-fee", async (c) => c.json(await readPoolFee(c.env)));
+app.get("/api/pool-fee", async (c) => c.json(await readPoolFee(c.env, c.req.query("network") === "starknet-mainnet" ? "starknet-mainnet" : "starknet-sepolia")));
 app.get("/api/private-agent/status", (c) => c.json(privateAgentStatus(c.env)));
 app.post("/api/private-agent/chat", async (c) => {
   try {
