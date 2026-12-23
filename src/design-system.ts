@@ -74,7 +74,7 @@ main{width:100%!important;max-width:none!important;margin:0!important;padding:12
 /* Compact top bar */
 header.brand{top:0!important;padding:6px 14px!important;border-radius:0!important;background:rgba(2,4,10,.88)!important;min-height:56px}
 header.brand img{width:138px!important;height:42px!important;object-fit:contain}
-.ownerz-burger{display:none;background:none;border:1px solid rgba(91,112,168,.45);color:#eef3ff;border-radius:2px;width:42px;height:42px;font-size:17px;cursor:pointer;flex:none}
+.ownerz-burger{display:none;background:none;border:1px solid rgba(91,112,168,.45);color:#eef3ff;border-radius:2px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;cursor:pointer;flex:none;align-items:center;justify-content:center}.ownerz-burger-icon{display:block;width:22px;height:22px;margin:auto;flex:none}.ownerz-bottomnav .ownerz-burger-icon{width:20px;height:20px}
 /* Sidebar: specific on desktop, drawer on mobile */
 .ownerz-sidebar{position:fixed;left:0;top:56px;bottom:0;width:232px;overflow-y:auto;background:rgba(5,8,18,.92);backdrop-filter:blur(18px);border-right:1px solid rgba(91,112,168,.3);padding:18px 16px 30px;z-index:55;scrollbar-width:thin}
 .ownerz-sidebar .side-sec{padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid rgba(91,112,168,.2)}
@@ -90,7 +90,7 @@ header.brand img{width:138px!important;height:42px!important;object-fit:contain}
 @media(min-width:901px){body{padding-left:232px}}
 @media(max-width:1100px) and (min-width:901px){.ownerz-sidebar{width:214px}body{padding-left:214px}}
 @media(max-width:900px){
- .ownerz-burger{display:block}header.brand nav.nav{display:none!important}header.brand img{width:104px!important}header.brand{grid-template-columns:auto auto minmax(0,1fr) auto!important;grid-template-areas:"burger logo nav credits"!important}.ownerz-burger{grid-area:burger}
+ .ownerz-burger{display:flex}header.brand nav.nav{display:none!important}header.brand img{width:104px!important}header.brand{grid-template-columns:auto auto minmax(0,1fr) auto!important;grid-template-areas:"burger logo nav credits"!important}.ownerz-burger{grid-area:burger}
  .ownerz-sidebar{top:0;width:min(320px,86vw);transform:translateX(-105%);transition:transform .2s;z-index:95;background:#050812;padding-top:20px}
  .ownerz-sidebar.open{transform:none;box-shadow:24px 0 60px rgba(0,0,0,.55)}
  body{padding-bottom:74px}
@@ -187,7 +187,7 @@ body::before{filter:blur(22px) saturate(1.3) brightness(1.02)}
 @media(max-width:767px){
  header.brand{min-height:52px;padding:5px 10px!important}
  header.brand img{width:96px!important;height:34px!important}
- .ownerz-burger{width:40px;height:40px}
+ .ownerz-burger{width:44px;height:44px}
  main{padding:8px 10px 60px!important}
  .hero{min-height:0!important;padding:14px!important;margin:8px 0 10px!important}
  .hero::after{width:58%;opacity:.72}
@@ -226,7 +226,7 @@ export const OWNERZ_V5_CSS = `
 @media(min-width:1024px){
  body{padding-left:272px;transition:padding-left .22s ease}
  .ownerz-sidebar{top:0;width:272px;padding:20px 18px 30px;z-index:65;transition:transform .22s ease}
- .ownerz-burger{display:block}
+ .ownerz-burger{display:flex}
  header.brand{grid-template-columns:auto auto minmax(0,1fr) auto!important;grid-template-areas:"burger logo nav credits"!important}
  header.brand .brand-logo{display:none}
  main{padding:8px 10px 48px!important}
@@ -350,7 +350,7 @@ header.brand .credits-pill{z-index:1}
 }
 @media(max-width:420px){
  header.brand .brand-logo img{width:122px!important;height:44px!important}
- .ownerz-burger{width:40px;height:40px}
+ .ownerz-burger{width:44px;height:44px}
  header.brand .credits-pill{padding:6px 7px!important;gap:4px!important}
 }
 `;
@@ -363,7 +363,7 @@ header.brand .credits-pill{z-index:1}
 export const OWNERZ_V9_CSS = `
 @media(min-width:641px) and (max-width:1023px){
  body{padding-left:0!important;padding-bottom:74px}
- .ownerz-burger{display:block!important;grid-area:burger}
+ .ownerz-burger{display:flex!important;grid-area:burger}
  header.brand{grid-template-columns:auto auto minmax(0,1fr) auto!important;grid-template-areas:"burger logo nav credits"!important;justify-content:space-between!important}
  header.brand nav.nav{display:none!important}
  header.brand .brand-logo{display:flex!important}
@@ -381,7 +381,7 @@ export const OWNERZ_V9_CSS = `
  main{padding:10px 14px 64px!important}
 }
 @media(min-width:1024px) and (max-width:1280px){
- .ownerz-burger{display:block!important}
+ .ownerz-burger{display:flex!important}
  header.brand .brand-logo{display:flex}
  html:not(.sidebar-collapsed) header.brand .brand-logo{display:none}
 }
@@ -436,7 +436,7 @@ header.brand .brand-logo{overflow:hidden}header.brand .brand-logo img{max-width:
 @media(max-width:480px){
  header.brand{column-gap:5px!important;padding:5px 7px!important}
  header.brand .brand-logo img{width:92px!important;height:34px!important}
- .ownerz-burger{width:38px;height:42px}
+ .ownerz-burger{width:44px;height:44px}
  .gift-btn{width:42px;height:42px;min-width:42px}
  header.brand .credits-pill{padding:6px 7px!important;gap:4px!important;font-size:11px!important}
  header.brand .net-tag{padding:2px 4px!important;font-size:9px!important;letter-spacing:.05em}

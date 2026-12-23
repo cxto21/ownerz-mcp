@@ -77,7 +77,7 @@ describe("original Ownerz design system", () => {
     // 641-1023px: hamburger visible, drawer with full labels,
     // bottom nav back; the old icon rail hid every section.
     expect(DESIGN_SYSTEM_CSS).toContain("@media(min-width:641px) and (max-width:1023px)");
-    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-burger{display:block!important;grid-area:burger}");
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-burger{display:flex!important;grid-area:burger}");
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar.open{transform:none!important");
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-sidebar .side-sec{display:block!important");
     expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-bottomnav{display:flex!important;position:fixed");
