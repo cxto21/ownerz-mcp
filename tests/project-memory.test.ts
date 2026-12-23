@@ -1,0 +1,264 @@
+import { describe, expect, it } from "vitest";
+import {
+  answerProjectQuestion, createProject, createProjectItem, deleteProject,
+  exportProjectMemory, getProjectBoard, listProjectInbox, listProjectItems,
+  listProjects, moveProjectTask, projectMemoryWriteCredits, quoteProjectMemory,
+  searchProjectMemory, updateProjectItem,
+} from "../src/project-memory";
+import { projectMemoryPage } from "../src/project-memory-page";
+import { webCatalog } from "../src/app-catalog";
+import { navbarHtml } from "../src/navbar";
+import { toolCostClassification, trialEligibleForTool } from "../src/tool-cost";
+import type { AuthContext, Env } from "../src/types";
+
+interface DatabaseSyncInstance {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    run(...params: unknown[]): { changes: number | bigint };
+    get(...params: unknown[]): Record<string, unknown> | undefined;
+    all(...params: unknown[]): Record<string, unknown>[];
+  };
+}
+type DatabaseSyncConstructor = new (path: string) => DatabaseSyncInstance;
+declare const process: { cwd(): string };
+const { DatabaseSync } = await import("node:sqlite" as string) as { DatabaseSync: DatabaseSyncConstructor };
+const { readFileSync } = await import("node:fs" as string) as { readFileSync(path: string, encoding: string): string };
+const { join } = await import("node:path" as string) as { join(...parts: string[]): string };
+
+class FakeStatement {
+  private params: unknown[] = [];
+  constructor(private db: DatabaseSyncInstance, private sql: string) {}
+  bind(...params: unknown[]) { this.params = params; return this; }
+  async first<T>() { return (this.db.prepare(this.sql).get(...this.params) ?? null) as T | null; }
+  async all<T>() { return { results: this.db.prepare(this.sql).all(...this.params) as T[] }; }
+  async run() { return { meta: { changes: Number(this.db.prepare(this.sql).run(...this.params).changes) } }; }
+}
+class FakeD1 {
+  constructor(private db: DatabaseSyncInstance) {}
+  prepare(sql: string) { return new FakeStatement(this.db, sql); }
+  async batch(statements: FakeStatement[]) {
+    const results = [];
+    for (const statement of statements) results.push(await statement.run());
+    return results;
+  }
+}
+
+const auth: AuthContext = {
+  accountId: "acct_1", apiKeyId: "key_1", walletAddress: `0x${"a".repeat(64)}`,
+  scopes: ["tools:run", "balance:read"], spendingCapCredits: 10000, authMethod: "api_key",
+};
+const otherAuth: AuthContext = { ...auth, accountId: "acct_2", apiKeyId: "key_2" };
+const mainnetAuth: AuthContext = { ...auth, network: "starknet-mainnet" };
+
+function makeEnv(balance = 200) {
+  const db = new DatabaseSync(":memory:");
+  const root = process.cwd();
+  for (const migration of [
+    "0001_init.sql", "0032_account_balances_by_network.sql",
+    "0033_ledger_jobs_receipts_by_network.sql", "0035_payment_intents_by_network.sql",
+    "0005_security_ops.sql", "0049_project_memory.sql",
+  ]) {
+    db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
+  }
+  const ts = Math.floor(Date.now() / 1000);
+  for (const [accountId, keyId, wallet] of [["acct_1", "key_1", auth.walletAddress], ["acct_2", "key_2", `0x${"b".repeat(64)}`]] as const) {
+    db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, ?, 0, 0, ?)")
+      .run(accountId, wallet, balance, ts);
+    db.prepare(`INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`)
+      .run(keyId, accountId, `hash_${keyId}`, "ownerz_abcd", JSON.stringify(auth.scopes), 10000, ts + 30 * 86400, ts);
+  }
+  return { env: { DB: new FakeD1(db) } as unknown as Env, db, ts };
+}
+
+describe("project memory pricing", () => {
+  it("small writes free, larger writes 1 credit per started 10 KB", () => {
+    expect(projectMemoryWriteCredits(0)).toBe(0);
+    expect(projectMemoryWriteCredits(2_048)).toBe(0);
+    expect(projectMemoryWriteCredits(2_049)).toBe(1);
+    expect(projectMemoryWriteCredits(10_240)).toBe(1);
+    expect(projectMemoryWriteCredits(10_241)).toBe(2);
+    expect(projectMemoryWriteCredits(50_000)).toBe(5);
+    const quote = quoteProjectMemory({ kind: "task", title: "Ship it", body: "small" });
+    expect(quote.quote_credits).toBe(0);
+    expect(quote.privacy).toContain("not end-to-end encrypted");
+    expect(quoteProjectMemory({ byte_size: 30_000 }).quote_credits).toBe(3);
+  });
+
+  it("is storage-class, both networks, trial-ineligible for paid writes", () => {
+    const cost = toolCostClassification("project_memory");
+    expect(cost.marginal_cost).toBe("storage");
+    expect(cost.networks).toEqual(["starknet-sepolia", "starknet-mainnet"]);
+    expect(trialEligibleForTool("project_memory")).toBe(false);
+    const card = webCatalog().find((tool) => tool.id === "project_memory") as any;
+    expect(card.title).toBe("Project Memory");
+    expect(card.runLabel).toBe("Open Project Memory");
+    expect(card.marginal_cost).toBe("storage");
+  });
+});
+
+describe("project memory board", () => {
+  it("creates a project, moves tasks across columns, answers questions", async () => {
+    const { env } = makeEnv();
+    const project = await createProject(env, auth, { name: "Launch", description: "Ship v1" }) as any;
+    expect(project.credits_charged).toBe(0);
+    const task = await createProjectItem(env, auth, project.project_id, {
+      kind: "task", title: "Write docs", labels: ["docs"], acceptance_criteria: ["README updated"],
+    }) as any;
+    expect(task.status).toBe("backlog");
+    expect(task.credits_charged).toBe(0);
+    const moved = await moveProjectTask(env, auth, task.item_id, { status: "in_progress" }) as any;
+    expect(moved.status).toBe("in_progress");
+    expect(moved.credits_charged).toBe(0);
+
+    const milestone = await createProjectItem(env, auth, project.project_id, {
+      kind: "milestone", title: "v1", due_date: "2027-01-15",
+    }) as any;
+    await createProjectItem(env, auth, project.project_id, {
+      kind: "decision", title: "Use D1", status: "accepted", body: "Bounded and cheap.",
+    });
+    await createProjectItem(env, auth, project.project_id, {
+      kind: "doc", title: "Runbook", status: "published", body: "# Runbook",
+    });
+    const question = await createProjectItem(env, auth, project.project_id, {
+      kind: "question", title: "Which region?", milestone_id: milestone.item_id,
+    }) as any;
+
+    const board = await getProjectBoard(env, auth, project.project_id) as any;
+    expect(board.columns.in_progress.map((t: any) => t.title)).toEqual(["Write docs"]);
+    expect(board.column_counts.backlog).toBe(0);
+    expect(board.decisions).toHaveLength(1);
+    expect(board.docs).toHaveLength(1);
+    expect(board.milestones).toHaveLength(1);
+    expect(board.questions).toHaveLength(1);
+
+    const inbox = await listProjectInbox(env, auth) as any;
+    expect(inbox.total).toBe(1);
+    expect(inbox.questions[0].project_name).toBe("Launch");
+    const answered = await answerProjectQuestion(env, auth, question.item_id, { answer: "eu-west" }) as any;
+    expect(answered.status).toBe("answered");
+    expect(answered.answer).toBe("eu-west");
+    expect((await listProjectInbox(env, auth) as any).total).toBe(0);
+
+    const listed = await listProjects(env, auth) as any;
+    expect(listed.projects[0].item_count).toBe(5);
+    expect(listed.projects[0].open_questions).toBe(0);
+  });
+
+  it("searches bounded and exports backlog-compatible markdown", async () => {
+    const { env } = makeEnv();
+    const project = await createProject(env, auth, { name: "Launch" }) as any;
+    await createProjectItem(env, auth, project.project_id, {
+      kind: "task", title: "Ship the board", status: "todo", priority: "high",
+      labels: ["ui"], acceptance_criteria: ["Columns render", "Move works"],
+      body: "Kanban for agents.",
+    });
+    await createProjectItem(env, auth, project.project_id, {
+      kind: "decision", title: "Markdown export", status: "accepted",
+    });
+    const found = await searchProjectMemory(env, auth, { query: "kanban" }) as any;
+    expect(found.total).toBe(1);
+    expect(found.items[0].title).toBe("Ship the board");
+    await expect(searchProjectMemory(env, auth, { query: "x".repeat(201) }))
+      .rejects.toThrow(/exceeds 200/);
+
+    const out = await exportProjectMemory(env, auth, project.project_id) as any;
+    expect(out.format).toBe("backlog-markdown");
+    expect(out.count).toBe(2);
+    const taskFile = out.files.find((f: any) => f.path.startsWith("backlog/tasks/"));
+    expect(taskFile.path).toBe("backlog/tasks/task-1 - ship-the-board.md");
+    expect(taskFile.content).toContain("id: task-1");
+    expect(taskFile.content).toContain('status: "To Do"');
+    expect(taskFile.content).toContain("- [ ] Columns render");
+    expect(out.files.some((f: any) => f.path.startsWith("backlog/decisions/decision-1"))).toBe(true);
+    expect(out.markdown).toContain("<!-- file: backlog/README.md -->");
+  });
+
+  it("isolates by account and by network", async () => {
+    const { env } = makeEnv();
+    const project = await createProject(env, auth, { name: "Private" }) as any;
+    await createProjectItem(env, auth, project.project_id, { kind: "task", title: "Secret plan" });
+    expect((await listProjects(env, otherAuth) as any).total).toBe(0);
+    expect((await listProjects(env, mainnetAuth) as any).total).toBe(0);
+    expect((await searchProjectMemory(env, otherAuth, { query: "Secret" }) as any).total).toBe(0);
+    expect((await searchProjectMemory(env, mainnetAuth, { query: "Secret" }) as any).total).toBe(0);
+    await expect(getProjectBoard(env, otherAuth, project.project_id)).rejects.toThrow(/not found/);
+    await expect(getProjectBoard(env, mainnetAuth, project.project_id)).rejects.toThrow(/not found/);
+  });
+
+  it("charges large writes once, replays idempotently, guards versions", async () => {
+    const { env, db } = makeEnv(200);
+    const project = await createProject(env, auth, { name: "Docs" }) as any;
+    const big = "x".repeat(30_000);
+    const doc = await createProjectItem(env, auth, project.project_id, {
+      kind: "doc", title: "Big doc", body: big, idempotency_key: "doc-1",
+    }) as any;
+    expect(doc.credits_charged).toBe(3);
+    expect(doc.balance_credits).toBe(197);
+    const replay = await createProjectItem(env, auth, project.project_id, {
+      kind: "doc", title: "Big doc", body: big, idempotency_key: "doc-1",
+    }) as any;
+    expect(replay.already_stored).toBe(true);
+    expect(replay.credits_charged).toBe(0);
+    expect(replay.item_id).toBe(doc.item_id);
+    await expect(createProjectItem(env, auth, project.project_id, {
+      kind: "doc", title: "Changed", body: big, idempotency_key: "doc-1",
+    })).rejects.toThrow(/different input/);
+    const ledger = db.prepare(
+      "SELECT COUNT(*) AS n FROM ledger_entries WHERE kind = 'project_memory'",
+    ).get() as { n: number };
+    expect(Number(ledger.n)).toBe(1);
+
+    await expect(updateProjectItem(env, auth, doc.item_id, {
+      title: "Renamed", expected_version: 99,
+    })).rejects.toThrow(/changed since it was read/);
+    const updated = await updateProjectItem(env, auth, doc.item_id, {
+      title: "Renamed", body: "small now", expected_version: doc.version,
+    }) as any;
+    expect(updated.title).toBe("Renamed");
+    expect(updated.credits_charged).toBe(0);
+    expect(updated.version).toBe(doc.version + 1);
+  });
+
+  it("rejects invalid kind/status/milestone and paginates", async () => {
+    const { env } = makeEnv();
+    const project = await createProject(env, auth, { name: "Guarded" }) as any;
+    await expect(createProjectItem(env, auth, project.project_id, {
+      kind: "task", title: "Bad", status: "accepted",
+    })).rejects.toThrow(/status for task/);
+    await expect(createProjectItem(env, auth, project.project_id, {
+      kind: "task", title: "Bad", milestone_id: "mile_nope",
+    })).rejects.toThrow(/not a milestone/);
+    for (let i = 0; i < 5; i++) {
+      await createProjectItem(env, auth, project.project_id, { kind: "task", title: `T${i}` });
+    }
+    const page = await listProjectItems(env, auth, project.project_id, { kind: "task", limit: 2, offset: 2 }) as any;
+    expect(page.total).toBe(5);
+    expect(page.items).toHaveLength(2);
+    expect(page.items[0].body).toBeUndefined();
+  });
+
+  it("deleting a project deletes its items", async () => {
+    const { env } = makeEnv();
+    const project = await createProject(env, auth, { name: "Temp" }) as any;
+    await createProjectItem(env, auth, project.project_id, { kind: "question", title: "Why?" });
+    await deleteProject(env, auth, project.project_id);
+    expect((await listProjects(env, auth) as any).total).toBe(0);
+    expect((await listProjectInbox(env, auth) as any).total).toBe(0);
+  });
+});
+
+describe("project memory surfaces", () => {
+  it("page and sidebar expose /projects with minimal honest copy", () => {
+    const page = projectMemoryPage("https://ownerz.naiamstudio.com");
+    expect(page).toContain("Project Memory");
+    expect(page).toContain("/api/project-memory/projects");
+    expect(page).toContain("not for secrets");
+    // Network purity: the shared navbar filter ships with the page and
+    // the page copy itself names neither network.
+    expect(page).toContain("data-network-view");
+    expect(page).not.toContain("Sepolia project");
+    expect(page).not.toContain("mainnet project");
+    expect(navbarHtml("/projects")).toContain('href="/projects"');
+  });
+});

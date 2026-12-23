@@ -29,6 +29,11 @@
     "STRK20_POOL_ADDRESS": "",
     "STRK20_HELPER_ADDRESS": "",
     "TOKEN_GATE_ANONYMIZER_ADDRESS": "",
+    // Marketplace CheckoutV3 Sepolia orders: gated OFF unless "true".
+    // Address overrides default to the deployed Sepolia pair in
+    // src/marketplace-checkout-v3.ts and are re-verified on-chain at
+    // intent time. No mainnet marketplace variable exists by design.
+    "MARKETPLACE_ORDERS_ENABLED": "false",
     // Privacy Bridge testnet execution (pinned bridge-core); mainnet stays off.
     "PRIVACY_BRIDGE_ENABLED": "true",
     "PRIVACY_BRIDGE_MAINNET_APPROVED": "false",
