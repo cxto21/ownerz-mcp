@@ -128,7 +128,11 @@ export function freeTruthNote(tool: FreeTruthTool): string {
 export function panelQuoteCredits(toolId: string, params: Record<string, string>, fileSize = 0): number | null {
   if (toolId === "private_channels") {
     const ttl = Number(params.ttl || 86400);
-    return ttl <= 3600 ? 2 : ttl <= 86400 ? 5 : 15;
+    // Web creation seals wallet recovery by default: lifetime plus
+    // sealed-key envelope storage (size x time; the ~1.8 KiB envelope
+    // is 1 credit per started day). Link-only fallback is confirmed
+    // separately at the lower lifetime-only price before any charge.
+    return (ttl <= 3600 ? 2 : ttl <= 86400 ? 5 : 15) + Math.max(1, Math.ceil(ttl / 86400));
   }
   if (toolId === "hosted_memory") {
     const bytes = new TextEncoder().encode(params.text || "").length;
@@ -169,7 +173,7 @@ export function paymentModeConsequence(mode: string, poolFeeText = "2 STRK", net
     return `Public: payer address, amount and timing are visible on ${networkLabel ?? "Starknet Sepolia testnet or Starknet mainnet, whichever network this object is on"}. Cheapest; no shielded balance or pool fee needed.`;
   }
   if (mode === "private") {
-    return `Private STRK20: the payer is hidden inside the pool. The amount, token and timing of the shield/unshield legs stay public, and the payer needs shielded funds plus the ${poolFeeText} pool fee (shielded STRK), with notes matured about 10 blocks.`;
+    return `Private STRK20: the payer is hidden inside the pool. The amount, token and timing of the shield/unshield legs stay public, and the payer needs shielded funds plus the ${poolFeeText} pool fee (shielded STRK), with notes matured about 10 blocks. Ownerz never reads or learns your shielded balance amount: quoting needs no reveal, and your wallet checks internally only when you sign.`;
   }
   return `Both: the payer chooses at checkout. Public shows payer, amount and timing; private STRK20 hides the payer inside the pool (shield/unshield amount and timing stay public) and needs shielded funds plus the ${poolFeeText} pool fee.`;
 }
@@ -222,7 +226,7 @@ export function signingSheet(
         "You pay the exact pack amount from your shielded STRK20 balance to the escrow helper; the payer is hidden inside the pool.",
         network,
         "Amount, token and timing of the public legs stay visible. You also pay the STRK20 pool fee from shielded STRK, shown live in the preflight below.",
-        "Credits arrive after verification, exactly once. Ownerz never asks for your viewing key.",
+        "Credits arrive after verification, exactly once. Ownerz never asks for your viewing key and never reads your shielded balance amount; your wallet checks internally at signing.",
       ],
     };
   }
@@ -251,10 +255,15 @@ export function privatePreflightLadder(poolFeeText = "2 STRK", networkLabel?: st
   return [
     `1 · Wallet connected on ${networkLabel ?? "the selected network — Starknet mainnet (real money) or Starknet Sepolia testnet"} (switch network in the wallet if it asks). On mainnet, private STRK20 opens after the escrow owner authorizes the helper on-chain (set_helper).`,
     "2 · Private tokens enabled: register in the STRK20 pool once (its own wallet prompt).",
-    `3 · Shielded balance covers the amount plus the ${poolFeeText} pool fee in shielded STRK. Public balance does not count.`,
+    `3 · Your shielded balance covers the amount plus the ${poolFeeText} pool fee in shielded STRK. Public balance does not count. Ownerz does not read how much you hold shielded; your wallet checks internally only when you sign.`,
     "4 · Note matured: wait about 10 blocks after shielding before paying.",
     "5 · Recipient is the escrow/helper contract shown in the intent — never a personal wallet, never a viewing key.",
   ];
+}
+
+/** Shielded-to-shielded swap helper: quote needs no balance reveal. */
+export function shieldedSwapHelperHtml(): string {
+  return `<div class="preflight-ladder"><strong>Need a different shielded token?</strong><p class="small">Swap shielded to shielded (for example shielded STRK to shielded USDC) on <a href="https://app.avnu.fi" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">AVNU</a> or <a href="https://app.ekubo.org" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">Ekubo</a>: enable Privacy/Private there and confirm in your wallet. A quote only needs the amount you choose to swap, never your shielded balance, and Ownerz never learns how much you hold shielded.</p></div>`;
 }
 
 export function signingSheetHtml(kind: Parameters<typeof signingSheet>[0], networkLabel?: string): string {
@@ -281,5 +290,5 @@ export function paymentSigningHtml(allowed: string, networkLabel?: string): stri
 <script>fetch("/api/pool-fee?network="+(localStorage.getItem("ownerz_network_view")==="mainnet"?"starknet-mainnet":"starknet-sepolia")).then(function(r){return r.json()}).then(function(d){var el=document.getElementById("poolFeeLive");if(el)el.textContent="Pool fee: "+d.pool_fee_strk+" STRK shielded · "+(d.source==="live_rpc"?"read live from the pool":"last verified on-chain")+". "+d.note}).catch(function(){})</script>`;
   return `${signingSheetHtml("payment", networkLabel)}
 <div class="mode-consequence" style="border:1px solid rgba(112,145,255,.35);border-radius:2px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6;color:#d2ddf7;background:rgba(10,16,48,.38);text-align:left">${paymentModeConsequence(allowed, "2 STRK", networkLabel)}</div>
-${preflight}`;
+${preflight}${allowed === "public" ? "" : shieldedSwapHelperHtml()}`;
 }

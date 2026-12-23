@@ -41,9 +41,9 @@ describe("quote-gated Run (P0-1)", () => {
   });
 
   it("panel quotes are exact per formula", () => {
-    expect(panelQuoteCredits("private_channels", { ttl: "3600" })).toBe(2);
-    expect(panelQuoteCredits("private_channels", { ttl: "86400" })).toBe(5);
-    expect(panelQuoteCredits("private_channels", { ttl: "604800" })).toBe(15);
+    expect(panelQuoteCredits("private_channels", { ttl: "3600" })).toBe(3);
+    expect(panelQuoteCredits("private_channels", { ttl: "86400" })).toBe(6);
+    expect(panelQuoteCredits("private_channels", { ttl: "604800" })).toBe(22);
     expect(panelQuoteCredits("hosted_memory", { text: "x".repeat(10241), retention_days: "60" })).toBe(3 + 2 * 2);
     expect(panelQuoteCredits("paid_file_unlock", { ttl: "604800" }, 2 * 1024 * 1024)).toBe(2 + 2 * 7);
     expect(panelQuoteCredits("usernames", { username: "abcd" })).toBe(2500);

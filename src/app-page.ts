@@ -1642,13 +1642,17 @@ async function runPanel(tool, scope) {
     // link cached here. If the wallet cannot sign, say so plainly
     // and let the user choose link-only instead of failing silently.
     let recoveryEnvelope = null;
+    const ttlSeconds = Number(paramValue("ttl", tool.id) || 86400);
+    const lifetimeCredits = ttlSeconds <= 3600 ? 2 : ttlSeconds <= 86400 ? 5 : 15;
+    const recoveryStorageCredits = Math.max(1, Math.ceil(ttlSeconds / 86400));
     try {
       setStatus("Sealing chat key to your wallet recovery key (check your wallet if it asks to sign)…", scope);
       recoveryEnvelope = await window.OwnerzChannelRecovery.sealSecret(secret, null);
     } catch (error) {
-      if (!confirm("Wallet recovery could not be set up: " + error.message + "\\n\\nCreate a link-only chat instead? It will open only from the full link, on any browser that has it.")) {
+      if (!confirm("Wallet recovery could not be set up: " + error.message + "\\n\\nCreate a link-only chat instead for exactly " + lifetimeCredits + " credits? That is " + recoveryStorageCredits + " credit" + (recoveryStorageCredits === 1 ? "" : "s") + " less than the " + (lifetimeCredits + recoveryStorageCredits) + "-credit wallet-recovery quote because no sealed-key storage is saved. It will open only from the full link, on any browser that has it.")) {
         throw new Error("Chat not created. Set up wallet recovery in Private chats, then retry. Nothing was charged.");
       }
+      setStatus("Exact link-only quote confirmed: " + lifetimeCredits + " credits. Creating chat…", scope);
     }
     data = await fetchJson("/api/private-channels", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ access_verifier: accessVerifier,

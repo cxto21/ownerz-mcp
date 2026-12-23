@@ -79,8 +79,20 @@ verify_soulbound_badge, check_username, username_registration_challenge, registe
 resolve_username, list_usernames (private bearer credential, not
 soulbound, not delivered via STRK20).
 Private channels (E2E, key in URL fragment): create_private_channel,
-list_private_channels. Files/payments/ephemeral TTL are creator-enabled
-at creation and immutable; who paid is visible only to the link creator.
+list_private_channels, extend_private_channel, delete_private_channel,
+get_channel_recovery_key, register_channel_recovery_key,
+delete_channel_recovery_key, quote_channel_key_envelope,
+save_channel_key_envelope, get_channel_key_envelope,
+delete_channel_key_envelope. Private chats are wallet-recoverable by
+default on the web: the chat secret is sealed client-side to the
+account ML-KEM-768 recovery key and stored as ciphertext only
+(storage priced size x time, included in creation/save/extend and
+deleted with the channel), then reopened on any browser after wallet
+sign-in plus one recovery signature. Ownerz cannot read the sealed
+key. The full #k= link remains the guest invite; a browser-cached
+link is only an optional cache. Files/payments/ephemeral TTL are
+creator-enabled at creation and immutable; who paid is visible only
+to the link creator.
 Optional shielded token gate (creator chooses STRK or USDC) (read_write or public_read_write,
 threshold, periodic recheck 1h/24h/7d) is live on Sepolia:
 clearance mobilises exactly the threshold in the chosen shielded
@@ -198,7 +210,10 @@ Username: registration proof of possession, ECDSA P-256 + optional
 ML-DSA-44 dual. New hashes SHA-512; SHA-256 legacy/interop only.
 Wallet/Starknet/STRK20 and Proton Drive classical upstream. Hosted tools see plaintext ephemerally
 in Worker memory and are NOT end-to-end encrypted. Private channels
-are E2E ciphertext-only. Paid file unlock escrows the wrapped key
+are E2E ciphertext-only; wallet recovery seals the chat secret to an
+ML-KEM-768 account recovery key whose private key is wrapped under a
+deterministic wallet-signature-derived key and unwrapped only in the
+browser (classical Starknet signature layer, named honestly). Paid file unlock escrows the wrapped key
 (declared, not E2E against Ownerz). Starknet/STRK20 and Proton Drive
 remain classical. Never ask for a STRK20 viewing key, Proton password,
 seed or private key.
