@@ -154,7 +154,7 @@ h1{font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}.hero p{col
 .warn{border:1px solid rgba(255,180,60,.7);background:rgba(255,160,40,.12);color:#ffe1a8;border-radius:2px;padding:14px 18px;line-height:1.6;font-size:14px;max-width:900px}
 .note{color:#7180a2;font-size:12.5px;line-height:1.6;max-width:820px}
 @media(max-width:640px){.detail dl{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
-</style></head><body><div class="wrap">${navbarHtml("/tools")}
+</style></head><body>${navbarHtml("/tools")}<div class="wrap">
 <section class="hero"><div class="eyebrow">// Tool registry · Mainnet + Sepolia</div>
 <h1>Tools agents can find.</h1>
 <p>33 Ownerz tools, registered on Starknet. Quote before charge.</p>

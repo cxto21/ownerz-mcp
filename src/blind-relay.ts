@@ -177,10 +177,10 @@ extracted in this tab, and the result is sealed to a fresh ephemeral key.</p>
 </main>
 <style>
 .br{max-width:900px;margin:auto;padding:24px}.br .card{border:1px solid rgba(112,145,255,.35);padding:20px;margin:18px 0}
-.br .tag{letter-spacing:.25em;color:#9db4ff}.br button{padding:13px 18px;background:#eef3ff;border:0;font-weight:700;cursor:pointer}
-.br button:disabled{opacity:.45;cursor:default}.br .small{overflow-wrap:anywhere}.br .mono{white-space:pre-wrap}
+.br .tag{letter-spacing:.25em;color:#9db4ff}.br button{width:auto;margin-top:12px;padding:13px 18px;background:#eef3ff;color:#050812;border:0;font-weight:700;cursor:pointer}.br button:hover{filter:brightness(.94)}
+.br button:disabled{background:#8fa0c4;color:#050812;opacity:.75;cursor:default}.br .small{overflow-wrap:anywhere}.br .mono{white-space:pre-wrap}
 .br .result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto}
-.br input[type=file]{display:block;margin:12px 0;color:inherit}
+.br input[type=file]{display:block;width:auto;max-width:100%;margin:12px 0;color:inherit}
 </style>
 <script src="/assets/blind-relay.js" defer></script>
 <script>

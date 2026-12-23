@@ -446,6 +446,98 @@ header.brand .brand-logo{overflow:hidden}header.brand .brand-logo img{max-width:
  .gift-btn{width:40px;height:40px;min-width:40px}
 }
 `;
+
+// Navbar fit pass (v0.32.85): the header adapts to its own width,
+// not only the viewport. Pages that placed the navbar inside a
+// narrow content wrap (880px on /marketplace and /blind-relay)
+// made the search, nav links, gift, GitHub and wallet pill paint
+// over each other, because viewport breakpoints assumed a full
+// width header while the sidebar also took 272px. The navbar now
+// sits in a container-query wrapper, spans the available width,
+// hides search then nav as its own width shrinks (the sidebar /
+// drawer carries those routes), and never lets a column paint
+// outside its grid cell. Page-level `button{width:100%}` rules
+// must not stretch header controls either.
+export const OWNERZ_V11_CSS = `
+.ownerz-navwrap{container-type:inline-size;position:sticky;top:0;z-index:60;width:100%}
+header.brand{width:100%!important;max-width:none!important;margin:0!important;box-sizing:border-box;overflow:visible}
+header.brand>*{min-width:0}
+header.brand nav.nav{min-width:0;overflow:hidden;justify-content:center}
+header.brand nav.nav a{flex:none}
+header.brand .nav-search{min-width:0}
+header.brand .nav-search input{box-sizing:border-box;width:100%;margin:0}
+header.brand .earn-cluster,header.brand .wallet-cluster{flex:none;min-width:0}
+header.brand button{width:auto;margin-top:0}
+header.brand .ownerz-burger{width:44px}
+header.brand .gift-btn{width:44px}
+header.brand .nav-connect,header.brand .credits-pill{flex:none;width:auto}
+@container (min-width:1421px){
+ header.brand .nav-search{display:flex!important}
+}
+@container (max-width:1420px){
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto auto!important;grid-template-areas:"burger logo nav earn credits"!important;column-gap:9px!important}
+ header.brand .nav-search{display:none!important}
+}
+@container (max-width:1260px){
+ header.brand nav.nav a{font-size:11.5px!important;padding:8px 4px!important;letter-spacing:.04em}
+}
+@container (max-width:1100px){
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto auto!important;grid-template-areas:"burger logo nav earn credits"!important}
+ header.brand .nav-search{display:none!important}
+ header.brand nav.nav{display:flex!important}
+ /* Logged out, Connect + pill need the room: search replaces nav
+    (sidebar/drawer carries the routes) instead of clipping links. */
+ header.brand:has(.nav-connect:not([hidden])){grid-template-columns:auto auto minmax(120px,1fr) auto auto!important;grid-template-areas:"burger logo search earn credits"!important}
+ header.brand:has(.nav-connect:not([hidden])) nav.nav{display:none!important}
+ header.brand:has(.nav-connect:not([hidden])) .nav-search{display:flex!important;max-width:420px;justify-self:center;width:100%}
+}
+@container (max-width:940px){
+ header.brand{grid-template-columns:auto auto minmax(120px,1fr) auto auto!important;grid-template-areas:"burger logo search earn credits"!important}
+ header.brand nav.nav{display:none!important}
+ header.brand .nav-search{display:flex!important;max-width:420px;justify-self:center;width:100%}
+}
+@media(max-width:1023px){
+ header.brand{grid-template-columns:auto auto minmax(0,1fr) auto auto!important;grid-template-areas:"burger logo nav earn credits"!important}
+ header.brand .nav-search{display:none!important}
+ header.brand nav.nav{display:none!important}
+ header.brand:has(.nav-connect:not([hidden])){grid-template-columns:auto auto minmax(0,1fr) auto auto!important;grid-template-areas:"burger logo nav earn credits"!important}
+ header.brand:has(.nav-connect:not([hidden])) .nav-search{display:none!important}
+ header.brand:has(.nav-connect:not([hidden])) nav.nav{display:none!important}
+}
+@media(max-width:640px){
+ header.brand .gift-btn{width:42px}
+ header.brand .nav-connect{font-size:0!important;padding:9px 8px!important}
+ header.brand .nav-connect::after{content:"Connect";font-size:11px;letter-spacing:.04em}
+ header.brand .brand-logo img{width:96px!important;height:36px!important}
+}
+@media(max-width:480px){
+ header.brand .brand-logo img{width:82px!important;height:32px!important}
+ header.brand .credits-pill{padding:6px 6px!important;gap:4px!important}
+ header.brand .net-tag{padding:2px 4px!important;font-size:9px!important;letter-spacing:.04em}
+}
+@media(max-width:380px){
+ header.brand .brand-logo img{width:68px!important;height:28px!important}
+ header.brand .gift-btn{width:40px}
+ header.brand .nav-connect{padding:8px 6px!important}
+}
+
+@media(max-width:640px){
+ /* Logged out on a phone, Connect + pill + gift + logo must share
+    one row: compact logo and dot-only network tag in that state
+    only; connected keeps the full MAINNET/TESTNET pill. */
+ header.brand:has(.nav-connect:not([hidden])) .brand-logo img{width:76px!important;height:30px!important}
+ header.brand:has(.nav-connect:not([hidden])) #netTag{display:none}
+ header.brand:has(.nav-connect:not([hidden])) .wallet-cluster{gap:6px}
+}
+@media(max-width:480px){
+ header.brand:has(.nav-connect:not([hidden])) .brand-logo img{width:64px!important;height:26px!important}
+}
+@media(max-width:340px){
+ header.brand{column-gap:5px!important;padding:5px!important}
+ header.brand:has(.nav-connect:not([hidden])) .brand-logo img{width:52px!important;height:22px!important}
+}
+`;
+
 export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS + OWNERZ_V8_CSS + OWNERZ_V9_CSS + OWNERZ_V10_CSS + `
 /* Connect + drawer close (v0.32.78) */
 .nav-connect{min-height:44px;font-family:var(--font-mono);font-size:12px;font-weight:800;letter-spacing:.06em;color:#050812;background:rgba(153,176,255,.95);border:1px solid rgba(112,145,255,.8);border-radius:2px;padding:9px 14px;cursor:pointer;white-space:nowrap}
@@ -461,5 +553,4 @@ export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWN
 @media(max-width:640px){.nav-connect{padding:9px 8px;font-size:11px}header.brand .wallet-cluster{gap:5px}header.brand .credits-pill{padding:6px 7px}}
 
 header.brand .wallet-cluster{grid-area:credits;display:flex;align-items:center;gap:8px;justify-self:end}
-`;
-
+` + OWNERZ_V11_CSS;

@@ -827,8 +827,7 @@ h1{font-family:Orbitron,Inter,sans-serif;font-size:clamp(30px,6vw,54px);margin:1
 .fold summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#99b0ff}
 .fold .stats{margin-top:14px}
 @media(max-width:640px){.detail dl{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
-</style></head><body><div class="wrap">
-${navbarHtml("/agents")}
+</style></head><body>${navbarHtml("/agents")}<div class="wrap">
 <section class="hero"><div class="eyebrow">// Starknet Cairo · ERC-8004 IdentityRegistry · onchain</div>
 <h1>Private agents,<br>discoverable.</h1>
 <p>Cairo ERC-8004 IdentityRegistry on Starknet mainnet + Sepolia, read via RPC, verifiable on Voyager/Starkscan. Payment mode is declared per agent:

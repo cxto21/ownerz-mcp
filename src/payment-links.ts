@@ -454,7 +454,7 @@ label{display:block;margin-top:14px;font-size:13px;color:#a9b6d9}
 export function pageShell(title: string, active: string, body: string): string {
   return `<!doctype html><html lang="en"><head>
 ${siteHeadHtml({ page: title, noindex: true })}<style>${NAVBAR_CSS}${PAGE_CSS}${SIGNING_SHEET_CSS}</style></head>
-<body><div class="wrap">${navbarHtml(active)}${body}${footerHtml()}</div>${COPY_SCRIPT}</body></html>`;
+<body>${navbarHtml(active)}<div class="wrap">${body}${footerHtml()}</div>${COPY_SCRIPT}</body></html>`;
 }
 
 export function payPage(link: ReturnType<typeof publicLink>, origin: string): string {

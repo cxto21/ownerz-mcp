@@ -167,6 +167,35 @@ describe("original Ownerz design system", () => {
     expect(nav).toContain("bd.addEventListener('click',closeDrawer)");
     }
   });
+
+  it("v11: navbar fits its own width, no overlap in narrow wraps", () => {
+    // Regression: /marketplace and /blind-relay put the navbar in an
+    // 880px wrap; viewport breakpoints assumed full width, so search
+    // painted over Home/App/Marketplace and Support/gift/GitHub/
+    // MAINNET/credits overlapped. Container queries adapt to the
+    // header's real width; pageShell keeps the navbar out of .wrap.
+    expect(DESIGN_SYSTEM_CSS).toContain(".ownerz-navwrap{container-type:inline-size;position:sticky;top:0;z-index:60;width:100%}");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand{width:100%!important;max-width:none!important");
+    expect(DESIGN_SYSTEM_CSS).toContain("@container (max-width:1420px)");
+    expect(DESIGN_SYSTEM_CSS).toContain("@container (max-width:1100px)");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand:has(.nav-connect:not([hidden]))");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand nav.nav{min-width:0;overflow:hidden");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand button{width:auto;margin-top:0}");
+    const navbar = readFileSync("src/navbar.ts", "utf8");
+    expect(navbar).toContain('class="ownerz-navwrap"');
+    const shell = readFileSync("src/payment-links.ts", "utf8");
+    expect(shell).toContain('<body>${navbarHtml(active)}<div class="wrap">');
+    expect(shell).not.toContain('<div class="wrap">${navbarHtml(active)}');
+    // Marketplace search: input flexes, button stays its own width.
+    const market = readFileSync("src/marketplace.ts", "utf8");
+    expect(market).toContain('class="mp-search"');
+    expect(market).toContain(".mp-search input{flex:1 1 auto;min-width:0;width:auto;margin:0");
+    expect(market).toContain(".mp-search button{flex:none;width:auto;margin:0}");
+    // Blind Relay buttons: dark text on the light button, never white.
+    const blind = readFileSync("src/blind-relay.ts", "utf8");
+    expect(blind).toContain(".br button{width:auto;margin-top:12px;padding:13px 18px;background:#eef3ff;color:#050812");
+    expect(blind).toContain(".br button:disabled{background:#8fa0c4;color:#050812");
+  });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
     expect(NAVBAR_CSS).toContain("header.brand{position:sticky;top:0");
