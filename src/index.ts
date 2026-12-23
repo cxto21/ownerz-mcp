@@ -25,7 +25,7 @@ import { buyZorSession, extendZorSession, zorAsset, zorBrowse, zorFetch, zorSess
 import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
 import { channelGateChallenge, channelIdentityChallenge, channelPage, cleanupPrivateChannels, clearChannelIdentity, createChannelPaymentLink, createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, tokenGateStatus, uploadChannelFile, verifyChannelGate, verifyChannelIdentity } from "./private-channels";
 import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock, releasePaidFileUnlockIntent, getPublicPaidFileUnlock, listPaidFileUnlocks, quotePaidFileUnlock, unlockPage, verifyPaidFileUnlock } from "./paid-file-unlock";
-import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
+import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameRegistrationChallenge, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./tool-revenue";
 import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridgeIntent, listPrivacyBridgeIntents, planPrivacyBridge, privacyBridgeStatus, recordPrivacyBridgeBurn } from "./privacy-bridge";
@@ -49,10 +49,10 @@ import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
 import { dispatchOpsAlert, operationalStatus, reconciliationReport, recordEscrowRelease, releaseOwedReport, type OpsEnv } from "./ops-guard";
 import { getNetworkBalance } from "./balances";
 import { setOperationalBlock } from "./security";
-import { fromBase64, pqcStatus, sha256Hex, timingSafeEqual } from "./crypto";
+import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.77";
+const VERSION = "0.32.78";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -718,6 +718,13 @@ app.get("/api/usernames/check/:name", async (c) => {
     return c.json(await checkUsername(c.env, c.req.param("name"), new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
+app.post("/api/usernames/registration-challenge", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await usernameRegistrationChallenge(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
 app.post("/api/usernames", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
@@ -1173,7 +1180,7 @@ async function requireOperator(env: Env, request: Request): Promise<void> {
   const header = request.headers.get("authorization") ?? "";
   const presented = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!presented || presented.length > 512
-      || !timingSafeEqual(await sha256Hex(presented), await sha256Hex(configured))) {
+      || !timingSafeEqual(await sha512Hex(presented), await sha512Hex(configured))) {
     throw new OwnerzError("operator_unauthorized", "Operator authorization required.", 401);
   }
 }
@@ -2374,10 +2381,20 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     async (input) => textResult(await checkUsername(env, input.username, "https://ownerz-mcp.naiam-founders.workers.dev")),
   );
   server.registerTool(
+    "username_registration_challenge",
+    { description: "Get the single-use proof-of-possession challenge required before register_username. Sign sign_this locally with the ECDSA P-256 private key (and ML-DSA-44 private key for a dual credential); never send private keys.",
+      inputSchema: { username: z.string().min(3).max(25),
+        public_key_jwk: z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string().max(100), y: z.string().max(100) }),
+        pqc_public_key_spki: z.string().max(4000).optional() } },
+    async (input) => textResult(await usernameRegistrationChallenge(env, requireAuth(auth), input)),
+  );
+  server.registerTool(
     "register_username",
-    { description: "Register a unique @username. Generate an ECDSA P-256 keypair locally, send only public_key_jwk (no private component); the private key never reaches Ownerz and whoever holds it controls the name (bearer credential, lost key = lost name). No wallet is shown publicly; Ownerz knows which account paid the credits. Price by length: 3 chars 5000, 4: 2500, 5: 1000, 6-7: 500, 8+: 200 credits.",
+    { description: "Register a unique @username. Generate an ECDSA P-256 keypair locally, send only public_key_jwk (no private component) plus proof of possession from username_registration_challenge; the private key never reaches Ownerz and whoever holds it controls the name (bearer credential, lost key = lost name). No wallet is shown publicly; Ownerz knows which account paid the credits. Price by length: 3 chars 5000, 4: 2500, 5: 1000, 6-7: 500, 8+: 200 credits.",
       inputSchema: { username: z.string().min(3).max(25),
         public_key_jwk: z.object({ kty: z.literal("EC"), crv: z.literal("P-256"), x: z.string().max(100), y: z.string().max(100) }), pqc_public_key_spki: z.string().max(4000).optional().describe("Optional ML-DSA-44 public key SPKI base64 for dual classical+PQC ownership proof; both signatures required when present."),
+        challenge_id: z.string().max(128), signature_base64: z.string().max(128),
+        pqc_signature_base64: z.string().max(4096).optional(),
         idempotency_key: z.string().max(128).optional() } },
     async (input) => textResult(await registerUsername(env, requireAuth(auth), input, "https://ownerz-mcp.naiam-founders.workers.dev")),
   );
