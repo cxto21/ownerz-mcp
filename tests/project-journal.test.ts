@@ -45,7 +45,7 @@ const readOnlyAuth: AuthContext = { ...auth, scopes: ["balance:read"] };
 function makeEnv() {
   const db = new DatabaseSync(":memory:");
   const root = process.cwd();
-  for (const migration of ["0049_project_memory.sql", "0050_project_journal.sql"]) {
+  for (const migration of ["0049_project_memory.sql", "0050_project_journal.sql", "0054_project_item_display_seq.sql"]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
   const ts = Math.floor(Date.now() / 1000);

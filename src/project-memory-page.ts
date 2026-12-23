@@ -30,6 +30,13 @@ button.small{min-height:40px;padding:8px 12px;margin-top:8px}
 .col h3{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
 .card{border:1px solid rgba(112,145,255,.3);border-radius:2px;background:rgba(5,8,18,.72);padding:12px;margin-bottom:10px}
 .card b{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.display-id{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--accent);border:1px solid rgba(112,145,255,.45);padding:3px 8px;border-radius:2px}
+button.copy-id{min-height:36px;padding:6px 10px;margin:0;font-size:10px}
+.card details{margin-top:8px}.card summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:13px;color:var(--accent)}
+.item-detail{border-top:1px solid rgba(112,145,255,.18);margin-top:6px;padding-top:8px}
+.item-detail code{overflow-wrap:anywhere;font-size:12px;color:var(--muted)}
+.item-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font-family:Inter,sans-serif;font-size:13px;line-height:1.55;color:var(--muted);margin:8px 0}
 .small{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
 .status{color:var(--accent);line-height:1.6;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
@@ -49,9 +56,46 @@ async function api(path,opts={}){
   return d;
 }
 const COLUMNS=[["backlog","Backlog"],["todo","To Do"],["in_progress","In Progress"],["review","Review"],["done","Done"]];
+function displayId(item){
+  return item.display_id || ((item.kind||"item").toUpperCase()+"-"+String(item.item_id||"").replace(/^[a-z]+_/,"").slice(0,8).toUpperCase());
+}
 function card(item,actions){
   const meta=[item.priority,item.due_date,(item.labels||[]).join(", ")].filter(Boolean).join(" · ");
-  return '<div class="card"><b>'+esc(item.title)+'</b>'+(meta?'<span class="small">'+esc(meta)+'</span>':"")+(actions||"")+"</div>";
+  const id=displayId(item);
+  return '<div class="card"><div class="card-head"><span class="display-id">'+esc(id)+'</span>'
+    +'<button type="button" class="secondary copy-id" data-copy-id="'+esc(id)+'" aria-label="Copy ID '+esc(id)+'">Copy ID</button></div>'
+    +'<b>'+esc(item.title)+'</b>'+(meta?'<span class="small">'+esc(meta)+'</span>':"")
+    +'<details data-detail="'+esc(item.item_id)+'"><summary>Details · '+esc(id)+'</summary>'
+    +'<div class="item-detail"><span class="small">ID <b>'+esc(id)+'</b><br>item_id <code>'+esc(item.item_id)+'</code>'
+    +(item.status?'<br>Status '+esc(item.status):"")+'</span><div data-detail-body></div></div></details>'
+    +(actions||"")+"</div>";
+}
+function bindCards(root){
+  (root||document).querySelectorAll("[data-copy-id]").forEach((b)=>{
+    if(b.dataset.bound)return;b.dataset.bound="1";
+    b.addEventListener("click",async()=>{
+      const id=b.dataset.copyId;
+      try{await navigator.clipboard.writeText(id);b.textContent="Copied";setStatus("Copied "+id);}
+      catch{setStatus("Copy this ID: "+id);}
+      setTimeout(()=>{b.textContent="Copy ID";},1600);
+    });
+  });
+  (root||document).querySelectorAll("details[data-detail]").forEach((d)=>{
+    if(d.dataset.bound)return;d.dataset.bound="1";
+    d.addEventListener("toggle",async()=>{
+      if(!d.open||d.dataset.loaded)return;
+      const host=d.querySelector("[data-detail-body]");
+      host.innerHTML='<span class="small">Loading…</span>';
+      try{
+        const item=await api("/api/project-memory/items/"+encodeURIComponent(d.dataset.detail));
+        d.dataset.loaded="1";
+        host.innerHTML='<span class="small">ID <b>'+esc(displayId(item))+'</b> · item_id <code>'+esc(item.item_id)+'</code></span>'
+          +(item.body?'<pre>'+esc(item.body)+'</pre>':'<p class="small">No body.</p>')
+          +((item.acceptance_criteria||[]).length?'<span class="small">Acceptance: '+esc(item.acceptance_criteria.join(" · "))+'</span>':"")
+          +(item.answer?'<pre>'+esc(item.answer)+'</pre>':"");
+      }catch(err){host.innerHTML='<span class="small">'+esc(err.message)+'</span>';}
+    });
+  });
 }
 function renderProjects(){
   $("#projects").innerHTML=projects.map((p)=>
@@ -86,6 +130,7 @@ async function loadBoard(){
           +"</div>");
       }).join("")+"</section>";
   }).join("");
+  bindCards($("#board"));
   document.querySelectorAll("[data-move]").forEach((b)=>b.addEventListener("click",async()=>{
     try{
       await api("/api/project-memory/items/"+encodeURIComponent(b.dataset.move)+"/move",
@@ -104,6 +149,7 @@ async function loadBoard(){
     ?'<label>Answer<input data-answer="'+esc(item.item_id)+'" placeholder="Answer"></label>'
       +'<button type="button" class="small" data-answer-btn="'+esc(item.item_id)+'">Answer</button>'
     :"");
+  bindCards($("#boardWrap"));
   document.querySelectorAll("[data-answer-btn]").forEach((b)=>b.addEventListener("click",async()=>{
     const input=document.querySelector('[data-answer="'+CSS.escape(b.dataset.answerBtn)+'"]');
     try{
@@ -131,7 +177,7 @@ $("#addItem").addEventListener("click",async()=>{
       {method:"POST",body:JSON.stringify({kind:$("#itemKind").value,title:$("#itemTitle").value,
         body:$("#itemBody").value,labels:$("#itemLabels").value})});
     $("#itemTitle").value="";$("#itemBody").value="";$("#itemLabels").value="";
-    setStatus("Added. "+(d.credits_charged?d.credits_charged+" credits charged.":"Free write."));
+    setStatus("Added "+(d.display_id||"item")+". "+(d.credits_charged?d.credits_charged+" credits charged.":"Free write."));
     await loadProjects();
   }catch(err){setStatus(err.message);}
 });
@@ -142,6 +188,7 @@ $("#searchBtn").addEventListener("click",async()=>{
     $("#results").innerHTML=d.items.map((item)=>card(item,
       '<span class="small">'+esc(item.kind)+" · "+esc(item.status)+" · "+esc(item.project_name)+"</span>")).join("")
       ||'<span class="small">No matches.</span>';
+    bindCards($("#results"));
   }catch(err){setStatus(err.message);}
 });
 $("#exportBtn").addEventListener("click",async()=>{
@@ -197,7 +244,7 @@ ${navbarHtml("/projects")}
 <section><h2>Questions</h2><div id="questions"></div></section>
 </div></section>
 <section class="panel"><h2>Search</h2>
-<div class="row"><div><label for="search">Search this account</label><input id="search" maxlength="200" placeholder="Titles, bodies, labels"></div>
+<div class="row"><div><label for="search">Search this account</label><input id="search" maxlength="200" placeholder="TASK-1, titles, bodies, labels"></div>
 <button type="button" id="searchBtn">Search</button></div>
 <div id="results"></div></section>
 </div>

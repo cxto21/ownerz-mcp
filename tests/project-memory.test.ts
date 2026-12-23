@@ -57,7 +57,7 @@ function makeEnv(balance = 200) {
   for (const migration of [
     "0001_init.sql", "0032_account_balances_by_network.sql",
     "0033_ledger_jobs_receipts_by_network.sql", "0035_payment_intents_by_network.sql",
-    "0005_security_ops.sql", "0049_project_memory.sql",
+    "0005_security_ops.sql", "0049_project_memory.sql", "0054_project_item_display_seq.sql",
   ]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
@@ -116,6 +116,8 @@ describe("project memory board", () => {
     const task = await createProjectItem(env, auth, project.project_id, {
       kind: "task", title: "Write docs", labels: ["docs"], acceptance_criteria: ["README updated"],
     }) as any;
+    expect(task.display_id).toBe("TASK-1");
+    expect(task.display_seq).toBe(1);
     expect(task.status).toBe("backlog");
     expect(task.credits_charged).toBe(0);
     const moved = await moveProjectTask(env, auth, task.item_id, { status: "in_progress" }) as any;
@@ -137,6 +139,11 @@ describe("project memory board", () => {
 
     const board = await getProjectBoard(env, auth, project.project_id) as any;
     expect(board.columns.in_progress.map((t: any) => t.title)).toEqual(["Write docs"]);
+    expect(board.columns.in_progress[0].display_id).toBe("TASK-1");
+    expect(board.milestones[0].display_id).toBe("MILESTONE-1");
+    expect(board.decisions[0].display_id).toBe("DECISION-1");
+    expect(board.docs[0].display_id).toBe("DOC-1");
+    expect(board.questions[0].display_id).toBe("QUESTION-1");
     expect(board.column_counts.backlog).toBe(0);
     expect(board.decisions).toHaveLength(1);
     expect(board.docs).toHaveLength(1);
@@ -170,6 +177,9 @@ describe("project memory board", () => {
     const found = await searchProjectMemory(env, auth, { query: "kanban" }) as any;
     expect(found.total).toBe(1);
     expect(found.items[0].title).toBe("Ship the board");
+    expect(found.items[0].display_id).toBe("TASK-1");
+    const byId = await searchProjectMemory(env, auth, { query: "TASK-1" }) as any;
+    expect(byId.items.map((i: any) => i.display_id)).toContain("TASK-1");
     await expect(searchProjectMemory(env, auth, { query: "x".repeat(201) }))
       .rejects.toThrow(/exceeds 200/);
 
@@ -179,6 +189,8 @@ describe("project memory board", () => {
     const taskFile = out.files.find((f: any) => f.path.startsWith("backlog/tasks/"));
     expect(taskFile.path).toBe("backlog/tasks/task-1 - ship-the-board.md");
     expect(taskFile.content).toContain("id: task-1");
+    expect(taskFile.content).toContain('display_id: "TASK-1"');
+    expect(taskFile.content).toContain("ownerz_id:");
     expect(taskFile.content).toContain('status: "To Do"');
     expect(taskFile.content).toContain("- [ ] Columns render");
     expect(out.files.some((f: any) => f.path.startsWith("backlog/decisions/decision-1"))).toBe(true);
@@ -369,6 +381,25 @@ describe("project memory board", () => {
   });
 });
 
+describe("project memory display ids", () => {
+  it("assigns stable TASK-n ids that survive deletes and export", async () => {
+    const { env } = makeEnv();
+    const project = await createProject(env, auth, { name: "Ids" }) as any;
+    const first = await createProjectItem(env, auth, project.project_id, { kind: "task", title: "First" }) as any;
+    const second = await createProjectItem(env, auth, project.project_id, { kind: "task", title: "Second" }) as any;
+    expect([first.display_id, second.display_id]).toEqual(["TASK-1", "TASK-2"]);
+    await deleteProjectItem(env, auth, first.item_id);
+    const third = await createProjectItem(env, auth, project.project_id, { kind: "task", title: "Third" }) as any;
+    expect(third.display_id).toBe("TASK-3");
+    const board = await getProjectBoard(env, auth, project.project_id) as any;
+    expect(board.columns.backlog.map((t: any) => t.display_id)).toEqual(["TASK-2", "TASK-3"]);
+    const out = await exportProjectMemory(env, auth, project.project_id) as any;
+    expect(out.files.some((f: any) => f.path.startsWith("backlog/tasks/task-2 - second"))).toBe(true);
+    expect(out.files.some((f: any) => f.path.startsWith("backlog/tasks/task-1"))).toBe(false);
+    expect(out.markdown).toContain('display_id: "TASK-2"');
+  });
+});
+
 describe("project memory surfaces", () => {
   it("page and sidebar expose /projects with minimal honest copy", () => {
     const page = projectMemoryPage("https://ownerz.naiamstudio.com");
@@ -380,6 +411,11 @@ describe("project memory surfaces", () => {
     expect(page).toContain('for="projectName">Project name</label>');
     expect(page).toContain('for="projectDesc">Description (optional)</label>');
     expect(page).toContain("not for secrets");
+    expect(page).toContain("display-id");
+    expect(page).toContain("Copy ID");
+    expect(page).toContain("data-copy-id");
+    expect(page).toContain("Details · ");
+    expect(page).toContain("/api/project-memory/items/");
     // Network purity: the shared navbar filter ships with the page and
     // the page copy itself names neither network.
     expect(page).toContain("data-network-view");

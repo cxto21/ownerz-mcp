@@ -82,6 +82,28 @@ const ID_PREFIX: Record<ProjectKind, string> = {
   task: "task", decision: "dec", doc: "doc", milestone: "mile", question: "ask",
 };
 
+/** Human-readable prefix for the stable per-project display id. */
+const DISPLAY_PREFIX: Record<ProjectKind, string> = {
+  task: "TASK", decision: "DECISION", doc: "DOC", milestone: "MILESTONE", question: "QUESTION",
+};
+
+/**
+ * Stable short id shown on kanban cards, in detail views, search, and
+ * export (for example TASK-1). Assigned once per project/kind at
+ * creation (migration 0054) and never renumbered or reused after a
+ * delete. Rows that predate the column in a test fixture fall back to
+ * a deterministic suffix of the full item id. The full item_id stays
+ * the API/MCP identifier.
+ */
+export function projectItemDisplayId(row: Record<string, unknown>): string {
+  const kind = String(row.kind ?? "task") as ProjectKind;
+  const prefix = DISPLAY_PREFIX[kind] ?? "ITEM";
+  const seq = Number(row.display_seq);
+  if (Number.isInteger(seq) && seq >= 1) return `${prefix}-${seq}`;
+  const suffix = String(row.id ?? "").replace(/^[a-z]+_/, "").slice(0, 8).toUpperCase();
+  return suffix ? `${prefix}-${suffix}` : prefix;
+}
+
 const now = () => Math.floor(Date.now() / 1000);
 const DAY = 86_400;
 const LOT_REFERENCE_RE = /^lot:v1:(\d+):(\d+):[a-f0-9]{32}$/;
@@ -346,7 +368,10 @@ function projectView(row: Record<string, unknown>) {
 
 function itemView(row: Record<string, unknown>, full = true) {
   const base = {
-    item_id: String(row.id), project_id: String(row.project_id),
+    item_id: String(row.id), display_id: projectItemDisplayId(row),
+    display_seq: Number.isInteger(Number(row.display_seq)) && Number(row.display_seq) >= 1
+      ? Number(row.display_seq) : null,
+    project_id: String(row.project_id),
     kind: String(row.kind), title: String(row.title), status: String(row.status),
     priority: row.priority ? String(row.priority) : null,
     labels: parseJsonArray(row.labels_json),
@@ -740,31 +765,48 @@ export async function createProjectItem(
   const credits = charge.credits;
   await chargeStorage(env, auth, charge, timestamp);
   try {
-    const inserted = await env.DB.prepare(
-      `INSERT INTO project_memory_items
-         (id, account_id, network, project_id, kind, title, body, status,
-          priority, labels_json, acceptance_json, assignee, milestone_id,
-          due_date, position, byte_size, credits_paid, version,
-          idempotency_key, input_hash, created_at, updated_at)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?
-        WHERE (SELECT COUNT(*) FROM project_memory_items
-                WHERE project_id = ? AND deleted_at IS NULL) < ?
-          AND (SELECT COUNT(*) FROM project_memory_items
-                WHERE account_id = ? AND network = ? AND deleted_at IS NULL) < ?
-          AND (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_projects
-                WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
-            + (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_items
-                WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
-            + ? <= ?`,
-    ).bind(itemId, auth.accountId, authNetwork(auth), projectId, item.kind, item.title,
-      item.body, item.status, item.priority, JSON.stringify(item.labels),
-      JSON.stringify(item.acceptance), item.assignee, item.milestoneId, item.dueDate,
-      position, bytes, credits, key, inputHash, timestamp, timestamp,
-      projectId, PROJECT_MEMORY.maxItemsPerProject,
-      auth.accountId, authNetwork(auth), PROJECT_MEMORY.maxItemsPerAccount,
-      auth.accountId, authNetwork(auth), auth.accountId, authNetwork(auth),
-      bytes, PROJECT_MEMORY.maxAccountBytes).run();
-    if (!inserted.meta.changes) {
+    // display_seq is the next stable number for this project/kind,
+    // computed inside the insert so it is assigned exactly once. A
+    // concurrent create can race to the same number; the unique index
+    // rejects one and we retry the same insert (same charge, no
+    // double debit) so both land with distinct display ids.
+    let inserted: { meta: { changes: number } } | null = null;
+    for (let attempt = 0; attempt < 3 && !inserted; attempt++) {
+      try {
+        inserted = await env.DB.prepare(
+          `INSERT INTO project_memory_items
+             (id, account_id, network, project_id, kind, title, body, status,
+              priority, labels_json, acceptance_json, assignee, milestone_id,
+              due_date, position, byte_size, credits_paid, version,
+              idempotency_key, input_hash, created_at, updated_at, display_seq)
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?,
+                  (SELECT COALESCE(MAX(display_seq), 0) + 1 FROM project_memory_items
+                    WHERE project_id = ? AND kind = ?)
+            WHERE (SELECT COUNT(*) FROM project_memory_items
+                    WHERE project_id = ? AND deleted_at IS NULL) < ?
+              AND (SELECT COUNT(*) FROM project_memory_items
+                    WHERE account_id = ? AND network = ? AND deleted_at IS NULL) < ?
+              AND (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_projects
+                    WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
+                + (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_items
+                    WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
+                + ? <= ?`,
+        ).bind(itemId, auth.accountId, authNetwork(auth), projectId, item.kind, item.title,
+          item.body, item.status, item.priority, JSON.stringify(item.labels),
+          JSON.stringify(item.acceptance), item.assignee, item.milestoneId, item.dueDate,
+          position, bytes, credits, key, inputHash, timestamp, timestamp,
+          projectId, item.kind,
+          projectId, PROJECT_MEMORY.maxItemsPerProject,
+          auth.accountId, authNetwork(auth), PROJECT_MEMORY.maxItemsPerAccount,
+          auth.accountId, authNetwork(auth), auth.accountId, authNetwork(auth),
+          bytes, PROJECT_MEMORY.maxAccountBytes).run();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (attempt < 2 && /display_seq|UNIQUE constraint failed: project_memory_items\.project_id/i.test(message)) continue;
+        throw error;
+      }
+    }
+    if (!inserted?.meta.changes) {
       await refundStorage(env, auth, charge);
       throw new OwnerzError("project_memory_cap_reached",
         `Project Memory cap reached (${PROJECT_MEMORY.maxItemsPerProject} items per project, ${PROJECT_MEMORY.maxItemsPerAccount} items / 5 MB per account on this network). Delete items first. No credits were charged.`, 429);
@@ -1063,8 +1105,10 @@ export async function searchProjectMemory(env: Env, auth: AuthContext, input: Re
   const kind = scalarText(input.kind, "kind").trim() ? kindOf(input.kind) : null;
   const clauses = ["i.account_id = ?", "i.network = ?", "i.deleted_at IS NULL",
     "(LOWER(i.title) LIKE ? ESCAPE '\\' OR LOWER(i.body) LIKE ? ESCAPE '\\'"
-    + " OR LOWER(i.labels_json) LIKE ? ESCAPE '\\' OR LOWER(i.answer_body) LIKE ? ESCAPE '\\')"];
-  const binds: unknown[] = [auth.accountId, authNetwork(auth), pattern, pattern, pattern, pattern];
+    + " OR LOWER(i.labels_json) LIKE ? ESCAPE '\\' OR LOWER(i.answer_body) LIKE ? ESCAPE '\\'"
+    + " OR LOWER(i.id) LIKE ? ESCAPE '\\'"
+    + " OR (i.display_seq IS NOT NULL AND LOWER(i.kind || '-' || i.display_seq) LIKE ? ESCAPE '\\'))"];
+  const binds: unknown[] = [auth.accountId, authNetwork(auth), pattern, pattern, pattern, pattern, pattern, pattern];
   if (projectId) { clauses.push("i.project_id = ?"); binds.push(idOf(projectId, "project_id")); }
   if (kind) { clauses.push("i.kind = ?"); binds.push(kind); }
   const where = clauses.join(" AND ");
@@ -1101,7 +1145,10 @@ const STATUS_LABEL: Record<string, string> = {
   review: "Review", done: "Done",
 };
 
-function exportFileFor(kind: ProjectKind, seq: number, row: Record<string, unknown>): { path: string; content: string } {
+function exportFileFor(kind: ProjectKind, row: Record<string, unknown>): { path: string; content: string } {
+  const displayId = projectItemDisplayId(row);
+  const seq = Number.isInteger(Number(row.display_seq)) && Number(row.display_seq) >= 1
+    ? Number(row.display_seq) : displayId.split("-").slice(1).join("-").toLowerCase();
   const title = String(row.title);
   const labels = parseJsonArray(row.labels_json);
   const status = kind === "task" ? (STATUS_LABEL[String(row.status)] ?? String(row.status)) : String(row.status);
@@ -1117,6 +1164,7 @@ function exportFileFor(kind: ProjectKind, seq: number, row: Record<string, unkno
     ...(row.assignee ? [`assignee: [${yamlText(String(row.assignee))}]`] : []),
     ...(row.milestone_id ? [`milestone: ${yamlText(String(row.milestone_id))}`] : []),
     ...(row.due_date ? [`due_date: ${yamlText(String(row.due_date))}`] : []),
+    `display_id: ${yamlText(displayId)}`,
     `ownerz_id: ${yamlText(String(row.id))}`,
     "---",
     "",
@@ -1166,25 +1214,14 @@ export async function exportProjectMemory(
     `SELECT COUNT(*) AS n FROM project_memory_items
       WHERE project_id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL`,
   ).bind(projectId, auth.accountId, authNetwork(auth)).first<{ n: number }>();
-  const seqByKind = new Map<string, number>();
-  // Sequence numbers follow creation order inside each kind, offset-aware
-  // so paged exports keep stable file names.
-  const prior = await env.DB.prepare(
-    `SELECT kind, COUNT(*) AS n FROM (
-       SELECT kind FROM project_memory_items
-        WHERE project_id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL
-        ORDER BY kind, created_at ASC, id ASC LIMIT ?)
-      GROUP BY kind`,
-  ).bind(projectId, auth.accountId, authNetwork(auth), offset)
-    .all<{ kind: string; n: number }>();
-  for (const row of prior.results) seqByKind.set(row.kind, Number(row.n));
   const files: { path: string; content: string }[] = [];
   let totalBytes = 0;
   for (const row of rows.results) {
     const kind = kindOf(row.kind);
-    const seq = (seqByKind.get(kind) ?? 0) + 1;
-    seqByKind.set(kind, seq);
-    const file = exportFileFor(kind, seq, row);
+    // File names and frontmatter use the stable display_seq assigned at
+    // creation, so paged exports and exports after deletes keep the
+    // same task-1 / TASK-1 identity as the board.
+    const file = exportFileFor(kind, row);
     totalBytes += byteLen(file.content);
     if (totalBytes > PROJECT_MEMORY.maxExportBytes) {
       throw new OwnerzError("export_too_large",
