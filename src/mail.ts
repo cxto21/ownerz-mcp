@@ -1,5 +1,5 @@
 import { findTool, quoteCredits } from "./catalog";
-import { decryptResult, encryptResult, fromBase64, sha256Hex, timingSafeEqual } from "./crypto";
+import { decryptResult, encryptResult, fromBase64, sha256Hex, sha512Hex, hashMatchesStored, signReceipt, timingSafeEqual } from "./crypto";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 /**
@@ -212,7 +212,7 @@ async function validateAttachments(
       checkAttachmentHash(attachment.sha256, digest);
       combinedText = combinedText ? `${combinedText}\n\n${attachment.text}` : attachment.text;
       title ??= filename.replace(/\.(txt|md)$/i, "");
-      metadata.push({ filename, content_type: contentType, size_bytes: size, sha256: digest, handling: "text_input" });
+      metadata.push({ filename, content_type: contentType, size_bytes: size, sha256: digest, sha512: await sha512Hex(bytes), handling: "text_input" });
       continue;
     }
 
@@ -242,7 +242,7 @@ async function validateAttachments(
       const digest = await sha256Hex(bytes);
       checkAttachmentHash(attachment.sha256, digest);
       pdfBase64 = attachment.pdf_base64;
-      metadata.push({ filename, content_type: contentType, size_bytes: size, sha256: digest, handling: "pdf_input" });
+      metadata.push({ filename, content_type: contentType, size_bytes: size, sha256: digest, sha512: await sha512Hex(bytes), handling: "pdf_input" });
       continue;
     }
 
@@ -334,7 +334,7 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
   await purgeExpired(env, auth.accountId);
 
   const sender = normalizeEmailAddress(payload.from);
-  const senderHash = await sha256Hex(sender);
+  const senderHash = await sha512Hex(sender);
   const link = await env.DB.prepare(
     "SELECT email_hash, status FROM proton_links WHERE account_id = ?",
   ).bind(auth.accountId).first<Record<string, unknown>>();
@@ -345,7 +345,7 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
       409,
     );
   }
-  if (!timingSafeEqual(String(link.email_hash), senderHash)) {
+  if (!(await hashMatchesStored(sender, link.email_hash))) {
     throw new OwnerzError(
       "sender_account_mismatch",
       "Mail sender does not match the Proton address linked to this Ownerz account",
@@ -369,28 +369,29 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
   }
 
   const { input, metadata } = await buildToolInput(parsed, payload.attachments);
-  const inputHash = await sha256Hex(JSON.stringify(input));
+  const inputHash = await sha512Hex(JSON.stringify(input));
   if (payload.message_id !== undefined && payload.message_id !== null
     && (typeof payload.message_id !== "string" || payload.message_id.length > MAX_MESSAGE_ID_CHARS + 2)) {
     throw new OwnerzError("invalid_message_id", "message_id is too long");
   }
   const messageId = (payload.message_id ?? "").trim().replace(/^<|>$/g, "");
   if (messageId.length > MAX_MESSAGE_ID_CHARS) throw new OwnerzError("invalid_message_id", "message_id is too long");
-  const messageIdHash = messageId ? await sha256Hex(messageId) : null;
+  const messageIdHash = messageId ? await sha512Hex(messageId) : null;
+  const legacyMessageIdHash = messageId ? await sha256Hex(messageId) : null;
 
   const existing = await env.DB.prepare(
     `SELECT * FROM mail_orders
       WHERE account_id = ?
-        AND (idempotency_key = ? OR (? IS NOT NULL AND message_id_hash = ?))
+        AND (idempotency_key = ? OR (? IS NOT NULL AND message_id_hash IN (?, ?)))
       ORDER BY created_at ASC LIMIT 1`,
-  ).bind(auth.accountId, parsed.idempotencyKey, messageIdHash, messageIdHash).first<Record<string, unknown>>();
+  ).bind(auth.accountId, parsed.idempotencyKey, messageIdHash, messageIdHash, legacyMessageIdHash).first<Record<string, unknown>>();
   if (existing) {
     if (
       existing.tool_id !== parsed.toolId
-      || !timingSafeEqual(String(existing.input_hash), inputHash)
-      || !timingSafeEqual(String(existing.sender_hash), senderHash)
+      || !(await hashMatchesStored(JSON.stringify(input), existing.input_hash))
+      || !(await hashMatchesStored(sender, existing.sender_hash))
       || (messageIdHash && existing.message_id_hash
-        && !timingSafeEqual(String(existing.message_id_hash), messageIdHash))
+        && !(await hashMatchesStored(messageId, existing.message_id_hash)))
     ) {
       throw new OwnerzError("mail_duplicate_conflict", "Mail idempotency key or Message-ID was already used with different content", 409);
     }
@@ -448,12 +449,12 @@ export async function importMailOrder(env: Env, auth: AuthContext, payload: Mail
     const raced = await env.DB.prepare(
       `SELECT * FROM mail_orders
         WHERE account_id = ?
-          AND (idempotency_key = ? OR (? IS NOT NULL AND message_id_hash = ?))
+          AND (idempotency_key = ? OR (? IS NOT NULL AND message_id_hash IN (?, ?)))
         ORDER BY created_at ASC LIMIT 1`,
-    ).bind(auth.accountId, parsed.idempotencyKey, messageIdHash, messageIdHash).first<Record<string, unknown>>();
+    ).bind(auth.accountId, parsed.idempotencyKey, messageIdHash, messageIdHash, legacyMessageIdHash).first<Record<string, unknown>>();
     if (raced && raced.tool_id === parsed.toolId
-      && timingSafeEqual(String(raced.input_hash), inputHash)
-      && timingSafeEqual(String(raced.sender_hash), senderHash)) {
+      && await hashMatchesStored(JSON.stringify(input), raced.input_hash)
+      && await hashMatchesStored(sender, raced.sender_hash)) {
       return orderResponse(raced, true);
     }
     throw error;
@@ -543,11 +544,20 @@ export async function mailResultDraft(env: Env, auth: AuthContext, mailOrderId: 
     const receiptRow = await env.DB.prepare("SELECT * FROM receipts WHERE id = ? AND account_id = ?")
       .bind(job.receipt_id, auth.accountId).first<Record<string, unknown>>();
     if (receiptRow) {
+      const payload = JSON.parse(String(receiptRow.payload_json));
+      let pqc: unknown = null;
+      if (typeof receiptRow.pqc_signature === "string" && receiptRow.pqc_signature
+          && typeof receiptRow.pqc_public_key_spki === "string" && receiptRow.pqc_public_key_spki) {
+        pqc = { algorithm: "ML-DSA-44", signature: receiptRow.pqc_signature, public_key_spki: receiptRow.pqc_public_key_spki };
+      } else if (receiptRow.algorithm === "Ed25519") {
+        pqc = (await signReceipt(env, payload).catch(() => null))?.pqc ?? null;
+      }
       receipt = {
         receipt_id: receiptRow.id,
-        payload: JSON.parse(String(receiptRow.payload_json)),
+        payload,
         signature: receiptRow.signature,
         algorithm: receiptRow.algorithm,
+        ...(pqc ? { pqc } : {}),
       };
     }
   }
@@ -568,6 +578,7 @@ export async function mailResultDraft(env: Env, auth: AuthContext, mailOrderId: 
     `Output hash: ${job.output_hash ?? "unknown"}`,
     receipt ? `Receipt ID: ${receipt.receipt_id}` : "Receipt ID: unavailable",
     receipt ? `Receipt signature (${receipt.algorithm}): ${receipt.signature}` : "",
+    receipt?.pqc ? `Receipt PQC co-signature (ML-DSA-44): ${(receipt.pqc as { signature: string }).signature}` : "",
     "",
     "This draft was not sent automatically. Review it in Proton Mail before sending.",
     "Post-quantum protection applies only to eligible encrypted Proton Mail when enabled by both accounts.",
@@ -652,7 +663,7 @@ export async function approveMailOrder(
   }
 
   const claimed = await fetchOrder(env, auth, mailOrderId);
-  const runnerKey = `mail:${await sha256Hex(`${auth.accountId}:${mailOrderId}:${claimed.idempotency_key}`)}`;
+  const runnerKey = `mail:${await sha512Hex(`${auth.accountId}:${mailOrderId}:${claimed.idempotency_key}`)}`;
   try {
     const input = await decryptResult(
       env,
