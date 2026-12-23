@@ -71,9 +71,10 @@ for that job size.
 | ZOR session 60 min | 60 credits | 250 fetches, 100 MB, 20/min | <USD 0.0025 | >99.5% | 5 packs / 100 packs |
 | ZOR extend +10 min | 12 credits | +40 fetches, +15 MB, max 6/session | <USD 0.0004 | >99.6% | counts as a pack |
 | Private Brain (7 tools) | Free, local | User-owned vault on user device | USD 0 to Ownerz | n/a | local |
-| hosted_memory (remember_hosted) | from 4 credits | 3 base + 1 per started 10 KB per started 30 days; retention 7/30/90/365 days, 100k chars max, 5 MB / 500 memories per account | <USD 0.0001 (100 KB x 365d D1) | >99.9% | 100 / 2,000 creates |
-| secret_vault (store_secret) | from 10 credits | 10 first 30 days, +5 per extra started 30 days; retention 30/90/365; caps 100 secrets / 1 MB ciphertext, 64 KB envelope | <USD 0.0001 | >99.9% | account caps |
-| project_memory | Free small writes | reads/search/export/moves/answers/deletes free; writes up to 2 KB free, larger writes 1 credit per started 10 KB; caps 20 projects, 1,000 items/project, 2,000 items / 5 MB per account per network | <USD 0.0001 | >99.9% | 500 / 10,000 writes |
+| hosted_memory (remember_hosted) | from 4 credits | 3 base + 1 per started 10 KB per started 30 days; retention 7/30/90/365 days, 100k chars max, 5 MB / 500 memories per account per network | <USD 0.0001 (100 KB x 365d D1) | >99.9% | 100 / 2,000 creates |
+| secret_vault (store_secret) | from 8 credits | 6 record + 2 per started 4,096 ciphertext chars per started 30 days; retention 30/90/365; caps 100 secrets / 1 MB ciphertext per account (both networks), 64 KB envelope, 20 live grants/account/network (5/secret, 1 MB wrapped copies), audit TTL 90 days | <USD 0.0001 | >99.9% | account caps |
+| project_memory | Free to 256 KB/account/network, then 365-day lots | reads/search/export/moves/deletes free; excess `ceil((total-262,144)/40,960)*13` credits per 365-day lot (1 MB = 247, 5 MB = 1,508), only uncovered blocks charged, renewal on first write after expiry; caps 20 projects, 1,000 items/project, 2,000 items / 5 MB per account per network, hard deletes | <USD 0.05 (5 MB x 365d storage) | >99% | 500 / 10,000 writes |
+| blind_relay (`pdf_to_text` via own browser node) | 2 + 1/started MiB (max 7) | request ≤5 MB, result ≤4 MiB, TTL ≤900s; refunded if no result committed; legacy mailbox ≤100 msgs / 8 MiB ciphertext per account, 1h TTL, cleaned on send/poll | <USD 0.002 relay duration worst case | >90% | 100 jobs + 100 MB/day per account, 2,000 jobs/day global |
 | extend_hosted_memory | from 4 credits | +30/90/365 days, same size x time formula | <USD 0.0001 | >99.9% | grace 7 days |
 | responsive_preview | Free, local | 5 fixed widths, direct iframes, no proxy | USD 0 to Ownerz | n/a | local |
 | mp4_to_mp3 | Free, local | 200 MB, 30 minutes, ffmpeg.wasm in tab only | USD 0 to Ownerz | n/a | local |
@@ -110,6 +111,20 @@ Warnings (`memory_expiring_soon` at <=7 days or <=20% left,
 notifications and every API/MCP list response; extend is one click and
 works through the 7-day grace period, after which ciphertext is
 deleted by the daily cron.
+
+Marketplace / paid file unlock pricing: listing fee 2 credits base +
+1 per started MiB per day (1/7/30 days), plus a listed-visibility
+premium of 2 credits per day; the fee includes retention through the
+7-day post-payment download window. Stored listing ciphertext is
+globally capped at 512 MiB. Legacy single-buyer downloads cap at 100;
+marketplace orders default to 5 downloads per order, seller-settable
+up to 100. Commission honesty: the legacy checkout on both networks
+(including mainnet) pays the seller 100% via escrow with no Ownerz
+commission; the 2.1% split applies only to Sepolia CheckoutV3
+marketplace orders. Cleanup never deletes ciphertext while a paid or
+disputed marketplace order or its download window is live. Hosted
+memories are bound to the network that paid for them (legacy rows are
+Sepolia-only) and are invisible on the other network.
 
 Combined Images caps (80 + 80 = 160/day, 4,800 per 30 days) stay inside
 the 5,000 included monthly transformations. Screenshot caps
