@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   normalizeUsername, registerUsername, resolveUsername, usernameChallenge,
-  usernameCredits, verifyUsername, verifyUsernameProof,
+  usernameCredits, usernameRegistrationChallenge, verifyUsername, verifyUsernameProof,
 } from "../src/usernames";
 import {
   cleanupExpiredSecurityData, clientIp, confirmAccountDeletion, consumeRateLimit,
@@ -106,6 +106,11 @@ async function sign(pair: CryptoKeyPair, message: string) {
     { name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(message));
   return Buffer.from(signature).toString("base64");
 }
+async function registerWithProof(env: Env, input: any, pair: CryptoKeyPair) {
+  const challenge = await usernameRegistrationChallenge(env, AUTH, input);
+  return registerUsername(env, AUTH, { ...input, challenge_id: challenge.challenge_id,
+    signature_base64: await sign(pair, challenge.sign_this) }, ORIGIN);
+}
 const balanceOf = (db: any) =>
   Number(db.prepare("SELECT balance_credits FROM accounts WHERE id = 'acct_1'").get().balance_credits);
 
@@ -140,8 +145,8 @@ describe("username input bounds (pre-DB, pre-charge)", () => {
 
   it("caps live username challenges atomically and prunes expired rows", async () => {
     const { env, db } = makeUsernameEnv();
-    const { publicJwk } = await keypair();
-    await registerUsername(env, AUTH, { username: "cappedfox", public_key_jwk: publicJwk }, ORIGIN);
+    const { pair, publicJwk } = await keypair();
+    await registerWithProof(env, { username: "cappedfox", public_key_jwk: publicJwk }, pair);
     for (let i = 0; i < 20; i++) await usernameChallenge(env, "cappedfox");
     await expect(usernameChallenge(env, "cappedfox")).rejects.toMatchObject({ code: "rate_limited", status: 429 });
     // Expired rows are pruned on the next issuance instead of blocking it.
@@ -153,7 +158,7 @@ describe("username input bounds (pre-DB, pre-charge)", () => {
   it("invalid profile updates and oversize signatures do not burn the challenge", async () => {
     const { env } = makeUsernameEnv();
     const { pair, publicJwk } = await keypair();
-    await registerUsername(env, AUTH, { username: "retryfox", public_key_jwk: publicJwk }, ORIGIN);
+    await registerWithProof(env, { username: "retryfox", public_key_jwk: publicJwk }, pair);
     const challenge = await usernameChallenge(env, "retryfox");
     const signature = await sign(pair, challenge.sign_this);
     await expect(verifyUsername(env, "retryfox", {
@@ -184,7 +189,7 @@ describe("username corrupt rows fail closed", () => {
   it("present-but-corrupt PQC key never downgrades to ECDSA-only", async () => {
     const { env, db } = makeUsernameEnv();
     const { pair, publicJwk } = await keypair();
-    await registerUsername(env, AUTH, { username: "corruptfox", public_key_jwk: publicJwk }, ORIGIN);
+    await registerWithProof(env, { username: "corruptfox", public_key_jwk: publicJwk }, pair);
     for (const corrupt of ["", "AAAA", "not base64!!", "A".repeat(3000)]) {
       db.prepare("UPDATE usernames SET pqc_public_key_spki = ? WHERE username = 'corruptfox'").run(corrupt);
       await expect(usernameChallenge(env, "corruptfox"))
@@ -204,7 +209,7 @@ describe("username corrupt rows fail closed", () => {
   it("corrupt EC key, payout, and challenge expiry fail closed", async () => {
     const { env, db } = makeUsernameEnv();
     const { pair, publicJwk } = await keypair();
-    await registerUsername(env, AUTH, { username: "brokenfox", public_key_jwk: publicJwk }, ORIGIN);
+    await registerWithProof(env, { username: "brokenfox", public_key_jwk: publicJwk }, pair);
     db.prepare("UPDATE usernames SET payout_address = 'garbage' WHERE username = 'brokenfox'").run();
     const profile: any = await resolveUsername(env, "brokenfox", ORIGIN);
     expect(profile.payout_address).toBeNull();
