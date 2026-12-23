@@ -96,7 +96,15 @@ async function approve(grantId,grants){
     await refresh();
   }catch(err){setStatus(err.message);}
 }
-updateBadge(); refresh();
+function updateQuote(){
+  const overhead=policy()==="classical"?500:1900;
+  const chars=Math.ceil(($("#value").value.length+80)*4/3)+overhead;
+  const blocks=Math.max(1,Math.ceil(chars/4096)),periods=Math.ceil(Number($("#retention").value)/30);
+  const credits=6+blocks*periods*2;
+  $("#vaultQuote").textContent="Quote: "+credits+" credits (~$"+(credits/100).toFixed(2)+" estimated) · ~"+chars.toLocaleString()+" ciphertext characters x "+$("#retention").value+" days. Exact charge uses the actual envelope size.";
+}
+["value","retention","policy"].forEach(id=>$("#"+id).addEventListener("input",updateQuote));
+updateBadge(); updateQuote(); refresh();
 `;
 
 export function secretVaultPage(origin: string): string {
@@ -114,7 +122,7 @@ ${navbarHtml("/vault")}
 <p><span class="badge" id="layerBadge">PQC · ML-KEM-768</span></p>
 <section class="panel"><h2>Vault key</h2>
 <p class="small">Generated locally. Backup is your only recovery.</p>
-<button type="button" id="genKey">Generate + download backup</button>
+<button type="button" id="genKey">Confirm download backup</button>
 <label for="importKey">Import backup</label><input type="file" id="importKey" accept="application/json">
 </section>
 <section class="panel"><h2>Store secret</h2>
@@ -126,8 +134,8 @@ ${navbarHtml("/vault")}
 <option value="hybrid">Hybrid · X25519 + ML-KEM-768 (interop)</option>
 <option value="classical">Classical · X25519 (explicit opt-in)</option></select>
 <p class="small warn" id="classicalWarn" hidden>Classical only, not post-quantum. <label style="display:inline"><input type="checkbox" id="classicalOk" style="width:auto;min-height:auto"> I explicitly choose classical</label></p>
-<label for="retention">Retention</label><select id="retention"><option value="30">30 days · 10 credits</option><option value="90">90 days · 20 credits</option><option value="365">365 days · 70 credits</option></select>
-<button type="button" id="store">Encrypt + store</button>
+<label for="retention">Retention</label><select id="retention"><option value="30">30 days</option><option value="90">90 days</option><option value="365">365 days</option></select>
+<p class="small" id="vaultQuote" role="status"></p><button type="button" id="store">Encrypt + store</button>
 <p class="status" id="status" role="status"></p>
 </section>
 <section class="panel"><h2>Your secrets</h2><div id="secrets"></div></section>
