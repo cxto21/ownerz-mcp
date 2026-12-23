@@ -48,24 +48,46 @@ Content is plaintext in Ownerz storage (D1). The Worker reads it to
 render boards and run search, so Project Memory is **not**
 end-to-end encrypted. Never store secrets, keys, or seeds here;
 Secret Vault is ciphertext-only for those. Retention is until the
-owner deletes the item/project.
+owner deletes the item/project; paid storage lots renew on the
+next write after expiry and never auto-delete content.
 
 ## Pricing and caps
 
-Storage class. Reads, board, inbox, search, export, task moves,
-answers, and deletes are free. A write whose stored payload is at
-most 2 KB is free, so ordinary tasks, decisions, and questions cost
-nothing; a larger write costs 1 credit per started 10 KB of the new
-payload, quoted exactly before charge (`quote_project_memory`) and
-refunded if the write does not land. Trial credits never pay for the
-paid writes (storage spend-wall); free small writes need no credits.
+Storage class, size x time. Reads, board, inbox, search, export,
+task moves, and deletes are free. The first 256 KB (262,144 bytes)
+stored per account **on each network** is free. Above that, excess
+storage is bought in 365-day lots:
+
+`ceil(max(0, total_bytes - 262,144) / 40,960) * ceil(365 / 30)` credits
+
+That is 13 credits per started 40,960-byte excess block per lot:
+1 MB stored = 247 credits, 5 MB stored = 1,508 credits. A write
+(create, update, or answer) charges only the blocks not already
+covered by an unexpired lot on that network, so shrinking and
+regrowing inside a lot period never double-charges, and chunking
+many small writes cannot stay free past the allowance. A write
+after a lot expires renews the uncovered excess for another
+365 days before it lands; content is never auto-deleted at expiry
+(reads and deletes stay free). `quote_project_memory` prices a
+resulting total (`byte_size` added to `current_total_bytes`,
+default 0) assuming no active lot coverage; covered writes charge
+less, down to zero. Trial credits never pay for lots (storage
+spend-wall); writes inside the allowance need no credits. Charges
+are refunded if the write does not land.
 
 Caps per account on each network: 20 projects, 1,000 items per
-project, 2,000 items and 5 MB total. Title 200 chars, body 50,000
-chars, answer 20,000 chars, 10 labels, 20 acceptance criteria. Lists
-are paginated (default 50, max 100); export is bounded to 200 items
-and 1 MB per call, paged with `limit`/`offset`. Daily write caps:
-500 per account, 10,000 global.
+project, 2,000 items and 5 MB total, enforced atomically on
+creates, updates, and answers alike. Title 200 chars, body 50,000
+chars, answer 20,000 chars, 10 labels, 20 acceptance criteria.
+Lists are paginated (default 50, max 100); export is bounded to
+200 items and 1 MB per call, paged with `limit`/`offset`. Daily
+write caps: 500 per account, 10,000 global.
+
+Deletes are permanent hard deletes: project/item plaintext is
+removed, not soft-deleted, and legacy soft-deleted rows are
+cleaned up on write paths, so create/delete churn cannot grow
+storage. Lot credits already paid are not refunded on delete;
+lot coverage remains usable until expiry.
 
 Creates accept an `idempotency_key` (scoped to account and network;
 same key with different input is a 409, replay never recharges).
