@@ -379,7 +379,7 @@ async function resolveCimdClient(env: Env, clientId: string): Promise<OAuthClien
     return null;
   }
   if (!isSafeCimdUrl(url)) return null;
-  const cacheKey = `oauth:cimd:${await sha256Hex(clientId)}`;
+  const cacheKey = `oauth:cimd:${await sha512Hex(clientId)}`;
   const cached = await env.KV.get(cacheKey).catch(() => null);
   let doc: Record<string, unknown> | null = null;
   if (cached && cached.length <= MAX_CIMD_BYTES) {
