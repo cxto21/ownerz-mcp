@@ -206,8 +206,9 @@ describe("marketplace listing extension and age reputation", () => {
       { sort: "reputation" });
     expect(page).toContain("Veteran listing");
     expect(page).toContain("Your listings");
-    expect(page).toContain("/extend");
-    expect(page).toContain("Extend +");
+    expect(readFileSync("assets/marketplace-extend.js", "utf8")).toContain("/extend");
+    expect(page).toContain("/assets/marketplace-extend.js");
+    expect(readFileSync("assets/marketplace-extend.js", "utf8")).toContain("Extend +");
     const index = readFileSync("src/index.ts", "utf8");
     expect(index).toContain("extend_paid_file_unlock");
     expect(index).toContain("/api/marketplace/listings/:id/extend");
