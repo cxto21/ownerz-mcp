@@ -1,5 +1,6 @@
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { SECURITY_HEADERS } from "../src/security";
 import { appPage } from "../src/app-page";
 import { TOOLS, findTool, runDeterministicTool } from "../src/tools/registry";
 
@@ -106,6 +107,14 @@ describe("/app web runner", () => {
     expect(html).toContain("responsive_preview");
     expect(html).toContain("local_node");
     expect(html).toContain("Gated");
+  });
+  it("local_node runs in an opaque sandbox, global CSP has no unsafe-eval", () => {
+    expect(html).toContain('frame.setAttribute("sandbox", "allow-scripts")');
+    expect(html).toContain("ownerzLocalNodeReady");
+    expect(html).not.toContain("new Function(\"return import('https://esm.sh/almostnode");
+    expect(SECURITY_HEADERS["content-security-policy"]).not.toContain("unsafe-eval");
+    expect(html).toContain("Hello from Ownerz Node. Nothing uploaded.");
+    expect(html).toContain("module.exports = { ok: true }");
   });
   it("reuses the existing API and session key", () => {
     expect(html).toContain("/api/run");
