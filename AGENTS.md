@@ -16,7 +16,7 @@ and coding agents working in this repository.
 ## PQC-ready standard
 
 Migrate everything that can be post-quantum today; name honestly
-what cannot. See `docs/pqc.md` for the live layer table.
+what cannot. See `docs/pqc.md` and `SECURITY.md` for the live layer table and cryptography declaration.
 
 **Criterion: PQC-first, never the bottleneck.** Ownerz must never be
 the reason a user, agent, or integration cannot move to post-quantum
