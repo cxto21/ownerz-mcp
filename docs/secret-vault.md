@@ -38,8 +38,14 @@ agents need at runtime. Ownerz stores ciphertext only.
 
 ## Limits and pricing
 
-10 credits first 30 days, +5 per extra started 30 days
-(90 days = 20, 365 days = 70). Caps: 100 secrets and 1 MB ciphertext
+Size x retention: **6 credits record + 2 credits per started 4,096
+ciphertext characters per started 30 days**, charged on the actual
+envelope size. Examples: a typical PQC envelope (~2K characters) is
+8 credits / 30 days, 12 / 90 days, 32 / 365 days; a maximum 64 KB
+envelope is 38 / 30 days and 422 / 365 days. The fixed record part
+covers audit, grants, support and abuse surface, which dominate the
+marginal D1 storage cost; the size part stops large notes being
+subsidized by small API keys. Caps: 100 secrets and 1 MB ciphertext
 per account, 64 KB per envelope, retention 30/90/365 days, grant TTL
 up to 7 days, max 100 uses. Quote before charge via
 `quote_secret_vault`.
