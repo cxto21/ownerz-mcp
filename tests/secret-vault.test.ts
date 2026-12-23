@@ -86,3 +86,89 @@ describe("secret vault server gate", () => {
     expect(page).toContain("No seeds, no wallet private keys");
   });
 });
+
+describe("secret vault CFO P0 caps and cleanup", () => {
+  const sqliteSpecifier = "node:sqlite";
+  const fsSpecifier = "node:fs";
+  const pathSpecifier = "node:path";
+  async function makeVaultEnv() {
+    const { DatabaseSync } = (await import(sqliteSpecifier)) as any;
+    const { readFileSync } = (await import(fsSpecifier)) as any;
+    const { join } = (await import(pathSpecifier)) as any;
+    const db = new DatabaseSync(":memory:");
+    for (const m of ["0001_init.sql", "0032_account_balances_by_network.sql",
+      "0033_ledger_jobs_receipts_by_network.sql", "0041_secret_vault.sql"]) {
+      db.exec(readFileSync(join((globalThis as any).process.cwd(), "migrations", m), "utf8"));
+    }
+    const ts = Math.floor(Date.now() / 1000);
+    db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES ('acct_1', ?, 500, 0, 0, ?)")
+      .run(`0x${"a".repeat(64)}`, ts);
+    db.prepare("INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at) VALUES ('key_1','acct_1','hash','ownerz_abcd',?,10000,0,?,?)")
+      .run(JSON.stringify(["tools:run"]), ts + 30 * 86400, ts);
+    class Stmt {
+      private params: unknown[] = [];
+      constructor(private sql: string) {}
+      bind(...p: unknown[]) { this.params = p; return this; }
+      async first() { return db.prepare(this.sql).get(...this.params) ?? null; }
+      async all() { return { results: db.prepare(this.sql).all(...this.params) }; }
+      async run() { return { meta: { changes: Number(db.prepare(this.sql).run(...this.params).changes) } }; }
+    }
+    const env = { DB: { prepare: (sql: string) => new Stmt(sql) } } as any;
+    const auth = {
+      accountId: "acct_1", apiKeyId: "key_1", walletAddress: `0x${"a".repeat(64)}`,
+      scopes: ["tools:run"], spendingCapCredits: 10000, authMethod: "api_key",
+    } as any;
+    return { env, db, auth, ts };
+  }
+
+  it("caps live grants per secret and cleanup clears wrapped copies + old audit", async () => {
+    const { cleanupSecretVault, requestSecretGrant, storeSecret, SECRET_VAULT } =
+      await import("../src/secret-vault");
+    const { env, db, auth, ts } = await makeVaultEnv();
+    const owner = await generateVaultRecipient();
+    const envelope = await encryptVaultSecret({ value: "sk-test" }, owner);
+    const stored = await storeSecret(env, auth, {
+      envelope, retention_days: 30, not_seed_or_wallet_key: true, display_name: "api",
+    }) as any;
+    const agent = await generateVaultRecipient();
+    for (let i = 0; i < SECRET_VAULT.maxLiveGrantsPerItem; i++) {
+      await requestSecretGrant(env, auth, {
+        secret_id: stored.secret_id, recipient_public: agent, ttl_seconds: 3600,
+      }, "https://ownerz.example");
+    }
+    await expect(requestSecretGrant(env, auth, {
+      secret_id: stored.secret_id, recipient_public: agent, ttl_seconds: 3600,
+    }, "https://ownerz.example")).rejects.toMatchObject({ code: "grant_cap_reached" });
+
+    // Expired approved grant with a duplicated envelope + stale audit row.
+    db.prepare("UPDATE secret_vault_grants SET status='approved', wrapped_envelope_json=?, expires_at=?")
+      .run(JSON.stringify(envelope), ts - 10);
+    db.prepare("INSERT INTO secret_vault_audit (id, account_id, network, event, actor, created_at) VALUES ('sva_old','acct_1','starknet-sepolia','stored','api_key',?)")
+      .run(ts - SECRET_VAULT.auditTtlSeconds - 10);
+    await cleanupSecretVault(env);
+    const grants = db.prepare("SELECT status, wrapped_envelope_json, recipient_public_json FROM secret_vault_grants").all() as any[];
+    expect(grants.length).toBeGreaterThan(0);
+    for (const g of grants) {
+      expect(g.status).toBe("expired");
+      expect(g.wrapped_envelope_json).toBeNull();
+      expect(g.recipient_public_json).toBe("{}");
+    }
+    expect(db.prepare("SELECT COUNT(*) AS n FROM secret_vault_audit WHERE id='sva_old'").get())
+      .toMatchObject({ n: 0 });
+  });
+
+  it("store cap rejects at 1 MB accounted without charging", async () => {
+    const { storeSecret } = await import("../src/secret-vault");
+    const { env, db, auth, ts } = await makeVaultEnv();
+    db.prepare(`INSERT INTO secret_vault_items (id, account_id, network, display_name, secret_type, alg, alg_version, layer, envelope_json, byte_size, credits_paid, retention_days, recipient_fingerprint, created_at, expires_at)
+      VALUES ('sec_big','acct_1','starknet-sepolia','','api_key','x',1,'pqc','{}',999999,8,30,?,?,?)`)
+      .run("a".repeat(32), ts, ts + 30 * 86400);
+    const owner = await generateVaultRecipient();
+    const envelope = await encryptVaultSecret({ value: "sk-test" }, owner);
+    await expect(storeSecret(env, auth, {
+      envelope, retention_days: 30, not_seed_or_wallet_key: true,
+    })).rejects.toMatchObject({ code: "vault_cap_reached" });
+    const bal = db.prepare("SELECT balance_credits FROM accounts WHERE id='acct_1'").get() as any;
+    expect(Number(bal.balance_credits)).toBe(500);
+  });
+});
