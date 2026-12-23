@@ -158,6 +158,8 @@ describe("original Ownerz design system", () => {
     const nav = navbarHtml("/");
     for (const label of ["Catalog", "Private agent", "Private chats", "Secret Vault", "Season 1", "Agents · ERC-8004", "Tools · ERC-8257", "Free tools", "Pricing", "Developers", "Status", "Support"]) {
       expect(nav).toContain(">" + label + "</a>");
+    const bottom = nav.slice(nav.indexOf("ownerz-bottomnav"));
+    expect(bottom.indexOf("Menu")).toBeLessThan(bottom.indexOf("Catalog"));
     }
   });
   it("ships inside the shared navbar CSS for every route", () => {
