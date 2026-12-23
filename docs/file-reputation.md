@@ -5,7 +5,7 @@
 Sources verified 2026-12-23:
 
 - CIRCL hashlookup `GET https://hashlookup.circl.lu/lookup/sha256/{hash}`: keyless, CC-BY, commercial use with attribution to https://www.circl.lu/services/hashlookup/. A match is known-file context; `KnownMalicious` is a malware signal; trust above 50 is known-good context, not a safety guarantee.
-- Team Cymru MHR DNS TXT via Cloudflare DoH, SHA-256 split 32+32 under `hash.cymru.com`: implemented but gated by `TEAM_CYMRU_MHR_ENABLED=true` because Team Cymru states MHR is free for non-commercial use. Enable only with permission or in a non-commercial deployment.
+No other free commercial-use, keyless hash reputation source was verified on 2026-12-23. MalwareBazaar/ThreatFox/YARAify and AlienVault OTX free tiers are non-commercial and/or require an Auth-Key; VirusTotal public API bars commercial products. They are not used.
 
 Verdicts: `known_malware`, `known_good_context`, `known_file`, `unknown`, `unavailable`.
 
