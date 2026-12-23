@@ -1,6 +1,7 @@
 import { pageShell } from "./payment-links";
 import { listingAgeReputation } from "./paid-file-unlock";
 import { OwnerzError, type Env } from "./types";
+import { ACCEPTED_ASSETS_NOTE, storedAcceptedAssets } from "./accepted-assets";
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
@@ -31,7 +32,7 @@ export async function listMarketplace(
             u.sales_count,u.dispute_status,
             (SELECT COUNT(*) FROM marketplace_disputes d WHERE d.unlock_id = u.id)
               AS dispute_count,
-            l.currency,l.amount_atomic
+            l.currency,l.accepted_assets,l.credits AS link_credits,l.amount_atomic
        FROM paid_file_unlocks u
        JOIN payment_links l ON l.id = u.payment_link_id
       WHERE u.visibility = 'listed' AND u.network = ? AND u.expires_at > ?
@@ -56,6 +57,12 @@ export async function listMarketplace(
         ? "2.1% only on Sepolia CheckoutV3 orders; legacy pays seller 100%."
         : "No mainnet commission; seller receives 100% via escrow.",
       currency: r.currency, amount_atomic: r.amount_atomic,
+      accepted_assets: storedAcceptedAssets(r.accepted_assets, r.currency),
+      price_usd: Number(r.link_credits) / 100,
+      price_display: r.amount_atomic
+        ? `${String(r.amount_atomic)} atomic ${String(r.currency)}`
+        : `$${(Number(r.link_credits) / 100).toFixed(2)} USD · pay in ${storedAcceptedAssets(r.accepted_assets, r.currency).join(" or ")}`,
+      accepted_assets_note: ACCEPTED_ASSETS_NOTE,
     };
   });
   items = items.filter((i) =>
@@ -94,6 +101,7 @@ export async function marketplacePage(
     <h2>${esc(i.title)}</h2><p>${esc(i.preview || i.description || "Preview available from seller.")}</p>
     <p class="small">Listed since ${esc(String(i.listed_since).slice(0, 10))} · ${esc(i.age_days)} days · reputation ${esc(i.reputation_score)}/100 · ${esc(i.sales_count)} sales · ${esc(i.dispute_count)} disputes</p>
     <p class="small">SHA-256<br><code>${esc(i.file_sha256 || "not declared")}</code></p>
+    <p class="small"><strong>${esc(i.price_display)}</strong> · exact token amount quoted before signing</p>
     <p class="small">License: ${esc(i.license_terms || "Seller terms at purchase")} · ${esc(i.commission_note)}</p>
     <a class="button" href="${esc(i.url)}">Open listing</a></article>`).join("");
   const selected = (value: string, current: unknown) =>

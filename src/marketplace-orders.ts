@@ -25,6 +25,7 @@ import {
   SEPOLIA_USDC_ADDRESS, type StarknetTransactionReceipt,
 } from "./payments";
 import { assertRailEnabled } from "./ops-guard";
+import { ACCEPTED_ASSETS_NOTE, chooseAcceptedAsset, normalizeAcceptedAssets, storedAcceptedAssets } from "./accepted-assets";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 export { marketplaceCheckoutV3Config };
@@ -122,7 +123,7 @@ async function listingRow(env: Env, unlockId: string): Promise<Row | null> {
   if (!UNLOCK_ID.test(unlockId)) return null;
   return env.DB.prepare(
     `SELECT u.*, l.status AS template_link_status, l.allowed_modes,
-            l.currency, l.credits AS link_credits, l.amount_atomic,
+            l.currency, l.accepted_assets, l.credits AS link_credits, l.amount_atomic,
             l.beneficiary_address, l.network AS link_network
        FROM paid_file_unlocks u JOIN payment_links l ON l.id = u.payment_link_id
       WHERE u.id = ?`,
@@ -164,6 +165,10 @@ function orderView(row: Row, origin: string) {
     status: String(row.status),
     network_id: String(row.network),
     currency: String(row.currency),
+    asset: String(row.currency),
+    accepted_assets: storedAcceptedAssets(row.accepted_assets, row.currency),
+    price_usd: Number(row.reference_cents) / 100,
+    accepted_assets_note: ACCEPTED_ASSETS_NOTE,
     reference_cents: Number(row.reference_cents),
     split,
     fee_snapshot: split ? {
@@ -308,6 +313,18 @@ export async function updateMarketplaceListingTerms(
     throw new OwnerzError("invalid_input",
       `max_sales cannot be below ${committed} sales already made or reserved`, 409);
   }
+  let acceptedAssets = storedAcceptedAssets(row.accepted_assets, row.currency);
+  if (input.accepted_assets !== undefined) {
+    if (row.amount_atomic) {
+      throw new OwnerzError("invalid_assets",
+        "Fixed amount_token listings accept one asset; create a USD-priced listing to accept USDC and STRK", 409);
+    }
+    acceptedAssets = normalizeAcceptedAssets(input.accepted_assets, row.currency);
+    await env.DB.prepare(
+      "UPDATE payment_links SET accepted_assets = ?, currency = ? WHERE id = ?",
+    ).bind(JSON.stringify(acceptedAssets), acceptedAssets[0],
+      String(row.payment_link_id)).run();
+  }
   const updated = await env.DB.prepare(
     `UPDATE paid_file_unlocks
         SET max_sales = ?, max_downloads_per_order = ?, dispute_window_hours = ?
@@ -332,6 +349,8 @@ export async function updateMarketplaceListingTerms(
     sales_reserved: Number(fresh?.sales_reserved ?? 0),
     max_downloads_per_order: fresh?.max_downloads_per_order ?? null,
     dispute_window_hours: Number(fresh?.dispute_window_hours ?? 48),
+    accepted_assets: acceptedAssets,
+    price_usd: Number(row.link_credits) / 100,
     take_rate_bps: MARKETPLACE_TAKE_RATE_BPS,
   };
 }
@@ -394,6 +413,25 @@ export async function createMarketplaceOrder(
       `At most ${MARKETPLACE_MAX_UNPAID_ORDERS_PER_LISTING} unpaid orders per listing; retry shortly`, 429);
   }
 
+  const acceptedAssets = storedAcceptedAssets(row.accepted_assets, row.currency);
+  const currency = chooseAcceptedAsset(acceptedAssets, input);
+  if (row.amount_atomic && currency !== row.currency) {
+    throw new OwnerzError("asset_not_accepted",
+      `This fixed-amount listing accepts ${String(row.currency)} only; no order was created.`, 403);
+  }
+  const referenceCents = Number(row.link_credits);
+  const gross = row.amount_atomic
+    ? BigInt(String(row.amount_atomic))
+    : currency === "USDC" ? BigInt(referenceCents) * 10_000n : null;
+  const split = gross ? splitAtomic(gross) : null;
+  const policyId = MARKETPLACE_V3_POLICY_BY_CURRENCY[currency];
+  if (!policyId) {
+    throw new OwnerzError("invalid_currency", "Marketplace currency must be USDC or STRK", 409);
+  }
+  const tokenAddress = normalizeStarknetAddressOrNull(
+    currency === "USDC" ? (env.USDC_ADDRESS || SEPOLIA_USDC_ADDRESS)
+      : (env.STRK_ADDRESS || SEPOLIA_STRK_ADDRESS))!;
+
   // Sales-slot CAS: the only place a slot is taken. Concurrent buyers
   // racing for the last slot get exactly one winner.
   const reserved = await env.DB.prepare(
@@ -410,20 +448,6 @@ export async function createMarketplaceOrder(
   const linkId = newId("plink");
   const claimToken = randomToken(32);
   const expiresAt = Math.min(Number(row.expires_at), ts + MARKETPLACE_ORDER_TTL_SECONDS);
-  const currency = String(row.currency);
-  const referenceCents = Number(row.link_credits);
-  const gross = row.amount_atomic
-    ? BigInt(String(row.amount_atomic))
-    : currency === "USDC" ? BigInt(referenceCents) * 10_000n : null;
-  const split = gross ? splitAtomic(gross) : null;
-  const policyId = MARKETPLACE_V3_POLICY_BY_CURRENCY[
-    currency as keyof typeof MARKETPLACE_V3_POLICY_BY_CURRENCY];
-  if (!policyId) {
-    throw new OwnerzError("invalid_currency", "Marketplace currency must be USDC or STRK", 409);
-  }
-  const tokenAddress = normalizeStarknetAddressOrNull(
-    currency === "USDC" ? (env.USDC_ADDRESS || SEPOLIA_USDC_ADDRESS)
-      : (env.STRK_ADDRESS || SEPOLIA_STRK_ADDRESS))!;
   const licenseSnapshotHash = await sha512Hex(JSON.stringify({
     license_terms: row.license_terms ?? null,
     file_sha256: row.file_sha256 ?? null,
@@ -434,12 +458,13 @@ export async function createMarketplaceOrder(
       env.DB.prepare(
         `INSERT INTO payment_links
            (id, creator_account_id, credits, currency, allowed_modes, note,
-            beneficiary_address, status, expires_at, created_at, amount_atomic, network)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, 'starknet-sepolia')`,
+            beneficiary_address, status, expires_at, created_at, amount_atomic, network, accepted_assets)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, 'starknet-sepolia', ?)`,
       ).bind(linkId, String(row.seller_account_id), referenceCents, currency,
         String(row.allowed_modes), String(row.title).slice(0, 140),
         String(row.beneficiary_address), expiresAt, ts,
-        row.amount_atomic ? String(row.amount_atomic) : null),
+        row.amount_atomic ? String(row.amount_atomic) : null,
+        JSON.stringify(acceptedAssets)),
       env.DB.prepare(
         `INSERT INTO marketplace_orders
            (id, unlock_id, seller_account_id, buyer_account_id, payment_link_id,
@@ -448,9 +473,9 @@ export async function createMarketplaceOrder(
             take_rate_bps, checkout_version, checkout_policy_id,
             license_snapshot_hash, max_downloads, created_at, expires_at,
             checkout_escrow_address, checkout_helper_address,
-            seller_address, token_address)
+            seller_address, token_address, accepted_assets)
          VALUES (?, ?, ?, ?, ?, 'starknet-sepolia', 'intent', 'reserved', ?,
-                 ?, ?, ?, ?, ?, ?, 'v3_sepolia', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                 ?, ?, ?, ?, ?, ?, 'v3_sepolia', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(orderId, unlockId, String(row.seller_account_id),
         auth?.accountId ?? null, linkId, await tokenHashHex(claimToken),
         currency, referenceCents,
@@ -460,7 +485,7 @@ export async function createMarketplaceOrder(
         MARKETPLACE_TAKE_RATE_BPS, String(policyId), licenseSnapshotHash,
         Math.min(MARKETPLACE_MAX_DOWNLOADS_CAP, Math.max(1, Number(row.max_downloads_per_order ?? MARKETPLACE_DEFAULT_MAX_DOWNLOADS))),
         ts, expiresAt, config.escrow_address, config.helper_address,
-        sellerAddress, tokenAddress),
+        sellerAddress, tokenAddress, JSON.stringify(acceptedAssets)),
     ]);
   } catch (error) {
     await env.DB.prepare(
@@ -540,6 +565,14 @@ export async function createMarketplaceOrderIntent(
   await assertRailEnabled(env, "paid_file_unlock", "starknet-sepolia");
 
   const currency = String(row.currency) as "USDC" | "STRK";
+  if (input.asset !== undefined || input.payment_asset !== undefined || input.currency !== undefined) {
+    const requestedAsset = chooseAcceptedAsset(
+      storedAcceptedAssets(row.accepted_assets, row.currency), input);
+    if (requestedAsset !== currency) {
+      throw new OwnerzError("asset_not_accepted",
+        `This order was created to pay in ${currency}; cancel it and create a new order to pay in ${requestedAsset}. No funds moved.`, 409);
+    }
+  }
   const policyId = MARKETPLACE_V3_POLICY_BY_CURRENCY[currency];
   const seller = normalizeStarknetAddressOrNull(String(row.seller_address ?? ""));
   const token = normalizeStarknetAddressOrNull(String(row.token_address ?? ""));
@@ -636,6 +669,9 @@ export async function createMarketplaceOrderIntent(
     network_id: "starknet-sepolia",
     chain_id: "SN_SEPOLIA",
     currency,
+    asset: currency,
+    accepted_assets: storedAcceptedAssets(row.accepted_assets, row.currency),
+    price_usd: Number(row.reference_cents) / 100,
     amount_atomic: gross.toString(),
     amount_display: `${formatAtomicAmount(gross, currency)} ${currency}`,
     rate_note: rateNote,
