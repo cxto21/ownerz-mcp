@@ -187,7 +187,7 @@ describe("original Ownerz design system", () => {
     expect(shell).toContain('<body>${navbarHtml(active)}<div class="wrap">');
     expect(shell).not.toContain('<div class="wrap">${navbarHtml(active)}');
     // Marketplace search: input flexes, button stays its own width.
-    const market = readFileSync("src/marketplace.ts", "utf8");
+    const market = readFileSync("src/marketplace.ts", "utf8") + readFileSync("assets/marketplace-extend.js", "utf8");
     expect(market).toContain('class="mp-search"');
     expect(market).toContain(".mp-search input{flex:1 1 auto;min-width:0;width:auto;margin:0");
     expect(market).toContain(".mp-search button{flex:none;width:auto;margin:0}");
