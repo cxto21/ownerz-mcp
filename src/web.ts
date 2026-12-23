@@ -2,11 +2,10 @@ import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { SITE_TITLE, siteHeadHtml } from "./site-meta";
 import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt";
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
-import { FAMILY_RIVERS_CSS } from "./alt-landings";
 import { webCatalog } from "./app-catalog";
 import { READY_MOBILE_CLIENT_JS, READY_MOBILE_STRK20_LABEL } from "./ready-mobile-client";
 import { BRAMBLE_CLIENT_JS } from "./bramble-client";
-import { SIGNING_SHEET_CSS, privatePreflightLadder, signingSheetHtml } from "./ux-p0";
+import { SIGNING_SHEET_CSS, privatePreflightLadder, shieldedSwapHelperHtml, signingSheetHtml } from "./ux-p0";
 export const LLMS_TXT = `# ${SITE_TITLE}
 
 > Private tools for agents. PQC-ready by layer, agent-native.
@@ -71,7 +70,10 @@ bot/group secrets; POST /api/telegram/webhook returns an explicit
 gated status until then.
 Collect money (payout to creator address, never credits):
 create_payment_link, list_payment_links (mode public/private/both),
-create_paid_file_unlock, list_paid_file_unlocks.
+create_paid_file_unlock, list_paid_file_unlocks, list_marketplace,
+quote_extend_paid_file_unlock, extend_paid_file_unlock (extend before expiry
++1/+7/+30 days, size x time + listed premium, 90-day cap, original
+listed_at/age reputation preserved).
 Identity/events: create_soulbound_badge, list_soulbound_badges,
 verify_soulbound_badge, check_username, username_registration_challenge, register_username,
 resolve_username, list_usernames (private bearer credential, not
@@ -101,7 +103,7 @@ a pack paid before that is honored until expiry.
 Hosted memory (paid by size x retention, ML-KEM-768 hybrid envelope):
 quote_hosted_memory, remember_hosted, recall_hosted,
 list_hosted_memories, extend_hosted_memory, forget_hosted.
-Project Memory (account+network boards at /projects; small writes free, larger writes 1 credit per started 10 KB; reads/search/export free; plaintext in Ownerz storage, not end-to-end encrypted, never for secrets):
+Project Memory (account+network boards at /projects; first 256 KB free per account on each network, then size×time storage lots; reads/search/export free; plaintext in Ownerz storage, not end-to-end encrypted, never for secrets):
 quote_project_memory, create_project, list_projects, get_project_board,
 update_project, delete_project, create_project_item, list_project_items,
 get_project_item, update_project_item, move_project_task, delete_project_item,
@@ -133,32 +135,7 @@ Manual web runner: /app (unified catalog, tool popup). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
 
 ## Networks and marginal cost
-Starknet mainnet is open (operated by Exponencial INC SAS) alongside
-Sepolia testnet, with a functional network selector: the credential's
-network decides balance, top-up and execution, and balances never
-convert. Welcome/trial credits (100 + 25 = 125) are Sepolia-only; a
-mainnet balance starts at zero. Mainnet caps: USD 10 per intent,
-USD 20 per account per day, USD 200 global per day. Public top-up is
-open on both networks; private STRK20 top-up is live on Sepolia and
-opens on mainnet after the escrow owner authorizes the helper
-on-chain (set_helper). Every catalog manifest carries marginal_cost
-(none | metered_provider | storage | external_free_capped) and
-networks. Metered-provider tools (ocr_image, remove_background,
-website_screenshot, transcribe_video, zor_proxy incl. ZOR
-packs/extensions, hosted image_resize) are Mainnet only and runnable
-with mainnet credits: on Sepolia, quote and run reject with
-tool_unavailable_on_network before any reserve or provider call, no
-charge. private_agent and proton_translate in bring-your-own-key
-(session key) mode run on either network (you pay Proton); their
-Ownerz-key mode is mainnet-only and live when configured
-(LUMO_API_KEY secret). Deterministic paid tools, capped free
-external tools (cert_search, wikipedia_search, discovery) and
-storage tools (hosted memory, private channels/files, paid file
-unlock, inside declared caps priced by size x time) run on Sepolia
-and mainnet. Payment links, paid file unlocks and private channels
-carry their own network; creation binds the credential network and
-cross-network pay/complete is rejected. Soulbound badges, token-gate
-clearance and Privacy Bridge are open on mainnet; Season 1 remains Sepolia testnet.
+Mainnet and Sepolia are open with a functional selector; balances never convert. Mainnet caps: USD 10 intent, USD 20 account-day, USD 200 global-day. Metered-provider tools are mainnet-only; deterministic, capped-free and storage tools run on both networks inside declared caps. Payment links, paid unlocks and private channels bind the credential network. Season 1 remains Sepolia testnet.
 
 ## Pricing
 100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.
@@ -351,14 +328,15 @@ export function homePage(
   const homeTools = webCatalog();
   const homeFamilies = ["documents", "media", "payments", "private-brain"].filter((f) => homeTools.some((t) => t.family === f));
   const homeCatalogCards = homeTools.map((t, i) => {
-    // Minimal card copy at 54 tools: shorter description slice,
-    // "Free" without the redundant (~$0), and a bare ↗ affordance
-    // (the whole card is the link). Full descriptions and price
-    // labels stay unchanged in /app, the catalog API, and manifests.
-    const desc = t.description.length > 58 ? t.description.slice(0, 57).trimEnd() + "…" : t.description;
-    const price = (t.priceLabel ?? "Quote first").replace("Free (~$0)", "Free");
+    // Minimal card copy at 54 tools: short description slice, "Free"
+    // without the redundant (~$0), no repeated hosted/local meta word,
+    // and a bare ↗ affordance (the whole card is the link). Full
+    // descriptions, execution, and price labels stay unchanged in
+    // /app, the catalog API, and manifests.
+    const desc = t.description.length > 46 ? t.description.slice(0, 45).trimEnd() + "…" : t.description;
+    const price = (t.priceLabel ?? "Quote first").replace("Free (~$0)", "Free").split(" (")[0];
     const search = escHome(`${t.title} ${t.description} ${t.family} ${(t.taskKeywords ?? []).join(" ")}`.toLowerCase());
-    return `<a class="home-tool tool-card" href="/app?tool=${t.id}"${t.networks?.length === 1 ? ` data-net-only="${t.networks[0] === "starknet-mainnet" ? "mainnet" : "sepolia"}"` : ""} data-home-tool data-family="${escHome(t.family)}" data-free="${t.trulyFree ? "1" : "0"}" data-search="${search}"><span class="home-tool-top"><span>//${String(i + 1).padStart(2, "0")} · ${escHome(t.family.replaceAll("-", " "))}</span><b>${escHome(price)}</b></span><strong>${escHome(t.title)}</strong><span class="tool-desc">${escHome(desc)}</span><span class="home-tool-meta">${escHome(t.execution ?? "hosted")} <i>↗</i></span></a>`;
+    return `<a class="home-tool tool-card" href="/app?tool=${t.id}"${t.networks?.length === 1 ? ` data-net-only="${t.networks[0] === "starknet-mainnet" ? "mainnet" : "sepolia"}"` : ""} data-home-tool data-family="${escHome(t.family)}" data-free="${t.trulyFree ? "1" : "0"}" data-search="${search}"><span class="home-tool-top"><span>//${String(i + 1).padStart(2, "0")} · ${escHome(t.family.replaceAll("-", " "))}</span><b>${escHome(price)}</b></span><strong>${escHome(t.title)}</strong><span class="tool-desc">${escHome(desc)}</span><span class="home-tool-meta"><i>↗</i></span></a>`;
   }).join("");
   return `<!doctype html>
 <html lang="en">
@@ -413,7 +391,6 @@ button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button
 ${NAVBAR_CSS}
 ${AGENT_PROMPT_CSS}
 ${INTRO_CSS}
-${FAMILY_RIVERS_CSS}
 ${SIGNING_SHEET_CSS}
 .hero{padding:28px 0 20px}.hero h1{font-size:clamp(34px,6vw,58px);margin-bottom:12px}.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 20px}.hero-cta a{display:inline-flex;align-items:center;min-height:48px;padding:12px 20px;border-radius:2px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;text-decoration:none;background:#eef3ff;color:#050812}.hero-cta a.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}summary{display:flex;align-items:center;min-height:44px}
 .home-catalog{width:100%}.home-catalog-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:nowrap;margin:2px 0 10px}.home-catalog-head h2{margin:0;font-size:22px}.home-catalog-head p{margin:3px 0 0;color:#a9b6d9;font-size:13.5px}
@@ -489,7 +466,7 @@ ${SIGNING_SHEET_CSS}
           <button id="topup" type="button"${paymentsEnabled ? "" : " disabled"}>Pay 1 USDC · Public<small>One wallet transaction</small></button>
           <button id="privateTopup" class="secondary" type="button"${paymentsEnabled && strk20HelperAddress ? "" : " disabled"}>Pay 1 USDC · Private STRK20<small>Shielded to escrow, payer hidden</small></button>
         </div>
-        <p class="small" id="privateTopupNote" role="status" aria-live="polite">Private: shield pack + pool fee first. Public balance does not count.</p>
+        <p class="small" id="privateTopupNote" role="status" aria-live="polite">Private: shield pack + pool fee first. Public balance does not count. Ownerz never reads your shielded balance amount; your wallet checks internally only when you sign.</p>
         ${signingSheetHtml("topup_public")}
         ${signingSheetHtml("topup_private")}
         <div class="preflight-ladder"><strong>Private payment preflight</strong><ol>${privatePreflightLadder().map((rung) => `<li>${rung.replace(/^\d+ · /, "")}</li>`).join("")}</ol><p class="small" id="poolFeeLive" role="status">Pool fee: 2 STRK shielded (last verified on-chain; checking live…)</p></div>
@@ -497,9 +474,9 @@ ${SIGNING_SHEET_CSS}
         <script>fetch("/api/pool-fee?network="+(localStorage.getItem("ownerz_network_view")==="mainnet"?"starknet-mainnet":"starknet-sepolia")).then(function(r){return r.json()}).then(function(d){var el=document.getElementById("poolFeeLive");if(el)el.textContent="Pool fee: "+d.pool_fee_strk+" STRK shielded · "+(d.source==="live_rpc"?"read live from the pool":"last verified on-chain")+". "+d.note}).catch(function(){})</script>
         <div class="actions">
           <button id="strk20Register" class="secondary" type="button">Register in STRK20 pool</button>
-          <button id="strk20Shielded" class="secondary" type="button">Check shielded balance</button>
-          <span class="small" id="shieldedBalanceLabel" aria-live="polite"></span>
+          <span class="small">No shielded balance reveal: quoting is free of it, and your wallet checks internally at signing.</span>
         </div>
+        ${shieldedSwapHelperHtml()}
         <ol class="pay-steps" id="paySteps" hidden></ol>
         <p class="small" id="topupStatus" role="status" aria-live="polite">${topupStatus}</p>
         <div class="actions"><button id="checkPayment" class="secondary" type="button" hidden>Check payment status</button></div>
@@ -994,7 +971,7 @@ function canonicalFeltClient(value) { const text = String(value ?? "").trim(); i
 function boundedAtomicClient(value) { const text = String(value ?? "").trim(); if (!/^(0x[0-9a-fA-F]{1,64}|[0-9]{1,78})$/.test(text)) throw new Error("Payment amount was malformed; nothing was submitted."); return BigInt(text); }
 function humanPayError(error) {
   const text = walletErrorDetail(error); const currency = payCurrency();
-  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Use Register in STRK20 pool and Check shielded balance above: you need the pack amount shielded plus 2 STRK shielded for the pool fee, on " + ownerzNetLabel() + ", with Ready/Xverse or Bramble updated. Diagnostics below carry the wallet error code and data, safe to copy.";
+  if (/INVALID_REQUEST_PAYLOAD/i.test(text)) return "The wallet rejected the private STRK20 request before submitting anything (INVALID_REQUEST_PAYLOAD). No funds moved and no credits were charged. Use Register in STRK20 pool above: you need the pack amount shielded plus 2 STRK shielded for the pool fee, on " + ownerzNetLabel() + ", with Ready/Xverse or Bramble updated. Diagnostics below carry the wallet error code and data, safe to copy.";
   if (/INSUFFICIENT_PRIVATE_BALANCE|insufficient.*(private|shielded)/i.test(text)) return "Not enough shielded " + currency + " in the STRK20 pool for this pack. Shield " + currency + " " + ownerzShieldPhrase() + " in Ready first, wait about 10 blocks for the note to mature, then click Pay private again. No funds moved.";
   if (/NOT_REGISTERED|not registered/i.test(text)) return "This wallet is not registered in the STRK20 pool yet. Click Pay private again and approve the registration request in Ready first. No funds moved.";
   if (/USER_REFUSED|user refused|rejected/i.test(text)) return "You rejected the request in the wallet. Nothing was submitted and no credits were charged.";
@@ -1003,38 +980,10 @@ function humanPayError(error) {
     : "Not enough " + currency + " Sepolia in this wallet for the selected pack. Get test " + currency + " at " + TOKEN_CONFIG[currency].faucet + ", refresh the balance, and click Pay again. No credits were charged.";
   return text;
 }
-// Shielded balances are consent-gated in the wallet and are never used as
-// a capability probe. Returns a map currency -> atomic balance, or throws
-// a coded error the caller must surface; proceeding blind after a failed
-// balance read is how a clear NOT_REGISTERED turned into an opaque
-// INVALID_REQUEST_PAYLOAD at invoke time.
-async function shieldedBalancesAtomic(intent) {
-  const connectedWallet = window.__ownerzConnectedWallet;
-  if (connectedWallet?.__ownerzMobile && !connectedWallet.__ownerzMobileInApp) throw new Error("STRK20_UNSUPPORTED: " + OWNERZ_READY_MOBILE_STRK20_LABEL);
-  if (typeof connectedAccount?.strk20Balances !== "function") throw new Error("STRK20_UNSUPPORTED: this wallet does not expose strk20Balances. Update Ready/Xverse or Bramble and reconnect.");
-  // USDC contract is per network: take it from the intent when paying,
-  // else from a fresh USDC quote for the selected network. The
-  // TOKEN_CONFIG literal is Sepolia USDC and is only a Sepolia fallback.
-  let usdcToken = intent && intent.currency === "USDC" ? intent.token_address
-    : currentQuote && currentQuote.currency === "USDC" ? currentQuote.token_address : null;
-  if (!usdcToken && ownerzNetView() === "mainnet") {
-    const { response, data } = await fetchJson("/api/topup/quote?credits=100&currency=USDC&network=" + ownerzNet(), {});
-    if (response.ok && data && typeof data.token_address === "string") usdcToken = data.token_address;
-  }
-  if (!usdcToken) {
-    if (ownerzNetView() === "mainnet") throw new Error("Could not resolve the mainnet USDC token from a fresh quote. Refresh and retry; no funds moved.");
-    usdcToken = TOKEN_CONFIG.USDC.address;
-  }
-  const strkToken = intent && intent.currency === "STRK" && intent.token_address ? intent.token_address : TOKEN_CONFIG.STRK.address;
-  const tokens = [canonicalFeltClient(usdcToken), canonicalFeltClient(strkToken)];
-  const entries = await withTimeout(connectedAccount.strk20Balances(tokens), 120000, "Shielded balance check timed out. Approve the balance read in your wallet, then retry.");
-  const byToken = new Map((Array.isArray(entries) ? entries.slice(0, 16) : []).map((e) => [canonicalFeltClient(e?.token), boundedAtomicClient(e?.balance)]));
-  return { USDC: byToken.get(tokens[0]) ?? 0n, STRK: byToken.get(tokens[1]) ?? 0n };
-}
-async function shieldedBalanceAtomic(currency) {
-  const balances = await shieldedBalancesAtomic();
-  return balances[currency];
-}
+// No shielded-balance reveal: Ownerz never calls strk20Balances. Quoting
+// needs no reveal; the wallet checks shielded funds internally only when
+// the user signs the private payment, and insufficiency surfaces as a
+// human wallet error without the dapp ever learning the amount held.
 async function strk20CapabilityCheck() {
   const connectedWallet = window.__ownerzConnectedWallet;
   if (connectedWallet?.__ownerzMobile && !connectedWallet.__ownerzMobileInApp) throw new Error("STRK20_UNSUPPORTED: " + OWNERZ_READY_MOBILE_STRK20_LABEL + " No funds moved.");
@@ -1170,27 +1119,12 @@ async function payOneClick(mode) {
     } else {
       if (typeof connectedAccount.strk20InvokeTransaction !== "function") throw new Error("This wallet does not expose the STRK20 Wallet API. Update Ready/Xverse or Bramble, reconnect, then click Pay private. No funds were sent.");
       await strk20CapabilityCheck();
-      // Preflight with consent: shielded pack amount + dust, and shielded
-      // STRK for the 2 STRK pool fee the wallet adds as its fee action.
-      // A failed read stops here with the real code; never invoke blind.
-      let shielded; showWalletWait("Approve the shielded balance read in the extension. This moves no funds."); topupStatus.textContent = "Reading your shielded balance: approve the read in your wallet extension.";
-      try { shielded = await shieldedBalancesAtomic(intent); }
-      catch (error) {
-        diag("shielded_balance_error", walletErrorDetail(error));
-        if (/NOT_REGISTERED|not registered/i.test(walletErrorDetail(error))) throw new Error("NOT_REGISTERED: this wallet is not registered in the STRK20 pool yet. Click Register in STRK20 pool above (or Enable private tokens inside Ready), shield the pack amount plus 2 STRK for the pool fee, wait about 10 blocks, then click Pay private again. No funds moved.");
-        throw new Error("Could not read shielded balance (" + walletErrorDetail(error) + "). Approve the balance read in your wallet and click Pay private again. No funds moved.");
-      }
-      diag("shielded_balance", formatAtomic(shielded[currency], currency) + " " + currency + ", " + formatAtomic(shielded.STRK, "STRK") + " STRK for pool fee");
-      const requiredAtomic = boundedAtomicClient(intent.shielded_required_atomic || intent.amount_atomic);
-      if (shielded[currency] < requiredAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: shielded balance is " + formatAtomic(shielded[currency], currency) + " " + currency + ", need " + intent.amount_display + " plus 1 atomic unit of open-note dust. Shield " + currency + " " + ownerzShieldPhrase() + " in Ready (Privacy / shield), wait about 10 blocks, then click Pay private again. Public balance does not count for the private rail. No funds moved.");
-      const poolFeeAtomic = boundedAtomicClient(intent.pool_fee_strk_atomic || "2000000000000000000");
-      const feeCoveredByPack = currency === "STRK" && shielded.STRK >= requiredAtomic + poolFeeAtomic;
-      if (currency !== "STRK" && shielded.STRK < poolFeeAtomic) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: the pool fee is 2 STRK from shielded STRK, and your shielded STRK is " + formatAtomic(shielded.STRK, "STRK") + ". Shield at least 2 STRK " + ownerzShieldPhrase() + " in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
-      if (currency === "STRK" && !feeCoveredByPack) throw new Error("INSUFFICIENT_PRIVATE_BALANCE: paying in STRK needs the pack amount plus the 2 STRK pool fee shielded. Shield more STRK " + ownerzShieldPhrase() + " in Ready, wait about 10 blocks, then click Pay private again. No funds moved.");
+      // No balance reveal before payment: the wallet checks shielded
+      // funds internally at signing. Simulate only validates payload shape.
       // Dry-run first: simulate catches payload-shape mistakes cheaply,
       // before proof generation, with the wallet error code surfaced.
       if (typeof connectedAccount.strk20PrepareInvoke === "function") {
-        topupStatus.textContent = "Checking the private payment shape with your wallet (simulate, no proof, no funds)..."; showWalletWait("Approve the shielded balance read / simulation in the extension. This moves no funds.");
+        topupStatus.textContent = "Checking the private payment shape with your wallet (simulate, no proof, no funds)..."; showWalletWait("Approve the simulation in the extension. This moves no funds and reveals no shielded balance.");
         try { await withTimeout(connectedAccount.strk20PrepareInvoke(intent.wallet_api_actions, true), 180000, "STRK20 simulate timed out."); diag("strk20_simulate_ok"); }
         catch (error) { diag("strk20_simulate_error", walletErrorDetail(error)); throw error; }
       }
@@ -1234,25 +1168,8 @@ document.querySelector("#strk20Register")?.addEventListener("click", async () =>
   } catch (error) {
     diag("strk20_register_error", walletErrorDetail(error));
     topupStatus.textContent = /INVALID_REQUEST_PAYLOAD/i.test(walletErrorDetail(error))
-      ? "Registration was rejected (INVALID_REQUEST_PAYLOAD), which usually means this account is already registered in the pool. Check shielded balance, shield the pack amount plus 2 STRK if needed, then Pay private. No funds moved."
+      ? "Registration was rejected (INVALID_REQUEST_PAYLOAD), which usually means this account is already registered in the pool. Shield the pack amount plus 2 STRK if needed, then Pay private. No funds moved."
       : humanPayError(error);
-  }
-});
-document.querySelector("#strk20Shielded")?.addEventListener("click", async () => {
-  const label = document.querySelector("#shieldedBalanceLabel");
-  const topupStatus = document.querySelector("#topupStatus");
-  try {
-    if (!(await ensurePaySession())) throw new Error("Verify your wallet first, then check shielded balance.");
-    label.textContent = "Approve the shielded balance read in your wallet...";
-    const shielded = await shieldedBalancesAtomic();
-    label.textContent = "Shielded: " + formatAtomic(shielded.USDC, "USDC") + " USDC · " + formatAtomic(shielded.STRK, "STRK") + " STRK (pool fee needs 2 STRK shielded)";
-    diag("shielded_balance", label.textContent);
-  } catch (error) {
-    diag("shielded_balance_error", walletErrorDetail(error));
-    label.textContent = "";
-    topupStatus.textContent = /NOT_REGISTERED|not registered/i.test(walletErrorDetail(error))
-      ? "Not registered in the STRK20 pool yet. Click Register in STRK20 pool, or Enable private tokens inside Ready, then shield."
-      : "Shielded balance unavailable: " + walletErrorDetail(error);
   }
 });
 document.querySelector("#checkPayment")?.addEventListener("click", async () => {
@@ -1397,5 +1314,6 @@ description: Run private sensitive-file tools through Ownerz with quote-before-c
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
 8. Pricing: 100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01. pdf_to_text from ~$0.10, text_to_pdf ~$0.08, redact_pii ~$0.05, summarize ~$0.12, free tools ~$0. Packs 500/5 USDC, 1000/10, 5000/50, custom (mainnet per-intent cap USD 10). Top-ups are paid only to the Ownerz Checkout escrow contract on the intent's network (Sepolia checkout 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d; the mainnet intent carries the mainnet checkout, token and calldata), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet is open, operated by Exponencial INC SAS, caps USD 10 per intent / USD 20 per account per day / USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper), checked live below. Welcome/trial credits are Sepolia-only.
 Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, jwt_decode, regex_test, text_diff, cron_explain, csv_json_convert, url_safety_check, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, hosted image_resize, ocr_image, transcribe_video, website_screenshot and zor_proxy are metered-provider and Mainnet only, runnable with mainnet credits: Sepolia quote/run reject with tool_unavailable_on_network and no charge (image_resize in the web app is local and free); pdf_to_markdown, markdown_to_pdf, and qr_generate are live on Sepolia and mainnet. Ownerz-key Lumo (private_agent, proton_translate) is mainnet-only and live when configured; bring-your-own-key mode runs on either network. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
-9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
+9. Before marketplace or external-tool purchases, evaluate_buyer_policy with caps/allowlists; check fee_snapshot gross/fee/net. Project journal entries are append-only hash-chained. Butterfly reputation comes only from settled signed receipts. Marketplace listings show original listed_at age badge/reputation; sellers quote_extend_paid_file_unlock then extend_paid_file_unlock before expiry (+1/+7/+30 days, size x time + listed premium).
+10. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;

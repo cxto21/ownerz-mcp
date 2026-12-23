@@ -16,6 +16,7 @@ import { AGENT_PROMPT_CSS, agentPromptHtml, agentPromptJs } from "./agent-prompt
 import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
 import { AGENT_CHAT_CSS, AGENT_CHAT_HTML, AGENT_CHAT_JS } from "./private-agent-chat";
 import { SIGNING_SHEET_CSS, paymentModeConsequence, privatePreflightLadder, signingSheet, signingSheetHtml } from "./ux-p0";
+import { CHANNEL_LINK_STORE_JS } from "./channel-link-store";
 
 export function appPage(origin: string): string { return ownerzAppPage(origin, false); }
 export function seasonPage(origin: string): string { return ownerzAppPage(origin, true); }
@@ -306,6 +307,7 @@ ${SIGNING_SHEET_CSS}
     <p class="small">MCP <code>${origin}/mcp</code> · HTTP <code>/api/run</code> · <a href="/api/catalog">Catalog</a> · <a href="/llms.txt">/llms.txt</a></p>
   </section>
 </main>
+<script>${CHANNEL_LINK_STORE_JS}</script>
 <script>${agentPromptJs("app")}
 const TOOLS = ${catalogJson};
 const SEASON_MODE = ${seasonMode ? "true" : "false"};
@@ -673,6 +675,12 @@ async function fetchJson(url, options) {
   return data;
 }
 
+async function channelLinkScope() {
+  try {
+    const sess = await fetchJson("/api/session", { cache: "no-store" });
+    return window.OwnerzChannelLinks.scopeFromSession(sess);
+  } catch { return "guest"; }
+}
 async function loadMemoryWarnings() {
   const host = $("#memoryWarnings");
   try {
@@ -1636,9 +1644,12 @@ async function runPanel(tool, scope) {
         token_gate_recheck_seconds: Number(paramValue("token_gate_recheck_seconds", tool.id) || 86400),
         idempotency_key: "web-chan-" + crypto.randomUUID() }) });
     url = data.channel_url + "#k=" + secret;
+    const savedScope = await channelLinkScope();
+    const savedLink = window.OwnerzChannelLinks.save(savedScope, url);
     headline = "Private channel ready" + (channelName ? ": " + channelName : "") + " · up to " + data.max_members +
       " members · expires " + new Date(data.expires_at * 1000).toISOString() + "\\n" + url +
       "\\n\\nShare the full link only with invited people: the #k= fragment is the key and never reaches Ownerz. " +
+      (savedLink ? "Saved only in this browser for this account, so Private chats can open it; remove it there any time. " : "This browser could not save it locally; keep the full link somewhere safe. ") +
       "Files: " + (data.allow_files ? "on" : "off") + " · Payments: " + (data.allow_payments ? "on" : "off") +
       " · Ephemeral: " + (data.message_ttl_seconds ? (data.message_ttl_seconds >= 3600 ? "1 hour" : "5 minutes") : "off") +
       " (immutable, chosen at creation). Charged " + data.credits_charged + " credits. Balance: " + data.balance_credits + " credits.";
@@ -1820,6 +1831,7 @@ async function listPanel(tool, scope) {
   if (!apiKey() && !sessionActive) throw new Error("Connect your wallet above first, or paste an API key.");
   setStatus("Loading...", scope);
   const data = await fetchJson(tool.id === "privacy_bridge" ? "/api/privacy-bridge/intents" : tool.id === "payment_links" ? "/api/payment-links" : tool.id === "hosted_memory" ? "/api/hosted-memory" : tool.id === "private_channels" ? "/api/private-channels" : tool.id === "paid_file_unlock" ? "/api/paid-file-unlocks" : tool.id === "usernames" ? "/api/usernames" : tool.id === "season_1" ? "/api/season/history?limit=20" : "/api/soulbound-badges", {});
+  const savedScope = tool.id === "private_channels" ? await channelLinkScope() : "guest";
   const items = tool.id === "privacy_bridge" ? (data.privacy_bridge_intents || []) : tool.id === "payment_links" ? (data.payment_links || []) : tool.id === "hosted_memory" ? (data.memories || []) : tool.id === "private_channels" ? (data.private_channels || []) : tool.id === "paid_file_unlock" ? (data.paid_file_unlocks || []) : tool.id === "usernames" ? (data.usernames || []) : tool.id === "season_1" ? (data.events || []) : (data.soulbound_badges || []);
   const lines = items.slice(0, 20).map((item) => tool.id === "season_1"
     ? "+" + item.points + " pts · " + item.kind + " · " + item.category + " · " + item.state +
@@ -1838,8 +1850,9 @@ async function listPanel(tool, scope) {
       item.messages + " messages · files " + (item.allow_files ? "on" : "off") + " · payments " +
       (item.allow_payments ? (item.payments_paid || 0) + "/" + (item.payments_total || 0) + " paid" : "off") +
       " · ephemeral " + (item.message_ttl_seconds ? (item.message_ttl_seconds >= 3600 ? "1h" : "5m") : "off") +
-      " · expires " + new Date(item.expires_at * 1000).toISOString() + "\\n" + item.channel_url +
-      " (fragment key not stored; share your original full link)"
+      " · expires " + new Date(item.expires_at * 1000).toISOString() + "\\n" +
+      (window.OwnerzChannelLinks.get(savedScope, item.channel_id)
+        || (item.channel_url + " (no full link saved in this browser for this account; Ownerz never stored the fragment key, paste the original full link in Private chats once)"))
     : tool.id === "paid_file_unlock"
     ? item.title + " · " + item.amount_display + " · " + item.allowed_modes + " · " + item.status +
       " · " + item.downloads + " downloads" + (item.paid_by ? " · paid by " + item.paid_by : "") +
