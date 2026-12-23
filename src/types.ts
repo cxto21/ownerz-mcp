@@ -50,8 +50,6 @@ export interface Env {
   OWNERZ_ALERT_WEBHOOK_URL?: string;
   OWNERZ_ALERT_WEBHOOK_TOKEN?: string;
   OWNERZ_SUPPORT_EMAIL?: string;
-  /** Team Cymru MHR is free for non-commercial use; enable only with permission/non-commercial deployment. */
-  TEAM_CYMRU_MHR_ENABLED?: string;
   ERC8257_CREATOR_ADDRESS?: string;
   ERC8257_IMAGES_APPROVED?: string;
   X402_ENABLED?: string;
