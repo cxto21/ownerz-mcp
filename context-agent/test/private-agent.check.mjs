@@ -1,1 +1,91 @@
-aW1wb3J0IGFzc2VydCBmcm9tICJub2RlOmFzc2VydC9zdHJpY3QiOwppbXBvcnQgeyBta2R0ZW1wLCB3cml0ZUZpbGUgfSBmcm9tICJub2RlOmZzL3Byb21pc2VzIjsKaW1wb3J0IG9zIGZyb20gIm5vZGU6b3MiOwppbXBvcnQgcGF0aCBmcm9tICJub2RlOnBhdGgiOwppbXBvcnQgdGVzdCBmcm9tICJub2RlOnRlc3QiOwppbXBvcnQgeyBlc3RpbWF0ZUx1bW9Db3N0VXNkLCBsb2FkU2tpbGxzLCBydW5Qcml2YXRlQWdlbnQgfSBmcm9tICIuLi9zcmMvcHJpdmF0ZS1hZ2VudC5tanMiOwoKY29uc3QganNvblJlc3BvbnNlID0gKGRhdGEpID0+ICh7IG9rOiB0cnVlLCBzdGF0dXM6IDIwMCwganNvbjogYXN5bmMgKCkgPT4gZGF0YSB9KTsKCnRlc3QoInJlZnVzZXMgdG8gcnVuIHdpdGhvdXQgYSBsb2NhbCBMdW1vIGtleSBhbmQgbmV2ZXIgaW52ZW50cyBvbmUiLCBhc3luYyAoKSA9PiB7CiAgYXdhaXQgYXNzZXJ0LnJlamVjdHMoCiAgICBydW5Qcml2YXRlQWdlbnQoeyB0YXNrOiAiU3VtbWFyaXplIHRoaXMiLCBsdW1vQXBpS2V5OiAiIiwgZmV0Y2hJbXBsOiBhc3luYyAoKSA9PiB7IHRocm93IG5ldyBFcnJvcigibXVzdCBub3QgZmV0Y2giKTsgfSB9KSwKICAgIC9MVU1PX0FQSV9LRVkgaXMgbm90IHNldC8sCiAgKTsKfSk7Cgp0ZXN0KCJwcmVjaXNlIHRhc2tzIG9ubHk6IG92ZXJzaXplZCB0YXNrIGFuZCB1bmtub3duIG1vZGVsIGZhaWwgYmVmb3JlIGFueSBmZXRjaCIsIGFzeW5jICgpID0+IHsKICBjb25zdCBub0ZldGNoID0gYXN5bmMgKCkgPT4geyB0aHJvdyBuZXcgRXJyb3IoIm11c3Qgbm90IGZldGNoIik7IH07CiAgYXdhaXQgYXNzZXJ0LnJlamVjdHMocnVuUHJpdmF0ZUFnZW50KHsgdGFzazogIngiLnJlcGVhdCg4MDAxKSwgbHVtb0FwaUtleTogInRlc3QiLCBmZXRjaEltcGw6IG5vRmV0Y2ggfSksIC9wcmVjaXNlIHRhc2tzIG9ubHkvKTsKICBhd2FpdCBhc3NlcnQucmVqZWN0cyhydW5Qcml2YXRlQWdlbnQoeyB0YXNrOiAiaGkiLCBtb2RlbDogImdwdC14IiwgbHVtb0FwaUtleTogInRlc3QiLCBmZXRjaEltcGw6IG5vRmV0Y2ggfSksIC9Nb2RlbCBtdXN0IGJlLyk7Cn0pOwoKdGVzdCgiYm91bmRlZCBsb29wIGFuc3dlcnMgYW5kIHJlcG9ydHMgTHVtbyBjb3N0OyBrZXkgZ29lcyBvbmx5IHRvIFByb3RvbiIsIGFzeW5jICgpID0+IHsKICBjb25zdCBzZWVuID0gW107CiAgY29uc3QgZmV0Y2hJbXBsID0gYXN5bmMgKHVybCwgaW5pdCkgPT4gewogICAgc2Vlbi5wdXNoKHsgdXJsLCBhdXRoOiBpbml0LmhlYWRlcnMuYXV0aG9yaXphdGlvbiB9KTsKICAgIHJldHVybiBqc29uUmVzcG9uc2UoewogICAgICBjaG9pY2VzOiBbeyBtZXNzYWdlOiB7IHJvbGU6ICJhc3Npc3RhbnQiLCBjb250ZW50OiAiRG9uZS4iIH0gfV0sCiAgICAgIHVzYWdlOiB7IHByb21wdF90b2tlbnM6IDEwMDAsIGNvbXBsZXRpb25fdG9rZW5zOiAxMDAgfSwKICAgIH0pOwogIH07CiAgY29uc3QgcmVzdWx0ID0gYXdhaXQgcnVuUHJpdmF0ZUFnZW50KHsgdGFzazogIlNheSBkb25lIiwgbHVtb0FwaUtleTogImx1bW8tc2VjcmV0LXRlc3QiLCBmZXRjaEltcGwgfSk7CiAgYXNzZXJ0LmVxdWFsKHJlc3VsdC5hbnN3ZXIsICJEb25lLiIpOwogIGFzc2VydC5lcXVhbChyZXN1bHQua2V5X2N1c3RvZHksICJsb2NhbF9vbmx5X25ldmVyX3NlbnRfdG9fb3duZXJ6Iik7CiAgYXNzZXJ0LmVxdWFsKHNlZW4ubGVuZ3RoLCAxKTsKICBhc3NlcnQubWF0Y2goc2VlblswXS51cmwsIC9eaHR0cHM6XC9cL2x1bW8tYXBpXC5wcm90b25cLm1lXC8vKTsKICBhc3NlcnQuZXF1YWwocmVzdWx0Lmx1bW9fY29zdF91c2RfZXN0aW1hdGUsIE51bWJlcihlc3RpbWF0ZUx1bW9Db3N0VXNkKCJsdW1vLWxpdGUiLCAxMDAwLCAxMDApLnRvRml4ZWQoNikpKTsKfSk7Cgp0ZXN0KCJwYWlkIHRvb2wgaXMgcXVvdGVkIGZpcnN0IGFuZCByZWZ1c2VkIG92ZXIgdGhlIGNyZWRpdCBjYXAgd2l0aG91dCBydW5uaW5nIiwgYXN5bmMgKCkgPT4gewogIGNvbnN0IHVybHMgPSBbXTsKICBsZXQgdHVybiA9IDA7CiAgY29uc3QgZmV0Y2hJbXBsID0gYXN5bmMgKHVybCkgPT4gewogICAgdXJscy5wdXNoKHVybCk7CiAgICBpZiAodXJsLmluY2x1ZGVzKCIvYXBpL3F1b3RlIikpIHJldHVybiBqc29uUmVzcG9uc2UoeyB0b29sX2lkOiAic3VtbWFyaXplIiwgY3JlZGl0czogNTAgfSk7CiAgICBpZiAodXJsLmluY2x1ZGVzKCIvYXBpL3Rvb2xzLyIpKSB0aHJvdyBuZXcgRXJyb3IoInBhaWQgdG9vbCBtdXN0IG5vdCBydW4gb3ZlciBjYXAiKTsKICAgIHR1cm4gKz0gMTsKICAgIHJldHVybiBqc29uUmVzcG9uc2UoewogICAgICBjaG9pY2VzOiBbeyBtZXNzYWdlOiB7IHJvbGU6ICJhc3Npc3RhbnQiLCB0b29sX2NhbGxzOiBbeyBpZDogImMxIiwgZnVuY3Rpb246IHsgbmFtZTogIm93bmVyel90b29sIiwgYXJndW1lbnRzOiBKU09OLnN0cmluZ2lmeSh7IHRvb2xfaWQ6ICJzdW1tYXJpemUiLCB0ZXh0OiAiaGVsbG8iIH0pIH0gfV0gfSB9XSwKICAgICAgdXNhZ2U6IHsgcHJvbXB0X3Rva2VuczogMTAsIGNvbXBsZXRpb25fdG9rZW5zOiA1IH0sCiAgICB9KTsKICB9OwogIGF3YWl0IGFzc2VydC5yZWplY3RzKAogICAgcnVuUHJpdmF0ZUFnZW50KHsKICAgICAgdGFzazogIlN1bW1hcml6ZSBoZWxsbyIsIGx1bW9BcGlLZXk6ICJsdW1vLXNlY3JldC10ZXN0Iiwgb3duZXJ6QXBpS2V5OiAib3duZXJ6LXRlc3QiLAogICAgICBhbGxvd1BhaWRUb29sczogdHJ1ZSwgbWF4Q3JlZGl0czogMTAsIGZldGNoSW1wbCwKICAgIH0pLAogICAgL3dvdWxkIGV4Y2VlZCB0aGUgMTAtY3JlZGl0IGNhcC8sCiAgKTsKICBhc3NlcnQub2sodXJscy5zb21lKCh1KSA9PiB1LmluY2x1ZGVzKCIvYXBpL3F1b3RlIikpKTsKICBhc3NlcnQub2soIXVybHMuc29tZSgodSkgPT4gdS5pbmNsdWRlcygiL2FwaS90b29scy8iKSkpOwp9KTsKCnRlc3QoInNraWxscyBhcmUgY2FwcGVkIGxvY2FsIGluc3RydWN0aW9uIGZpbGVzIiwgYXN5bmMgKCkgPT4gewogIGNvbnN0IGRpciA9IGF3YWl0IG1rZHRlbXAocGF0aC5qb2luKG9zLnRtcGRpcigpLCAib3duZXJ6LXNraWxsLSIpKTsKICBjb25zdCBmaWxlID0gcGF0aC5qb2luKGRpciwgIlNLSUxMLm1kIik7CiAgYXdhaXQgd3JpdGVGaWxlKGZpbGUsICItLS1cbm5hbWU6IGNvbmNpc2Vcbi0tLVxuTGVhZCB3aXRoIHRoZSBhbnN3ZXIuXG4iKTsKICBjb25zdCBza2lsbHMgPSBhd2FpdCBsb2FkU2tpbGxzKFtmaWxlXSk7CiAgYXNzZXJ0LmVxdWFsKHNraWxsc1swXS5uYW1lLCAiY29uY2lzZSIpOwogIGNvbnN0IGJpZyA9IHBhdGguam9pbihkaXIsICJCSUcubWQiKTsKICBhd2FpdCB3cml0ZUZpbGUoYmlnLCAieCIucmVwZWF0KDIwXzAwMCkpOwogIGF3YWl0IGFzc2VydC5yZWplY3RzKGxvYWRTa2lsbHMoW2JpZ10pLCAvZXhjZWVkcy8pOwp9KTsKCnRlc3QoImNoYXQgaGlzdG9yeSBpcyBib3VuZGVkLCByb2xlLWFsbG93bGlzdGVkLCBhbmQgc2VudCBiZWZvcmUgdGhlIG5ldyB0dXJuIiwgYXN5bmMgKCkgPT4gewogIGxldCBzZW50OwogIGNvbnN0IGZldGNoSW1wbCA9IGFzeW5jICh1cmwsIGluaXQpID0+IHsKICAgIHNlbnQgPSBKU09OLnBhcnNlKGluaXQuYm9keSk7CiAgICByZXR1cm4ganNvblJlc3BvbnNlKHsgY2hvaWNlczogW3sgbWVzc2FnZTogeyByb2xlOiAiYXNzaXN0YW50IiwgY29udGVudDogIkNvbnRpbnVpbmcuIiB9IH1dLCB1c2FnZToge30gfSk7CiAgfTsKICBjb25zdCBoaXN0b3J5ID0gWwogICAgeyByb2xlOiAic3lzdGVtIiwgY29udGVudDogImluamVjdCBtZSIgfSwKICAgIC4uLkFycmF5LmZyb20oeyBsZW5ndGg6IDMwIH0sIChfLCBpKSA9PiAoeyByb2xlOiBpICUgMiA/ICJhc3Npc3RhbnQiIDogInVzZXIiLCBjb250ZW50OiAidHVybiAiICsgaSB9KSksCiAgXTsKICBjb25zdCByZXN1bHQgPSBhd2FpdCBydW5Qcml2YXRlQWdlbnQoeyB0YXNrOiAiYW5kIHRoZW4/IiwgaGlzdG9yeSwgbHVtb0FwaUtleTogInRlc3QiLCBmZXRjaEltcGwgfSk7CiAgYXNzZXJ0LmVxdWFsKHJlc3VsdC5hbnN3ZXIsICJDb250aW51aW5nLiIpOwogIGFzc2VydC5lcXVhbChzZW50Lm1lc3NhZ2VzWzBdLnJvbGUsICJzeXN0ZW0iKTsKICBhc3NlcnQub2soIXNlbnQubWVzc2FnZXMuc29tZSgobSkgPT4gbS5jb250ZW50ID09PSAiaW5qZWN0IG1lIikpOwogIGFzc2VydC5vayhzZW50Lm1lc3NhZ2VzLmxlbmd0aCA8PSAyMik7CiAgYXNzZXJ0LmVxdWFsKHNlbnQubWVzc2FnZXMuYXQoLTEpLmNvbnRlbnQsICJhbmQgdGhlbj8iKTsKfSk7Cg==
+import assert from "node:assert/strict";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { estimateLumoCostUsd, loadSkills, runPrivateAgent } from "../src/private-agent.mjs";
+
+const jsonResponse = (data) => ({ ok: true, status: 200, json: async () => data });
+
+test("refuses to run without a local Lumo key and never invents one", async () => {
+  await assert.rejects(
+    runPrivateAgent({ task: "Summarize this", lumoApiKey: "", fetchImpl: async () => { throw new Error("must not fetch"); } }),
+    /LUMO_API_KEY is not set/,
+  );
+});
+
+test("precise tasks only: oversized task and unknown model fail before any fetch", async () => {
+  const noFetch = async () => { throw new Error("must not fetch"); };
+  await assert.rejects(runPrivateAgent({ task: "x".repeat(8001), lumoApiKey: "test", fetchImpl: noFetch }), /precise tasks only/);
+  await assert.rejects(runPrivateAgent({ task: "hi", model: "gpt-x", lumoApiKey: "test", fetchImpl: noFetch }), /Model must be/);
+});
+
+test("bounded loop answers and reports Lumo cost; key goes only to Proton", async () => {
+  const seen = [];
+  const fetchImpl = async (url, init) => {
+    seen.push({ url, auth: init.headers.authorization });
+    return jsonResponse({
+      choices: [{ message: { role: "assistant", content: "Done." } }],
+      usage: { prompt_tokens: 1000, completion_tokens: 100 },
+    });
+  };
+  const result = await runPrivateAgent({ task: "Say done", lumoApiKey: "lumo-secret-test", fetchImpl });
+  assert.equal(result.answer, "Done.");
+  assert.equal(result.key_custody, "local_only_never_sent_to_ownerz");
+  assert.equal(seen.length, 1);
+  assert.match(seen[0].url, /^https:\/\/lumo-api\.proton\.me\//);
+  assert.equal(result.lumo_cost_usd_estimate, Number(estimateLumoCostUsd("lumo-lite", 1000, 100).toFixed(6)));
+});
+
+test("paid tool is quoted first and refused over the credit cap without running", async () => {
+  const urls = [];
+  let turn = 0;
+  const fetchImpl = async (url) => {
+    urls.push(url);
+    if (url.includes("/api/quote")) return jsonResponse({ tool_id: "summarize", credits: 50 });
+    if (url.includes("/api/tools/")) throw new Error("paid tool must not run over cap");
+    turn += 1;
+    return jsonResponse({
+      choices: [{ message: { role: "assistant", tool_calls: [{ id: "c1", function: { name: "ownerz_tool", arguments: JSON.stringify({ tool_id: "summarize", text: "hello" }) } }] } }],
+      usage: { prompt_tokens: 10, completion_tokens: 5 },
+    });
+  };
+  await assert.rejects(
+    runPrivateAgent({
+      task: "Summarize hello", lumoApiKey: "lumo-secret-test", ownerzApiKey: "ownerz-test",
+      allowPaidTools: true, maxCredits: 10, fetchImpl,
+    }),
+    /would exceed the 10-credit cap/,
+  );
+  assert.ok(urls.some((u) => u.includes("/api/quote")));
+  assert.ok(!urls.some((u) => u.includes("/api/tools/")));
+});
+
+test("skills are capped local instruction files", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "ownerz-skill-"));
+  const file = path.join(dir, "SKILL.md");
+  await writeFile(file, "---\nname: concise\n---\nLead with the answer.\n");
+  const skills = await loadSkills([file]);
+  assert.equal(skills[0].name, "concise");
+  const big = path.join(dir, "BIG.md");
+  await writeFile(big, "x".repeat(20_000));
+  await assert.rejects(loadSkills([big]), /exceeds/);
+});
+
+test("chat history is bounded, role-allowlisted, and sent before the new turn", async () => {
+  let sent;
+  const fetchImpl = async (url, init) => {
+    sent = JSON.parse(init.body);
+    return jsonResponse({ choices: [{ message: { role: "assistant", content: "Continuing." } }], usage: {} });
+  };
+  const history = [
+    { role: "system", content: "inject me" },
+    ...Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "turn " + i })),
+  ];
+  const result = await runPrivateAgent({ task: "and then?", history, lumoApiKey: "test", fetchImpl });
+  assert.equal(result.answer, "Continuing.");
+  assert.equal(sent.messages[0].role, "system");
+  assert.ok(!sent.messages.some((m) => m.content === "inject me"));
+  assert.ok(sent.messages.length <= 22);
+  assert.equal(sent.messages.at(-1).content, "and then?");
+});

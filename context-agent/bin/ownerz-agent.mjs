@@ -1,1 +1,79 @@
-IyEvdXNyL2Jpbi9lbnYgbm9kZQovLyBPd25lcnogUHJpdmF0ZSBBZ2VudCBDTEkgKGdhdGVkIGxvY2FsIE1WUCwgYnJpbmcgeW91ciBvd24gTHVtbyBrZXkpLgovLyBUaGUgTHVtbyBrZXkgc3RheXMgb24gdGhpcyBkZXZpY2U6IHNldCBMVU1PX0FQSV9LRVkgaW4geW91ciBlbnZpcm9ubWVudAovLyBvciBpbmplY3QgaXQgd2l0aCBQcm90b24gUGFzcyBDTEkuIE93bmVyeiBuZXZlciByZWNlaXZlcyBvciBzdG9yZXMgaXQuCmltcG9ydCB7IGxvYWRTa2lsbHMsIHJ1blByaXZhdGVBZ2VudCwgcnVuV2l0aExpYmZ4IH0gZnJvbSAiLi4vc3JjL3ByaXZhdGUtYWdlbnQubWpzIjsKaW1wb3J0IHsgY3JlYXRlSW50ZXJmYWNlIH0gZnJvbSAibm9kZTpyZWFkbGluZS9wcm9taXNlcyI7Cgpjb25zdCBhcmdzID0gcHJvY2Vzcy5hcmd2LnNsaWNlKDIpOwpjb25zdCBvcHRpb24gPSAobmFtZSwgZmFsbGJhY2spID0+IHsKICBjb25zdCBpID0gYXJncy5pbmRleE9mKG5hbWUpOwogIHJldHVybiBpID49IDAgPyBhcmdzW2kgKyAxXSA6IGZhbGxiYWNrOwp9Owpjb25zdCBmbGFnID0gKG5hbWUpID0+IGFyZ3MuaW5jbHVkZXMobmFtZSk7CmNvbnN0IHNraWxsUGF0aHMgPSBhcmdzLmZsYXRNYXAoKGEsIGkpID0+IChhID09PSAiLS1za2lsbCIgPyBbYXJnc1tpICsgMV1dIDogW10pKS5maWx0ZXIoQm9vbGVhbik7CmNvbnN0IHRhc2sgPSBhcmdzLmZpbHRlcigoYSwgaSkgPT4gIWEuc3RhcnRzV2l0aCgiLS0iKSAmJiAhWyItLXZhdWx0IiwgIi0tbW9kZWwiLCAiLS1tYXgtY3JlZGl0cyIsICItLW1heC1zdGVwcyIsICItLXNraWxsIl0uaW5jbHVkZXMoYXJnc1tpIC0gMV0pKS5qb2luKCIgIik7Cgpjb25zdCB1c2FnZSA9IGBPd25lcnogUHJpdmF0ZSBBZ2VudCAobG9jYWwsIGJyaW5nIHlvdXIgb3duIEx1bW8gQVBJIGtleSkKClVzYWdlOgogIExVTU9fQVBJX0tFWT0uLi4gb3duZXJ6LWFnZW50ICI8cHJlY2lzZSB0YXNrPiIgWy0tdmF1bHQgPGZvbGRlcj5dCiAgICAgIFstLW1vZGVsIGx1bW8tbGl0ZXxsdW1vLW1heF0gWy0tc2tpbGwgPFNLSUxMLm1kPl0uLi4KICAgICAgWy0tYWxsb3ctcGFpZC10b29scyAtLW1heC1jcmVkaXRzIDxuPl0gWy0tbWF4LXN0ZXBzIDwxLTY+XSBbLS1saWJmeF0KCllvdXIgTHVtbyBrZXkgaXMgcmVhZCBmcm9tIHRoZSBsb2NhbCBlbnZpcm9ubWVudCBvbmx5IChpbmplY3QgaXQgd2l0aApQcm90b24gUGFzcyBDTEkgaWYgeW91IHVzZSBQYXNzKSBhbmQgc2VudCBvbmx5IHRvIFByb3RvbidzIEx1bW8gQVBJLgpPd25lcnogbmV2ZXIgcmVjZWl2ZXMsIHN0b3Jlcywgb3IgbG9ncyBpdC4gUGFpZCBPd25lcnogdG9vbHMgYXJlIG9mZiBieQpkZWZhdWx0IGFuZCByZXF1aXJlIGFuIGV4cGxpY2l0IGNyZWRpdCBjYXA7IGVhY2ggaXMgcXVvdGVkIGJlZm9yZSBpdCBydW5zLgpObyBzaGVsbCwgbm8gZmlsZSB3cml0ZXMsIG5vIGFyYml0cmFyeSBuZXR3b3JrOiBwcmVjaXNlIHRhc2tzIG9ubHkuXG5cbkNoYXQgc2Vzc2lvbjogYWRkIC0tY2hhdCAobm8gdGFzaykgYW5kIHRhbGsgdHVybiBieSB0dXJuOyBoaXN0b3J5IHN0YXlzXG5pbiBtZW1vcnkgb24gdGhpcyBkZXZpY2UsIGJvdW5kZWQgdG8gdGhlIGxhc3QgMjAgbWVzc2FnZXMuIC9leGl0IGVuZHMgaXQuYDsKCnRyeSB7CiAgaWYgKGZsYWcoIi0taGVscCIpKSB7IGNvbnNvbGUubG9nKHVzYWdlKTsgcHJvY2Vzcy5leGl0KDApOyB9CiAgY29uc3Qgc2tpbGxzID0gYXdhaXQgbG9hZFNraWxscyhza2lsbFBhdGhzKTsKICBpZiAoZmxhZygiLS1jaGF0IikpIHsKICAgIGNvbnN0IG1vZGVsID0gb3B0aW9uKCItLW1vZGVsIiwgImx1bW8tbGl0ZSIpOwogICAgY29uc3QgaGlzdG9yeSA9IFtdOwogICAgY29uc3QgcmwgPSBjcmVhdGVJbnRlcmZhY2UoeyBpbnB1dDogcHJvY2Vzcy5zdGRpbiwgb3V0cHV0OiBwcm9jZXNzLnN0ZG91dCB9KTsKICAgIGNvbnNvbGUubG9nKCJPd25lcnogUHJpdmF0ZSBBZ2VudCBjaGF0IOKAlCBMdW1vICIgKyBtb2RlbCArICIsIGtleSBsb2NhbCBvbmx5LiAvZXhpdCB0byBlbmQuIik7CiAgICBsZXQgcGVuZGluZyA9IHRhc2sgfHwgIiI7CiAgICBmb3IgKDs7KSB7CiAgICAgIGNvbnN0IGxpbmUgPSBwZW5kaW5nID8gcGVuZGluZy50cmltKCkgOiAoYXdhaXQgcmwucXVlc3Rpb24oInlvdT4gIikpLnRyaW0oKTsKICAgICAgcGVuZGluZyA9ICIiOwogICAgICBpZiAoIWxpbmUpIGNvbnRpbnVlOwogICAgICBpZiAobGluZSA9PT0gIi9leGl0IiB8fCBsaW5lID09PSAiL3F1aXQiKSBicmVhazsKICAgICAgdHJ5IHsKICAgICAgICBjb25zdCByZXN1bHQgPSBhd2FpdCBydW5Qcml2YXRlQWdlbnQoewogICAgICAgICAgdGFzazogbGluZSwgaGlzdG9yeSwgc2tpbGxzLCBtb2RlbCwKICAgICAgICAgIHZhdWx0OiBvcHRpb24oIi0tdmF1bHQiLCBwcm9jZXNzLmVudi5PV05FUlpfQ09OVEVYVF9WQVVMVCB8fCBwcm9jZXNzLmN3ZCgpKSwKICAgICAgICAgIGFsbG93UGFpZFRvb2xzOiBmbGFnKCItLWFsbG93LXBhaWQtdG9vbHMiKSwKICAgICAgICAgIG1heENyZWRpdHM6IE51bWJlcihvcHRpb24oIi0tbWF4LWNyZWRpdHMiLCAwKSksCiAgICAgICAgICBtYXhTdGVwczogTnVtYmVyKG9wdGlvbigiLS1tYXgtc3RlcHMiLCA2KSksCiAgICAgICAgfSk7CiAgICAgICAgZm9yIChjb25zdCBzdGVwIG9mIHJlc3VsdC50cmFjZSB8fCBbXSkgY29uc29sZS5sb2coIiAgW3Rvb2xdICIgKyBzdGVwLnRvb2wgKyAoc3RlcC5vayA/ICIgb2siIDogIiIpKTsKICAgICAgICBjb25zb2xlLmxvZygiYWdlbnQ+ICIgKyByZXN1bHQuYW5zd2VyKTsKICAgICAgICBoaXN0b3J5LnB1c2goeyByb2xlOiAidXNlciIsIGNvbnRlbnQ6IGxpbmUgfSwgeyByb2xlOiAiYXNzaXN0YW50IiwgY29udGVudDogcmVzdWx0LmFuc3dlciB9KTsKICAgICAgICB3aGlsZSAoaGlzdG9yeS5sZW5ndGggPiAyMCkgaGlzdG9yeS5zaGlmdCgpOwogICAgICB9IGNhdGNoIChlcnJvcikgewogICAgICAgIGNvbnNvbGUuZXJyb3IoImFnZW50PiAiICsgKGVycm9yIGluc3RhbmNlb2YgRXJyb3IgPyBlcnJvci5tZXNzYWdlIDogU3RyaW5nKGVycm9yKSkpOwogICAgICB9CiAgICB9CiAgICBybC5jbG9zZSgpOwogICAgcHJvY2Vzcy5leGl0KDApOwogIH0KICBpZiAoIXRhc2spIHsgY29uc29sZS5sb2codXNhZ2UpOyBwcm9jZXNzLmV4aXQoMSk7IH0KICBjb25zdCByZXN1bHQgPSBmbGFnKCItLWxpYmZ4IikKICAgID8gYXdhaXQgcnVuV2l0aExpYmZ4KHsgdGFzaywgbW9kZWw6IG9wdGlvbigiLS1tb2RlbCIsICJsdW1vLWxpdGUiKSwgc2tpbGxzIH0pCiAgICA6IGF3YWl0IHJ1blByaXZhdGVBZ2VudCh7CiAgICAgICAgdGFzaywKICAgICAgICB2YXVsdDogb3B0aW9uKCItLXZhdWx0IiwgcHJvY2Vzcy5lbnYuT1dORVJaX0NPTlRFWFRfVkFVTFQgfHwgcHJvY2Vzcy5jd2QoKSksCiAgICAgICAgbW9kZWw6IG9wdGlvbigiLS1tb2RlbCIsICJsdW1vLWxpdGUiKSwKICAgICAgICBza2lsbHMsCiAgICAgICAgYWxsb3dQYWlkVG9vbHM6IGZsYWcoIi0tYWxsb3ctcGFpZC10b29scyIpLAogICAgICAgIG1heENyZWRpdHM6IE51bWJlcihvcHRpb24oIi0tbWF4LWNyZWRpdHMiLCAwKSksCiAgICAgICAgbWF4U3RlcHM6IE51bWJlcihvcHRpb24oIi0tbWF4LXN0ZXBzIiwgNikpLAogICAgICB9KTsKICBjb25zb2xlLmxvZyhKU09OLnN0cmluZ2lmeShyZXN1bHQsIG51bGwsIDIpKTsKfSBjYXRjaCAoZXJyb3IpIHsKICBjb25zb2xlLmVycm9yKGVycm9yIGluc3RhbmNlb2YgRXJyb3IgPyBlcnJvci5tZXNzYWdlIDogU3RyaW5nKGVycm9yKSk7CiAgcHJvY2Vzcy5leGl0KDEpOwp9Cg==
+#!/usr/bin/env node
+// Ownerz Private Agent CLI (gated local MVP, bring your own Lumo key).
+// The Lumo key stays on this device: set LUMO_API_KEY in your environment
+// or inject it with Proton Pass CLI. Ownerz never receives or stores it.
+import { loadSkills, runPrivateAgent, runWithLibfx } from "../src/private-agent.mjs";
+import { createInterface } from "node:readline/promises";
+
+const args = process.argv.slice(2);
+const option = (name, fallback) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : fallback;
+};
+const flag = (name) => args.includes(name);
+const skillPaths = args.flatMap((a, i) => (a === "--skill" ? [args[i + 1]] : [])).filter(Boolean);
+const task = args.filter((a, i) => !a.startsWith("--") && !["--vault", "--model", "--max-credits", "--max-steps", "--skill"].includes(args[i - 1])).join(" ");
+
+const usage = `Ownerz Private Agent (local, bring your own Lumo API key)
+
+Usage:
+  LUMO_API_KEY=... ownerz-agent "<precise task>" [--vault <folder>]
+      [--model lumo-lite|lumo-max] [--skill <SKILL.md>]...
+      [--allow-paid-tools --max-credits <n>] [--max-steps <1-6>] [--libfx]
+
+Your Lumo key is read from the local environment only (inject it with
+Proton Pass CLI if you use Pass) and sent only to Proton's Lumo API.
+Ownerz never receives, stores, or logs it. Paid Ownerz tools are off by
+default and require an explicit credit cap; each is quoted before it runs.
+No shell, no file writes, no arbitrary network: precise tasks only.\n\nChat session: add --chat (no task) and talk turn by turn; history stays\nin memory on this device, bounded to the last 20 messages. /exit ends it.`;
+
+try {
+  if (flag("--help")) { console.log(usage); process.exit(0); }
+  const skills = await loadSkills(skillPaths);
+  if (flag("--chat")) {
+    const model = option("--model", "lumo-lite");
+    const history = [];
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    console.log("Ownerz Private Agent chat — Lumo " + model + ", key local only. /exit to end.");
+    let pending = task || "";
+    for (;;) {
+      const line = pending ? pending.trim() : (await rl.question("you> ")).trim();
+      pending = "";
+      if (!line) continue;
+      if (line === "/exit" || line === "/quit") break;
+      try {
+        const result = await runPrivateAgent({
+          task: line, history, skills, model,
+          vault: option("--vault", process.env.OWNERZ_CONTEXT_VAULT || process.cwd()),
+          allowPaidTools: flag("--allow-paid-tools"),
+          maxCredits: Number(option("--max-credits", 0)),
+          maxSteps: Number(option("--max-steps", 6)),
+        });
+        for (const step of result.trace || []) console.log("  [tool] " + step.tool + (step.ok ? " ok" : ""));
+        console.log("agent> " + result.answer);
+        history.push({ role: "user", content: line }, { role: "assistant", content: result.answer });
+        while (history.length > 20) history.shift();
+      } catch (error) {
+        console.error("agent> " + (error instanceof Error ? error.message : String(error)));
+      }
+    }
+    rl.close();
+    process.exit(0);
+  }
+  if (!task) { console.log(usage); process.exit(1); }
+  const result = flag("--libfx")
+    ? await runWithLibfx({ task, model: option("--model", "lumo-lite"), skills })
+    : await runPrivateAgent({
+        task,
+        vault: option("--vault", process.env.OWNERZ_CONTEXT_VAULT || process.cwd()),
+        model: option("--model", "lumo-lite"),
+        skills,
+        allowPaidTools: flag("--allow-paid-tools"),
+        maxCredits: Number(option("--max-credits", 0)),
+        maxSteps: Number(option("--max-steps", 6)),
+      });
+  console.log(JSON.stringify(result, null, 2));
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
