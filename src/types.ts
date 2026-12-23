@@ -3,6 +3,9 @@ import type { Network } from "./network";
 export interface Env {
   DB: D1Database;
   KV: KVNamespace;
+  /** Blind Relay per-account Durable Object (ciphertext-only job
+   * relay); absent until the DO migration is deployed, routes 503. */
+  BLIND_RELAY?: DurableObjectNamespace;
   /** Cloudflare Images binding; absent until remove_background is approved. */
   IMAGES?: {
     input(stream: ReadableStream): {
