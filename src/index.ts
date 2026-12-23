@@ -41,10 +41,12 @@ import { consumeToolPaymentAccess, createToolPaymentQuote, verifyToolPayment } f
 import { completeSignIntent, createSignIntent, getSignIntent, signIntentPage } from "./sign-intents";
 import { approveSecretGrant, cleanupSecretVault, deleteSecret, fetchGrantedSecret, fetchSecretEnvelope, listSecretGrants, listSecrets, quoteSecretVault, requestSecretGrant, revokeSecretGrant, secretVaultAudit, storeSecret } from "./secret-vault";
 import { secretVaultPage } from "./secret-vault-page";
+import { answerProjectQuestion, createProject, createProjectItem, deleteProject, deleteProjectItem, exportProjectMemory, getProject, getProjectBoard, getProjectItem, listProjectInbox, listProjectItems, listProjects, moveProjectTask, quoteProjectMemory, searchProjectMemory, updateProject, updateProjectItem } from "./project-memory";
+import { projectMemoryPage } from "./project-memory-page";
 import { acceptTradeRoom, addTradePortion, cancelTradeRoom, confirmTradeRoom, createTradeRoom, getTradeRoom, listTradeChatMessages, postTradeChatMessage, removeTradePortion, updateTradePortion } from "./trade-room";
 import { tradeRoomPage } from "./trade-room-page";
 import { listMarketplace, marketplacePage, reportMarketplaceDispute } from "./marketplace";
-import { cancelMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent, disputeMarketplaceOrder, downloadMarketplaceOrder, getMarketplaceOrder, listMarketplaceSales, releaseMarketplaceOrder, releaseMarketplaceOrderIntent, resolveMarketplaceDispute, updateMarketplaceListingTerms, verifyMarketplaceOrder } from "./marketplace-orders";
+import { cancelMarketplaceOrder, confirmMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent, disputeMarketplaceOrder, downloadMarketplaceOrder, getMarketplaceOrder, listMarketplaceSales, releaseMarketplaceOrder, releaseMarketplaceOrderIntent, resolveMarketplaceDispute, updateMarketplaceListingTerms, verifyMarketplaceOrder } from "./marketplace-orders";
 import { blindRelayPage, blindRelayUpgrade, listBlindNodes, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
 import { OWNERZ_BLIND_RELAY_JS_GZIP_BASE64 } from "./blind-relay-bundle";
 export { BlindRelayDO } from "./blind-relay-do";
@@ -58,7 +60,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.85";
+const VERSION = "0.32.86";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -223,6 +225,9 @@ app.get("/app", (c) => {
   if (url.searchParams.get("tool") === "trade_room") {
     return c.redirect("/trade", 302);
   }
+  if (url.searchParams.get("tool") === "project_memory") {
+    return c.redirect("/projects", 302);
+  }
   if (url.searchParams.get("tool") === "private_channels" && url.searchParams.get("create") !== "1") {
     return c.redirect("/chats", 302);
   }
@@ -237,8 +242,9 @@ app.get("/season-1", (c) => c.html(seasonPage(new URL(c.req.url).origin)));
 app.get("/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.html(await marketplacePage(c.env,u.origin,u.searchParams.get("q")??"",net)); });
 app.get("/api/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.json(await listMarketplace(c.env,u.searchParams.get("q")??"",net)); });
 app.post("/api/marketplace/:id/dispute", async (c) => c.json(await reportMarketplaceDispute(c.env,c.req.param("id"),(await c.req.json().catch(()=>({}))) as Record<string,unknown>)));
-// Marketplace multi-buyer orders (migration 0045, Sepolia pilot gated
-// in src/marketplace-orders.ts until CheckoutV3 config is present).
+// Marketplace multi-buyer orders (migrations 0045+0048): Sepolia
+// CheckoutV3 escrow/helper wired in src/marketplace-orders.ts, gated
+// by MARKETPLACE_ORDERS_ENABLED; mainnet marketplace not promised.
 app.post("/api/marketplace/listings/:id/orders", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
@@ -288,6 +294,21 @@ app.post("/api/marketplace/orders/:id/verify", async (c) => {
     return c.json(await verifyMarketplaceOrder(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
+app.post("/api/marketplace/orders/:id/confirm", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await confirmMarketplaceOrder(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/marketplace/orders/:id", async (c) => {
+  // Sign-intent landing for marketplace orders. No claim token in the
+  // URL and no order data here: signing calldata is issued only by
+  // the claim-token intent/confirm/dispute endpoints.
+  const id = c.req.param("id");
+  if (!/^order_[a-f0-9]{32}$/.test(id)) return c.text("Order not found", 404);
+  return c.html(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Ownerz - Marketplace order</title></head><body style="margin:0;background:#02040a;color:#eef3ff;font-family:Inter,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:20px;box-sizing:border-box"><main style="max-width:520px;border:1px solid rgba(91,112,168,.35);padding:28px"><h1>Marketplace order</h1><p>Starknet Sepolia testnet pilot. This page carries no claim token and no order data.</p><p>Your agent or checkout session requests sign-ready CheckoutV3 calldata from the order intent endpoint with your claim token, you sign in your own wallet, then the transaction hash is verified against the escrow event. Never share your claim token in a URL.</p><p><code>${id}</code></p></main></body></html>`);
+});
 app.post("/api/marketplace/orders/:id/download", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_file_per_ip", clientIp(c.req.raw), {});
@@ -317,6 +338,7 @@ app.get("/api/blind-relay/ws", async (c) => { try { const auth = requireAuth(awa
 app.post("/api/blind-relay/messages", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await sendBlindMessage(c.env, auth, await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_TEXT_BYTES))); } catch (error) { return jsonError(error); } });
 app.get("/api/blind-relay/nodes/:id/messages", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await pollBlindMessages(c.env, auth, c.req.param("id"))); } catch (error) { return jsonError(error); } });
 app.get("/vault", (c) => c.html(secretVaultPage(new URL(c.req.url).origin)));
+app.get("/projects", (c) => c.html(projectMemoryPage(new URL(c.req.url).origin)));
 app.get("/trade", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin)));
 app.get("/trade/:id", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin, c.req.param("id"))));
 app.get("/secret-vault", (c) => c.redirect("/vault", 302));
@@ -1031,6 +1053,153 @@ app.delete("/api/secret-vault/:id", async (c) => {
   catch (error) { return jsonError(error); }
 });
 
+// Project Memory: account+network-scoped boards (tasks/decisions/docs/
+// milestones/questions), ask/answer inbox, search, backlog-compatible
+// markdown export. Small writes free; larger writes quoted by size.
+// See docs/project-memory.md.
+app.post("/api/project-memory/quote", async (c) => {
+  try { return c.json(quoteProjectMemory(await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>)); }
+  catch (error) { return jsonError(error); }
+});
+app.post("/api/project-memory/projects", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await createProject(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/projects", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const url = new URL(c.req.url);
+    return c.json(await listProjects(c.env, auth, {
+      status: url.searchParams.get("status") ?? undefined,
+      limit: url.searchParams.get("limit") ?? undefined,
+      offset: url.searchParams.get("offset") ?? undefined,
+    }));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/projects/:id", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await getProject(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
+});
+app.patch("/api/project-memory/projects/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await updateProject(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.delete("/api/project-memory/projects/:id", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await deleteProject(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/projects/:id/board", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await getProjectBoard(c.env, auth, c.req.param("id"), { limit: c.req.query("limit") }));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/project-memory/projects/:id/items", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await createProjectItem(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/projects/:id/items", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const url = new URL(c.req.url);
+    return c.json(await listProjectItems(c.env, auth, c.req.param("id"), {
+      kind: url.searchParams.get("kind") ?? undefined,
+      status: url.searchParams.get("status") ?? undefined,
+      limit: url.searchParams.get("limit") ?? undefined,
+      offset: url.searchParams.get("offset") ?? undefined,
+      full: url.searchParams.get("full") ?? undefined,
+    }));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/projects/:id/export", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const url = new URL(c.req.url);
+    const out = await exportProjectMemory(c.env, auth, c.req.param("id"), {
+      limit: url.searchParams.get("limit") ?? undefined,
+      offset: url.searchParams.get("offset") ?? undefined,
+    });
+    if (url.searchParams.get("format") === "markdown") {
+      return c.text(out.markdown, 200, { "content-type": "text/markdown; charset=utf-8" });
+    }
+    return c.json(out);
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/items/:id", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await getProjectItem(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
+});
+app.patch("/api/project-memory/items/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await updateProjectItem(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.delete("/api/project-memory/items/:id", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await deleteProjectItem(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
+});
+app.post("/api/project-memory/items/:id/move", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await moveProjectTask(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/project-memory/items/:id/answer", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await answerProjectQuestion(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/inbox", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const url = new URL(c.req.url);
+    return c.json(await listProjectInbox(c.env, auth, {
+      status: url.searchParams.get("status") ?? undefined,
+      project_id: url.searchParams.get("project_id") ?? undefined,
+      limit: url.searchParams.get("limit") ?? undefined,
+      offset: url.searchParams.get("offset") ?? undefined,
+    }));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/search", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const url = new URL(c.req.url);
+    return c.json(await searchProjectMemory(c.env, auth, {
+      query: url.searchParams.get("q") ?? url.searchParams.get("query") ?? undefined,
+      project_id: url.searchParams.get("project_id") ?? undefined,
+      kind: url.searchParams.get("kind") ?? undefined,
+      limit: url.searchParams.get("limit") ?? undefined,
+      offset: url.searchParams.get("offset") ?? undefined,
+    }));
+  } catch (error) { return jsonError(error); }
+});
+
 // Trade rooms (Starknet Sepolia only pilot): two sides, signers and
 // portions per side, accept locks the terms hash, confirm only after
 // locked. Participant-only; chat is ciphertext only. See
@@ -1266,7 +1435,7 @@ app.get("/health", async (c) => {
     const config = validateSecurityConfig(c.env, { production: c.env.OWNERZ_ENVIRONMENT === "production" });
     const ops = await operationalStatus(c.env);
     const reconciliation = await reconciliationReport(c.env).catch(() => null);
-    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, network_selector: "functional_mainnet_selector", mainnet_enabled: true, operator_entity: "Exponencial INC SAS", operational_blocks: ops.operational_blocks, kill_switch: ops.kill_switch, rails: ops.rails, value_caps: ops.value_caps, mainnet_rails: ops.mainnet_rails, alerts: ops.alerts, reconciliation: reconciliation ? { ok: reconciliation.ok, alert: reconciliation.alert, checks: reconciliation.checks, stale_reservations_over_15m: reconciliation.stale_reservations_over_15m, release_owed_count: reconciliation.release_owed_count, release_owed_oldest_age_seconds: reconciliation.release_owed_oldest_age_seconds, checked_at: reconciliation.checked_at } : { ok: false, alert: true }, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "live_sepolia_and_mainnet" : "not_configured", zor_sessions: "mainnet_only_new_packs_existing_paid_sessions_honored", zor_packs: ZOR_PACKS, tool_cost_classification: "phase0_0.6_metered_provider_mainnet_only_storage_testnet_capped", objects_by_network: "phase0_0.7_migration_0036", private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", private_channels: `live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral_optional_signed_username_pqc_badge_token_gate_${tokenGateStatus(c.env)}`, token_gate: tokenGateStatus(c.env), paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", privacy_bridge: privacyBridgeStatus(c.env).status, oauth: "mcp_oauth_2_1_pkce_dcr_cimd_plus_legacy_api_key", tool_contributions: contributionsEnabled(c.env) ? "enabled_approved_tools_only" : "gated_policy_published", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
+    return c.json({ ok: config.ok, service: "ownerz-mcp", version: VERSION, network_selector: "functional_mainnet_selector", mainnet_enabled: true, operator_entity: "Exponencial INC SAS", operational_blocks: ops.operational_blocks, kill_switch: ops.kill_switch, rails: ops.rails, value_caps: ops.value_caps, mainnet_rails: ops.mainnet_rails, alerts: ops.alerts, reconciliation: reconciliation ? { ok: reconciliation.ok, alert: reconciliation.alert, checks: reconciliation.checks, stale_reservations_over_15m: reconciliation.stale_reservations_over_15m, release_owed_count: reconciliation.release_owed_count, release_owed_oldest_age_seconds: reconciliation.release_owed_oldest_age_seconds, checked_at: reconciliation.checked_at } : { ok: false, alert: true }, database: "ready", configuration: config.ok ? "ready" : "attention_required", topups: paymentDestination(c.env).status, distribution: "pre-registration", strk20: "sepolia_private_payment_proven_live", soulbound_badges: soulboundContractAddress(c.env) ? "live_sepolia_and_mainnet" : "not_configured", zor_sessions: "mainnet_only_new_packs_existing_paid_sessions_honored", zor_packs: ZOR_PACKS, tool_cost_classification: "phase0_0.6_metered_provider_mainnet_only_storage_testnet_capped", objects_by_network: "phase0_0.7_migration_0036", private_brain: "local_free_plus_hosted_encrypted_paid_retention", hosted_memory: "live", project_memory: "live", private_channels: `live_e2e_v2_hkdf_sha512_threads_files_payments_ephemeral_optional_signed_username_pqc_badge_token_gate_${tokenGateStatus(c.env)}`, token_gate: tokenGateStatus(c.env), paid_file_unlock: "live_key_escrow_payment_gated", usernames: "live_private_bearer_credential_optional_ml_dsa_44_dual_not_soulbound_not_strk20_delivered", meet: "gated_realtime_sfu_not_enabled", privacy_bridge: privacyBridgeStatus(c.env).status, oauth: "mcp_oauth_2_1_pkce_dcr_cimd_plus_legacy_api_key", tool_contributions: contributionsEnabled(c.env) ? "enabled_approved_tools_only" : "gated_policy_published", pqc: await pqcStatus(c.env), free_tools: TOOLS.filter((tool) => tool.baseCredits === 0 && tool.execution !== "local" && tool.id !== "get_balance").length, pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env) }, config.ok ? 200 : 503);
   } catch {
     return c.json({ ok: false, service: "ownerz-mcp", version: VERSION, database: "unavailable" }, 503);
   }
@@ -2313,6 +2482,72 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     },
     async (input) => textResult(await forgetHosted(env, requireAuth(auth), input)),
   );
+
+  // Project Memory: account+network boards. Small writes free, larger
+  // writes 1 credit per started 10 KB (quote first). Reads/search/export
+  // free. Plaintext in Ownerz storage, not end-to-end encrypted.
+  const projectItemInput = {
+    kind: z.enum(["task", "decision", "doc", "milestone", "question"]),
+    title: z.string().min(1).max(200),
+    body: z.string().max(50_000).optional(),
+    status: z.string().max(32).optional(),
+    priority: z.enum(["low", "medium", "high", "critical"]).optional(),
+    labels: z.array(z.string().max(40)).max(10).optional(),
+    acceptance_criteria: z.array(z.string().max(500)).max(20).optional(),
+    assignee: z.string().max(80).optional(),
+    milestone_id: z.string().max(128).optional(),
+    due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    position: z.number().int().optional(),
+    idempotency_key: z.string().max(128).optional(),
+  };
+  server.registerTool("quote_project_memory",
+    { description: "Exact quote for a Project Memory write by payload size, before any charge. Writes up to 2 KB are free; larger writes cost 1 credit per started 10 KB. Reads, search, export, moves, answers and deletes are free.", inputSchema: { byte_size: z.number().int().min(0).optional(), kind: z.enum(["task", "decision", "doc", "milestone", "question"]).optional(), title: z.string().max(200).optional(), body: z.string().max(50_000).optional(), name: z.string().max(120).optional(), description: z.string().max(2_000).optional() } },
+    async (input) => textResult(quoteProjectMemory(input)));
+  server.registerTool("create_project",
+    { description: "Create an account-private Project Memory board on your credential network. Small writes free. Content is plaintext in Ownerz storage, not end-to-end encrypted; never store secrets here (use Secret Vault).", inputSchema: { name: z.string().min(1).max(120), description: z.string().max(2_000).optional(), status: z.enum(["active", "archived"]).default("active"), idempotency_key: z.string().max(128).optional() } },
+    async (input) => textResult(await createProject(env, requireAuth(auth), input)));
+  server.registerTool("list_projects",
+    { description: "List your Project Memory projects on this network with item and open-question counts. Paginated, free.", inputSchema: { status: z.enum(["active", "archived"]).optional(), limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(2_000).default(0) } },
+    async (input) => textResult(await listProjects(env, requireAuth(auth), input)));
+  server.registerTool("get_project_board",
+    { description: "Project board: task kanban columns (backlog, todo, in_progress, review, done) plus decisions, docs, milestones, questions, each bounded. Free.", inputSchema: { project_id: z.string().max(128), limit: z.number().int().min(1).max(100).default(50) } },
+    async ({ project_id, limit }) => textResult(await getProjectBoard(env, requireAuth(auth), project_id, { limit })));
+  server.registerTool("update_project",
+    { description: "Update project name, description, or status (active/archived). Pass expected_version to guard against concurrent edits. Small writes free.", inputSchema: { project_id: z.string().max(128), name: z.string().min(1).max(120).optional(), description: z.string().max(2_000).optional(), status: z.enum(["active", "archived"]).optional(), expected_version: z.number().int().min(1).optional() } },
+    async ({ project_id, ...input }) => textResult(await updateProject(env, requireAuth(auth), project_id, input)));
+  server.registerTool("delete_project",
+    { description: "Delete a project and all its items. Free; write credits already paid are not refunded.", inputSchema: { project_id: z.string().max(128) } },
+    async ({ project_id }) => textResult(await deleteProject(env, requireAuth(auth), project_id)));
+  server.registerTool("create_project_item",
+    { description: "Add a task, decision, doc, milestone, or question to a project. Task status is the kanban column (backlog, todo, in_progress, review, done); decision: proposed/accepted/rejected/superseded; doc: draft/published/archived; milestone: planned/active/done/cancelled; question: open/answered/closed. Small writes free; larger writes 1 credit per started 10 KB, quote first.", inputSchema: { project_id: z.string().max(128), ...projectItemInput } },
+    async ({ project_id, ...input }) => textResult(await createProjectItem(env, requireAuth(auth), project_id, input)));
+  server.registerTool("list_project_items",
+    { description: "List project items, optionally by kind/status. Summaries by default; full=true includes bodies. Paginated, free.", inputSchema: { project_id: z.string().max(128), kind: z.enum(["task", "decision", "doc", "milestone", "question"]).optional(), status: z.string().max(32).optional(), full: z.boolean().default(false), limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(2_000).default(0) } },
+    async ({ project_id, ...input }) => textResult(await listProjectItems(env, requireAuth(auth), project_id, input)));
+  server.registerTool("get_project_item",
+    { description: "Get one project item with body, acceptance criteria, and answer. Free.", inputSchema: { item_id: z.string().max(128) } },
+    async ({ item_id }) => textResult(await getProjectItem(env, requireAuth(auth), item_id)));
+  server.registerTool("update_project_item",
+    { description: "Update an item's title, body, status, priority, labels, acceptance criteria, assignee, milestone, due date, or position. Pass expected_version to guard concurrent edits. Small writes free.", inputSchema: { item_id: z.string().max(128), title: z.string().min(1).max(200).optional(), body: z.string().max(50_000).optional(), status: z.string().max(32).optional(), priority: z.enum(["low", "medium", "high", "critical"]).optional(), labels: z.array(z.string().max(40)).max(10).optional(), acceptance_criteria: z.array(z.string().max(500)).max(20).optional(), assignee: z.string().max(80).optional(), milestone_id: z.string().max(128).nullable().optional(), due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(), position: z.number().int().optional(), expected_version: z.number().int().min(1).optional() } },
+    async ({ item_id, ...input }) => textResult(await updateProjectItem(env, requireAuth(auth), item_id, input)));
+  server.registerTool("move_project_task",
+    { description: "Move a task to a kanban column (backlog, todo, in_progress, review, done), optionally at a position. Free.", inputSchema: { item_id: z.string().max(128), status: z.enum(["backlog", "todo", "in_progress", "review", "done"]), position: z.number().int().optional() } },
+    async ({ item_id, ...input }) => textResult(await moveProjectTask(env, requireAuth(auth), item_id, input)));
+  server.registerTool("delete_project_item",
+    { description: "Delete one project item. Free.", inputSchema: { item_id: z.string().max(128) } },
+    async ({ item_id }) => textResult(await deleteProjectItem(env, requireAuth(auth), item_id)));
+  server.registerTool("list_project_inbox",
+    { description: "Ask/answer inbox: questions across your projects (open by default, oldest first). Paginated, free.", inputSchema: { status: z.enum(["open", "answered", "closed"]).default("open"), project_id: z.string().max(128).optional(), limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(2_000).default(0) } },
+    async (input) => textResult(await listProjectInbox(env, requireAuth(auth), input)));
+  server.registerTool("answer_project_question",
+    { description: "Answer an open project question; it moves to answered with the answer stored on the item. Ordinary answers are free small writes.", inputSchema: { item_id: z.string().max(128), answer: z.string().min(1).max(20_000) } },
+    async ({ item_id, answer }) => textResult(await answerProjectQuestion(env, requireAuth(auth), item_id, { answer })));
+  server.registerTool("search_project_memory",
+    { description: "Search your projects and items by substring over titles, bodies, labels, and answers, on this network only. Paginated, free.", inputSchema: { query: z.string().min(1).max(200), project_id: z.string().max(128).optional(), kind: z.enum(["task", "decision", "doc", "milestone", "question"]).optional(), limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(2_000).default(0) } },
+    async (input) => textResult(await searchProjectMemory(env, requireAuth(auth), input)));
+  server.registerTool("export_project_memory",
+    { description: "Export a project as backlog-compatible markdown files (frontmatter per task/decision/doc/milestone/question under backlog/) plus a combined markdown bundle. Bounded; page with limit/offset. Free.", inputSchema: { project_id: z.string().max(128), limit: z.number().int().min(1).max(200).default(200), offset: z.number().int().min(0).max(2_000).default(0) } },
+    async ({ project_id, ...input }) => textResult(await exportProjectMemory(env, requireAuth(auth), project_id, input)));
 
   server.registerTool(
     "create_private_channel",
