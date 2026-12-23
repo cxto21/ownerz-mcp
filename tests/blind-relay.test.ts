@@ -441,7 +441,10 @@ describe("blind relay wiring", () => {
     expect(index).toContain('"/api/blind-relay/ws"');
     expect(index).toContain('"/assets/blind-relay.js"');
     const bundle = readFileSync("src/blind-relay-bundle.ts", "utf8");
-    expect(bundle.length).toBeGreaterThan(100_000);
+    // unpdf loads lazily from the pinned CDN build; the embedded
+    // ML-KEM client bundle stays small enough to deploy.
+    expect(bundle.length).toBeGreaterThan(10_000);
+    expect(bundle.length).toBeLessThan(100_000);
   });
 
   it("page wires the browser node without persisting the private key", () => {
