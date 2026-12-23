@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   answerProjectQuestion, createProject, createProjectItem, deleteProject,
   exportProjectMemory, getProjectBoard, listProjectInbox, listProjectItems,
-  listProjects, moveProjectTask, projectMemoryWriteCredits, quoteProjectMemory,
-  searchProjectMemory, updateProjectItem,
+  deleteProjectItem, listProjects, moveProjectTask,
+  projectMemoryStorageCredits, projectMemoryWriteCredits, quoteProjectMemory,
+  searchProjectMemory, updateProject, updateProjectItem,
 } from "../src/project-memory";
 import { projectMemoryPage } from "../src/project-memory-page";
 import { webCatalog } from "../src/app-catalog";
@@ -72,17 +73,27 @@ function makeEnv(balance = 200) {
 }
 
 describe("project memory pricing", () => {
-  it("small writes free, larger writes 1 credit per started 10 KB", () => {
-    expect(projectMemoryWriteCredits(0)).toBe(0);
-    expect(projectMemoryWriteCredits(2_048)).toBe(0);
-    expect(projectMemoryWriteCredits(2_049)).toBe(1);
-    expect(projectMemoryWriteCredits(10_240)).toBe(1);
-    expect(projectMemoryWriteCredits(10_241)).toBe(2);
-    expect(projectMemoryWriteCredits(50_000)).toBe(5);
+  it("256 KB free per account/network, then size x time 365-day lots", () => {
+    // ceil(max(0,total-262,144)/40,960) * ceil(365/30)
+    expect(projectMemoryStorageCredits(0)).toBe(0);
+    expect(projectMemoryStorageCredits(262_144)).toBe(0);
+    expect(projectMemoryStorageCredits(262_145)).toBe(13);
+    expect(projectMemoryStorageCredits(303_104)).toBe(13);
+    expect(projectMemoryStorageCredits(303_105)).toBe(26);
+    expect(projectMemoryStorageCredits(1_000_000)).toBe(247);
+    expect(projectMemoryStorageCredits(5_000_000)).toBe(1_508);
+    expect(projectMemoryWriteCredits(262_144)).toBe(0);
     const quote = quoteProjectMemory({ kind: "task", title: "Ship it", body: "small" });
     expect(quote.quote_credits).toBe(0);
+    expect(quote.free_allowance_bytes).toBe(262_144);
+    expect(quote.lot_days).toBe(365);
     expect(quote.privacy).toContain("not end-to-end encrypted");
-    expect(quoteProjectMemory({ byte_size: 30_000 }).quote_credits).toBe(3);
+    expect(quoteProjectMemory({ byte_size: 30_000 }).quote_credits).toBe(0);
+    expect(quoteProjectMemory({
+      byte_size: 40_960, current_total_bytes: 262_144,
+    }).quote_credits).toBe(13);
+    expect(() => quoteProjectMemory({ byte_size: 5_000_001 }))
+      .toThrow(/cap reached/);
   });
 
   it("is storage-class, both networks, trial-ineligible for paid writes", () => {
@@ -186,15 +197,16 @@ describe("project memory board", () => {
     await expect(getProjectBoard(env, mainnetAuth, project.project_id)).rejects.toThrow(/not found/);
   });
 
-  it("charges large writes once, replays idempotently, guards versions", async () => {
+  it("writes under the free allowance are free, replay idempotently, guard versions", async () => {
     const { env, db } = makeEnv(200);
     const project = await createProject(env, auth, { name: "Docs" }) as any;
     const big = "x".repeat(30_000);
     const doc = await createProjectItem(env, auth, project.project_id, {
       kind: "doc", title: "Big doc", body: big, idempotency_key: "doc-1",
     }) as any;
-    expect(doc.credits_charged).toBe(3);
-    expect(doc.balance_credits).toBe(197);
+    expect(doc.credits_charged).toBe(0);
+    expect(doc.balance_credits).toBe(200);
+    expect(doc.free_allowance_bytes).toBe(262_144);
     const replay = await createProjectItem(env, auth, project.project_id, {
       kind: "doc", title: "Big doc", body: big, idempotency_key: "doc-1",
     }) as any;
@@ -207,7 +219,7 @@ describe("project memory board", () => {
     const ledger = db.prepare(
       "SELECT COUNT(*) AS n FROM ledger_entries WHERE kind = 'project_memory'",
     ).get() as { n: number };
-    expect(Number(ledger.n)).toBe(1);
+    expect(Number(ledger.n)).toBe(0);
 
     await expect(updateProjectItem(env, auth, doc.item_id, {
       title: "Renamed", expected_version: 99,
@@ -238,13 +250,122 @@ describe("project memory board", () => {
     expect(page.items[0].body).toBeUndefined();
   });
 
-  it("deleting a project deletes its items", async () => {
-    const { env } = makeEnv();
+  it("deleting a project hard-deletes its items and plaintext", async () => {
+    const { env, db } = makeEnv();
     const project = await createProject(env, auth, { name: "Temp" }) as any;
-    await createProjectItem(env, auth, project.project_id, { kind: "question", title: "Why?" });
+    await createProjectItem(env, auth, project.project_id, {
+      kind: "question", title: "Why?", body: "PLAINTEXT_MARKER",
+    });
     await deleteProject(env, auth, project.project_id);
     expect((await listProjects(env, auth) as any).total).toBe(0);
     expect((await listProjectInbox(env, auth) as any).total).toBe(0);
+    const rows = db.prepare(
+      "SELECT (SELECT COUNT(*) FROM project_memory_projects) AS p,"
+      + " (SELECT COUNT(*) FROM project_memory_items) AS i",
+    ).get() as { p: number; i: number };
+    expect(Number(rows.p)).toBe(0);
+    expect(Number(rows.i)).toBe(0);
+  });
+
+  it("charges only uncovered lot blocks; regrowth inside a lot is free; expiry renews", async () => {
+    const { env, db } = makeEnv(500);
+    const project = await createProject(env, auth, { name: "Lots" }) as any;
+    const body = "x".repeat(50_000);
+    let charged = 0;
+    const docs: any[] = [];
+    for (let i = 0; i < 6; i++) {
+      const doc = await createProjectItem(env, auth, project.project_id, {
+        kind: "doc", title: `Doc ${i}`, body,
+      }) as any;
+      docs.push(doc);
+      charged += doc.credits_charged;
+    }
+    // ~300 KB stored: 1 excess block x 13 credits for the 365-day lot.
+    expect(charged).toBe(13);
+    expect(docs[5].lot_expires_at).toBeGreaterThan(Math.floor(Date.now() / 1000));
+    // Delete and regrow inside the lot: covered, no second charge.
+    await deleteProjectItem(env, auth, docs[5].item_id);
+    const regrown = await createProjectItem(env, auth, project.project_id, {
+      kind: "doc", title: "Doc again", body,
+    }) as any;
+    expect(regrown.credits_charged).toBe(0);
+    // Expire the lot in the ledger: the next write renews it.
+    const lot = db.prepare(
+      "SELECT reference_id FROM ledger_entries WHERE kind = 'project_memory'",
+    ).get() as { reference_id: string };
+    const expiredRef = lot.reference_id.replace(/lot:v1:(\d+):\d+:/, "lot:v1:$1:1:");
+    db.prepare("UPDATE ledger_entries SET reference_id = ? WHERE kind = 'project_memory'")
+      .run(expiredRef);
+    const renewed = await createProjectItem(env, auth, project.project_id, {
+      kind: "task", title: "Renewal trigger",
+    }) as any;
+    expect(renewed.credits_charged).toBe(13);
+    expect(renewed.balance_credits).toBe(500 - 26);
+  });
+
+  it("update and answer cannot bypass the 5 MB account cap", async () => {
+    const { env, db } = makeEnv(500);
+    const project = await createProject(env, auth, { name: "Capped" }) as any;
+    const task = await createProjectItem(env, auth, project.project_id, {
+      kind: "task", title: "Filler",
+    }) as any;
+    const question = await createProjectItem(env, auth, project.project_id, {
+      kind: "question", title: "Why?",
+    }) as any;
+    const target = await createProjectItem(env, auth, project.project_id, {
+      kind: "task", title: "Target",
+    }) as any;
+    // Simulate a nearly full account without writing 5 MB of fixtures.
+    db.prepare("UPDATE project_memory_items SET byte_size = 4999000 WHERE id = ?")
+      .run(task.item_id);
+    await expect(updateProjectItem(env, auth, target.item_id, {
+      body: "x".repeat(50_000),
+    })).rejects.toThrow(/cap reached/);
+    await expect(answerProjectQuestion(env, auth, question.item_id, {
+      answer: "x".repeat(20_000),
+    })).rejects.toThrow(/cap reached/);
+    await expect(updateProject(env, auth, project.project_id, {
+      description: "x".repeat(2_000),
+    })).rejects.toThrow(/cap reached/);
+    const ledger = db.prepare(
+      "SELECT COUNT(*) AS n FROM ledger_entries WHERE kind = 'project_memory'",
+    ).get() as { n: number };
+    expect(Number(ledger.n)).toBe(0);
+  });
+
+  it("answer bytes count toward storage; legacy soft-deleted plaintext is cleaned", async () => {
+    const { env, db, ts } = makeEnv();
+    const project = await createProject(env, auth, { name: "Answers" }) as any;
+    const question = await createProjectItem(env, auth, project.project_id, {
+      kind: "question", title: "Why?",
+    }) as any;
+    const answered = await answerProjectQuestion(env, auth, question.item_id, {
+      answer: "a".repeat(5_000),
+    }) as any;
+    expect(answered.byte_size).toBeGreaterThan(question.byte_size + 4_900);
+    // A pre-upgrade soft-deleted row is hard-deleted on the next write.
+    db.prepare(
+      `INSERT INTO project_memory_items
+         (id, account_id, network, project_id, kind, title, body, status,
+          byte_size, created_at, updated_at, deleted_at)
+       VALUES ('task_legacy', 'acct_1', 'starknet-sepolia', ?, 'task',
+               'Old', 'LEGACY_PLAINTEXT', 'backlog', 100, ?, ?, ?)`,
+    ).run(project.project_id, ts, ts, ts);
+    await createProjectItem(env, auth, project.project_id, { kind: "task", title: "Trigger" });
+    const legacy = db.prepare(
+      "SELECT COUNT(*) AS n FROM project_memory_items WHERE id = 'task_legacy'",
+    ).get() as { n: number };
+    expect(Number(legacy.n)).toBe(0);
+    // Idempotency keys are reusable after a hard delete (no churn rows).
+    const keyed = await createProjectItem(env, auth, project.project_id, {
+      kind: "task", title: "Keyed", idempotency_key: "reuse-me",
+    }) as any;
+    await deleteProjectItem(env, auth, keyed.item_id);
+    const reused = await createProjectItem(env, auth, project.project_id, {
+      kind: "task", title: "Keyed", idempotency_key: "reuse-me",
+    }) as any;
+    expect(reused.item_id).not.toBe(keyed.item_id);
+    expect(reused.credits_charged).toBe(0);
   });
 });
 
