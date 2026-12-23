@@ -32,6 +32,7 @@ import { textToPdfTool } from "./text-to-pdf";
 import type { ToolManifest, ToolModule } from "./types";
 import { creditsToUsd, formatUsd } from "../pricing";
 import { toolCostClassification } from "../tool-cost";
+import { projectPriceLabel } from "../tool-projections";
 import { validateToolInput, validateToolInputStructure, validatedImage, validatedMedia } from "../tokenomics";
 
 export type { ToolManifest, ToolModule } from "./types";
@@ -53,7 +54,7 @@ export const TOOL_MODULES: ToolModule[] = [
 // what one run costs Ownerz and where it may run.
 export const TOOLS: ToolManifest[] = TOOL_MODULES.map(({manifest:m}) => {
   const cost = toolCostClassification(m.id);
-  return {...m,availability:m.availability??"live",baseUsdReference:creditsToUsd(m.baseCredits),variableUsdReference:creditsToUsd(m.variableCredits),priceLabel:m.baseCredits===0?"Free (~$0)":`from ${formatUsd(m.baseCredits)} (${m.baseCredits} credits)`,
+  return {...m,availability:m.availability??"live",baseUsdReference:creditsToUsd(m.baseCredits),variableUsdReference:creditsToUsd(m.variableCredits),priceLabel:projectPriceLabel(m),
     marginal_cost:cost.marginal_cost,networks:[...cost.networks],
     ...(cost.mainnet_only_modes?{mainnet_only_modes:[...cost.mainnet_only_modes]}:{}),
     ...(cost.cost_note?{cost_note:cost.cost_note}:{})};
