@@ -60,7 +60,7 @@ function apply(){
     // Explorer deep link naming a network syncs the selector to it;
     // without a param, /agents defaults to the selected network.
     var params=new URLSearchParams(location.search);
-    if(location.pathname==="/agents"){
+    if(location.pathname.replace(/\/$/,"")==="/agents"){
       var wanted=params.get("network");
       if(wanted==="mainnet"||wanted==="sepolia"){
         if(wanted!==v){try{localStorage.setItem("ownerz_network_view",wanted)}catch(e){}
@@ -71,7 +71,7 @@ function apply(){
       }else if(v==="mainnet"){location.replace("/agents?network=mainnet");return}
     }
     // Network-specific pages gate entirely on the wrong view.
-    var gate=GATE_PAGES[location.pathname];
+    var gate=GATE_PAGES[location.pathname.replace(/\/$/,"")||"/"];
     if(gate&&gate!==v){
       var main=document.querySelector("main")||document.body;
       Array.prototype.forEach.call(main.children,function(child){
