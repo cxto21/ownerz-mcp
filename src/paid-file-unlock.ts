@@ -785,7 +785,7 @@ export async function extendPaidFileUnlock(
     previous_expires_at: quote.previous_expires_at,
     new_expires_at: quote.new_expires_at,
     balance_credits: await balanceOf(env, auth),
-    note: "Listing extended before expiry. Original listed_at and age reputation were preserved." };
+    note: "Extended; listed_at preserved." };
 }
 
 export async function listPaidFileUnlocks(env: Env, auth: AuthContext, origin: string) {
