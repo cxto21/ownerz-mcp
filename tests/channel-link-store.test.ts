@@ -52,11 +52,12 @@ describe("browser-only channel link store", () => {
   it("channel and app surfaces save on open/create and offer removal", () => {
     const channel = channelPage("chan_abc123");
     expect(channel).toContain("ownerz_channel_links_v1");
-    expect(channel).toContain("Remove saved link from this browser");
-    expect(channel).toContain("saved only in this browser for your account");
+    expect(channel).toContain("Remove cached link from this browser");
+    expect(channel).toContain("Save wallet recovery");
+    expect(channel).toContain("optional shortcut");
     const app = appPage("https://ownerz.naiamstudio.com");
     expect(app).toContain("ownerz_channel_links_v1");
-    expect(app).toContain("Saved only in this browser for this account");
-    expect(app).toContain("no full link saved in this browser for this account");
+    expect(app).toContain("Wallet recovery saved");
+    expect(app).toContain("no link cached in this browser");
   });
 });

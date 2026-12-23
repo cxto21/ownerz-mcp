@@ -22,7 +22,8 @@ import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listP
 import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
 import { buyZorSession, extendZorSession, zorAsset, zorBrowse, zorFetch, zorSessionStatus, ZOR_PACKS } from "./zor-sessions";
 import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
-import { channelGateChallenge, channelIdentityChallenge, channelPage, cleanupPrivateChannels, clearChannelIdentity, createChannelPaymentLink, createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, tokenGateStatus, uploadChannelFile, verifyChannelGate, verifyChannelIdentity } from "./private-channels";
+import { channelGateChallenge, channelIdentityChallenge, channelPage, cleanupPrivateChannels, clearChannelIdentity, createChannelPaymentLink, createPrivateChannel, deleteChannelKeyEnvelope, deletePrivateChannel, downloadChannelFile, extendPrivateChannel, getChannelKeyEnvelope, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, quoteChannelKeyEnvelope, saveChannelKeyEnvelope, tokenGateStatus, uploadChannelFile, verifyChannelGate, verifyChannelIdentity } from "./private-channels";
+import { deleteChannelRecoveryKey, getChannelRecoveryKey, registerChannelRecoveryKey } from "./channel-key-recovery";
 import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock, releasePaidFileUnlockIntent, getPublicPaidFileUnlock, listPaidFileUnlocks, quotePaidFileUnlock, quotePaidFileUnlockAsset, quotePaidFileUnlockExtension, extendPaidFileUnlock, unlockPage, verifyPaidFileUnlock } from "./paid-file-unlock";
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameRegistrationChallenge, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
@@ -61,7 +62,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.94";
+const VERSION = "0.32.95";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -844,6 +845,69 @@ app.get("/api/private-channels", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     return c.json(await listPrivateChannels(c.env, auth, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+// Wallet-recoverable channel keys: ciphertext envelopes only, priced
+// size x time with creation/save/extend, deleted with the channel.
+app.get("/api/channel-recovery-key", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await getChannelRecoveryKey(c.env, auth));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/channel-recovery-key", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await registerChannelRecoveryKey(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.delete("/api/channel-recovery-key", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await deleteChannelRecoveryKey(c.env, auth));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/private-channels/:id/key-envelope/quote", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await quoteChannelKeyEnvelope(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/private-channels/:id/key-envelope", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await saveChannelKeyEnvelope(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/private-channels/:id/key-envelope", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await getChannelKeyEnvelope(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error); }
+});
+app.delete("/api/private-channels/:id/key-envelope", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await deleteChannelKeyEnvelope(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/private-channels/:id/extend", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await extendPrivateChannel(c.env, auth, c.req.param("id"), body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.delete("/api/private-channels/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await deletePrivateChannel(c.env, auth, c.req.param("id")));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/join", async (c) => {
@@ -2664,6 +2728,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
         token_gate_recheck_seconds: z.union([z.literal(3600), z.literal(86400), z.literal(604800)]).default(86400).describe("Periodic clearance recheck. Per-message re-proof is not offered: each clearance is a paid pool transaction."),
         name_ciphertext: z.string().max(8000).optional(),
         name_iv: z.string().max(64).optional(),
+        recovery_envelope: z.record(z.string(), z.unknown()).optional().describe("Optional but recommended: channel secret sealed client-side to your registered ML-KEM-768 recovery key (ownerz.secret.v1.ml-kem-768+aes-256-gcm+hkdf-sha512 envelope). Stored ciphertext only, storage priced size x time included in the creation charge, deleted with the channel. Lets the account reopen the chat on any browser after a wallet signature; without it the chat is link-only."),
         idempotency_key: z.string().max(128).optional(),
       },
     },
@@ -2671,9 +2736,43 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   );
   server.registerTool(
     "list_private_channels",
-    { description: "List your private channels (metadata and counts only; fragment keys are never stored server-side)." },
+    { description: "List your private channels plus joined channels with a saved wallet recovery envelope (metadata, counts, and recovery status only; fragment keys are never stored in plaintext, recovery envelopes are ciphertext Ownerz cannot read)." },
     async () => textResult(await listPrivateChannels(env, requireAuth(auth), "https://ownerz-mcp.naiam-founders.workers.dev")),
   );
+  server.registerTool("get_channel_recovery_key",
+    { description: "Get your registered ML-KEM-768 channel recovery public key and wallet-wrapped private-key ciphertext for this network. Unwrap only in your client after the wallet signs the fixed Ownerz recovery message; Ownerz cannot read it. Free." },
+    async () => textResult(await getChannelRecoveryKey(env, requireAuth(auth))));
+  server.registerTool("register_channel_recovery_key",
+    { description: "Register/rotate your ML-KEM-768 channel recovery key: send the public key, its 32-hex fingerprint, and the private key wrapped client-side under a wallet-signature-derived key (ciphertext only, never the private key or signature). Rotation with saved envelopes requires confirm_rotate and orphans them unless re-saved from full links. Free.",
+      inputSchema: { alg: z.string().max(128), public_key: z.string().max(2048), fingerprint: z.string().regex(/^[0-9a-f]{32}$/), wrapped_private_key: z.record(z.string(), z.unknown()), confirm_rotate: z.boolean().optional() } },
+    async (input) => textResult(await registerChannelRecoveryKey(env, requireAuth(auth), input)));
+  server.registerTool("delete_channel_recovery_key",
+    { description: "Delete your channel recovery key and every envelope sealed to it on this network. Chats then open only from their full links. Free." },
+    async () => textResult(await deleteChannelRecoveryKey(env, requireAuth(auth))));
+  server.registerTool("quote_channel_key_envelope",
+    { description: "Quote saving a wallet recovery envelope for an existing/joined channel: size x remaining lifetime, exact before charge. Prove secret possession with the derived access token; never send the secret. Free.",
+      inputSchema: { channel_id: z.string().max(128), access_token: z.string().max(256), recovery_envelope: z.record(z.string(), z.unknown()) } },
+    async ({ channel_id, ...input }) => textResult(await quoteChannelKeyEnvelope(env, requireAuth(auth), channel_id, input)));
+  server.registerTool("save_channel_key_envelope",
+    { description: "Save a recovery envelope (channel secret sealed client-side to your registered ML-KEM-768 key) for an existing/joined channel. Charged size x remaining lifetime; ciphertext only, deleted with the channel. Re-save is a no-charge replay unless replace: true.",
+      inputSchema: { channel_id: z.string().max(128), access_token: z.string().max(256), recovery_envelope: z.record(z.string(), z.unknown()), replace: z.boolean().optional() } },
+    async ({ channel_id, ...input }) => textResult(await saveChannelKeyEnvelope(env, requireAuth(auth), channel_id, input)));
+  server.registerTool("get_channel_key_envelope",
+    { description: "Fetch your saved recovery envelope ciphertext for one channel to decrypt in your client after the wallet signature. Ownerz cannot read it. Free.",
+      inputSchema: { channel_id: z.string().max(128) } },
+    async ({ channel_id }) => textResult(await getChannelKeyEnvelope(env, requireAuth(auth), channel_id)));
+  server.registerTool("delete_channel_key_envelope",
+    { description: "Delete your saved recovery envelope for one channel. Free.",
+      inputSchema: { channel_id: z.string().max(128) } },
+    async ({ channel_id }) => textResult(await deleteChannelKeyEnvelope(env, requireAuth(auth), channel_id)));
+  server.registerTool("extend_private_channel",
+    { description: "Extend your channel by 1 hour, 24 hours, or 7 days before expiry (30-day horizon from creation). Price includes recovery-envelope storage size x added days. Charged exactly once; refunded on conflict.",
+      inputSchema: { channel_id: z.string().max(128), extend_seconds: z.union([z.literal(3600), z.literal(86400), z.literal(604800)]).default(86400) } },
+    async ({ channel_id, ...input }) => textResult(await extendPrivateChannel(env, requireAuth(auth), channel_id, input, "https://ownerz-mcp.naiam-founders.workers.dev")));
+  server.registerTool("delete_private_channel",
+    { description: "Hard-delete your channel now: message/file ciphertext and every recovery envelope. No refund for unused time.",
+      inputSchema: { channel_id: z.string().max(128) } },
+    async ({ channel_id }) => textResult(await deletePrivateChannel(env, requireAuth(auth), channel_id)));
 
 
   server.registerTool(

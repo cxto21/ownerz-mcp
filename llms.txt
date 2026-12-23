@@ -51,7 +51,10 @@ plan_privacy_bridge. HTTP: GET /api/privacy-bridge/status,
 POST /api/privacy-bridge/intents, GET /api/privacy-bridge/intents/:id.
 Collect money (payout to creator address, never credits):
 create_payment_link, list_payment_links (mode public/private/both),
-create_paid_file_unlock, list_paid_file_unlocks.
+create_paid_file_unlock, list_paid_file_unlocks, list_marketplace,
+quote_extend_paid_file_unlock, extend_paid_file_unlock (extend before expiry
++1/+7/+30 days, size x time + listed premium, 90-day cap, original
+listed_at/age reputation preserved).
 Identity/events: create_soulbound_badge, list_soulbound_badges,
 verify_soulbound_badge, check_username, register_username,
 resolve_username, list_usernames (private bearer credential, not
@@ -86,12 +89,12 @@ a pack paid before that is honored until expiry.
 Hosted memory (paid by size x retention, ML-KEM-768 hybrid envelope):
 quote_hosted_memory, remember_hosted, recall_hosted,
 list_hosted_memories, extend_hosted_memory, forget_hosted.
-Project Memory (account+network boards at /projects; small writes free, larger writes 1 credit per started 10 KB; reads/search/export free; plaintext in Ownerz storage, not end-to-end encrypted, never for secrets):
+Project Memory (account+network boards at /projects; first 256 KB free per account on each network, then size×time storage lots; reads/search/export free; plaintext in Ownerz storage, not end-to-end encrypted, never for secrets):
 quote_project_memory, create_project, list_projects, get_project_board,
 update_project, delete_project, create_project_item, list_project_items,
 get_project_item, update_project_item, move_project_task, delete_project_item,
 list_project_inbox, answer_project_question, search_project_memory,
-export_project_memory (backlog-compatible markdown). HTTP: /api/project-memory/*.
+export_project_memory (backlog-compatible markdown), append_project_journal / verify_project_journal (SHA-512 hash chain), evaluate_buyer_policy (caps/allowlists, fail-closed), butterfly_reputation (settled signed receipts). HTTP: /api/project-memory/*, /api/buyer-policy/evaluate, /api/butterfly/reputation.
 Proton Mail: link_proton_email, proton_status, free_mail_order_draft,
 import_mail_order, get_mail_order, list_mail_orders, approve_mail_order,
 reject_mail_order, mail_result_draft. Orders execute only after explicit
@@ -145,7 +148,13 @@ Ownerz-key mode is mainnet-only and live when configured
 (LUMO_API_KEY secret). Deterministic paid tools, capped free
 external tools (cert_search, wikipedia_search, discovery) and
 storage tools (hosted memory, private channels/files, paid file
-unlock, inside declared caps priced by size x time) run on Sepolia
+unlock, inside declared caps priced by size x time) run on Sepolia.
+Private chats are wallet-recoverable: the chat secret is sealed
+client-side to the account ML-KEM-768 recovery key and stored as
+ciphertext only (size x time, deleted with the channel), reopened on
+any browser after wallet sign-in plus one recovery signature; the
+full #k= link remains the guest invite and a browser-cached link is
+only an optional cache. Ownerz cannot read the sealed key.
 and mainnet. Payment links, paid file unlocks and private channels
 carry their own network; creation binds the credential network and
 cross-network pay/complete is rejected. Soulbound badges, token-gate
@@ -191,5 +200,5 @@ are E2E ciphertext-only. Paid file unlock escrows the wrapped key
 (declared, not E2E against Ownerz). Starknet/STRK20 and Proton Drive
 remain classical. Never ask for a STRK20 viewing key, Proton password,
 seed or private key.
-Marketplace: /marketplace listed creator files, SHA-256 search, 2.1% commission.
+Marketplace: /marketplace listed creator files, SHA-256 search, 2.1% commission. Sellers price in USD and select accepted_assets (USDC and/or STRK); buyer chooses one, exact token amount quoted before signing (GET /api/unlock/:id/quote?asset=STRK, STRK quote includes 1% rate buffer), public or private STRK20.
 Blind Relay: /blind-relay ciphertext-only ML-KEM-768 browser-node relay; same-account pdf_to_text jobs over WebSocket (/api/blind-relay/ws), PQC only, Ownerz never sees the PDF or extracted text. Protocol: docs/blind-relay.md in the repo.

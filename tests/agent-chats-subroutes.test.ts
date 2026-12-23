@@ -32,10 +32,11 @@ describe("/agent and /chats subroutes", () => {
     expect(html).toContain("/app?tool=private_channels&amp;create=1");
     expect(html).toContain('id="chatLink"');
     expect(html).toContain("ownerz_channel_links_v1");
-    expect(html).toContain("saved only in this browser for this account");
-    expect(html).toContain("Remove saved link");
+    expect(html).toContain("Wallet recovery");
+    expect(html).toContain("Open with wallet");
+    expect(html).toContain("Remove cached link");
     expect(html).toContain("Remove all saved links for this account");
-    expect(html).toContain("No full link saved in this browser for this account");
+    expect(html).toContain("No wallet recovery and no cached link in this browser");
     expect(html).toContain("Save & open");
     expect(html).not.toContain("Open channel page");
     expect(html).toContain('name="robots" content="noindex"');

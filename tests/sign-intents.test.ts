@@ -26,7 +26,7 @@ describe("signing deep links (on-chain actions only)", () => {
     expect(page).not.toContain(">Continue to sign<");
     const channel = channelPage("chan_abc123");
     expect(channel).toContain("This link is missing its channel key");
-    expect(channel).toContain("No wallet prompt can appear until the channel opens");
+    expect(channel).toContain("Recover with wallet");
   });
   it("rejects session/no-sign tools and bad targets", () => {
     expect(() => validateSignIntentInput({ action: "ocr_image" })).toThrow(/only for on-chain/);

@@ -539,7 +539,7 @@ describe("private E2E channels", () => {
 
   it("catalog card, panel wiring and channel page are honest about crypto and meet", () => {
     const card = webCatalog().find((t) => t.id === "private_channels") as any;
-    expect(card.baseCredits).toBe(2);
+    expect(card.baseCredits).toBe(3); // lifetime + recovery storage
     expect(card.runMode).toBe("panel");
     expect(card.description).toContain("Falcon signs, it does not encrypt");
     expect(card.description).toContain("gated on Cloudflare Realtime SFU");
@@ -549,7 +549,8 @@ describe("private E2E channels", () => {
     expect(html).toContain("Copy link");
     const page = channelPage("chan_abc123");
     expect(page).toContain("AES-GCM");
-    expect(page).toContain("never reaches Ownerz");
+    expect(page).toContain("Recover with wallet");
+    expect(page).toContain("ciphertext only");
     expect(page).toContain("Voice/video meet is gated");
     expect(page).toContain("Send encrypted file");
     expect(page).toContain("Request payment");
