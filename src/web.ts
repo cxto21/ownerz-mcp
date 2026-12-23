@@ -73,7 +73,7 @@ Collect money (payout to creator address, never credits):
 create_payment_link, list_payment_links (mode public/private/both),
 create_paid_file_unlock, list_paid_file_unlocks.
 Identity/events: create_soulbound_badge, list_soulbound_badges,
-verify_soulbound_badge, check_username, register_username,
+verify_soulbound_badge, check_username, username_registration_challenge, register_username,
 resolve_username, list_usernames (private bearer credential, not
 soulbound, not delivered via STRK20).
 Private channels (E2E, key in URL fragment): create_private_channel,
@@ -201,8 +201,16 @@ transition mode, and classical-only is an explicit, labeled fallback
 for usability when PQC is unavailable, never a silent downgrade.
 Versioned algorithm identifiers and re-wrap / re-sign migration paths
 keep the PQC transition from ever requiring a reimplementation.
-Today: TLS 1.3 hybrid X25519MLKEM768 when the client offers it,
-ML-KEM-768 hybrid hosted-memory envelope, ML-DSA-44 + Ed25519 receipts. Hosted tools see plaintext ephemerally
+Cryptography declaration (exact algorithms by layer):
+https://github.com/cxto21/ownerz-mcp/blob/main/SECURITY.md
+In transit: TLS 1.3, hybrid X25519MLKEM768 when negotiated, classical
+certificates. At rest: AES-256-GCM, ML-KEM-768 + classical master wrap.
+Vault/chat default PQC: ML-KEM-768 + HKDF-SHA-512 + AES-256-GCM;
+hybrid X25519+ML-KEM-768 explicit interop, classical X25519 explicit
+opt-in, no silent downgrade. Receipts: Ed25519 + ML-DSA-44 persisted.
+Username: registration proof of possession, ECDSA P-256 + optional
+ML-DSA-44 dual. New hashes SHA-512; SHA-256 legacy/interop only.
+Wallet/Starknet/STRK20 and Proton Drive classical upstream. Hosted tools see plaintext ephemerally
 in Worker memory and are NOT end-to-end encrypted. Private channels
 are E2E ciphertext-only. Paid file unlock escrows the wrapped key
 (declared, not E2E against Ownerz). Starknet/STRK20 and Proton Drive
