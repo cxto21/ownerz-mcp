@@ -16,6 +16,11 @@ describe("network view purity", () => {
     expect(NAVBAR_CSS).toContain('html[data-network-view="sepolia"] [data-net-only="mainnet"]');
   });
 
+  it("filter script is syntactically valid JS", () => {
+    const body = NETWORK_VIEW_SCRIPT.replace(/^<script>|<\/script>$/g, "");
+    expect(() => new Function(body)).not.toThrow();
+  });
+
   it("hides Sepolia-only surfaces in mainnet view", () => {
     const html = navbarHtml("/");
     expect(html).toContain('data-net-only="sepolia" href="/season-1"');
