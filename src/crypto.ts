@@ -58,6 +58,16 @@ export async function tokenHashHex(token: string): Promise<string> {
  * `WHERE token_hash IN (?, ?)` bound to this tuple. Drop the legacy entry
  * once every pre-migration token has expired.
  */
+/** Compare a value with a stored SHA-512 (128 hex) or legacy SHA-256
+ * (64 hex) hash. New hashes are always SHA-512; legacy rows verify
+ * until they expire or are rewritten. */
+export async function hashMatchesStored(value: string | Uint8Array, stored: unknown): Promise<boolean> {
+  if (typeof stored !== "string") return false;
+  if (stored.length === 128) return timingSafeEqual(await sha512Hex(value), stored);
+  if (stored.length === 64) return timingSafeEqual(await sha256Hex(value), stored);
+  return false;
+}
+
 export async function tokenHashCandidates(token: string): Promise<[string, string]> {
   return Promise.all([sha512Hex(token), sha256Hex(token)]);
 }
