@@ -1,4 +1,4 @@
-import { fromBase64, randomToken, sha256Hex, tokenHashCandidates, tokenHashHex } from "./crypto";
+import { fromBase64, randomToken, sha256Hex, sha512Hex, tokenHashCandidates, tokenHashHex } from "./crypto";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 import { resolvePaymentConfig } from "./payments";
 import { authNetwork, credentialNetwork, parseNetwork, requireNetworkEnabled } from "./network";
@@ -95,7 +95,7 @@ export function clientIp(request: Request): string {
 }
 
 export async function rateLimitSubjectHash(scope: string, subject: string): Promise<string> {
-  return sha256Hex(`ownerz-rate-limit:${scope}:${subject}`);
+  return sha512Hex(`ownerz-rate-limit:${scope}:${subject}`);
 }
 
 export interface RateLimitResult {
@@ -277,7 +277,7 @@ export async function recordAuditEvent(
     throw new OwnerzError("invalid_audit_event", "Audit event is invalid", 500);
   }
   const auditEventId = newId("audit");
-  const subjectHash = input.subject ? await sha256Hex(`ownerz-audit-subject:${input.subject}`) : null;
+  const subjectHash = input.subject ? await sha512Hex(`ownerz-audit-subject:${input.subject}`) : null;
   await env.DB.prepare(
     `INSERT INTO security_audit_events
        (id, account_id, actor_type, event_type, outcome, request_id, subject_hash, metadata_json, created_at)
@@ -318,7 +318,7 @@ export async function setOperationalBlock(
   }
   const operation = input.operation;
   const reasonCode = assertSafeIdentifier(input.reasonCode, "Reason code", 80);
-  const actorHash = await sha256Hex(`ownerz-operator:${input.actorSubject}`);
+  const actorHash = await sha512Hex(`ownerz-operator:${input.actorSubject}`);
   await env.DB.prepare(
     `INSERT INTO operational_flags (flag_key, blocked, reason_code, updated_by_hash, updated_at)
      VALUES (?, ?, ?, ?, ?)
@@ -1162,7 +1162,7 @@ export async function confirmAccountDeletion(
   ).bind(request.id, auth.accountId, timestamp).run();
   if (!claim.meta.changes) throw new OwnerzError("deletion_token_invalid", "Deletion confirmation token is invalid or expired.", 400);
 
-  const anonymizedWallet = `deleted:${(await sha256Hex(`ownerz-deleted-account:${auth.accountId}`)).slice(0, 40)}`;
+  const anonymizedWallet = `deleted:${(await sha512Hex(`ownerz-deleted-account:${auth.accountId}`)).slice(0, 40)}`;
   try {
     await env.DB.batch([
       env.DB.prepare(
