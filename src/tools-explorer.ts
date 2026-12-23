@@ -73,7 +73,7 @@ export async function toolsPage(
   const cards = data.tools.map((t) => `<article class="card">
     <div class="top"><span class="tid">${esc(t.id)}</span><span class="badge ${t.baseCredits === 0 ? "free" : "paid"}">${esc(t.priceLabel)}</span></div>
     <h3>${esc(t.title)}</h3><p>${esc(t.description.slice(0, 180))}</p>
-    <div class="chips"><span>${esc(t.family)}</span><span>${esc(t.execution)}</span><span>${esc(t.privacyLevel)}</span><span>Mainnet registered</span></div>
+    <div class="chips"><span>${esc(t.family)}</span><span>${esc(t.execution)}</span><span>${esc(t.privacyLevel)}</span><span data-net-only="mainnet">Mainnet registered</span><span data-net-only="sepolia">Sepolia registered</span></div>
     <div class="links"><a href="/tools?id=${esc(t.id)}">Details →</a><a href="${esc(t.manifestUrl)}">Manifest</a><a href="${esc(t.appUrl)}">Open in app</a></div>
   </article>`).join("");
   const d = detail?.tool;
@@ -87,8 +87,8 @@ export async function toolsPage(
     </dl><details class="fold"><summary>Registry, hashes &amp; payment</summary><dl>
     <dt>Preview hash</dt><dd><code>${esc(d.manifestPreviewHash ?? "unavailable")}</code></dd>
     <dt>Onchain hash</dt><dd><code>${esc(d.manifestHash ?? "unavailable")}</code></dd>
-    <dt>Mainnet registry</dt><dd><code>${esc(STARKNET_TOOL_REGISTRY.mainnet.address)}</code><br>${starknetToolRegistryLinks().mainnet.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")} · ${starknetToolRegistryLinks().mainnet.registrationTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">33-tool tx · ${esc(l.name)} ↗</a>`).join(" · ")}</dd>
-    <dt>Sepolia registry</dt><dd><code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")}</dd>
+    <dt data-net-only="mainnet">Mainnet registry</dt><dd data-net-only="mainnet"><code>${esc(STARKNET_TOOL_REGISTRY.mainnet.address)}</code><br>${starknetToolRegistryLinks().mainnet.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")} · ${starknetToolRegistryLinks().mainnet.registrationTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">33-tool tx · ${esc(l.name)} ↗</a>`).join(" · ")}</dd>
+    <dt data-net-only="sepolia">Sepolia registry</dt><dd data-net-only="sepolia"><code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")}</dd>
     <dt>Registration</dt><dd>${esc(TOOL_DISCOVERY_STANDARD.note)}</dd>
     ${d.registrationBlockers.length ? `<dt>EVM registry blockers</dt><dd><ul>${d.registrationBlockerExplanations.map((b) => `<li>${esc(b)}</li>`).join("")}</ul><p>${esc(d.registrationNextStep)}</p></dd>` : ""}
     </dl></details></section>` : "";
@@ -160,10 +160,10 @@ h1{font-size:clamp(30px,6vw,54px);margin:10px 0 8px;line-height:1.05}.hero p{col
 <p>33 Ownerz tools, registered on Starknet. Quote before charge.</p>
 <details class="hero-details"><summary>Registry &amp; payments</summary>
 <p class="note">First known ERC-8257-style Cairo registry on Starknet (searched 2026-12-22; none found before). Creators charge per invocation via escrow, public or private STRK20 where enabled; payout to the creator, never Ownerz credits. Caps ~USD 10/invocation, mainnet USD 10/20/200. External EVM tools: not verified, not STRK20, not payable here.</p>
-<p class="note">Mainnet <code>${esc(STARKNET_TOOL_REGISTRY.mainnet.address)}</code><br>
+<p class="note"><span data-net-only="mainnet">Mainnet <code>${esc(STARKNET_TOOL_REGISTRY.mainnet.address)}</code><br>
 ${starknetToolRegistryLinks().mainnet.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")}
-· ${starknetToolRegistryLinks().mainnet.deployTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Deploy · ${esc(l.name)} ↗</a>`).join(" · ")} · ${starknetToolRegistryLinks().mainnet.registrationTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">33-tool tx · ${esc(l.name)} ↗</a>`).join(" · ")}<br>
-Sepolia <code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")}</p></details></section>
+· ${starknetToolRegistryLinks().mainnet.deployTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">Deploy · ${esc(l.name)} ↗</a>`).join(" · ")} · ${starknetToolRegistryLinks().mainnet.registrationTxLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">33-tool tx · ${esc(l.name)} ↗</a>`).join(" · ")}</span><span data-net-only="sepolia">
+Sepolia <code>${esc(STARKNET_TOOL_REGISTRY.sepolia.address)}</code> · ${starknetToolRegistryLinks().sepolia.explorerLinks.map((l) => `<a class="link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)} ↗</a>`).join(" · ")}</span></p></details></section>
 <form class="search" method="get" action="/tools"><input type="hidden" name="source" value="${source}">${source === "external" ? `<input type="hidden" name="chain" value="${chain}">` : ""}
 <input name="q" value="${query}" placeholder="Search tools: ocr, redact, metadata, agents…" maxlength="128" aria-label="Search tools">
 <select name="price" aria-label="Price"><option value="">Free + paid</option><option value="free"${q.price === "free" ? " selected" : ""}>Free</option><option value="paid"${q.price === "paid" ? " selected" : ""}>Paid</option></select>

@@ -336,7 +336,7 @@ export function homePage(
   const homeCatalogCards = homeTools.map((t, i) => {
     const desc = t.description.length > 62 ? t.description.slice(0, 61).trimEnd() + "…" : t.description;
     const search = escHome(`${t.title} ${t.description} ${t.family} ${(t.taskKeywords ?? []).join(" ")}`.toLowerCase());
-    return `<a class="home-tool tool-card" href="/app?tool=${t.id}" data-home-tool data-family="${escHome(t.family)}" data-free="${t.trulyFree ? "1" : "0"}" data-search="${search}"><span class="home-tool-top"><span>//${String(i + 1).padStart(2, "0")} · ${escHome(t.family.replaceAll("-", " "))}</span><b>${escHome(t.priceLabel ?? "Quote first")}</b></span><strong>${escHome(t.title)}</strong><span class="tool-desc">${escHome(desc)}</span><span class="home-tool-meta">${escHome(t.execution ?? "hosted")} <i>Open ↗</i></span></a>`;
+    return `<a class="home-tool tool-card" href="/app?tool=${t.id}"${t.networks?.length === 1 ? ` data-net-only="${t.networks[0] === "starknet-mainnet" ? "mainnet" : "sepolia"}"` : ""} data-home-tool data-family="${escHome(t.family)}" data-free="${t.trulyFree ? "1" : "0"}" data-search="${search}"><span class="home-tool-top"><span>//${String(i + 1).padStart(2, "0")} · ${escHome(t.family.replaceAll("-", " "))}</span><b>${escHome(t.priceLabel ?? "Quote first")}</b></span><strong>${escHome(t.title)}</strong><span class="tool-desc">${escHome(desc)}</span><span class="home-tool-meta">${escHome(t.execution ?? "hosted")} <i>Open ↗</i></span></a>`;
   }).join("");
   return `<!doctype html>
 <html lang="en">
@@ -414,7 +414,7 @@ ${SIGNING_SHEET_CSS}
     <p class="tag">// Private tools · Mainnet + Sepolia</p>
     <h1>Private tools for agents.</h1>
     <p>Wallet, not account. Exact price before every charge, signed receipt after.</p>
-    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" href="/season-1">Season 1</a><a class="secondary" href="#connect-agent">Connect agent</a></div>
+    <div class="hero-cta"><a href="#catalog">Browse tools</a><a class="secondary" data-net-only="sepolia" href="/season-1">Season 1</a><a class="secondary" href="#connect-agent">Connect agent</a></div>
   </section>
   <section class="home-catalog" id="catalog" aria-label="Tool catalog">
     <div class="home-catalog-head">
@@ -455,7 +455,7 @@ ${SIGNING_SHEET_CSS}
         <h2 style="margin:0 0 6px;font-size:17px">Add credits</h2>
         <p class="small" style="margin:0">Approve in wallet; credits after on-chain verification. Mainnet = real money. Caps USD 10 per intent, USD 20 per account per day, USD 200 global per day.</p>
         <div class="actions">
-          <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · ~$1</option><option value="500">500 credits · ~$5</option><option value="1000">1,000 credits · ~$10</option><option value="5000">5,000 credits · ~$50</option></select>
+          <select id="topupCredits" aria-label="Top-up pack"><option value="100" selected>100 credits · ~$1</option><option value="500">500 credits · ~$5</option><option value="1000">1,000 credits · ~$10</option><option value="5000" data-net-only="sepolia">5,000 credits · ~$50</option></select>
           <select id="topupCurrency" aria-label="Payment currency"><option value="USDC" selected>Pay with USDC</option><option value="STRK">Pay with STRK</option></select>
           <span class="small" id="balanceLabel" aria-live="polite"></span>
           <span class="small" id="usdcBalanceLabel" aria-live="polite"></span>
@@ -472,7 +472,7 @@ ${SIGNING_SHEET_CSS}
         ${signingSheetHtml("topup_private")}
         <div class="preflight-ladder"><strong>Private payment preflight</strong><ol>${privatePreflightLadder().map((rung) => `<li>${rung.replace(/^\d+ · /, "")}</li>`).join("")}</ol><p class="small" id="poolFeeLive" role="status">Pool fee: 2 STRK shielded (last verified on-chain; checking live…)</p></div>
         <details><summary class="small">Private STRK20 prep</summary><p class="small">Register once, shield pack + pool fee in Ready (Privacy), wait ~10 blocks. Amount/timing public; payer hidden. 1 atomic unit returns as open-note dust.</p></details>
-        <script>fetch("/api/pool-fee").then(function(r){return r.json()}).then(function(d){var el=document.getElementById("poolFeeLive");if(el)el.textContent="Pool fee: "+d.pool_fee_strk+" STRK shielded · "+(d.source==="live_rpc"?"read live from the pool":"last verified on-chain")+". "+d.note}).catch(function(){})</script>
+        <script>fetch("/api/pool-fee?network="+(localStorage.getItem("ownerz_network_view")==="mainnet"?"starknet-mainnet":"starknet-sepolia")).then(function(r){return r.json()}).then(function(d){var el=document.getElementById("poolFeeLive");if(el)el.textContent="Pool fee: "+d.pool_fee_strk+" STRK shielded · "+(d.source==="live_rpc"?"read live from the pool":"last verified on-chain")+". "+d.note}).catch(function(){})</script>
         <div class="actions">
           <button id="strk20Register" class="secondary" type="button">Register in STRK20 pool</button>
           <button id="strk20Shielded" class="secondary" type="button">Check shielded balance</button>

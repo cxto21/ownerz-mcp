@@ -348,7 +348,9 @@ function badgesHtml(tool) {
   if (tool.network_badge) html += '<span class="badge gated">' + escHtml(tool.network_badge) + "</span>";
   return html;
 }
+function networkViewName() { try { return localStorage.getItem("ownerz_network_view") === "mainnet" ? "starknet-mainnet" : "starknet-sepolia"; } catch { return "starknet-sepolia"; } }
 function matchesFilter(tool) {
+  if (Array.isArray(tool.networks) && tool.networks.length && !tool.networks.includes(networkViewName())) return false;
   if (activeFilter === "free") return tool.trulyFree === true;
   if (activeFilter === "paid") return tool.trulyFree !== true;
   if (activeFilter === "local") return tool.execution === "local";
@@ -1206,7 +1208,7 @@ function renderModeConsequence(tool) {
 }
 async function loadPoolFee() {
   try {
-    const data = await fetchJson("/api/pool-fee", {});
+    const data = await fetchJson("/api/pool-fee?network=" + networkViewName(), {});
     poolFeeText = data.pool_fee_strk + " STRK";
     poolFeeNote = "Pool fee: " + poolFeeText + " shielded · " + (data.source === "live_rpc" ? "read live from the pool" : "last verified on-chain") + ". " + data.note;
   } catch { /* keep labeled fallback */ }
@@ -1245,7 +1247,7 @@ function renderPreflight(tool) {
   box.append(title, list, fee, signTitle, signList);
 }
 loadPoolFee();
-window.addEventListener("ownerz:network", () => { refreshBalance(); refreshQuoteGateNote(); const tool = currentTool(); if (tool && modalOpen) renderPreflight(tool); });
+window.addEventListener("ownerz:network", () => { renderCatalog(); refreshBalance(); refreshQuoteGateNote(); const tool = currentTool(); if (tool && modalOpen) renderPreflight(tool); });
 $("#quoteButton").addEventListener("click", async () => {
   const tool = currentTool();
   await requestQuote(tool, true);

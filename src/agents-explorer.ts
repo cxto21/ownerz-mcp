@@ -737,16 +737,16 @@ function explorerLinksHtml(links: ExplorerLink[] | undefined, label = ""): strin
 function registryPanelHtml(): string {
   const row = (network: AgentNetwork) => {
     const reg = AGENT_REGISTRIES[network];
-    return `<div class="stat"><b>${network === "mainnet" ? "Mainnet" : "Sepolia"}</b><span>Cairo ERC-8004 IdentityRegistry</span><br><code>${esc(reg.identity)}</code><br>${explorerLinksHtml(starknetContractExplorerLinks(network, reg.identity), "Registry")}</div>`;
+    return `<div class="stat" data-net-only="${network}"><b>${network === "mainnet" ? "Mainnet" : "Sepolia"}</b><span>Cairo ERC-8004 IdentityRegistry</span><br><code>${esc(reg.identity)}</code><br>${explorerLinksHtml(starknetContractExplorerLinks(network, reg.identity), "Registry")}</div>`;
   };
   return `<details class="detail fold"><summary>Registry contracts · Voyager / Starkscan</summary>
 <div class="stats">${row("mainnet")}${row("sepolia")}</div></details>`;
 }
 
 function butterflyPanelHtml(): string {
-  const rows = OWNERZ_AGENT.registrations.map((r) => `<div class="stat"><b>${r.network === "mainnet" ? "Mainnet" : "Sepolia"} #${r.agentId}</b><span>Ownerz Butterfly</span><br>${explorerLinksHtml(starknetContractExplorerLinks(r.network, r.registry), "Registry")}<br>${explorerLinksHtml(starknetTxExplorerLinks(r.network, r.registrationTx), "Registration tx")}${r.metadataTx ? `<br>${explorerLinksHtml(starknetTxExplorerLinks(r.network, r.metadataTx), "Name metadata tx")}` : ""}<br><a class="agent-link" href="/agents?network=${r.network}&id=${r.agentId}">View agent #${r.agentId} →</a></div>`).join("");
+  const rows = OWNERZ_AGENT.registrations.map((r) => `<div class="stat" data-net-only="${r.network}"><b>${r.network === "mainnet" ? "Mainnet" : "Sepolia"} #${r.agentId}</b><span>Ownerz Butterfly</span><br>${explorerLinksHtml(starknetContractExplorerLinks(r.network, r.registry), "Registry")}<br>${explorerLinksHtml(starknetTxExplorerLinks(r.network, r.registrationTx), "Registration tx")}${r.metadataTx ? `<br>${explorerLinksHtml(starknetTxExplorerLinks(r.network, r.metadataTx), "Name metadata tx")}` : ""}<br><a class="agent-link" href="/agents?network=${r.network}&id=${r.agentId}">View agent #${r.agentId} →</a></div>`).join("");
   return `<section class="detail"><div class="eyebrow">// Ownerz agent · registered onchain</div>
-<h2>Ownerz Butterfly <span class="badge mode-both">STRK20 + public</span> <span class="badge mode-private">Mainnet #8</span> <span class="badge mode-private">Sepolia #209</span></h2>
+<h2>Ownerz Butterfly <span class="badge mode-both">STRK20 + public</span> <span class="badge mode-private" data-net-only="mainnet">Mainnet #8</span> <span class="badge mode-private" data-net-only="sepolia">Sepolia #209</span></h2>
 <p>Our agent, onchain on mainnet + Sepolia. MCP + A2A.</p>
 <details class="fold"><summary>Verify · services · files</summary>
 <div class="stats">${rows}</div>

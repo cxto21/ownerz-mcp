@@ -146,10 +146,10 @@ function href(options: ResolvedPageOptions, path: string): string {
 function trialCta(options: ResolvedPageOptions, label = "Connect wallet, then claim trial"): string {
   return `<div data-ownerz-trial-cta>
   <div class="cta-row">
-    <a class="button primary" data-ownerz-trial-primary href="${href(options, "/#walletPanel")}">${escapeHtml(label)}</a>
+    <a class="button primary" data-net-only="sepolia" data-ownerz-trial-primary href="${href(options, "/#walletPanel")}">${escapeHtml(label)}</a>
     <a class="button ghost" data-ownerz-trial-secondary href="${href(options, "/developers#agent-access-developers")}">Connect MCP</a>
   </div>
-  <p class="fine-print" data-ownerz-trial-status>Connect and verify a Starknet wallet first, then claim the one-time 25-credit trial. 100 welcome + 25 trial = 125 initial credits, Sepolia testnet only; mainnet starts at zero (top up).</p>
+  <p class="fine-print" data-net-only="sepolia" data-ownerz-trial-status>Connect and verify a Starknet wallet first, then claim the one-time 25-credit trial. 100 welcome + 25 trial = 125 initial credits, Sepolia testnet only; mainnet starts at zero (top up).</p>
   </div>`;
 }
 
@@ -195,10 +195,10 @@ const TRIAL_CTA_JS = `
 })();
 `;
 function paymentDestination(o: ResolvedPageOptions): string {
-  const destination = o.paymentsEnabled && o.checkoutContractAddress
-    ? `Ownerz Checkout escrow contract on the selected network (Sepolia checkout <span class="contract-address"><code>${escapeHtml(o.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(o.checkoutContractAddress)}">Copy</button></span>; a mainnet intent carries its own checkout, token and exact calldata)`
-    : `Ownerz Checkout escrow contract on the selected network; The Sepolia checkout address is not published on this page right now; each intent carries its network's checkout, token and exact calldata, and no personal treasury address is ever published`;
-  return `<p><strong>Payment destination:</strong> ${destination}. The intent binds amount, token, payer, expiry and hash; escrow releases to the configured beneficiary after verified credit, or refunds the payer after expiry. Never pay a personal wallet. Mainnet is open, operated by Exponencial INC SAS, with caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 mainnet helper authorized on-chain (set_helper).</p>`;
+  const sepoliaPart = o.paymentsEnabled && o.checkoutContractAddress
+    ? `<span data-net-only="sepolia">Sepolia checkout <span class="contract-address"><code>${escapeHtml(o.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(o.checkoutContractAddress)}">Copy</button></span></span>`
+    : `<span data-net-only="sepolia">The Sepolia checkout address is not published on this page right now</span>`;
+  return `<p><strong>Payment destination:</strong> Ownerz Checkout escrow contract on the selected network. ${sepoliaPart}<span data-net-only="mainnet">Mainnet is open, operated by Exponencial INC SAS, with caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 mainnet helper authorized on-chain (set_helper).</span> Each intent carries its network's checkout, token and exact calldata, and no personal treasury address is ever published. Never pay a personal wallet.</p>`;
 }
 function layout(
   options: ResolvedPageOptions,
@@ -267,7 +267,7 @@ ${["/pricing","/developers","/status","/support"].includes(activePath) ? INTRO_C
 </style>
 </head>
 <body>
-<main class="shell" style="padding-top:14px">${navbarHtml(activePath, options.logoUrl)}<div style="padding-top:58px">${body}</div>${footerHtml()}</main>
+<main class="shell" style="padding-top:14px">${navbarHtml(activePath, options.logoUrl)}<div style="padding-top:58px"${["/terms","/privacy"].includes(activePath) ? " data-net-exempt" : ""}>${body}</div>${footerHtml()}</main>
 <footer><div class="shell footer-grid">
   <div>Ownerz lab preview · Version ${escapeHtml(options.version)} · Updated ${escapeHtml(options.updatedAt)}<br>PQC-ready by layer. Sandbox tools are not end-to-end encrypted.</div>
   <div class="footer-links">
@@ -364,12 +364,12 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
     <p class="lede"><strong>100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.</strong> Credits are per network and never convert: welcome/trial on Sepolia testnet, mainnet credits are topped up with real USDC/STRK. Every paid run is quoted first, settled once on success, refunded once on tool failure.</p>
     <p class="fine-print">~USD figures are estimated reference values for Ownerz credits only: not cash, fiat, a token, or redeemable, transferable or convertible outside Ownerz. Top-up, payment-link and paid-unlock amounts show the exact token amount before signing. Operated by Exponencial INC SAS.</p>
     <section class="grid">
-      <article class="card"><span class="badge">Start · Sepolia only</span><p class="price">125 credits · ~$1.25</p><p>100 welcome + 25 trial = 125 initial credits, Sepolia testnet only. A mainnet balance starts at zero.</p>
+      <article class="card" data-net-only="sepolia"><span class="badge">Start · Sepolia only</span><p class="price">125 credits · ~$1.25</p><p>100 welcome + 25 trial = 125 initial credits, Sepolia testnet only. A mainnet balance starts at zero.</p>
       <details class="more"><summary>Trial limits</summary><p>Welcome after wallet verification; 25-credit trial claimed once per wallet account. Seven-day trial key, 25-credit spending cap, no duplicate grant. Agent key: scoped, capped, expiring, revocable.</p></details></article>
       <article class="card"><span class="badge">Top-up packs</span><p class="price">500 / 1,000 / 5,000</p><p>500 credits = ~$5, 1,000 = ~$10, 5,000 = ~$50, or custom from 100. Mainnet per-intent cap USD 10 (1,000 credits), so larger packs are Sepolia-only.</p>
       <details class="more"><summary>Paying in STRK</summary><p>USDC: 100 credits = 1 USDC. STRK: live STRK/USD quote (median of Coinbase, Kraken, OKX, Binance, Pragma oracle and CoinGecko, 60-second cache, disclosed 1% buffer), exact amount bound to the intent, on the selected network.</p></details>
       ${paymentDestination(resolved)}</article>
-      <article class="card"><span class="badge">Mainnet</span><h2>Real money on mainnet, capped</h2><p>Caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. Metered-provider tools run on mainnet only; Ownerz-key Lumo on mainnet when configured. x402 settlement is not live.</p>
+      <article class="card" data-net-only="mainnet"><span class="badge">Mainnet</span><h2>Real money on mainnet, capped</h2><p>Caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. Metered-provider tools run on mainnet only; Ownerz-key Lumo on mainnet when configured. x402 settlement is not live.</p>
       <details class="more"><summary>Before signing</summary><p>Check network, token and amount: mainnet payments are irreversible once released from escrow. Private STRK20 mainnet helper authorized on-chain (set_helper).</p></details></article>
     </section>
     ${trialCta(resolved, "Connect wallet, then claim 25 trial credits (125 initial total)")}

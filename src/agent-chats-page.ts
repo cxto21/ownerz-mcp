@@ -285,7 +285,8 @@ function fmtDate(sec) { return sec ? new Date(sec * 1000).toLocaleString() : "â€
 function render() {
   const q = document.getElementById("chatSearch").value.trim().toLowerCase();
   grid.innerHTML = "";
-  const shown = channels.filter((c) => !q || JSON.stringify(c).toLowerCase().includes(q));
+  const viewNet = (() => { try { return localStorage.getItem("ownerz_network_view") === "mainnet" ? "starknet-mainnet" : "starknet-sepolia"; } catch { return "starknet-sepolia"; } })();
+  const shown = channels.filter((c) => c.network === viewNet && (!q || JSON.stringify(c).toLowerCase().includes(q)));
   if (!shown.length) {
     statusEl.textContent = channels.length ? "No channels match that search." : "No channels yet. Create your first private chat.";
     return;
@@ -320,6 +321,7 @@ function render() {
   }
 }
 document.getElementById("chatSearch").addEventListener("input", render);
+window.addEventListener("ownerz:network", render);
 document.getElementById("chatLinkOpen").addEventListener("click", () => {
   const value = document.getElementById("chatLink").value.trim();
   try {
