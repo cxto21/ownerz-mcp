@@ -7,16 +7,19 @@
 //
 // Privacy, honestly: agent sessions are stored only in this browser
 // (localStorage, bounded and deletable below), never on Ownerz servers.
-// The Lumo session key is never stored anywhere. Private chats list the
-// channels this account created; the fragment secret is never stored
-// server-side. When this browser creates or opens a full #k= link, the
-// link is saved only in this browser, scoped to the account, so Open
-// works from the list; it can be removed per channel or cleared.
+// The Lumo session key is never stored anywhere. Private chats list
+// own + joined-with-recovery channels. The way back in is wallet
+// recovery: the channel secret sealed client-side to the account
+// ML-KEM-768 recovery key, stored by Ownerz as ciphertext only
+// (size x time, deleted with the channel), decrypted in the browser
+// after one wallet signature. A full link saved in one browser is
+// only an optional cache, removable per channel or clear-all.
 
 import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 import { AGENT_CHAT_CSS, AGENT_CHAT_HTML, AGENT_CHAT_JS } from "./private-agent-chat";
 import { CHANNEL_LINK_STORE_JS } from "./channel-link-store";
+import { CHANNEL_RECOVERY_CLIENT_JS } from "./channel-recovery-client";
 
 const BASE_CSS = `
 :root{color-scheme:dark;--ink:#eef3ff;--muted:#d2ddf7;--line:#5b70a8;--accent:#99b0ff}
@@ -268,25 +271,32 @@ export function chatsPage(origin: string): string {
 <section>
   <p class="tag">// Private chats</p>
   <h1>Your private chats.</h1>
-  <p class="lede">End-to-end encrypted channels. Ownerz stores ciphertext only; the link secret never reaches the server. Full links you create or open here are saved only in this browser for this account.</p>
+  <p class="lede">End-to-end encrypted channels. Your way back in is your wallet: each chat key is sealed in your browser to your account recovery key and stored by Ownerz as ciphertext only, deleted when the chat expires. Ownerz cannot read it. The full link still invites guests; a copy in this browser is only an optional cache.</p>
 </section>
 <div class="toolbar">
   <input id="chatSearch" type="search" placeholder="Search your channels…" aria-label="Search your channels" autocomplete="off">
   <a class="btn" href="/app?tool=private_channels&amp;create=1">New private chat</a>
 </div>
+<section class="panel" style="margin-bottom:16px" aria-label="Wallet recovery">
+  <h2>Wallet recovery</h2>
+  <p class="small" id="recoveryStatus">Checking recovery for this account…</p>
+  <div class="toolbar"><button type="button" id="recoverySetup">Set up wallet recovery</button></div>
+  <p class="small">Setup asks your wallet to sign one fixed Ownerz recovery message (twice, to prove it signs deterministically). That signature never reaches Ownerz; it unwraps your recovery key only in your browser, on any device. Never sign that message on another site. Envelope layer is PQC ML-KEM-768; the wallet signature layer is classical Starknet.</p>
+</section>
 <p class="status" id="chatsStatus" role="status" aria-live="polite">Loading your channels…</p>
 <div class="chat-grid" id="chatGrid"></div>
 <section class="panel" style="margin-top:16px" aria-label="Open a chat from its link">
   <h2>Joined a chat?</h2>
-  <p class="small">Paste the full invite link (with its #k= secret) to open it. It is saved only in this browser for this account, never on Ownerz servers. Anyone using this browser profile could read it; remove it from the channel card when you are done.</p>
+  <p class="small">Paste the full invite link (with its #k= secret) to open it. Then save wallet recovery from the channel page so this chat reopens with your wallet on any browser. A copy is also cached only in this browser; anyone using this browser profile could read that cache, so remove it from the card when you are done.</p>
   <div class="toolbar">
     <input id="chatLink" type="url" placeholder="https://ownerz.naiamstudio.com/channel/…#k=…" aria-label="Full private chat link" autocomplete="off">
     <button type="button" id="chatLinkOpen">Open chat</button>
   </div>
-  <p class="small">Ownerz never stored the secret. If a card above has no saved link in this browser, paste the original full link there once and Open will work from the list after that.</p>
+  <p class="small">Ownerz never stored the secret in plaintext. Cards with wallet recovery open after one wallet signature, no link needed. Cards without it need the original full link once; then save recovery so it never depends on this browser again.</p>
   <div class="toolbar"><button type="button" class="secondary" id="chatLinksClear">Remove all saved links for this account</button></div>
 </section>
 <script>${CHANNEL_LINK_STORE_JS}</script>
+<script>${CHANNEL_RECOVERY_CLIENT_JS}</script>
 <script>
 const grid = document.getElementById("chatGrid");
 const statusEl = document.getElementById("chatsStatus");
@@ -302,7 +312,7 @@ function render() {
     statusEl.textContent = channels.length ? "No channels match that search." : "No channels yet. Create your first private chat.";
     return;
   }
-  statusEl.textContent = shown.length + " channel" + (shown.length === 1 ? "" : "s") + " created by this account.";
+  statusEl.textContent = shown.length + " chat" + (shown.length === 1 ? "" : "s") + " on this account.";
   for (const c of shown) {
     const card = document.createElement("article");
     card.className = "chat-card";
@@ -322,37 +332,62 @@ function render() {
     meta.textContent = (c.members_joined ?? 0) + "/" + c.max_members + " members · "
       + (c.messages ?? 0) + " messages · expires " + fmtDate(c.expires_at);
     const savedLink = window.OwnerzChannelLinks.get(accountScope, c.channel_id);
+    const recoverySaved = Boolean(c.recovery && c.recovery.saved);
     const note = document.createElement("p");
     note.className = "small";
     const actions = document.createElement("div");
     actions.className = "chat-actions";
+    const addBtn = (label, secondary, fn) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      if (secondary) b.className = "secondary";
+      b.textContent = label;
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try { await fn(); } catch (error) { statusEl.textContent = error.message; }
+        finally { b.disabled = false; }
+      });
+      actions.append(b);
+      return b;
+    };
+    if (recoverySaved) {
+      note.textContent = "Wallet recovery saved. Open on any browser: sign once with your wallet, the key decrypts here. Ownerz stores ciphertext only.";
+      addBtn("Open with wallet ↗", false, async () => {
+        statusEl.textContent = "Check your wallet to sign the Ownerz recovery message…";
+        location.href = await window.OwnerzChannelRecovery.openWithWallet(c.channel_id);
+      });
+    }
     if (savedLink) {
-      note.textContent = "Full link saved in this browser only for this account. Ownerz never stored the secret.";
+      if (!recoverySaved) {
+        note.textContent = "No wallet recovery yet for this chat; it opens from the link cached in this browser only. Save recovery so it never depends on this browser.";
+        addBtn("Save wallet recovery", false, async () => {
+          const parsed = window.OwnerzChannelLinks.parseFullLink(savedLink);
+          const secret = new URLSearchParams(new URL(savedLink).hash.slice(1)).get("k");
+          const out = await window.OwnerzChannelRecovery.saveForChannel(c.channel_id, secret);
+          if (out.saved) { statusEl.textContent = "Wallet recovery saved. This chat now opens with your wallet on any browser."; loadChannels(); }
+        });
+      }
       const open = document.createElement("a");
       open.className = "btn";
       open.href = savedLink;
-      open.textContent = "Open chat ↗";
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "secondary";
-      remove.textContent = "Remove saved link";
-      remove.addEventListener("click", () => {
+      open.textContent = recoverySaved ? "Open cached link ↗" : "Open chat ↗";
+      actions.append(open);
+      addBtn("Remove cached link", true, async () => {
         window.OwnerzChannelLinks.remove(accountScope, c.channel_id);
-        statusEl.textContent = "Saved link removed from this browser. The channel itself was not changed.";
+        statusEl.textContent = recoverySaved
+          ? "Cached link removed. Wallet recovery still opens this chat."
+          : "Cached link removed. Without wallet recovery you will need the original full link again.";
         render();
       });
-      actions.append(open, remove);
-    } else {
-      note.textContent = "No full link saved in this browser for this account. Ownerz never stored the secret, so the channel address alone cannot open it. Paste the original full link once to save it here and open.";
+    } else if (!recoverySaved) {
+      note.textContent = "No wallet recovery and no cached link in this browser. Paste the original full link once, then save wallet recovery.";
       const input = document.createElement("input");
       input.type = "url";
       input.placeholder = "https://ownerz.naiamstudio.com/channel/…#k=…";
       input.setAttribute("aria-label", "Full link for channel " + c.channel_id);
       input.autocomplete = "off";
-      const saveOpen = document.createElement("button");
-      saveOpen.type = "button";
-      saveOpen.textContent = "Save & open";
-      saveOpen.addEventListener("click", () => {
+      actions.append(input);
+      addBtn("Save & open", false, async () => {
         const parsed = window.OwnerzChannelLinks.parseFullLink(input.value.trim());
         if (!parsed || parsed.channelId !== c.channel_id) {
           statusEl.textContent = "That is not the full link for this channel. Paste this channel's link ending in #k=…";
@@ -362,7 +397,29 @@ function render() {
         window.OwnerzChannelLinks.save(accountScope, parsed.url);
         location.href = parsed.url;
       });
-      actions.append(input, saveOpen);
+    }
+    if (c.is_owner) {
+      addBtn("Extend +1 day", true, async () => {
+        if (!confirm("Extend this chat by 1 day? Price includes sealed-key storage for the added day; exact charge is shown after. No refund for unused time.")) return;
+        const res = await fetch("/api/private-channels/" + encodeURIComponent(c.channel_id) + "/extend", {
+          method: "POST", credentials: "same-origin",
+          headers: { "content-type": "application/json", "x-ownerz-csrf": "1" },
+          body: JSON.stringify({ extend_seconds: 86400 }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || data.title || res.status);
+        statusEl.textContent = "Extended. Charged " + data.credits_charged + " credits (chat " + data.price_breakdown.channel_lifetime_credits + " + recovery storage " + data.price_breakdown.recovery_storage_credits + ").";
+        loadChannels();
+      });
+      addBtn("Delete chat", true, async () => {
+        if (!confirm("Delete this chat now? Messages, files, and every recovery envelope are hard-deleted. No refund for unused time.")) return;
+        const res = await fetch("/api/private-channels/" + encodeURIComponent(c.channel_id), {
+          method: "DELETE", credentials: "same-origin", headers: { "x-ownerz-csrf": "1" } });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || data.title || res.status);
+        window.OwnerzChannelLinks.remove(accountScope, c.channel_id);
+        statusEl.textContent = "Chat and its recovery envelope deleted.";
+        loadChannels();
+      });
     }
     card.append(badges, id, meta, note, actions);
     grid.append(card);
@@ -389,19 +446,53 @@ document.getElementById("chatLinksClear").addEventListener("click", () => {
   statusEl.textContent = "All saved channel links for this account were removed from this browser.";
   render();
 });
-Promise.all([
-  window.OwnerzChannelLinks.currentScope(),
-  fetch("/api/private-channels", { credentials: "same-origin", cache: "no-store" }),
-]).then(([scope, res]) => { accountScope = scope; return res; })
-  .then(async (res) => {
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || data.title || res.status);
-    channels = Array.isArray(data.private_channels) ? data.private_channels.slice(0, 100) : [];
-    render();
-  })
-  .catch(() => {
-    statusEl.innerHTML = 'Connect your wallet to list channels this account created. <a href="/?returnTo=/chats#walletPanel">Connect wallet</a>';
-  });
+async function loadChannels() {
+  const [scope, res] = await Promise.all([
+    window.OwnerzChannelLinks.currentScope(),
+    fetch("/api/private-channels", { credentials: "same-origin", cache: "no-store" }),
+  ]);
+  accountScope = scope;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || data.title || res.status);
+  channels = Array.isArray(data.private_channels) ? data.private_channels.slice(0, 100) : [];
+  render();
+}
+async function loadRecoveryStatus() {
+  const el = document.getElementById("recoveryStatus");
+  const btn = document.getElementById("recoverySetup");
+  try {
+    const status = await window.OwnerzChannelRecovery.keyStatus();
+    if (status.registered) {
+      el.textContent = "Recovery is set up on this account (" + (status.envelopes_saved || 0)
+        + " chat key(s) sealed). New chats seal automatically; older chats can save recovery from their card.";
+      btn.textContent = "Recovery set up ✓";
+      btn.disabled = true;
+    } else {
+      el.textContent = "Recovery is not set up yet. Without it, chats open only from their full link. Set it up once and every new chat reopens with your wallet on any browser.";
+      btn.disabled = false;
+    }
+  } catch {
+    el.textContent = "Connect your wallet to set up recovery.";
+    btn.disabled = true;
+  }
+}
+document.getElementById("recoverySetup").addEventListener("click", async (event) => {
+  const btn = event.currentTarget;
+  btn.disabled = true;
+  try {
+    document.getElementById("recoveryStatus").textContent = "Check your wallet: sign the Ownerz recovery message twice (determinism check)…";
+    await window.OwnerzChannelRecovery.ensureKey();
+    await loadRecoveryStatus();
+    statusEl.textContent = "Wallet recovery set up. Save recovery on older chats from their cards; new chats seal automatically.";
+  } catch (error) {
+    document.getElementById("recoveryStatus").textContent = error.message;
+    btn.disabled = false;
+  }
+});
+loadChannels().catch(() => {
+  statusEl.innerHTML = 'Connect your wallet to list your chats. <a href="/?returnTo=/chats#walletPanel">Connect wallet</a>';
+});
+loadRecoveryStatus();
 </script>`;
   return shell(origin, "/chats", "Private chats",
     "Your Ownerz private chats: end-to-end encrypted channels, ciphertext only on the server.",
