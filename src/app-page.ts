@@ -584,6 +584,7 @@ function selectTool(id, open, push) {
   // creation form here.
   if (open && !SEASON_MODE && id === "private_agent") { window.location.href = "/agent"; return; }
   if (open && !SEASON_MODE && id === "secret_vault") { window.location.href = "/vault"; return; }
+  if (open && !SEASON_MODE && id === "project_memory") { window.location.href = "/projects"; return; }
   if (open && !SEASON_MODE && id === "trade_room") { window.location.href = "/trade"; return; }
   if (open && !SEASON_MODE && id === "private_channels"
       && new URLSearchParams(window.location.search).get("create") !== "1") {
@@ -795,8 +796,9 @@ async function buildInput(tool) {
     const generic = {};
     for (const param of params) {
       if (param.type === "file" || param.type === "devices") continue;
-      const value = paramValue(param.name, tool.id).trim();
-      if (!value) {
+      const rawValue = paramValue(param.name, tool.id);
+      const value = param.type === "text" || param.type === "code" ? rawValue : rawValue.trim();
+      if (!value.trim()) {
         if (!param.optional) throw new Error("Enter " + param.label.toLowerCase() + " first.");
         continue;
       }

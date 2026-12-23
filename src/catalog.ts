@@ -55,6 +55,15 @@ function schemaProperties(schema: Record<string, string>, field: string) {
   );
 }
 
+const DEVELOPER_PACK_REQUIRED: Record<string, string[]> = {
+  jwt_decode: ["token"],
+  regex_test: ["pattern", "sample"],
+  text_diff: ["before", "after"],
+  cron_explain: ["expression"],
+  csv_json_convert: ["data"],
+  url_safety_check: ["url"],
+};
+
 export function erc8257Manifest(tool: ToolManifest, origin: string) {
   if (!tool || typeof tool !== "object") {
     throw new Error("catalog manifest tool must be an object");
@@ -96,7 +105,12 @@ export function erc8257Manifest(tool: ToolManifest, origin: string) {
     inputs: {
       type: "object",
       properties: inputProperties,
-      required: tool.execution === "local" ? Object.keys(tool.input).slice(0, 1) : tool.id === "pdf_to_text" ? ["pdf_base64"] : tool.id === "get_balance" ? [] : ["text"],
+      // Legacy tools keep their historical required list; the developer
+      // pack declares its real required fields (none of them is "text").
+      required: tool.execution === "local"
+        ? Object.keys(tool.input).slice(0, 1)
+        : DEVELOPER_PACK_REQUIRED[tool.id]
+          ?? (tool.id === "pdf_to_text" ? ["pdf_base64"] : tool.id === "get_balance" ? [] : ["text"]),
     },
     outputs: {
       type: "object",
