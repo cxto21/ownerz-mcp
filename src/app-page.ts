@@ -1657,6 +1657,13 @@ async function runPanel(tool, scope) {
       const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytes);
       return { ciphertext: b64(data), iv: b64(iv) }; };
     const plain = new Uint8Array(await file.arrayBuffer());
+    // Known-hash preflight before encryption/upload: only SHA-256 leaves.
+    const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", plain))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const reputation = await fetchJson("/api/run", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tool_id: "file_reputation", input: { sha256: digest }, idempotency_key: "web-reputation-" + crypto.randomUUID() }) })
+      .then((d) => d.result || {}).catch(() => ({ verdict: "unavailable" }));
+    if (reputation.verdict === "known_malware") throw new Error("Blocked: this file matches a known-malware hash. It was not encrypted or uploaded. Report a false positive via support with the hash only.");
+    if (reputation.verdict === "unknown" || reputation.verdict === "unavailable") setStatus("Hash check: " + reputation.verdict + ". Unknown does not mean safe; continuing. Encrypting file...", scope);
     const chunks = [];
     for (let offset = 0; offset < plain.length; offset += 256 * 1024) {
       chunks.push(await seal(plain.slice(offset, offset + 256 * 1024)));
