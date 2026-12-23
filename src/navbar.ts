@@ -12,6 +12,7 @@ export const OWNERZ_REPO_URL = "https://github.com/cxto21/ownerz-mcp";
 export const NAVBAR_LINKS = [
   ["/", "Home"],
   ["/app", "App"],
+  ["/marketplace", "Marketplace"],
   ["/pricing", "Pricing"],
   ["/developers", "Developers"],
   ["/status", "Status"],
@@ -135,6 +136,8 @@ const SIDEBAR_LINKS = [
   ["/agent", "Private agent"],
   ["/chats", "Private chats"],
   ["/vault", "Secret Vault"],
+  ["/marketplace", "Marketplace"],
+  ["/blind-relay", "Blind Relay"],
   ["/trade", "Trade room"],
   ["/season-1", "Season 1"],
   ["/agents", "Agents · ERC-8004"],

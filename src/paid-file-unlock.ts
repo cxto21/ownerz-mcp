@@ -253,7 +253,7 @@ async function publicView(env: Env, row: Record<string, unknown>, origin: string
     created_at: Number(row.created_at),
     paid_at: row.link_paid_at ? Number(row.link_paid_at) : null,
     downloads: Number(row.downloads ?? 0),
-    password_protected: Boolean(row.password_verifier),
+    password_protected: Boolean(row.password_verifier), sale_mode: row.sale_mode ?? "sale", visibility: row.visibility ?? "unlisted", preview_text: row.preview_text ?? null, license_terms: row.license_terms ?? null, file_sha256: row.file_sha256 ?? null, commission_percent: Number(row.commission_bps ?? 210)/100, dispute_status: row.dispute_status ?? "none", dispute_until: row.dispute_until ?? null,
     // Canonical salt only; a malformed stored salt is never reflected
     // into the page or API response.
     password_salt: row.password_verifier
@@ -283,7 +283,7 @@ export async function quotePaidFileUnlock(input: Record<string, unknown>) {
     storage_credits: credits, usd_reference: credits / 100,
     marginal_cost: "storage", networks: ["starknet-sepolia", "starknet-mainnet"],
     testnet_cap: "File up to 5 MB, listing up to 30 days, on Sepolia testnet or mainnet. Mainnet caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper).",
-    pricing: "Seller storage listing fee: 2 credits base + 1 per started MiB per day listed. The sale price itself is paid by the buyer to the seller address via escrow; no credits are issued for the sale.",
+    pricing: "Transfer: size × TTL. Sale: listing size × time + margin, plus 2.1% commission. Seller storage listing fee: 2 credits base + 1 per started MiB per day listed. The sale price itself is paid by the buyer to the seller address via escrow; no credits are issued for the sale.",
     crypto: CRYPTO_NOTE,
   };
 }
@@ -353,6 +353,13 @@ export async function createPaidFileUnlock(
   const mode = normalizePaymentLinkMode(input.mode);
   const { currency, amountKey } = validateSaleAmount(input);
   const passwordGate = parsePasswordGate(input);
+  const saleMode = input.sale_mode === "transfer" ? "transfer" : "sale";
+  const visibility = ["listed","unlisted","private"].includes(String(input.visibility)) ? String(input.visibility) : (passwordGate ? "private" : "unlisted");
+  if (visibility === "private" && !passwordGate) throw new OwnerzError("invalid_input", "Private listings require a password gate");
+  const previewText = boundedText(input.preview_text, 2000, "preview_text").trim().slice(0,500) || null;
+  const licenseTerms = boundedText(input.license_terms, 4000, "license_terms").trim().slice(0,1000) || null;
+  const fileSha256 = typeof input.file_sha256 === "string" && /^[a-f0-9]{64}$/i.test(input.file_sha256) ? input.file_sha256.toLowerCase() : null;
+  if (input.file_sha256 && !fileSha256) throw new OwnerzError("invalid_input", "file_sha256 must be 64 hex characters");
   // AES-GCM: ciphertext is plaintext + 16-byte tag; IVs are exactly the
   // 12 bytes the seller client generates. Exact decoded lengths, not
   // character-count approximations.
@@ -471,12 +478,12 @@ export async function createPaidFileUnlock(
            (id, seller_account_id, payment_link_id, idempotency_key, input_hash, title, description,
             plaintext_size, ciphertext_size, chunk_count, metadata_ciphertext, metadata_iv,
             wrapped_key_ciphertext, wrapped_key_iv, credits_paid, created_at, expires_at,
-            password_salt, password_verifier, password_iterations, network)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            password_salt, password_verifier, password_iterations, network, sale_mode, visibility, preview_text, license_terms, file_sha256, commission_bps)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(unlockId, auth.accountId, paymentLinkId, idempotencyKey, inputHash, title, description,
         size, ciphertextBytes, cleanChunks.length, metadataCiphertext, metadataIv,
         wrapped.ciphertext, wrapped.iv, credits, ts, ts + ttl,
-        passwordGate?.salt ?? null, passwordGate?.verifier ?? null, passwordGate?.iterations ?? null, network),
+        passwordGate?.salt ?? null, passwordGate?.verifier ?? null, passwordGate?.iterations ?? null, network, saleMode, visibility, previewText, licenseTerms, fileSha256, saleMode === "sale" ? 210 : 0),
       ...cleanChunks.map((chunk, index) => env.DB.prepare(
         "INSERT INTO paid_file_unlock_chunks (unlock_id, chunk_index, ciphertext, iv, byte_size) VALUES (?, ?, ?, ?, ?)",
       ).bind(unlockId, index, chunk.ciphertext, chunk.iv, chunk.ciphertext.length)),

@@ -1225,68 +1225,29 @@ export function freeMailOrderDraft(to: string, toolId: string, body: string, ide
 
 export async function claimTrialKey(env: Env, auth: AuthContext | null, requestId?: string) {
   if (!auth) throw new OwnerzError("wallet_required", "Connect and verify a Starknet wallet before claiming the Ownerz trial", 401);
-  if (!/^0x[0-9a-f]+$/i.test(auth.walletAddress)) {
-    throw new OwnerzError("wallet_required", "Trial can only be claimed by a wallet-verified account", 403);
-  }
-  if (auth.authMethod === "oauth") {
-    throw new OwnerzError("wallet_session_required", "Claim the trial from the connected wallet session on the website, not from an OAuth grant.", 403);
-  }
-  // Trial/welcome credits exist only on Sepolia (slice 0.5): a mainnet
-  // credential (impossible while disabled) could never claim them, and
-  // the grant never appears in the mainnet balance.
-  await assertRailEnabled(env, "trial_key", "starknet-sepolia", { accountId: auth.accountId });
-  if (authNetwork(auth) !== "starknet-sepolia") {
-    throw new OwnerzError("network_not_enabled", "Trial credits are Starknet Sepolia testnet only. Mainnet is born at zero with no welcome or trial grant. No credits were charged.", 503, { network: authNetwork(auth) });
-  }
+  if (!/^0x[0-9a-f]+$/i.test(auth.walletAddress)) throw new OwnerzError("wallet_required", "Trial can only be claimed by a wallet-verified account", 403);
+  if (auth.authMethod === "oauth") throw new OwnerzError("wallet_session_required", "Claim the trial from the connected wallet session on the website, not from an OAuth grant.", 403);
+  const network = authNetwork(auth);
+  await assertRailEnabled(env, "trial_key", network, { accountId: auth.accountId });
   const timestamp = now();
-  const expiresAt = timestamp + 7 * 24 * 3600;
+  if (network === "starknet-mainnet") {
+    const day = timestamp - 86400;
+    const grants = await env.DB.prepare("SELECT COUNT(*) AS n FROM ledger_entries WHERE kind='trial_grant' AND network='starknet-mainnet' AND created_at>?").bind(day).first<Record<string,number>>();
+    if (Number(grants?.n ?? 0) >= 200) throw new OwnerzError("trial_cap", "Daily mainnet trial cap reached. Try tomorrow; no credits were charged.", 429);
+  }
+  const existingTrial = await env.DB.prepare("SELECT id FROM ledger_entries WHERE account_id=? AND kind='trial_grant' AND network=? LIMIT 1").bind(auth.accountId, network).first();
+  const expiresAt = timestamp + (network === "starknet-mainnet" ? 14 : 7) * 24 * 3600;
   const token = `ownerz_trial_${randomToken(32)}`;
-  const ledger = await env.DB.prepare(
-    `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
-     VALUES (?, ?, 'trial_grant', 25, ?, ?, 'starknet-sepolia')`,
-  ).bind(id("led"), auth.accountId, auth.accountId, timestamp).run();
-  const claimed = Boolean(ledger.meta.changes);
+  const ledger = await env.DB.prepare(`INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network) VALUES (?, ?, 'trial_grant', 25, ?, ?, ?)`).bind(id("led"), auth.accountId, network === "starknet-mainnet" ? `${auth.accountId}:mainnet` : auth.accountId, timestamp, network).run();
+  const claimed = !existingTrial && Boolean(ledger.meta.changes);
   if (claimed) {
-    // Trial grant is Sepolia-only; it never appears on mainnet.
-    await ensureBalanceRow(env, auth.accountId, "starknet-sepolia");
+    await ensureBalanceRow(env, auth.accountId, network);
     await env.DB.batch([
-      env.DB.prepare(
-        `UPDATE account_balances SET available_credits = available_credits + 25
-          WHERE account_id = ? AND network = 'starknet-sepolia'`,
-      ).bind(auth.accountId),
+      env.DB.prepare(`UPDATE account_balances SET available_credits = available_credits + 25 WHERE account_id = ? AND network = ?`).bind(auth.accountId, network),
       syncMirrorStatement(env, auth.accountId),
-      env.DB.prepare(
-        `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind, network)
-         VALUES (?, ?, ?, ?, ?, 25, 0, ?, NULL, ?, 'trial', 'starknet-sepolia')`,
-      ).bind(id("key"), auth.accountId, await tokenHashHex(token), token.slice(0, 17), JSON.stringify(["catalog:read", "tools:run", "balance:read"]), expiresAt, timestamp),
+      env.DB.prepare(`INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind, network) VALUES (?, ?, ?, ?, ?, 25, 0, ?, NULL, ?, 'trial', ?)`).bind(id("key"), auth.accountId, await tokenHashHex(token), token.slice(0,17), JSON.stringify(["catalog:read","tools:run","balance:read"]), expiresAt, timestamp, network),
     ]);
   }
-  if (claimed) {
-    await recordAuditEvent(env, {
-      accountId: auth.accountId,
-      actorType: "account",
-      eventType: "api_key.created",
-      outcome: "completed",
-      requestId,
-      subject: auth.accountId,
-      metadata: { kind: "trial", auth_method: auth.authMethod ?? "api_key" },
-    }).catch(() => undefined);
-  }
   const balance = await getBalance(env, auth);
-  return {
-    network: "starknet-sepolia" as const,
-    status: claimed ? "trial_claimed" : "trial_already_claimed",
-    already_claimed: !claimed,
-    account_id: auth.accountId,
-    wallet_address: auth.walletAddress,
-    api_key: claimed ? token : null,
-    credits_granted: claimed ? 25 : 0,
-    balance_credits: balance.available_credits,
-    spending_cap_credits: 25,
-    expires_at: claimed ? expiresAt : null,
-    welcome_grant_credits: 100,
-    trial_grant_credits: 25,
-    max_initial_grant_credits: 125,
-    warning: claimed ? "Shown once. Store it as a secret; never print it in chat, logs, or transcripts." : "Trial was already claimed for this wallet account; no duplicate credits were granted.",
-  };
+  return { network, status: claimed ? "trial_claimed" : "trial_already_claimed", already_claimed: !claimed, account_id: auth.accountId, wallet_address: auth.walletAddress, api_key: claimed ? token : null, credits_granted: claimed ? 25 : 0, balance_credits: balance.available_credits, spending_cap_credits: 25, expires_at: claimed ? expiresAt : null, welcome_grant_credits: network === "starknet-mainnet" ? 0 : 100, trial_grant_credits: 25, max_initial_grant_credits: network === "starknet-mainnet" ? 25 : 125, guards: network === "starknet-mainnet" ? "25 once per wallet, 14-day expiry, max 200 grants/day, non-transferable, no Season 1 paid-use points" : undefined, warning: claimed ? "Shown once. Store it as a secret; never print it in chat, logs, or transcripts." : "Trial was already claimed for this wallet account; no duplicate credits were granted." };
 }

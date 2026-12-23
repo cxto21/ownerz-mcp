@@ -182,3 +182,5 @@ are E2E ciphertext-only. Paid file unlock escrows the wrapped key
 (declared, not E2E against Ownerz). Starknet/STRK20 and Proton Drive
 remain classical. Never ask for a STRK20 viewing key, Proton password,
 seed or private key.
+Marketplace: /marketplace listed creator files, SHA-256 search, 2.1% commission.
+Blind Relay: /blind-relay ciphertext-only ML-KEM node relay.

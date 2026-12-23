@@ -53,7 +53,7 @@ const CSS = `
 :root{color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{overflow-x:clip}
 body{margin:0;min-height:100vh}
-main{max-width:1180px;margin:auto;padding:22px 20px 64px}
+main{max-width:1180px;margin:auto;padding:14px 20px 64px}h1{font-size:clamp(24px,3vw,34px)!important}.lede{margin-bottom:8px}.actions{position:sticky;bottom:12px;z-index:5;background:rgba(2,4,10,.92);padding:10px;border:1px solid rgba(112,145,255,.35)}
 .tag{font-family:var(--font-mono);font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin:0}
 h1{font-family:var(--font-display);text-transform:uppercase;font-size:clamp(28px,5vw,42px);line-height:1.08;margin:8px 0 6px}
 .lede{color:var(--text-secondary);font-size:16px;line-height:1.55;margin:0 0 14px;max-width:64ch}

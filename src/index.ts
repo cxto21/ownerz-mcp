@@ -43,6 +43,8 @@ import { approveSecretGrant, cleanupSecretVault, deleteSecret, fetchGrantedSecre
 import { secretVaultPage } from "./secret-vault-page";
 import { acceptTradeRoom, addTradePortion, cancelTradeRoom, confirmTradeRoom, createTradeRoom, getTradeRoom, listTradeChatMessages, postTradeChatMessage, removeTradePortion, updateTradePortion } from "./trade-room";
 import { tradeRoomPage } from "./trade-room-page";
+import { listMarketplace, marketplacePage, reportMarketplaceDispute } from "./marketplace";
+import { blindRelayPage, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
 import { OWNERZ_SECRET_VAULT_JS_GZIP_BASE64 } from "./secret-vault-bundle";
 import { ownerzStarknetManifestConfig, starknetToolRegistryLinks } from "./starknet-tool-registry";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
@@ -52,7 +54,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.82";
+const VERSION = "0.32.83";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -329,6 +331,13 @@ app.get("/chats", (c) => c.html(chatsPage(new URL(c.req.url).origin)));
 app.get("/private-chats", (c) => c.redirect("/chats", 302));
 app.get("/channels", (c) => c.redirect("/chats", 302));
 app.get("/season-1", (c) => c.html(seasonPage(new URL(c.req.url).origin)));
+app.get("/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.html(await marketplacePage(c.env,u.origin,u.searchParams.get("q")??"",net)); });
+app.get("/api/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.json(await listMarketplace(c.env,u.searchParams.get("q")??"",net)); });
+app.post("/api/marketplace/:id/dispute", async (c) => c.json(await reportMarketplaceDispute(c.env,c.req.param("id"),(await c.req.json().catch(()=>({}))) as Record<string,unknown>)));
+app.get("/blind-relay", (c) => c.html(blindRelayPage()));
+app.post("/api/blind-relay/nodes", async (c) => { const auth=requireAuth(await authenticate(c.env,c.req.raw)); return c.json(await registerBlindNode(c.env,auth,(await c.req.json()) as Record<string,unknown>)); });
+app.post("/api/blind-relay/messages", async (c) => { const auth=requireAuth(await authenticate(c.env,c.req.raw)); return c.json(await sendBlindMessage(c.env,auth,(await c.req.json()) as Record<string,unknown>)); });
+app.get("/api/blind-relay/nodes/:id/messages", async (c) => { const auth=requireAuth(await authenticate(c.env,c.req.raw)); return c.json(await pollBlindMessages(c.env,auth,c.req.param("id"))); });
 app.get("/vault", (c) => c.html(secretVaultPage(new URL(c.req.url).origin)));
 app.get("/trade", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin)));
 app.get("/trade/:id", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin, c.req.param("id"))));
