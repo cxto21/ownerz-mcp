@@ -20,22 +20,22 @@ const BASE_CSS = `
 :root{color-scheme:dark;--ink:#eef3ff;--muted:#d2ddf7;--line:#5b70a8;--accent:#99b0ff}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{overflow-x:clip}
 body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(90deg,rgba(3,5,20,.88),rgba(5,10,42,.62) 46%,rgba(5,7,22,.24)),linear-gradient(180deg,rgba(5,7,22,.12),rgba(5,7,22,.86) 82%,#02040a),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #02040a;min-height:100vh}
-main{max-width:1180px;margin:auto;padding:26px 20px 64px}
+main{max-width:1320px;margin:auto;padding:22px 20px 56px}
 .tag{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin:0}
-h1{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:clamp(28px,5vw,42px);line-height:1.08;margin:8px 0 6px}
+h1{font-family:Inter,sans-serif;font-size:clamp(26px,4vw,36px);font-weight:700;letter-spacing:-.02em;line-height:1.12;margin:8px 0 6px;text-transform:none}
 .lede{color:#d2ddf7;font-size:16px;line-height:1.55;margin:0 0 18px;max-width:64ch}
 .small{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
 a{color:var(--accent)}
-button{font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.13em;font-size:12px;background:#eef3ff;color:#050812;border:0;border-radius:2px;padding:13px 20px;font-weight:700;cursor:pointer;min-height:48px;touch-action:manipulation}
+button{font-family:Inter,sans-serif;font-size:14px;background:#eef3ff;color:#050812;border:0;border-radius:999px;padding:12px 18px;font-weight:650;cursor:pointer;min-height:44px;touch-action:manipulation}
 button.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button:disabled{opacity:.5;cursor:not-allowed}
-input,select,textarea{background:rgba(4,7,26,.62);color:var(--ink);border:1px solid var(--line);border-radius:2px;padding:13px 15px;font-size:16px;min-height:48px;font-family:Inter,sans-serif}
-.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
-.panel{border:1px solid rgba(112,145,255,.32);border-radius:2px;background:linear-gradient(145deg,rgba(5,8,18,.52),rgba(2,4,10,.42));backdrop-filter:blur(16px) saturate(1.45);padding:18px}
+input,select,textarea{background:rgba(4,7,26,.62);color:var(--ink);border:1px solid rgba(112,145,255,.28);border-radius:16px;padding:13px 15px;font-size:16px;min-height:48px;font-family:Inter,sans-serif}
+.layout{display:grid;grid-template-columns:272px minmax(0,1fr);gap:16px;align-items:start}
+.panel{border:1px solid rgba(112,145,255,.20);border-radius:24px;background:rgba(10,13,24,.88);backdrop-filter:blur(16px);padding:18px}
 .panel h2{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:14px;letter-spacing:.05em;margin:0 0 12px}
 .session-list{display:flex;flex-direction:column;gap:8px;margin:14px 0;max-height:52dvh;overflow-y:auto;overscroll-behavior:contain}
 .session-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}
-.session-open{text-align:left;text-transform:none;letter-spacing:normal;font-family:Inter,sans-serif;font-weight:500;background:rgba(10,16,48,.4);color:var(--ink);border:1px solid rgba(112,145,255,.3);padding:11px 13px;min-height:52px;overflow:hidden}
+.session-open{text-align:left;font-family:Inter,sans-serif;font-weight:500;background:rgba(255,255,255,.035);color:var(--ink);border:1px solid transparent;border-radius:16px;padding:11px 14px;min-height:52px;overflow:hidden}
 .session-open b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .session-open small{color:#a9b6d9;font-size:12px}
 .session-item[aria-current="true"] .session-open{border-color:var(--accent);background:rgba(28,44,110,.55);box-shadow:inset 3px 0 0 var(--accent)}
@@ -43,7 +43,7 @@ input,select,textarea{background:rgba(4,7,26,.62);color:var(--ink);border:1px so
 .session-del:hover{color:#fff;border-color:rgba(255,180,171,.7)}
 .wide{width:100%}
 .chat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
-.chat-card{border:1px solid rgba(112,145,255,.32);border-radius:2px;background:linear-gradient(145deg,rgba(5,8,18,.52),rgba(2,4,10,.42));backdrop-filter:blur(14px);padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.chat-card{border:1px solid rgba(112,145,255,.20);border-radius:20px;background:linear-gradient(145deg,rgba(5,8,18,.52),rgba(2,4,10,.42));backdrop-filter:blur(14px);padding:18px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .chat-card b{font-family:"IBM Plex Mono",monospace;font-size:13px;overflow-wrap:anywhere}
 .chat-meta{font-size:13px;color:var(--muted);line-height:1.6}
 .badge{display:inline-block;border:1px solid rgba(112,145,255,.55);border-radius:2px;padding:3px 9px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-right:6px}
@@ -51,6 +51,7 @@ input,select,textarea{background:rgba(4,7,26,.62);color:var(--ink);border:1px so
 .toolbar input{flex:1 1 220px}
 .toolbar a.btn{display:inline-flex;align-items:center;min-height:48px;padding:13px 20px;border-radius:2px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;text-decoration:none;background:#eef3ff;color:#050812}
 .status{color:var(--accent);line-height:1.6;overflow-wrap:anywhere}
+main h1{text-transform:none;font-family:Inter,sans-serif}main button{border-radius:999px;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif}main .panel,main .chat-card{border-radius:24px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.session-list{max-height:24dvh}}
 @media(max-width:760px){main{padding:18px 12px 48px}.chat-grid{grid-template-columns:1fr}.panel{padding:15px}}
 `;

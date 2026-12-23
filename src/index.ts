@@ -61,7 +61,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.90";
+const VERSION = "0.32.92";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -1765,6 +1765,32 @@ app.post("/api/quote", async (c) => {
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
 app.get("/api/pool-fee", async (c) => c.json(await readPoolFee(c.env, c.req.query("network") === "starknet-mainnet" ? "starknet-mainnet" : "starknet-sepolia")));
+// Shielded-to-shielded swap quote (AVNU public quotes API). Quote only:
+// needs the amount the user chooses to swap, never a shielded balance or
+// taker address, so Ownerz learns nothing about shielded holdings.
+// Execution stays in AVNU/Ekubo private mode with the user's wallet.
+app.get("/api/swap-quote", async (c) => {
+  const sell = (c.req.query("sell") || "STRK").toUpperCase();
+  const buy = (c.req.query("buy") || "USDC").toUpperCase();
+  const amount = Number(c.req.query("amount") || "1");
+  const links = { avnu: "https://app.avnu.fi", ekubo: "https://app.ekubo.org" };
+  if (!["STRK", "USDC"].includes(sell) || !["STRK", "USDC"].includes(buy) || sell === buy || !Number.isFinite(amount) || amount <= 0 || amount > 100000) {
+    return c.json({ ok: false, error: "sell/buy must be STRK/USDC and amount in (0, 100000]", links }, 400);
+  }
+  const tokens: Record<string, string | undefined> = { STRK: c.env.MAINNET_STRK_ADDRESS, USDC: c.env.MAINNET_USDC_ADDRESS };
+  if (!tokens[sell] || !tokens[buy]) return c.json({ ok: false, error: "swap tokens not configured", links }, 503);
+  const decimals = sell === "STRK" ? 18 : 6;
+  const sellAtomic = BigInt(Math.round(amount * 10 ** Math.min(decimals, 6))) * 10n ** BigInt(decimals - Math.min(decimals, 6));
+  try {
+    const url = "https://starknet.api.avnu.fi/swap/v3/quotes?sellTokenAddress=" + tokens[sell] + "&buyTokenAddress=" + tokens[buy] + "&sellAmount=0x" + sellAtomic.toString(16) + "&size=1";
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    const data = await res.json().catch(() => null) as any;
+    const quote = Array.isArray(data) ? data[0] : data?.quotes?.[0];
+    if (!res.ok || !quote) return c.json({ ok: false, error: "quote unavailable", links, note: "Open AVNU or Ekubo, enable Privacy/Private, and swap shielded to shielded there." }, 502);
+    const buyAtomic = String(quote.buyAmount ?? quote.buy_amount ?? "").slice(0, 80);
+    return c.json({ ok: true, sell, buy, sell_amount: amount, buy_amount_atomic: buyAtomic, source: "avnu", links, note: "Quote only, no balance reveal. Execute shielded to shielded in AVNU/Ekubo private mode; Ownerz never learns your shielded balance." });
+  } catch { return c.json({ ok: false, error: "quote unavailable", links }, 502); }
+});
 app.get("/api/private-agent/status", (c) => c.json(privateAgentStatus(c.env)));
 app.post("/api/private-agent/chat", async (c) => {
   try {

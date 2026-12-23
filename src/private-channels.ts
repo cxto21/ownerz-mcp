@@ -1433,19 +1433,19 @@ export function channelPage(channelId: string): string {
   return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: "Private channel", noindex: true })}
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#050818;color:#eef3ff}
-main{max-width:760px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;letter-spacing:.04em}
-.card{background:rgba(10,16,48,.72);border:1px solid rgba(112,145,255,.3);border-radius:2px;padding:18px;backdrop-filter:blur(14px)}
-.small{color:#d2ddf7;font-size:13px;line-height:1.5}#messages{display:flex;flex-direction:column;gap:10px;min-height:300px;max-height:55vh;overflow:auto;padding:6px 2px}
-.msg{background:rgba(20,30,80,.65);border:1px solid rgba(112,145,255,.18);border-radius:2px;padding:10px 12px;max-width:88%}
-.msg.mine{align-self:flex-end;background:rgba(16,80,90,.55)}.msg.reply{margin-left:28px;border-left:3px solid rgba(112,145,255,.5)}
+main{max-width:1180px;margin:0 auto;padding:22px 18px 44px}h1{font-size:28px;letter-spacing:-.02em;margin:8px 0}
+.card{background:linear-gradient(180deg,rgba(10,13,24,.94),rgba(5,7,14,.97));border:1px solid rgba(112,145,255,.20);border-radius:24px;padding:0;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.42)}.chat-shell{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:620px}.chat-main{display:flex;flex-direction:column;min-width:0;padding:20px 22px 16px}.chat-params{border-left:1px solid rgba(112,145,255,.14);background:rgba(255,255,255,.025);padding:18px;overflow-y:auto;max-height:820px}.chat-params input,.chat-params select,.chat-params textarea{border-radius:16px!important}.chat-params button{border-radius:999px!important;text-transform:none!important;letter-spacing:0!important;font-family:Inter,sans-serif!important}.chat-params summary{cursor:pointer;font-weight:650;font-size:14px;color:#dbe5ff;padding:4px 0 12px}.chat-shell.params-collapsed{grid-template-columns:minmax(0,1fr)}.chat-shell.params-collapsed .chat-params{display:none}.chat-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid rgba(112,145,255,.14)}.chat-head b{font-size:15px}.chat-head span{color:#93a5d8;font-size:13px;margin-right:auto}.chat-head button{border-radius:999px;padding:9px 16px}.composer{display:flex;gap:8px;align-items:center;padding:7px 7px 7px 18px;border:1px solid rgba(112,145,255,.22);border-radius:28px;background:#171b26;margin-top:12px;position:sticky;bottom:10px}.composer input{flex:1;border:0!important;background:transparent!important;padding:10px 0;outline:none;font-size:16px}.composer button{width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;background:linear-gradient(180deg,#2f7bff,#1763e8);color:#fff}@media(max-width:900px){.chat-shell{grid-template-columns:minmax(0,1fr);min-height:0}.chat-params{order:-1;border-left:0;border-bottom:1px solid rgba(112,145,255,.14);max-height:none}.chat-main{padding:16px 12px 12px}}
+.small{color:#d2ddf7;font-size:13px;line-height:1.5}#messages{display:flex;flex-direction:column;gap:14px;flex:1;min-height:360px;max-height:min(62dvh,640px);overflow:auto;padding:8px 4px;scrollbar-width:thin}
+.msg{align-self:flex-start;background:#1a1e28;border:1px solid rgba(255,255,255,.05);border-radius:22px;border-bottom-left-radius:7px;padding:13px 17px;max-width:min(78%,680px);line-height:1.58;font-size:15.5px;overflow-wrap:anywhere;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.msg.mine{align-self:flex-end;background:linear-gradient(180deg,#2f7bff,#1763e8);color:#fff;border-bottom-right-radius:7px;border-bottom-left-radius:22px}.msg.reply{margin-left:28px;border-left:3px solid rgba(112,145,255,.5)}
 .msg .actions{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}.msg .actions button{padding:6px 10px;font-size:12px;background:rgba(112,145,255,.16);color:#eef3ff}
 #threadBar{display:none;margin-top:10px}.alias{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#99b0ff;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pqc-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px 2px 4px;border:1px solid rgba(112,145,255,.5);border-radius:2px;background:rgba(112,145,255,.12);color:#b8fff2;text-transform:none;letter-spacing:.02em;font-size:11px;font-weight:700}
 .verified-badge{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid rgba(112,145,255,.45);border-radius:2px;color:#eef3ff;text-transform:none;letter-spacing:.02em;font-size:11px;font-weight:700}
 .anon-tag{color:#93a5d8;text-transform:none;letter-spacing:.02em}
-textarea{flex:1;background:#0c1220;border:1px solid #5b70a8;color:#eef3ff;border-radius:2px;padding:12px 14px;font:inherit;min-width:0;min-height:44px}
-.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}input,button,select{font:inherit;border-radius:2px;padding:12px 14px}
-input,select{flex:1;background:#0c1220;border:1px solid #5b70a8;color:#eef3ff;min-width:0}
+textarea{flex:1;background:#0c1220;border:1px solid rgba(112,145,255,.28);color:#eef3ff;border-radius:16px;padding:12px 14px;font:inherit;min-width:0;min-height:44px}
+.row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}input,button,select{font:inherit;border-radius:999px;padding:12px 16px}
+input,select{flex:1;background:#0c1220;border:1px solid rgba(112,145,255,.28);color:#eef3ff;min-width:0;border-radius:16px}
 .paycard{border:1px solid rgba(112,145,255,.45);border-radius:2px;padding:12px;margin-top:8px}.paycard a{display:inline-block;margin-top:8px;background:#99b0ff;color:#02040a;font-weight:700;border-radius:2px;padding:10px 16px;text-decoration:none}
 button{background:#99b0ff;border:0;color:#02040a;font-weight:700;cursor:pointer}button[disabled]{opacity:.5}
 #status{margin-top:10px}.warn{color:#ffd98f}#notice{margin-top:10px;border:1px solid rgba(255,217,143,.5);border-radius:2px;padding:10px 12px;display:none;word-break:break-all}
@@ -1453,7 +1453,7 @@ ${NAVBAR_CSS}</style></head><body><main>
 <h1 id="title">Private channel</h1>
 <p class="small">End-to-end encrypted group chat. The key lives only in this link's fragment and never reaches Ownerz; the server relays ciphertext until the channel expires. Anyone with the full link can read and post, so share it like a key.</p>
 <p class="small"><span class="pqc-badge" id="cryptoBadge">PQC · ML-KEM-768</span> E2E in this browser, above TLS. Anyone with the full link can read; share it like a key.</p><details><summary class="small">Crypto layer</summary><p class="small">Default PQC-only ML-KEM-768 + AES-256-GCM + HKDF-SHA-512. Hybrid/classical only if you explicitly choose interop below; never a silent downgrade. Legacy messages stay readable until expiry.</p><select id="cryptoPolicy" aria-label="Crypto layer"><option value="pqc">PQC · ML-KEM-768</option><option value="hybrid">Hybrid · X25519 + ML-KEM-768 (interop)</option><option value="classical">Classical · X25519 (explicit)</option></select></details>
-<div class="card">
+<div class="card"><div class="chat-head"><b>Private channel</b><span>End-to-end encrypted</span><button id="paramsToggle" type="button" aria-expanded="true" aria-controls="chatParams">Parameters</button></div><div class="chat-shell" id="chatShell"><div class="chat-main">
 <div id="missingKey" hidden>
 <p class="small warn"><b>This link is missing its channel key.</b> A channel address alone cannot join, read, or clear a token gate. Paste the full link ending in <code>#k=…</code> that the creator or your agent sent you. The key stays in the browser fragment and never reaches Ownerz.</p>
 <div class="row"><input id="fullChannelLink" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://ownerz.naiamstudio.com/channel/…#k=…" aria-label="Full private channel link">
@@ -1462,7 +1462,7 @@ ${NAVBAR_CSS}</style></head><body><main>
 </div>
 <div id="messages" aria-live="polite"></div>
 <p class="small" id="ephemeralNote"></p>
-<p class="small" id="threadBar"></p>
+<p class="small" id="threadBar"></p><div class="composer"><input id="text" placeholder="Message…" maxlength="4000" autocomplete="off" aria-label="Write an encrypted message"><button id="send" type="button" aria-label="Send message">↑</button></div></div><aside class="chat-params" id="chatParams" aria-label="Channel parameters"><details open><summary>Parameters</summary>
 <div class="row"><input id="alias" placeholder="Your name in this channel (anonymous alias)" maxlength="40" autocomplete="off"></div>
 <p class="small" id="identityStatus">You are anonymous in this channel. Optionally prove a registered Ownerz @username so members know it is really you; dual ML-DSA-44 names get the butterfly PQC-signed badge. Opting in lets the Ownerz server see that this @username joined this channel; no wallet is shown and messages stay end-to-end encrypted.</p>
 <div class="row"><input id="identityUsername" placeholder="@username (optional)" maxlength="25" autocomplete="off" aria-label="Ownerz username, optional">
@@ -1474,8 +1474,7 @@ ${NAVBAR_CSS}</style></head><body><main>
 <div class="row"><button id="clearGate" type="button">Clear token gate</button></div>
 <p class="small" id="gateStatus" role="status"></p>
 </div>
-<div class="row"><input id="text" placeholder="Write an encrypted message" maxlength="4000" autocomplete="off">
-<button id="send" type="button">Send</button></div>
+
 <div class="row"><input id="file" type="file" aria-label="Encrypted file, up to 5 MB" disabled>
 <button id="sendFile" type="button" disabled>Send encrypted file</button></div>
 <p class="small" id="fileNote">Encrypted files: checking channel config...</p>
@@ -1488,14 +1487,16 @@ ${NAVBAR_CSS}</style></head><body><main>
 <p class="small" id="notice" role="alert"></p>
 <p class="small" id="status">Connecting...</p>
 <p class="small">Safety fingerprint: <code id="fingerprint">...</code> · compare it with the group out of band.</p>
-<p class="small warn">Voice/video meet is gated for now: it needs a Cloudflare Realtime SFU application and bills media egress, so it stays off while Ownerz runs free/testnet.</p>
-</div></main>
+<p class="small warn">Voice/video meet is gated for now: it needs a Cloudflare Realtime SFU application and bills media egress, so it stays off while Ownerz runs free/testnet.</p></details></aside></div></div></main>
 <script>
 ${BRAMBLE_CLIENT_JS}
 ${DOWNLOAD_CLIENT_JS}
 const CHANNEL_ID = ${JSON.stringify(safeId)};
 const FAVICON_VERSION = ${JSON.stringify(FAVICON_VERSION)};
 const $ = (s) => document.querySelector(s);
+const paramsToggle = $("#paramsToggle");
+if (paramsToggle) paramsToggle.addEventListener("click", () => { const c = $("#chatShell").classList.toggle("params-collapsed"); paramsToggle.setAttribute("aria-expanded", String(!c)); });
+if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) { $("#chatShell").classList.add("params-collapsed"); if (paramsToggle) paramsToggle.setAttribute("aria-expanded", "false"); }
 const enc = new TextEncoder(); const dec = new TextDecoder();
 function b64(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s);}
 function unb64(text){const s=atob(text);const out=new Uint8Array(s.length);for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);return out;}
@@ -2007,46 +2008,9 @@ async function connectGateWallet(){
 async function preflightGate(acct, challenge){
   const gateTokenAddress = challenge.token_address || gateInfo.token_address;
   const strkTokenAddress = challenge.strk_token_address || gateInfo.strk_token_address;
-  const decimals = Number(gateInfo.decimals || (gateInfo.token === "USDC" ? 6 : 18));
-  const thresholdAtomic = BigInt(gateInfo.threshold_atomic);
-  const feeAtomic = BigInt(challenge.pool_fee_strk_atomic || gateInfo.pool_fee_strk_atomic || "0");
   const needText = gateInfo.threshold + " " + gateInfo.token + " plus " + gateFeeText();
-  if (!gateTokenAddress || !strkTokenAddress) {
-    throw new Error("Gate token addresses are not configured for " + gateNetLabel() + " yet. No funds moved.");
-  }
-  if (typeof acct.strk20Balances !== "function") {
-    gateSay("This wallet does not expose the shielded-balance read, so no preflight: clearance needs " + needText + ", shielded. The wallet will check before submitting.");
-    return;
-  }
-  gateSay("Checking shielded " + gateInfo.token + " and STRK in your wallet (approve the balance read). Clearance needs " + needText + ", shielded...");
-  let entries;
-  try {
-    entries = await Promise.race([
-      acct.strk20Balances([gateCanonFelt(gateTokenAddress), gateCanonFelt(strkTokenAddress)]),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("Shielded balance check timed out. Approve the balance read in your wallet, then clear again. No funds moved.")), 120000)),
-    ]);
-  } catch (e) {
-    if (/timed out/i.test(gateErrText(e))) throw e;
-    throw new Error(humanGateError(e));
-  }
-  const byToken = new Map((entries || []).map((en) => [gateCanonFelt(en.token), BigInt(en.balance)]));
-  const shieldedGate = byToken.get(gateCanonFelt(gateTokenAddress)) || 0n;
-  const shieldedStrk = byToken.get(gateCanonFelt(strkTokenAddress)) || 0n;
-  const fmt = (atomic, dec) => {
-    const base = 10n ** BigInt(dec);
-    const frac = String(atomic % base).padStart(dec, "0").replace(/0+$/, "").slice(0, 6);
-    return frac ? (atomic / base) + "." + frac : String(atomic / base);
-  };
-  if (gateInfo.token === "STRK" && shieldedStrk < thresholdAtomic + feeAtomic) {
-    throw new Error("Not enough shielded STRK: you have " + fmt(shieldedStrk, 18) + " STRK shielded, need " + needText + ". Shield STRK on " + gateNetLabel() + " in Ready (Privacy / shield), wait about 10 blocks for the note to mature, then clear again. Public balance does not count. No funds moved.");
-  }
-  if (gateInfo.token !== "STRK" && shieldedGate < thresholdAtomic) {
-    throw new Error("Not enough shielded " + gateInfo.token + ": you have " + fmt(shieldedGate, decimals) + " " + gateInfo.token + " shielded, need " + gateInfo.threshold + " " + gateInfo.token + " plus " + gateFeeText() + " shielded. Shield " + gateInfo.token + " on " + gateNetLabel() + " in Ready (Privacy / shield), wait about 10 blocks, then clear again. Public balance does not count. No funds moved.");
-  }
-  if (gateInfo.token !== "STRK" && shieldedStrk < feeAtomic) {
-    throw new Error("Not enough shielded STRK for the pool fee: you have " + fmt(shieldedStrk, 18) + " STRK shielded, need " + gateFeeText() + " shielded on top of the " + gateInfo.threshold + " " + gateInfo.token + " threshold. Shield STRK on " + gateNetLabel() + " in Ready, wait about 10 blocks, then clear again. No funds moved.");
-  }
-  gateSay("Shielded " + gateInfo.token + " and STRK pool fee OK.");
+  if (!gateTokenAddress || !strkTokenAddress) throw new Error("Gate token addresses are not configured for " + gateNetLabel() + " yet. No funds moved.");
+  gateSay("Clearance needs " + needText + ", shielded. Ownerz does not read your shielded balance; your wallet checks internally when you sign.");
 }
 async function clearGate(){
   $("#clearGate").disabled = true;

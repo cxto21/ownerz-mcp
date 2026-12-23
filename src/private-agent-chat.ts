@@ -9,41 +9,49 @@
 // (a spend decision). The local agent remains zero-custody.
 
 export const AGENT_CHAT_CSS = `
-.agent-chat{margin-top:14px;border:1px solid rgba(112,145,255,.35);border-radius:2px;background:linear-gradient(145deg,rgba(5,8,18,.50),rgba(2,4,10,.42));backdrop-filter:blur(14px);overflow:hidden}
-.agent-chat-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(112,145,255,.25)}
-.agent-chat-head .dot{width:9px;height:9px;border-radius:50%;background:#99b0ff;box-shadow:0 0 10px #99b0ff;flex:0 0 auto}
-.agent-chat-head .who{font-family:Orbitron,Inter,sans-serif;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
-.agent-chat-head .where{font-size:12px;color:var(--muted)}
-.agent-chat-head select{width:auto;min-height:40px;padding:8px 10px;font-size:13px;border-radius:2px}
-.agent-chat-head button{padding:9px 14px;min-height:40px}
-.agent-msgs{display:flex;flex-direction:column;gap:12px;padding:16px 14px;max-height:min(52dvh,520px);overflow-y:auto;overscroll-behavior:contain}
-.agent-msg{max-width:88%;padding:12px 14px;border-radius:2px;line-height:1.55;font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
-.agent-msg.user{align-self:flex-end;background:#eef3ff;color:#050812;border-bottom-right-radius:6px}
-.agent-msg.assistant{align-self:flex-start;background:rgba(5,7,22,.66);border:1px solid rgba(112,145,255,.30);border-bottom-left-radius:6px}
-.agent-msg .who{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-bottom:6px}
-.agent-msg pre{margin:10px 0;max-height:180px;font-size:12px}
+.agent-chat{margin-top:0;border:1px solid rgba(112,145,255,.22);border-radius:24px;background:linear-gradient(180deg,rgba(10,13,24,.92),rgba(5,7,14,.96));box-shadow:0 24px 70px rgba(0,0,0,.42);overflow:hidden}
+.agent-chat-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid rgba(112,145,255,.14);background:rgba(255,255,255,.02)}
+.agent-chat-head .dot{width:9px;height:9px;border-radius:50%;background:#99b0ff;box-shadow:0 0 12px #99b0ff;flex:0 0 auto}
+.agent-chat-head .who{font-family:Inter,sans-serif;font-size:15px;font-weight:650;letter-spacing:0;text-transform:none}
+.agent-chat-head .where{font-size:13px;color:#93a5d8;margin-right:auto}
+.agent-chat-head button{padding:9px 16px;min-height:40px;border-radius:999px;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif;font-size:13px}
+.agent-shell{display:grid;grid-template-columns:minmax(0,1fr) 288px;min-height:560px}
+.agent-shell.params-collapsed{grid-template-columns:minmax(0,1fr)}
+.agent-shell.params-collapsed .agent-params{display:none}
+.agent-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.agent-params{border-left:1px solid rgba(112,145,255,.14);background:rgba(255,255,255,.025);padding:18px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;max-height:760px}
+.agent-params h3{margin:0;font-size:13px;font-weight:650;color:#dbe5ff}
+.agent-param{display:flex;flex-direction:column;gap:7px}
+.agent-param label{font-size:12px;color:#93a5d8;font-weight:600}
+.agent-param select,.agent-param input{width:100%;min-height:44px;padding:10px 12px;font-size:14px;border-radius:14px;background:#0c1220;border:1px solid rgba(112,145,255,.28);color:#eef3ff}
+.agent-params .note{font-size:12px;color:#93a5d8;line-height:1.55}
+.agent-params button{border-radius:999px;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif}
+.agent-msgs{display:flex;flex-direction:column;gap:14px;padding:26px 28px;flex:1;min-height:360px;max-height:min(62dvh,640px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.agent-msg{max-width:min(78%,680px);padding:13px 17px;border-radius:22px;line-height:1.58;font-size:15.5px;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.agent-msg.user{align-self:flex-end;background:linear-gradient(180deg,#2f7bff,#1763e8);color:#fff;border-bottom-right-radius:7px}
+.agent-msg.assistant{align-self:flex-start;background:#1a1e28;border:1px solid rgba(255,255,255,.05);color:#eef3ff;border-bottom-left-radius:7px}
+.agent-msg .who{display:block;font-size:11px;font-weight:650;color:#93a5d8;margin-bottom:5px}
+.agent-msg.user .who{color:rgba(255,255,255,.78)}
+.agent-msg pre{margin:10px 0;max-height:180px;font-size:12px;white-space:pre-wrap}
 .agent-msg .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.agent-msg .row button{padding:9px 14px;min-height:40px}
 .agent-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.agent-tools span{border:1px solid rgba(112,145,255,.45);border-radius:2px;padding:3px 9px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;color:var(--accent)}
-.agent-typing{align-self:flex-start;color:var(--muted);font-size:13px;padding:4px 6px}
-.agent-typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:4px;animation:agentPulse 1s infinite}
+.agent-tools span{border:1px solid rgba(112,145,255,.35);border-radius:999px;padding:3px 9px;font-size:11px;color:#b9c8ff}
+.agent-typing{align-self:flex-start;color:#93a5d8;font-size:13px;padding:8px 14px;background:#1a1e28;border-radius:999px}
+.agent-typing i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#99b0ff;margin-right:4px;animation:agentPulse 1s infinite}
 .agent-typing i:nth-child(2){animation-delay:.15s}.agent-typing i:nth-child(3){animation-delay:.3s}
 @keyframes agentPulse{0%,100%{opacity:.25}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.agent-typing i{animation:none}}
-.agent-composer{display:flex;gap:8px;align-items:flex-end;padding:12px 14px;border-top:1px solid rgba(112,145,255,.25)}
-.agent-composer textarea{flex:1;min-height:52px;max-height:140px;resize:vertical;border-radius:2px}
-.agent-composer .col{display:flex;flex-direction:column;gap:8px}
-.agent-composer button{padding:12px 18px}
-.agent-hint{padding:0 14px 12px;font-size:12px;color:var(--muted);line-height:1.5}
-.agent-connect{border-top:1px solid rgba(112,145,255,.25);padding:12px 14px}
-.agent-connect summary{cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);padding:6px 0}
+.agent-composer-wrap{padding:10px 18px 16px;background:linear-gradient(180deg,transparent,rgba(5,7,14,.9) 28%)}
+.agent-composer{display:flex;gap:8px;align-items:flex-end;padding:7px 7px 7px 18px;border:1px solid rgba(112,145,255,.22);border-radius:28px;background:#171b26;box-shadow:0 14px 36px rgba(0,0,0,.28)}
+.agent-composer:focus-within{border-color:rgba(153,176,255,.65)}
+.agent-composer textarea{flex:1;min-height:42px;max-height:140px;resize:none;border:0!important;background:transparent!important;padding:10px 0;font-size:16px;line-height:1.45;outline:none}
+.agent-composer .col{display:flex}
+.agent-composer button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font-size:20px;line-height:1;background:linear-gradient(180deg,#2f7bff,#1763e8);color:#fff}
+.agent-hint{padding:8px 8px 0;font-size:12px;color:#7180a2;line-height:1.5;text-align:center}
+.agent-connect{border-top:1px solid rgba(112,145,255,.14);padding:12px 18px}
+.agent-connect summary{cursor:pointer;font-size:13px;font-weight:600;color:#b9c8ff;padding:6px 0}
 .agent-connect .small{margin:8px 0}
-.agent-keybar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(112,145,255,.25)}
-.agent-keybar input{flex:1 1 220px;min-height:44px;border-radius:2px}
-.agent-keybar button{padding:10px 16px;min-height:44px}
-.agent-keybar .note{flex:1 1 100%;font-size:12px;color:var(--muted);line-height:1.5}
-@media(max-width:640px){.agent-msg{max-width:94%}.agent-msgs{max-height:46dvh;padding:12px 10px}.agent-composer{padding:10px}.agent-composer button{padding:12px 14px}.agent-chat-head select{flex:1 1 130px}}
+@media(max-width:900px){.agent-shell{grid-template-columns:minmax(0,1fr);min-height:0}.agent-params{order:-1;border-left:0;border-bottom:1px solid rgba(112,145,255,.14);max-height:none}.agent-msgs{max-height:54dvh;padding:20px 14px}.agent-msg{max-width:90%}.agent-composer-wrap{padding:8px 10px 12px;position:sticky;bottom:0}}
 `;
 
 export const AGENT_CHAT_HTML = `
@@ -51,33 +59,33 @@ export const AGENT_CHAT_HTML = `
   <div class="agent-chat-head">
     <span class="dot" aria-hidden="true"></span>
     <span class="who">Private agent</span>
-    <span class="where">chat session · Ownerz tools preconnected</span>
-    <select id="agentModel" aria-label="Lumo model">
-      <option value="lumo-lite">Lumo Lite</option>
-      <option value="lumo-max">Lumo Max</option>
-    </select>
-    <select id="agentCap" aria-label="Hosted-tool credit cap">
-      <option value="0">Paid tools off</option>
-      <option value="10">Cap 10 credits</option>
-      <option value="25">Cap 25 credits</option>
-      <option value="50">Cap 50 credits</option>
-      <option value="100">Cap 100 credits</option>
-    </select>
+    <span class="where">Ownerz tools preconnected</span>
+    <button id="agentParamsToggle" type="button" class="secondary" aria-expanded="true" aria-controls="agentParams">Parameters</button>
     <button id="agentNew" type="button" class="secondary">New chat</button>
   </div>
-  <div class="agent-keybar" id="agentKeybar">
-    <input id="agentKey" type="password" maxlength="512" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-1p-ignore data-lpignore="true" placeholder="Paste your Lumo API key for this tab" aria-label="Your Lumo API key, this tab only">
-    <button id="agentKeyClear" type="button" class="secondary" hidden>Forget key</button>
-    <span class="note" id="agentKeyNote">Your key stays in this tab's memory only (the field clears once captured), is sent with each message over TLS, is never stored or logged by Ownerz, and is wiped when you switch tools, close this, or leave the page. You pay Proton per token. No key yet? <a href="https://proton.me/lumo/api" target="_blank" rel="noopener">Get one at proton.me/lumo/api</a>.</span>
-  </div>
-  <div class="agent-msgs" id="agentMsgs" aria-live="polite" aria-label="Chat with your private agent"></div>
-  <div class="agent-composer">
-    <textarea id="agentInput" rows="2" maxlength="8000" placeholder="Message your private agent…" aria-label="Message your private agent"></textarea>
-    <div class="col">
-      <button id="agentSend" type="button">Send</button>
+  <div class="agent-shell" id="agentShell">
+   <div class="agent-main">
+    <div class="agent-msgs" id="agentMsgs" aria-live="polite" aria-label="Chat with your private agent"></div>
+    <div class="agent-composer-wrap">
+     <div class="agent-composer">
+      <textarea id="agentInput" rows="1" maxlength="8000" placeholder="Message your private agent…" aria-label="Message your private agent"></textarea>
+      <div class="col"><button id="agentSend" type="button" aria-label="Send message">↑</button></div>
+     </div>
+     <p class="agent-hint">Enter sends · Shift+Enter new line · Sessions stay in this browser · Key never saved</p>
     </div>
+   </div>
+   <aside class="agent-params" id="agentParams" aria-label="Chat parameters">
+    <h3>Parameters</h3>
+    <div class="agent-param"><label for="agentModel">Model</label>
+      <select id="agentModel" aria-label="Lumo model"><option value="lumo-lite">Lumo Lite</option><option value="lumo-max">Lumo Max</option></select></div>
+    <div class="agent-param"><label for="agentCap">Paid tools cap</label>
+      <select id="agentCap" aria-label="Hosted-tool credit cap"><option value="0">Paid tools off</option><option value="10">Cap 10 credits</option><option value="25">Cap 25 credits</option><option value="50">Cap 50 credits</option><option value="100">Cap 100 credits</option></select></div>
+    <div class="agent-param" id="agentKeybar"><label for="agentKey">Lumo key · this tab only</label>
+      <input id="agentKey" type="password" maxlength="512" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-1p-ignore data-lpignore="true" placeholder="Paste your Lumo API key" aria-label="Your Lumo API key, this tab only">
+      <button id="agentKeyClear" type="button" class="secondary" hidden>Forget key</button>
+      <span class="note" id="agentKeyNote">Key stays in this tab's memory only, sent per message over TLS, never stored or logged by Ownerz. You pay Proton per token. <a href="https://proton.me/lumo/api" target="_blank" rel="noopener">Get a key</a>.</span></div>
+   </aside>
   </div>
-  <p class="agent-hint">Enter sends, Shift+Enter for a new line. The agent answers here. Past sessions are saved only in this browser; your key is never saved.</p>
   <details class="agent-connect" id="agentConnect">
     <summary>How this works · privacy · other ways to run it</summary>
     <p class="small">This chat runs in the Ownerz Worker with Ownerz tools preconnected. Paste your own Lumo key above: tab memory only, sent per message, never stored or logged; you pay Proton per token, Ownerz charges no credits for inference. An Ownerz-hosted mode (no Proton plan, inference in credits) switches on only when its server key is configured — it is not on yet, because that is a spend decision.</p>
@@ -162,7 +170,7 @@ function agentBubble(role, text) {
 function agentSeed() {
   if (agentSeeded) return;
   agentSeeded = true;
-  agentBubble("assistant", "Hi — I'm your private agent. Talk to me here like a normal chat; I answer right here.\\n\\nOwnerz tools are preconnected: I can search the catalog for free, and run hosted tools only under the credit cap you pick above.\\n\\nTo start, paste your Lumo API key above (this tab's memory only, never stored or logged; you pay Proton per token), connect your wallet, and send a message.");
+  agentBubble("assistant", "Hi — I'm your private agent. Talk to me here like a normal chat; I answer right here.\\n\\nOwnerz tools are preconnected: I can search the catalog for free, and run hosted tools only under the credit cap in Parameters.\\n\\nTo start, paste your Lumo API key in Parameters (this tab's memory only, never stored or logged; you pay Proton per token), connect your wallet, and send a message.");
   fetchJson("/api/private-agent/status", { signal: agentTimeoutSignal(10000) }).then((status) => {
     agentCentral = Boolean(status.central_key_configured);
     if (agentCentral) {
@@ -179,7 +187,7 @@ async function agentSend() {
   if (text.length > 8000) { setStatus("Message exceeds 8,000 characters; narrow it to one precise ask."); return; }
   agentCaptureKey();
   if (!agentSessionKey && !agentCentral) {
-    agentBubble("assistant", "I need a Lumo key to answer: paste yours above (tab memory only, never stored or logged). Get one at proton.me/lumo/api — it needs Lumo Ultra, Visionary, or a business plan. The Ownerz-hosted mode is not switched on yet.");
+    agentBubble("assistant", "I need a Lumo key to answer: paste yours in Parameters (tab memory only, never stored or logged). Get one at proton.me/lumo/api — it needs Lumo Ultra, Visionary, or a business plan. The Ownerz-hosted mode is not switched on yet.");
     $("#agentKey").focus();
     return;
   }
@@ -284,6 +292,20 @@ function agentNewSession() {
 agentChatToggle.loadSession = agentLoadSession;
 agentChatToggle.newSession = agentNewSession;
 $("#agentSend").addEventListener("click", agentSend);
+const agentParamsToggle = $("#agentParamsToggle");
+if (agentParamsToggle) agentParamsToggle.addEventListener("click", () => {
+  const shell = $("#agentShell");
+  const collapsed = shell.classList.toggle("params-collapsed");
+  agentParamsToggle.setAttribute("aria-expanded", String(!collapsed));
+});
+if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) {
+  $("#agentShell").classList.add("params-collapsed");
+  if (agentParamsToggle) agentParamsToggle.setAttribute("aria-expanded", "false");
+}
+$("#agentInput").addEventListener("input", (event) => {
+  event.target.style.height = "auto";
+  event.target.style.height = Math.min(event.target.scrollHeight, 140) + "px";
+});
 $("#agentKey").addEventListener("input", (event) => {
   $("#agentKeyClear").hidden = !(event.target.value.trim() || agentSessionKey);
 });
