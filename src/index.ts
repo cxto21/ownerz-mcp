@@ -349,6 +349,7 @@ app.post("/api/marketplace/orders/:id/cancel", async (c) => {
 });
 app.get("/blind-relay", (c) => c.html(blindRelayPage()));
 app.get("/assets/blind-relay.js", async (c) => { const b64 = await c.env.KV.get("ownerz-blind-relay-v1.js.gz.b64").catch(() => null); if (!b64) return c.text("Not found", 404); return new Response(new Blob([fromBase64(b64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }); });
+app.get("/assets/marketplace-extend.js", async (c) => { const js = await c.env.KV.get("ownerz-marketplace-extend-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.post("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await registerBlindNode(c.env, auth, await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES))); } catch (error) { return jsonError(error); } });
 app.get("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await listBlindNodes(c.env, auth)); } catch (error) { return jsonError(error); } });
 app.get("/api/blind-relay/ws", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return await blindRelayUpgrade(c.env, auth, c.req.raw); } catch (error) { return jsonError(error); } });
@@ -2673,17 +2674,17 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
 
   server.registerTool(
     "list_marketplace",
-    { description: "List listed marketplace files with original listed_at, age badge, sales, disputes and transparent reputation score. Sort newest/oldest/reputation/sales/ending_soon; filter min_age_days, min_reputation, badge. Free.", inputSchema: { query: z.string().max(128).optional(), network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional(), sort: z.enum(["newest", "oldest", "reputation", "sales", "ending_soon"]).optional(), min_age_days: z.number().int().min(0).max(3650).optional(), min_reputation: z.number().int().min(0).max(100).optional(), badge: z.enum(["New listing", "Seasoned listing", "Established listing", "Veteran listing"]).optional() } },
+    { description: "List marketplace files with listed_at, age badge and reputation. Sort/filter by age, reputation, sales. Free.", inputSchema: { query: z.string().max(128).optional(), network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional(), sort: z.enum(["newest", "oldest", "reputation", "sales", "ending_soon"]).optional(), min_age_days: z.number().int().min(0).max(3650).optional(), min_reputation: z.number().int().min(0).max(100).optional(), badge: z.enum(["New listing", "Seasoned listing", "Established listing", "Veteran listing"]).optional() } },
     async (input) => textResult(await listMarketplace(env, input.query ?? "", input.network ?? "starknet-sepolia", { sort: input.sort, minAgeDays: input.min_age_days, minReputation: input.min_reputation, badge: input.badge })),
   );
   server.registerTool(
     "quote_extend_paid_file_unlock",
-    { description: "Quote extending your own paid file unlock / marketplace listing before expiry by 1, 7, or 30 days. Price is added size x time (1 credit per started MiB per day) plus 2 credits/day listed premium; no creation base fee. 90-day horizon cap. Original listed_at and age reputation are preserved. Free quote, no charge.", inputSchema: { unlock_id: z.string().max(128), days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(7) } },
+    { description: "Quote extending your listing +1/+7/+30 days before expiry: size x time + listed premium, 90-day cap, listed_at preserved. Free.", inputSchema: { unlock_id: z.string().max(128), days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(7) } },
     async (input) => textResult(await quotePaidFileUnlockExtension(env, requireAuth(auth), input.unlock_id, input)),
   );
   server.registerTool(
     "extend_paid_file_unlock",
-    { description: "Extend your own paid file unlock / marketplace listing before expiry by 1, 7, or 30 days, charged in credits at the quoted size x time + listed premium price. Requires topup:create scope and an idempotency_key; retries with the same key never charge or extend twice. 90-day horizon cap. Original listed_at and age reputation are preserved.", inputSchema: { unlock_id: z.string().max(128), days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(7), idempotency_key: z.string().min(1).max(128) } },
+    { description: "Extend your listing +1/+7/+30 days before expiry at quoted credits. Requires topup:create + idempotency_key; listed_at preserved.", inputSchema: { unlock_id: z.string().max(128), days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(7), idempotency_key: z.string().min(1).max(128) } },
     async (input) => textResult(await extendPaidFileUnlock(env, requireAuth(auth), input.unlock_id, input, "https://ownerz-mcp.naiam-founders.workers.dev")),
   );
 
