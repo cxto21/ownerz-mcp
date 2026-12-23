@@ -12,7 +12,6 @@ import { buildErc8257Manifest } from "./distribution";
 import { developersPage, pricingPage, privacyPage, statusPage, supportPage, termsPage } from "./pages";
 import { appPage, seasonPage } from "./app-page";
 import { agentPage, chatsPage } from "./agent-chats-page";
-import { altLandingPage } from "./alt-landings";
 import { checkFraming, RESPONSIVE_DEVICES, screenshotMode } from "./responsive";
 import { paymentDestination, pricingEquivalence } from "./pricing";
 import { readPoolFee } from "./payments";
@@ -43,15 +42,17 @@ import { approveSecretGrant, cleanupSecretVault, deleteSecret, fetchGrantedSecre
 import { secretVaultPage } from "./secret-vault-page";
 import { answerProjectQuestion, createProject, createProjectItem, deleteProject, deleteProjectItem, exportProjectMemory, getProject, getProjectBoard, getProjectItem, listProjectInbox, listProjectItems, listProjects, moveProjectTask, quoteProjectMemory, searchProjectMemory, updateProject, updateProjectItem } from "./project-memory";
 import { projectMemoryPage } from "./project-memory-page";
+import { appendProjectJournalEntry, getProjectJournalSnapshot, listProjectJournalEntries, verifyProjectJournal } from "./project-journal";
+import { projectCatalogTool, projectOpenApiPathItem } from "./tool-projections";
+import { evaluateBuyerPolicy } from "./buyer-policy";
+import { computeButterflyReputation } from "./butterfly-reputation";
 import { acceptTradeRoom, addTradePortion, cancelTradeRoom, confirmTradeRoom, createTradeRoom, getTradeRoom, listTradeChatMessages, postTradeChatMessage, removeTradePortion, updateTradePortion } from "./trade-room";
 import { tradeRoomPage } from "./trade-room-page";
 import { listMarketplace, marketplacePage, reportMarketplaceDispute } from "./marketplace";
 import { cancelMarketplaceOrder, confirmMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent, disputeMarketplaceOrder, downloadMarketplaceOrder, getMarketplaceOrder, listMarketplaceSales, releaseMarketplaceOrder, releaseMarketplaceOrderIntent, resolveMarketplaceDispute, updateMarketplaceListingTerms, verifyMarketplaceOrder } from "./marketplace-orders";
 import { blindRelayPage, blindRelayUpgrade, listBlindNodes, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
-import { OWNERZ_BLIND_RELAY_JS_GZIP_BASE64 } from "./blind-relay-bundle";
 export { BlindRelayDO } from "./blind-relay-do";
 import { BODY_CAP_LARGE_BYTES, BODY_CAP_SMALL_BYTES, BODY_CAP_TEXT_BYTES, billingStatusForError, logStructuredError, readBoundedBody, readBoundedJson, readBoundedJsonOrEmpty, readBoundedText } from "./http-helpers";
-import { OWNERZ_SECRET_VAULT_JS_GZIP_BASE64 } from "./secret-vault-bundle";
 import { ownerzStarknetManifestConfig, starknetToolRegistryLinks } from "./starknet-tool-registry";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
 import { dispatchOpsAlert, operationalStatus, reconciliationReport, recordEscrowRelease, releaseOwedReport, type OpsEnv } from "./ops-guard";
@@ -60,7 +61,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.88";
+const VERSION = "0.32.89";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -331,7 +332,7 @@ app.post("/api/marketplace/orders/:id/cancel", async (c) => {
   } catch (error) { return jsonError(error); }
 });
 app.get("/blind-relay", (c) => c.html(blindRelayPage()));
-app.get("/assets/blind-relay.js", () => new Response(new Blob([fromBase64(OWNERZ_BLIND_RELAY_JS_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }));
+app.get("/assets/blind-relay.js", async (c) => { const b64 = await c.env.KV.get("ownerz-blind-relay-v1.js.gz.b64").catch(() => null); if (!b64) return c.text("Not found", 404); return new Response(new Blob([fromBase64(b64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }); });
 app.post("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await registerBlindNode(c.env, auth, await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES))); } catch (error) { return jsonError(error); } });
 app.get("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await listBlindNodes(c.env, auth)); } catch (error) { return jsonError(error); } });
 app.get("/api/blind-relay/ws", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return await blindRelayUpgrade(c.env, auth, c.req.raw); } catch (error) { return jsonError(error); } });
@@ -342,7 +343,7 @@ app.get("/projects", (c) => c.html(projectMemoryPage(new URL(c.req.url).origin))
 app.get("/trade", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin)));
 app.get("/trade/:id", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin, c.req.param("id"))));
 app.get("/secret-vault", (c) => c.redirect("/vault", 302));
-app.get("/assets/secret-vault.js", () => new Response(new Blob([fromBase64(OWNERZ_SECRET_VAULT_JS_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }));
+app.get("/assets/secret-vault.js", async (c) => { const b64 = await c.env.KV.get("ownerz-secret-vault-v1.js.gz.b64").catch(() => null); if (!b64) return c.text("Not found", 404); return new Response(new Blob([fromBase64(b64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }); });
 app.get("/season", (c) => c.redirect("/season-1", 302));
 app.get("/ownerz-season-1", (c) => c.redirect("/season-1", 302));
 app.get("/free-tools", (c) => c.redirect("/?filter=free#catalog", 301));
@@ -417,9 +418,8 @@ app.post("/a2a", async (c) => {
   const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES).catch(() => null);
   return c.json(await a2aMessageSend(body, new URL(c.req.url).origin));
 });
-for (let alt = 1; alt <= 6; alt++) {
-  app.get(`/alt${alt}`, (c) => c.html(altLandingPage(alt, new URL(c.req.url).origin)));
-}
+// Alt landing previews live outside the Worker bundle (deploy size);
+for (let alt = 1; alt <= 6; alt++) app.get(`/alt${alt}`, (c) => c.redirect("/", 302));
 app.get("/links", (c) => c.html(paymentLinksPage()));
 app.get("/pay/:id", async (c) => {
   try {
@@ -1126,6 +1126,36 @@ app.get("/api/project-memory/projects/:id/items", async (c) => {
     }));
   } catch (error) { return jsonError(error); }
 });
+
+app.post("/api/buyer-policy/evaluate", async (c) => {
+  try { const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
+    return c.json(evaluateBuyerPolicy(body.policy, body.request, body.usage, body.options)); }
+  catch (error) { return jsonError(error); }
+});
+app.post("/api/butterfly/reputation", async (c) => {
+  try { const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>;
+    return c.json(computeButterflyReputation(body.receipts, { subjectId: String(body.subject_id ?? body.subjectId ?? ""), nowSeconds: Number(body.now_seconds ?? Math.floor(Date.now()/1000)), currency: body.currency, halfLifeDays: body.half_life_days })); }
+  catch (error) { return jsonError(error); }
+});
+app.post("/api/project-memory/projects/:id/journal", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_TEXT_BYTES) as Record<string, any>; assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await appendProjectJournalEntry(c.env, auth, c.req.param("id"), body)); }
+  catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/projects/:id/journal", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); const url = new URL(c.req.url);
+    return c.json(await listProjectJournalEntries(c.env, auth, c.req.param("id"), { limit: url.searchParams.get("limit") ?? undefined, offset: url.searchParams.get("offset") ?? undefined, order: url.searchParams.get("order") ?? undefined, kind: url.searchParams.get("kind") ?? undefined, full: url.searchParams.get("full") ?? undefined })); }
+  catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/projects/:id/journal/verify", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await verifyProjectJournal(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
+});
+app.get("/api/project-memory/projects/:id/journal/snapshot", async (c) => {
+  try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await getProjectJournalSnapshot(c.env, auth, c.req.param("id"))); }
+  catch (error) { return jsonError(error); }
+});
 app.get("/api/project-memory/projects/:id/export", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
@@ -1466,7 +1496,7 @@ app.get("/.well-known/ownerz.json", (c) => {
 app.get("/api/openapi.json", (c) => c.json(openApi(new URL(c.req.url).origin)));
 app.get("/llms.txt", (c) => c.text(LLMS_TXT));
 app.get("/agent-install.md", (c) => c.text(AGENT_INSTALL_MD));
-app.get("/api/catalog", (c) => c.json({ pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env), tools: TOOLS }));
+app.get("/api/catalog", (c) => { const origin = new URL(c.req.url).origin; return c.json({ pricing: pricingEquivalence(), payment_destination: paymentDestination(c.env), tools: TOOLS.map((tool) => projectCatalogTool(tool, origin)) }); });
 app.get("/auth.md", (c) => c.text(AUTH_MD));
 app.get("/skills/ownerz/SKILL.md", (c) => c.text(SKILL_MD));
 app.get("/.well-known/agent-skills/index.json", (c) => {
@@ -1478,7 +1508,7 @@ app.get("/.well-known/agent-skills/index.json", (c) => {
       type: "skill-md",
       description: "Run private sensitive-file tools through Ownerz with quote-before-charge, prepaid credits, encrypted results, and signed receipts.",
       url: `${origin}/skills/ownerz/SKILL.md`,
-      digest: "sha256:526ec46f7500277bcaef22e12cb93c0431098d141376d446aa87b0d8d6a2b96e",
+      digest: "sha256:5fd68b3f18f28b191b02a48c9aa2bd8eee7fde7a4b78e9bc78bd11f1df943462",
     }],
   });
 });
@@ -1983,6 +2013,7 @@ function openApi(origin: string) {
     info: { title: SITE_TITLE, version: VERSION, description: "Private agent tools for sensitive files. Quote before charge; idempotent paid execution; signed receipts." },
     servers: [{ url: origin }],
     paths: {
+      ...Object.assign({}, ...TOOLS.map((tool) => projectOpenApiPathItem(tool, origin))),
       "/health": { get: { summary: "Health and D1 readiness", responses: { "200": { description: "Ready" }, "503": problem } } },
       "/api/catalog": { get: { summary: "Tool catalog with price and privacy manifests", responses: { "200": { description: "Catalog" } } } },
       "/api/quote": { post: { summary: "Quote exact credits before execution", responses: { "200": { description: "Quote" }, "400": problem, "404": problem } } },
@@ -2548,6 +2579,20 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool("export_project_memory",
     { description: "Export a project as backlog-compatible markdown files (frontmatter per task/decision/doc/milestone/question under backlog/) plus a combined markdown bundle. Bounded; page with limit/offset. Free.", inputSchema: { project_id: z.string().max(128), limit: z.number().int().min(1).max(200).default(200), offset: z.number().int().min(0).max(2_000).default(0) } },
     async ({ project_id, ...input }) => textResult(await exportProjectMemory(env, requireAuth(auth), project_id, input)));
+
+
+  server.registerTool("append_project_journal",
+    { description: "Append a tamper-evident SHA-512 hash-chained journal entry to a project. Append-only; plaintext account-private, never secrets. Free within caps.", inputSchema: { project_id: z.string().max(128), kind: z.string().max(48).optional(), title: z.string().min(1).max(200), body: z.string().max(20_000).optional(), metadata: z.record(z.string(), z.unknown()).optional(), idempotency_key: z.string().max(128).optional() } },
+    async ({ project_id, ...input }) => textResult(await appendProjectJournalEntry(env, requireAuth(auth), project_id, input)));
+  server.registerTool("verify_project_journal",
+    { description: "Verify a project journal hash chain and return head/snapshot hash. Free.", inputSchema: { project_id: z.string().max(128) } },
+    async ({ project_id }) => textResult(await verifyProjectJournal(env, requireAuth(auth), project_id)));
+  server.registerTool("evaluate_buyer_policy",
+    { description: "Evaluate buyer spend policy caps and allow/deny lists before purchase. Fail-closed, free, no charge.", inputSchema: { policy: z.record(z.string(), z.unknown()), request: z.record(z.string(), z.unknown()), usage: z.record(z.string(), z.unknown()).optional() } },
+    async (input) => textResult(evaluateBuyerPolicy(input.policy, input.request, input.usage)));
+  server.registerTool("butterfly_reputation",
+    { description: "Compute Butterfly reputation from settled signed receipts supplied by caller. Caller must verify signatures first. Free.", inputSchema: { subject_id: z.string().max(256), receipts: z.array(z.record(z.string(), z.unknown())).max(10_000), currency: z.string().max(16).optional() } },
+    async (input) => textResult(computeButterflyReputation(input.receipts, { subjectId: input.subject_id, nowSeconds: Math.floor(Date.now()/1000), currency: input.currency })));
 
   server.registerTool(
     "create_private_channel",
