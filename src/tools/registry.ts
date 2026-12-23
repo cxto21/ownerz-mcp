@@ -11,6 +11,7 @@ import { detectPiiTool } from "./detect-pii";
 import { extractPaletteTool } from "./extract-palette";
 import { getBalanceTool } from "./get-balance";
 import { jsonValidateRepairTool } from "./json-validate-repair";
+import { developerPackTools } from "./developer-pack";
 import { imageResizeTool } from "./image-resize";
 import { markdownToPdfTool } from "./markdown-to-pdf";
 import { ocrImageTool } from "./ocr-image";
@@ -39,7 +40,7 @@ export type { ToolManifest, ToolModule } from "./types";
 // hosted tools, its execution in its own module under src/tools/.
 export const TOOL_MODULES: ToolModule[] = [
   pdfToTextTool, pdfToMarkdownTool, textToPdfTool, markdownToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
-  verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, extractPaletteTool, removeBackgroundTool,
+  verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, ...developerPackTools, extractPaletteTool, removeBackgroundTool,
   imageResizeTool, qrGenerateTool, ocrImageTool, transcribeVideoTool, websiteScreenshotTool, certSearchTool, fileReputationTool, invoicePdfTool, wikipediaSearchTool, agentDiscoveryTool, toolDiscoveryTool, zorProxyTool,
   ...privateBrainTools, privateAgentTool, protonTranslateTool,
 ];

@@ -32,6 +32,18 @@ export interface Env {
   CHECKOUT_CONTRACT_ADDRESS?: string;
   /** Ownerz STRK20 anonymizer helper on Starknet Sepolia; private path gated. */
   STRK20_HELPER_ADDRESS?: string;
+  /**
+   * Marketplace CheckoutV3 Sepolia gate. Orders stay OFF unless
+   * MARKETPLACE_ORDERS_ENABLED is "true"/"1". Address overrides are
+   * optional (deployed Sepolia pair is the default in
+   * src/marketplace-checkout-v3.ts) and are re-verified on-chain at
+   * intent time. No mainnet marketplace variable exists by design.
+   */
+  MARKETPLACE_ORDERS_ENABLED?: string;
+  MARKETPLACE_CHECKOUT_V3_SEPOLIA_ADDRESS?: string;
+  MARKETPLACE_CHECKOUT_V3_SEPOLIA_HELPER_ADDRESS?: string;
+  MARKETPLACE_CHECKOUT_V3_SEPOLIA_FEE_RECIPIENT_ADDRESS?: string;
+  MARKETPLACE_CHECKOUT_V3_SEPOLIA_POOL_ADDRESS?: string;
   /** OwnerzSoulboundBadge contract on Starknet Sepolia; empty = badges disabled. */
   SOULBOUND_BADGE_CONTRACT_ADDRESS?: string;
   /** Official STRK20 privacy pool on Starknet Sepolia. */
