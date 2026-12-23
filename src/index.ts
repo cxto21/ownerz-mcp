@@ -23,7 +23,7 @@ import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulbo
 import { buyZorSession, extendZorSession, zorAsset, zorBrowse, zorFetch, zorSessionStatus, ZOR_PACKS } from "./zor-sessions";
 import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
 import { channelGateChallenge, channelIdentityChallenge, channelPage, cleanupPrivateChannels, clearChannelIdentity, createChannelPaymentLink, createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, tokenGateStatus, uploadChannelFile, verifyChannelGate, verifyChannelIdentity } from "./private-channels";
-import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock, releasePaidFileUnlockIntent, getPublicPaidFileUnlock, listPaidFileUnlocks, quotePaidFileUnlock, unlockPage, verifyPaidFileUnlock } from "./paid-file-unlock";
+import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock, releasePaidFileUnlockIntent, getPublicPaidFileUnlock, listPaidFileUnlocks, quotePaidFileUnlock, quotePaidFileUnlockExtension, extendPaidFileUnlock, unlockPage, verifyPaidFileUnlock } from "./paid-file-unlock";
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameRegistrationChallenge, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./tool-revenue";
@@ -61,7 +61,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.89";
+const VERSION = "0.32.90";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -240,8 +240,24 @@ app.get("/chats", (c) => c.html(chatsPage(new URL(c.req.url).origin)));
 app.get("/private-chats", (c) => c.redirect("/chats", 302));
 app.get("/channels", (c) => c.redirect("/chats", 302));
 app.get("/season-1", (c) => c.html(seasonPage(new URL(c.req.url).origin)));
-app.get("/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.html(await marketplacePage(c.env,u.origin,u.searchParams.get("q")??"",net)); });
-app.get("/api/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.json(await listMarketplace(c.env,u.searchParams.get("q")??"",net)); });
+const marketplaceOptions = (u: URL) => ({ sort: u.searchParams.get("sort") ?? undefined, minAgeDays: Number(u.searchParams.get("min_age_days") ?? 0), minReputation: Number(u.searchParams.get("min_reputation") ?? 0), badge: u.searchParams.get("badge") ?? undefined });
+app.get("/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.html(await marketplacePage(c.env,u.origin,u.searchParams.get("q")??"",net,marketplaceOptions(u))); });
+app.get("/api/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.json(await listMarketplace(c.env,u.searchParams.get("q")??"",net,marketplaceOptions(u))); });
+app.post("/api/marketplace/listings/:id/extend/quote", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
+    return c.json(await quotePaidFileUnlockExtension(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/marketplace/listings/:id/extend", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await extendPaidFileUnlock(c.env, auth, c.req.param("id"), body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
 app.post("/api/marketplace/:id/dispute", async (c) => c.json(await reportMarketplaceDispute(c.env,c.req.param("id"),(await c.req.json().catch(()=>({}))) as Record<string,unknown>)));
 // Marketplace multi-buyer orders (migrations 0045+0048): Sepolia
 // CheckoutV3 escrow/helper wired in src/marketplace-orders.ts, gated
@@ -1508,7 +1524,7 @@ app.get("/.well-known/agent-skills/index.json", (c) => {
       type: "skill-md",
       description: "Run private sensitive-file tools through Ownerz with quote-before-charge, prepaid credits, encrypted results, and signed receipts.",
       url: `${origin}/skills/ownerz/SKILL.md`,
-      digest: "sha256:5fd68b3f18f28b191b02a48c9aa2bd8eee7fde7a4b78e9bc78bd11f1df943462",
+      digest: "sha256:7bfd1b3d485fa603f906c4412836526d2e485b31498ddcd39ec6d61b6be9f3d2",
     }],
   });
 });
@@ -2653,6 +2669,22 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     "list_paid_file_unlocks",
     { description: "List your paid file unlocks with status (active/paid/expired), downloads, and who paid (seller-only; private STRK20 payers stay hidden)." },
     async () => textResult(await listPaidFileUnlocks(env, requireAuth(auth), "https://ownerz-mcp.naiam-founders.workers.dev")),
+  );
+
+  server.registerTool(
+    "list_marketplace",
+    { description: "List listed marketplace files with original listed_at, age badge, sales, disputes and transparent reputation score. Sort newest/oldest/reputation/sales/ending_soon; filter min_age_days, min_reputation, badge. Free.", inputSchema: { query: z.string().max(128).optional(), network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional(), sort: z.enum(["newest", "oldest", "reputation", "sales", "ending_soon"]).optional(), min_age_days: z.number().int().min(0).max(3650).optional(), min_reputation: z.number().int().min(0).max(100).optional(), badge: z.enum(["New listing", "Seasoned listing", "Established listing", "Veteran listing"]).optional() } },
+    async (input) => textResult(await listMarketplace(env, input.query ?? "", input.network ?? "starknet-sepolia", { sort: input.sort, minAgeDays: input.min_age_days, minReputation: input.min_reputation, badge: input.badge })),
+  );
+  server.registerTool(
+    "quote_extend_paid_file_unlock",
+    { description: "Quote extending your own paid file unlock / marketplace listing before expiry by 1, 7, or 30 days. Price is added size x time (1 credit per started MiB per day) plus 2 credits/day listed premium; no creation base fee. 90-day horizon cap. Original listed_at and age reputation are preserved. Free quote, no charge.", inputSchema: { unlock_id: z.string().max(128), days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(7) } },
+    async (input) => textResult(await quotePaidFileUnlockExtension(env, requireAuth(auth), input.unlock_id, input)),
+  );
+  server.registerTool(
+    "extend_paid_file_unlock",
+    { description: "Extend your own paid file unlock / marketplace listing before expiry by 1, 7, or 30 days, charged in credits at the quoted size x time + listed premium price. Requires topup:create scope and an idempotency_key; retries with the same key never charge or extend twice. 90-day horizon cap. Original listed_at and age reputation are preserved.", inputSchema: { unlock_id: z.string().max(128), days: z.union([z.literal(1), z.literal(7), z.literal(30)]).default(7), idempotency_key: z.string().min(1).max(128) } },
+    async (input) => textResult(await extendPaidFileUnlock(env, requireAuth(auth), input.unlock_id, input, "https://ownerz-mcp.naiam-founders.workers.dev")),
   );
 
   server.registerTool(
