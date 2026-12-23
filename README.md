@@ -119,6 +119,8 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `ocr_image` (Mainnet only) | Image/screenshot text via Workers AI vision model | 10 | processor |
 | `transcribe_video` (Mainnet only) | Speech-to-text from audio/video file or direct media URL via Workers AI Whisper | 5 + 2/min | processor |
 | `website_screenshot` (Mainnet only) | Website screenshot at phone/tablet/desktop viewport | 5 | processor |
+| `invoice_pdf` | Simple invoice PDF, exact decimal totals, not tax/legal advice | 8 | sandbox |
+| `file_reputation` | SHA-256 known-hash check (CIRCL; unknown is not safe) | 0 | processor |
 | `cert_search` | Certificate Transparency records for a domain/subdomains, proxied from crt.sh | 0 | processor |
 | `wikipedia_search` | Wikipedia articles with short extracts and links, proxied from the official Wikimedia API (12 editions); extracts CC BY-SA 4.0 with attribution | 0 | processor |
 | `zor_proxy` (Mainnet only) | Fetch a public URL through Ownerz egress; clean text, title and links back. Or buy a ZOR time pack (10/30/60 min = 15/36/60 credits) and fetch inside the session, extend +10 min for 12 | 2 / pack | processor |
