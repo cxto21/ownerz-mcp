@@ -27,6 +27,12 @@ const INTENT: Record<string, { slug: string; h1: string; query: string }> = {
   detect_pii: { slug: "detect-personal-data", h1: "Detect personal data in text, free", query: "pii detector" },
   secret_scan: { slug: "scan-text-for-secrets", h1: "Scan text for leaked secrets, free", query: "secret scanner online" },
   json_validate_repair: { slug: "json-validator", h1: "Validate and repair JSON online, free", query: "json validator" },
+  jwt_decode: { slug: "jwt-decoder", h1: "Decode a JWT online, free", query: "jwt decoder" },
+  regex_test: { slug: "regex-tester", h1: "Test a regular expression online, free", query: "regex tester" },
+  text_diff: { slug: "text-diff", h1: "Diff two texts online, free", query: "text diff checker" },
+  cron_explain: { slug: "cron-expression-explainer", h1: "Explain a cron expression online, free", query: "cron expression explainer" },
+  csv_json_convert: { slug: "csv-to-json-converter", h1: "Convert CSV to JSON online, free", query: "csv to json converter" },
+  url_safety_check: { slug: "url-safety-checker", h1: "Check a URL for safety signals, free", query: "url safety checker" },
   summarize: { slug: "summarize-text-online", h1: "Summarize text online", query: "text summarizer" },
   wikipedia_search: { slug: "wikipedia-search", h1: "Search Wikipedia, free", query: "wikipedia search" },
   file_reputation: { slug: "file-hash-reputation-check", h1: "Ownerz Hashlookup, free", query: "sha256 malware hash check" },
@@ -44,6 +50,7 @@ const INTENT: Record<string, { slug: string; h1: string; query: string }> = {
   soulbound_badges: { slug: "soulbound-badge-generator", h1: "Create a soulbound badge claim link", query: "soulbound badge generator" },
   usernames: { slug: "private-username-credential", h1: "Register a private @username credential", query: "private username credential" },
   hosted_memory: { slug: "encrypted-hosted-memory", h1: "Store encrypted hosted memory", query: "encrypted hosted memory" },
+  project_memory: { slug: "project-memory-for-agents", h1: "Project memory boards for agents", query: "project memory for agents" },
   privacy_bridge: { slug: "privacy-bridge-testnet", h1: "Privacy Bridge: EVM USDC to STRK20 pool (testnet)", query: "privacy bridge strk20" },
   get_balance: { slug: "check-ownerz-credit-balance", h1: "Check your Ownerz credit balance", query: "check credit balance" },
   context_status: { slug: "private-brain-status", h1: "Private Brain vault status, local and free", query: "private brain vault status" },
@@ -65,6 +72,7 @@ export const RESERVED_SEO_SLUGS = new Set([
   "oauth", "mcp", "a2a", "assets", "public", "favicon.ico", "s",
   "manifest.webmanifest", "preview-flap", "preview-butterfly",
   "preview-orbital", "preview-scroll", "season-1", "season", "ownerz-season-1",
+  "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats",
 ]);
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "tool";
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");

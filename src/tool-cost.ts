@@ -91,6 +91,13 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
   secret_scan: none(),
   detect_pii: none(),
   json_validate_repair: none(),
+  // Developer pack: deterministic, no provider bill, no fetch, no secrets.
+  jwt_decode: none(),
+  regex_test: none(),
+  text_diff: none(),
+  cron_explain: none(),
+  csv_json_convert: none(),
+  url_safety_check: none(),
   extract_palette: none(),
   qr_generate: none(),
   // Local Private Brain tools: user device, user vault, no hosted cost.
@@ -142,6 +149,9 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
   ),
   secret_vault: storage(
     "Ciphertext-only storage priced by retention. Caps: 100 secrets / 1 MB ciphertext per account, 64 KB per envelope, retention up to 365 days. PQC first; classical only explicit labeled opt-in.",
+  ),
+  project_memory: storage(
+    "Account-private project boards. Reads, search, export, moves, answers and deletes are free; writes up to 2 KB are free, larger writes cost 1 credit per started 10 KB. Caps: 20 projects, 1,000 items per project, 2,000 items / 5 MB per account on each network. Plaintext in Ownerz storage, not end-to-end encrypted; never store secrets here.",
   ),
   private_channels: storage(
     "Storage priced by channel lifetime; encrypted files priced by size x remaining lifetime. Caps: channel up to 7 days, files up to 5 MB each, 50 files / 25 MB per channel, ciphertext deleted at expiry.",
@@ -262,6 +272,7 @@ export const TRIAL_INELIGIBLE_TOOLS: ReadonlySet<string> = new Set([
   "private_channels",
   "hosted_memory",
   "secret_vault",
+  "project_memory",
   "usernames",
   "soulbound_badges",
   "privacy_bridge",

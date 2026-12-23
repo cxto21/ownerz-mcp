@@ -17,7 +17,9 @@ export const SIGN_INTENT_TTL_SECONDS = 15 * 60;
 export type SignAction =
   | "topup" | "payment_link_pay" | "paid_file_unlock_pay"
   | "soulbound_claim" | "token_gate_clear" | "privacy_bridge"
-  | "trade_lock" | "trade_confirm";
+  | "trade_lock" | "trade_confirm"
+  | "marketplace_order_pay" | "marketplace_order_confirm"
+  | "marketplace_order_dispute";
 
 const ACTION_TOOL: Record<SignAction, string> = {
   topup: "topup",
@@ -28,6 +30,9 @@ const ACTION_TOOL: Record<SignAction, string> = {
   privacy_bridge: "privacy_bridge",
   trade_lock: "trade_room",
   trade_confirm: "trade_room",
+  marketplace_order_pay: "paid_file_unlock",
+  marketplace_order_confirm: "paid_file_unlock",
+  marketplace_order_dispute: "paid_file_unlock",
 };
 
 const ID_RE = /^[A-Za-z0-9_-]{6,128}$/;
@@ -48,10 +53,10 @@ export function validateSignIntentInput(input: Record<string, unknown>): Require
   const action = String(input.action ?? "") as SignAction;
   if (!(action in ACTION_TOOL)) {
     throw new OwnerzError("invalid_sign_action",
-      "sign_url is only for on-chain wallet actions: topup, payment_link_pay, paid_file_unlock_pay, soulbound_claim, token_gate_clear, privacy_bridge, trade_lock, trade_confirm. Session/API-key and no-sign tools do not need one.", 400);
+      "sign_url is only for on-chain wallet actions: topup, payment_link_pay, paid_file_unlock_pay, soulbound_claim, token_gate_clear, privacy_bridge, trade_lock, trade_confirm, marketplace_order_pay, marketplace_order_confirm, marketplace_order_dispute. Session/API-key and no-sign tools do not need one.", 400);
   }
   const targetId = input.target_id === undefined ? undefined : String(input.target_id);
-  if (["payment_link_pay", "paid_file_unlock_pay", "soulbound_claim", "token_gate_clear", "trade_lock", "trade_confirm"].includes(action)
+  if (["payment_link_pay", "paid_file_unlock_pay", "soulbound_claim", "token_gate_clear", "trade_lock", "trade_confirm", "marketplace_order_pay", "marketplace_order_confirm", "marketplace_order_dispute"].includes(action)
       && (!targetId || !ID_RE.test(targetId))) {
     throw new OwnerzError("invalid_sign_target", "target_id is required and must be an existing Ownerz object id.", 400);
   }
@@ -83,6 +88,17 @@ export function validateSignIntentInput(input: Record<string, unknown>): Require
       ? "Lock your trade portions on Starknet Sepolia (exact portions and terms hash shown in the room before signing)"
       : "Confirm the locked trade on Starknet Sepolia (exact portions and terms hash shown in the room before signing)";
   }
+  else if (action.startsWith("marketplace_order_")) {
+    // Marketplace CheckoutV3 orders are a Sepolia-only pilot;
+    // createSignIntent rejects mainnet credentials. target_id is the
+    // order id; the claim token never travels in this URL.
+    targetPath = `/marketplace/orders/${targetId}`;
+    amountLabel = action === "marketplace_order_pay"
+      ? "Pay your marketplace order into the Sepolia CheckoutV3 escrow (exact amount, 97.9/2.1 split and dispute window shown before signing)"
+      : action === "marketplace_order_confirm"
+        ? "Confirm delivery of your marketplace order on Starknet Sepolia (waives the remaining dispute window)"
+        : "Open a dispute for your marketplace order on Starknet Sepolia before the dispute deadline";
+  }
   else if (action === "privacy_bridge") {
     targetPath = `/app?tool=privacy_bridge${amount ? `&amount=${amount}` : ""}`;
     if (amount) amountLabel = `${amount} USDC (exact fees shown before signing)`;
@@ -98,6 +114,11 @@ export async function createSignIntent(env: Env, auth: AuthContext, input: Recor
       && network !== "starknet-sepolia") {
     throw new OwnerzError("trade_room_sepolia_only",
       "Trade rooms run on Starknet Sepolia only in this pilot; no mainnet signing link was created. No funds moved.", 403);
+  }
+  if (v.action.startsWith("marketplace_order_")
+      && network !== "starknet-sepolia") {
+    throw new OwnerzError("marketplace_orders_gated",
+      "Marketplace orders run on Starknet Sepolia only in this pilot; mainnet marketplace is not promised and no signing link was created. No funds moved.", 403);
   }
   const id = `sign_${randomToken(24)}`;
   const expiresAt = now() + SIGN_INTENT_TTL_SECONDS;

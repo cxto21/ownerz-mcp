@@ -242,6 +242,13 @@ function serializedInputCap(toolId: string): number {
     case "verify_receipt": return LIMITS.receiptChars + 8_192;
     case "secret_scan": case "detect_pii": case "json_validate_repair":
       return LIMITS.freeTextChars + 8_192;
+    // Developer pack serialized caps mirror src/tools/developer-pack.ts.
+    case "jwt_decode": return 8_192 + 1_024;
+    case "regex_test": return 512 + 5_000 + 1_024;
+    case "text_diff": return 40_000 + 8_192;
+    case "cron_explain": return 200 + 256;
+    case "csv_json_convert": return LIMITS.freeTextChars + 8_192;
+    case "url_safety_check": return LIMITS.urlChars + 1_024;
     case "qr_generate": return LIMITS.qrTextChars + 1_024;
     case "website_screenshot": case "zor_proxy": return LIMITS.urlChars + 1_024;
     case "cert_search": return 253 + 1_024;
@@ -460,6 +467,37 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       text(input.text, LIMITS.freeTextChars); return;
     case "json_validate_repair":
       text(input.text ?? input.json, LIMITS.freeTextChars); return;
+    // Developer pack: per-field bounds at quote time, before any reserve.
+    // Semantic checks (ReDoS screen, cron grammar, CSV shape) run in the
+    // tool itself; these tools are free, so quote and run both reject
+    // oversize input with no charge either way.
+    case "jwt_decode":
+      text(input.token, 8_192, "token");
+      boundedNumber(input.now_seconds, "now_seconds", 0, 4_102_444_800);
+      return;
+    case "regex_test":
+      text(input.pattern, 512, "pattern");
+      text(input.sample, 5_000, "sample", false);
+      text(input.flags, 8, "flags", false);
+      return;
+    case "text_diff":
+      text(input.before, 20_000, "before", false);
+      text(input.after, 20_000, "after", false);
+      boundedNumber(input.context_lines, "context_lines", 0, 10);
+      return;
+    case "cron_explain":
+      text(input.expression, 200, "expression");
+      boundedNumber(input.count, "count", 1, 20);
+      text(input.from, 64, "from", false);
+      text(input.timezone, 64, "timezone", false);
+      return;
+    case "csv_json_convert":
+      text(input.data, LIMITS.freeTextChars, "data");
+      text(input.direction, 64, "direction", false);
+      text(input.delimiter, 64, "delimiter", false);
+      return;
+    case "url_safety_check":
+      text(input.url, LIMITS.urlChars, "url"); return;
     default: {
       // Tools without a dedicated case (get_balance, local Private Brain):
       // top-level strings stay within the paid-text bound.
