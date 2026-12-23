@@ -1070,6 +1070,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
   zor_session: "ZOR session", zor_session_extend: "ZOR extend", zor_fetch: "ZOR fetch",
   private_channel: "Private channel", private_channel_file: "Channel file",
   hosted_memory: "Hosted memory", hosted_memory_extend: "Memory extend",
+  project_memory: "Project Memory", project_memory_refund: "Project Memory refund",
   paid_file_unlock: "Paid file listing", paid_file_unlock_refund: "Paid file refund", username_registration: "Username", username_registration_refund: "Username refund", hosted_memory_refund: "Memory refund", hosted_memory_extend_refund: "Memory extend refund", private_channel_refund: "Channel refund", private_channel_file_refund: "Channel file refund",
   payment_link: "Payment link", payment_link_reversal: "Payment link reversal", tool_revenue: "Tool revenue",
 };
