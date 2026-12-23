@@ -85,6 +85,44 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
   secret_scan: [{ name: "text", type: "text", label: "Text", placeholder: "Paste text or config to scan. Secret values are never echoed." }],
   detect_pii: [{ name: "text", type: "text", label: "Text", placeholder: "Paste text to check for personal data. Values are never returned." }],
   json_validate_repair: [{ name: "text", type: "text", label: "JSON", placeholder: "{ 'almost': 'json', }" }],
+  // Developer pack. No param is named "text": the popup generic mapper
+  // only sends every declared param for tools without a text param.
+  jwt_decode: [
+    { name: "token", type: "text", label: "JWT", placeholder: "eyJhbGciOi…", hint: "Decoded and structure-checked only. No key is accepted and the signature is never verified; do not paste a live token you cannot rotate." },
+  ],
+  regex_test: [
+    { name: "pattern", type: "input", label: "Pattern", placeholder: "\\b\\w+@\\w+\\.com\\b", hint: "ReDoS screen: nested/ambiguous quantifiers, backreferences, and lookbehind are rejected." },
+    { name: "sample", type: "text", label: "Sample text", optional: true, placeholder: "Paste text to test against (max 5,000 characters)" },
+    { name: "flags", type: "input", label: "Flags (i, m, s, u)", optional: true, placeholder: "i" },
+  ],
+  text_diff: [
+    { name: "before", type: "text", label: "Before", optional: true, placeholder: "Original text" },
+    { name: "after", type: "text", label: "After", optional: true, placeholder: "New text" },
+    { name: "context_lines", type: "select", label: "Context lines", defaultValue: "3", options: [
+      { value: "0", label: "0" }, { value: "1", label: "1" }, { value: "3", label: "3" },
+      { value: "5", label: "5" }, { value: "10", label: "10" }] },
+  ],
+  cron_explain: [
+    { name: "expression", type: "input", label: "Cron expression", placeholder: "30 9 * * MON-FRI" },
+    { name: "count", type: "number", label: "Next runs (1-20)", optional: true, defaultValue: "5", min: 1, max: 20, step: 1 },
+    { name: "timezone", type: "input", label: "Timezone", optional: true, placeholder: "UTC or America/Argentina/Buenos_Aires" },
+    { name: "from", type: "input", label: "From (ISO, optional)", optional: true, placeholder: "2026-12-23T00:00:00Z" },
+  ],
+  csv_json_convert: [
+    { name: "direction", type: "select", label: "Direction", defaultValue: "csv_to_json", options: [
+      { value: "csv_to_json", label: "CSV to JSON" }, { value: "json_to_csv", label: "JSON to CSV" }] },
+    { name: "data", type: "text", label: "Data", placeholder: "name,age\nAda,36" },
+    { name: "delimiter", type: "select", label: "Delimiter", defaultValue: "comma", options: [
+      { value: "comma", label: "Comma" }, { value: "semicolon", label: "Semicolon" },
+      { value: "tab", label: "Tab" }, { value: "pipe", label: "Pipe" }] },
+    { name: "header", type: "select", label: "First row is header", defaultValue: "true", options: [
+      { value: "true", label: "Yes" }, { value: "false", label: "No (arrays)" }] },
+    { name: "infer_types", type: "select", label: "Infer numbers/booleans", defaultValue: "false", options: [
+      { value: "false", label: "No, keep strings" }, { value: "true", label: "Yes" }] },
+  ],
+  url_safety_check: [
+    { name: "url", type: "url", label: "URL", placeholder: "https://example.com/path", hint: "Static check only: the URL is never fetched, resolved, or reputation-checked." },
+  ],
   verify_receipt: [{ name: "text", type: "text", label: "Receipt JSON", placeholder: "Paste a signed Ownerz receipt" }],
   cert_search: [
     { name: "domain", type: "input", label: "Domain", placeholder: "example.com", hint: "Public Certificate Transparency records via crt.sh, queried from Ownerz. Free, cached 1 hour." },
@@ -321,6 +359,15 @@ const ACCOUNT_TOOLS = [
     baseCredits: 10, variableCredits: 5, variableUnit: "extra 30 days", priceLabel: "from 10 credits",
     execution: "hosted", availability: "live", privacyLevel: "ciphertext_only",
     provider: "ownerz", retention: "ciphertext_until_expiry", runMode: "panel", runLabel: "Open Secret Vault",
+    params: [] as WebParam[],
+  },
+  {
+    id: "project_memory", family: "private-brain", title: "Project Memory",
+    description: "Account-private project boards for agents and people: tasks in kanban columns, decisions, docs, milestones, and an ask/answer question inbox, with search and backlog-compatible markdown export. Small writes free, reads and export free; larger writes 1 credit per started 10 KB. Plaintext in Ownerz storage scoped to your account and network, not end-to-end encrypted; never store secrets here, use Secret Vault.",
+    taskKeywords: ["project", "memory", "kanban", "tasks", "backlog", "decisions", "docs", "milestones", "board", "agent memory"],
+    baseCredits: 0, variableCredits: 1, variableUnit: "10 KB write over 2 KB", priceLabel: "Free small writes",
+    execution: "hosted", availability: "live", privacyLevel: "account",
+    provider: "ownerz", retention: "until_deleted", runMode: "panel", runLabel: "Open Project Memory",
     params: [] as WebParam[],
   },
   {
