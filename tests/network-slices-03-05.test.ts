@@ -444,7 +444,7 @@ describe("slice 0.4 credentials bound to network (migration 0034)", () => {
 });
 
 describe("slice 0.5 trial/welcome and top-ups by network (migration 0035)", () => {
-  it("trial is sepolia only and never appears on mainnet", async () => {
+  it("sepolia and mainnet trials are independent 25-credit grants", async () => {
     const { db, env, auth, ts } = setup();
     await insertKey(db, ts, { id: "key_sess", kind: "session" });
     const sessionAuth: AuthContext = {
@@ -459,9 +459,18 @@ describe("slice 0.5 trial/welcome and top-ups by network (migration 0035)", () =
       .toBe("starknet-sepolia");
     expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(525);
     expect((await getNetworkBalance(env, "acct_1", "starknet-mainnet")).available_credits).toBe(0);
-    await expect(claimTrialKey(env, { ...sessionAuth, network: "starknet-mainnet" }))
-      .rejects.toThrowError(/Trial credits are Starknet Sepolia testnet only\. Mainnet is born at zero/);
-    expect((await getNetworkBalance(env, "acct_1", "starknet-mainnet")).available_credits).toBe(0);
+    // Mainnet trial (25, once per wallet, 14-day lot) is independent:
+    // claiming Sepolia neither grants nor blocks it, and balances
+    // never mix. Lot spend-wall coverage: tests/trial-lots.test.ts.
+    const mainnetClaim: any = await claimTrialKey(env, { ...sessionAuth, network: "starknet-mainnet" });
+    expect(mainnetClaim).toMatchObject({
+      network: "starknet-mainnet", status: "trial_claimed", credits_granted: 25,
+      welcome_grant_credits: 0, max_initial_grant_credits: 25,
+    });
+    expect((await getNetworkBalance(env, "acct_1", "starknet-mainnet")).available_credits).toBe(25);
+    expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(525);
+    const repeat: any = await claimTrialKey(env, { ...sessionAuth, network: "starknet-mainnet" });
+    expect(repeat).toMatchObject({ status: "trial_already_claimed", credits_granted: 0 });
   });
 
   it("top-up intents carry network; mainnet public top-up is open within caps, private waits for set_helper", async () => {

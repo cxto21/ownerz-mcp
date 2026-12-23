@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import worker, { billingStatusForError } from "../src/index";
+import worker from "../src/index";
+import { billingStatusForError } from "../src/http-helpers";
 import { TOOLS, findTool } from "../src/catalog";
 import { runDeterministicTool } from "../src/tools/registry";
 import { certSearchTool, issuerField, shapeCertResults } from "../src/tools/cert-search";

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import worker, {
+import worker from "../src/index";
+import {
   BODY_CAP_LARGE_BYTES,
   BODY_CAP_SMALL_BYTES,
   BODY_CAP_TEXT_BYTES,
@@ -8,7 +9,7 @@ import worker, {
   readBoundedJson,
   readBoundedJsonOrEmpty,
   readBoundedText,
-} from "../src/index";
+} from "../src/http-helpers";
 import { OwnerzError } from "../src/types";
 
 // Bounded request bodies: every route reads through readBoundedBody with

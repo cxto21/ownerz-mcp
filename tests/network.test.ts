@@ -255,7 +255,7 @@ describe("slice 0.2 balances by network (migration 0032)", () => {
     await expect(
       debitCredits(env, auth.accountId, "starknet-mainnet", 1),
     ).rejects.toMatchObject({ code: "insufficient_balance", status: 402 });
-    expect(await reserveCredits(env, auth.accountId, "starknet-mainnet", 1)).toBe(false);
+    expect(await reserveCredits(env, auth.accountId, "starknet-mainnet", 1)).toBeNull();
     expect(await getNetworkBalance(env, auth.accountId, "starknet-mainnet")).toMatchObject({
       available_credits: 0, reserved_credits: 0, spent_credits: 0,
     });
@@ -289,7 +289,7 @@ describe("slice 0.2 balances by network (migration 0032)", () => {
   it("reserve/settle and reserve/refund move only the auth network", async () => {
     const { db, env, auth } = setup();
     await getNetworkBalance(env, "acct_1", "starknet-mainnet");
-    expect(await reserveCredits(env, auth.accountId, "starknet-sepolia", 50)).toBe(true);
+    expect(await reserveCredits(env, auth.accountId, "starknet-sepolia", 50)).toMatchObject({ funding: "paid", paid_credits_used: 50, trial_credits_used: 0 });
     expect(await getBalance(env, auth)).toMatchObject({ available_credits: 450, reserved_credits: 90 });
     await env.DB.batch([
       settleReservationStatement(env, auth.accountId, "starknet-sepolia", 50),
@@ -301,7 +301,7 @@ describe("slice 0.2 balances by network (migration 0032)", () => {
     expect(db.prepare("SELECT balance_credits, reserved_credits, spent_credits FROM accounts WHERE id='acct_1'").get())
       .toEqual({ balance_credits: 450, reserved_credits: 40, spent_credits: 170 });
 
-    expect(await reserveCredits(env, auth.accountId, "starknet-sepolia", 20)).toBe(true);
+    expect(await reserveCredits(env, auth.accountId, "starknet-sepolia", 20)).toMatchObject({ funding: "paid", paid_credits_used: 20, trial_credits_used: 0 });
     await env.DB.batch([
       refundReservationStatement(env, auth.accountId, "starknet-sepolia", 20),
       syncMirrorStatement(env, auth.accountId),

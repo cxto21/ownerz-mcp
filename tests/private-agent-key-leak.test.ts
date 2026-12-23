@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { privateAgentChat } from "../src/private-agent-runtime";
 import { redactSecrets } from "../src/secret-redaction";
-import { logStructuredError } from "../src/index";
+import { logStructuredError } from "../src/http-helpers";
 import { AGENT_CHAT_HTML, AGENT_CHAT_JS } from "../src/private-agent-chat";
 import { SECURITY_HEADERS } from "../src/security";
 

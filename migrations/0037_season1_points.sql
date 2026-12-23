@@ -1,1 +1,119 @@
-LS0gU2Vhc29uIDEgcG9pbnRzICh0ZXN0bmV0IGxlZGdlciwgc2VwYXJhdGUgZnJvbSBjcmVkaXRzIGFuZCBmcm9tIGFueQotLSBmdXR1cmUgbWFpbm5ldCBzZWFzb24pLiBPbmUgcm93IHBlciBwb2ludHMgZXZlbnQ7IHRoZSBiYWxhbmNlIGlzIHRoZQotLSBzdW0gb2YgbWF0dXJlZCByb3dzLCBuZXZlciBhIG11dGFibGUgY291bnRlci4gSWRlbXBvdGVuY3kga2V5cyBhcmUKLS0gZ2xvYmFsbHkgdW5pcXVlIHNvIGEgcmV0cmllZCBjbGFpbSwgd2ViaG9vayByZXBsYXksIG9yIGRvdWJsZSB0YXAgY2FuCi0tIG5ldmVyIGF3YXJkIHR3aWNlLiBQb2ludHMgYXJlIGEgbG95YWx0eS9yZXB1dGF0aW9uIHJlY29yZDogbm90IGEKLS0gdG9rZW4sIG5vdCB0cmFuc2ZlcmFibGUsIG5vIGNvbnZlcnNpb24gb3IgcHJvZml0IHByb21pc2UuCkNSRUFURSBUQUJMRSBJRiBOT1QgRVhJU1RTIHNlYXNvbl9wb2ludHNfZXZlbnRzICgKICBpZCBURVhUIFBSSU1BUlkgS0VZLAogIGFjY291bnRfaWQgVEVYVCBOT1QgTlVMTCBSRUZFUkVOQ0VTIGFjY291bnRzKGlkKSwKICBzZWFzb24gVEVYVCBOT1QgTlVMTCBERUZBVUxUICdzZWFzb24xJywKICBuZXR3b3JrIFRFWFQgTk9UIE5VTEwgREVGQVVMVCAnc3RhcmtuZXQtc2Vwb2xpYScKICAgIENIRUNLIChuZXR3b3JrIElOICgnc3RhcmtuZXQtc2Vwb2xpYScsICdzdGFya25ldC1tYWlubmV0JykpLAogIGtpbmQgVEVYVCBOT1QgTlVMTCwKICBjYXRlZ29yeSBURVhUIE5PVCBOVUxMCiAgICBDSEVDSyAoY2F0ZWdvcnkgSU4gKCdwcm9kdWN0JywgJ3NvY2lhbCcsICdjb21tdW5pdHknLCAncmVmZXJyYWwnKSksCiAgcG9pbnRzIElOVEVHRVIgTk9UIE5VTEwgQ0hFQ0sgKHBvaW50cyA+IDAgQU5EIHBvaW50cyA8PSAxMDAwMCksCiAgc3RhdGUgVEVYVCBOT1QgTlVMTAogICAgQ0hFQ0sgKHN0YXRlIElOICgncGVuZGluZycsICdtYXR1cmVkJywgJ2NsYXdlZF9iYWNrJywgJ3JlamVjdGVkJykpLAogIGlkZW1wb3RlbmN5X2tleSBURVhUIE5PVCBOVUxMIFVOSVFVRSwKICBldmlkZW5jZV9oYXNoIFRFWFQsCiAgcGVyaW9kX2RheSBURVhUIE5PVCBOVUxMLAogIHBlcmlvZF93ZWVrIFRFWFQgTk9UIE5VTEwsCiAgY3JlYXRlZF9hdCBJTlRFR0VSIE5PVCBOVUxMLAogIG1hdHVyZXNfYXQgSU5URUdFUiwKICBkZWNpZGVkX2F0IElOVEVHRVIsCiAgZGVjaXNpb25fcmVhc29uIFRFWFQKKTsKQ1JFQVRFIElOREVYIElGIE5PVCBFWElTVFMgaWR4X3NlYXNvbl9wb2ludHNfYWNjb3VudF9zdGF0ZQogIE9OIHNlYXNvbl9wb2ludHNfZXZlbnRzKGFjY291bnRfaWQsIHNlYXNvbiwgbmV0d29yaywgc3RhdGUpOwpDUkVBVEUgSU5ERVggSUYgTk9UIEVYSVNUUyBpZHhfc2Vhc29uX3BvaW50c19hY2NvdW50X3BlcmlvZAogIE9OIHNlYXNvbl9wb2ludHNfZXZlbnRzKGFjY291bnRfaWQsIHBlcmlvZF9kYXksIHBlcmlvZF93ZWVrLCBjYXRlZ29yeSk7CgotLSBUcmFja2VkIHNoYXJlIGxpbms6IG9wYXF1ZSBjb2RlLCBubyB3YWxsZXQgb3IgdXNlcm5hbWUgaW4gdGhlIFVSTC4KQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgc2Vhc29uX3NoYXJlX2xpbmtzICgKICBjb2RlIFRFWFQgUFJJTUFSWSBLRVksCiAgYWNjb3VudF9pZCBURVhUIE5PVCBOVUxMIFVOSVFVRSBSRUZFUkVOQ0VTIGFjY291bnRzKGlkKSwKICBjcmVhdGVkX2F0IElOVEVHRVIgTk9UIE5VTEwsCiAgZXhwaXJlc19hdCBJTlRFR0VSIE5PVCBOVUxMCik7Ci0tIENsaWNrIGRlZHVwZTogdmlzaXRvciBoYXNoIHVzZXMgYSBkYWlseS1yb3RhdGluZyBzYWx0IGlucHV0OyByYXcgSVAKLS0gYW5kIHVzZXIgYWdlbnQgYXJlIG5ldmVyIHN0b3JlZC4KQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgc2Vhc29uX3NoYXJlX2NsaWNrcyAoCiAgbGlua19jb2RlIFRFWFQgTk9UIE5VTEwgUkVGRVJFTkNFUyBzZWFzb25fc2hhcmVfbGlua3MoY29kZSksCiAgdmlzaXRvcl9oYXNoIFRFWFQgTk9UIE5VTEwsCiAgZGF5IFRFWFQgTk9UIE5VTEwsCiAgY3JlYXRlZF9hdCBJTlRFR0VSIE5PVCBOVUxMLAogIFBSSU1BUlkgS0VZIChsaW5rX2NvZGUsIHZpc2l0b3JfaGFzaCwgZGF5KQopOwoKLS0gU29jaWFsIHByb29mIHN1Ym1pc3Npb25zLiBPbmUgcm93IHBlciBub3JtYWxpemVkIHBvc3QgVVJMLCBldmVyLCBzbwotLSB0aGUgc2FtZSBwb3N0IGNhbm5vdCBiZSBjbGFpbWVkIGJ5IHR3byBhY2NvdW50cy4KQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgc2Vhc29uX3NvY2lhbF9wcm9vZnMgKAogIGlkIFRFWFQgUFJJTUFSWSBLRVksCiAgYWNjb3VudF9pZCBURVhUIE5PVCBOVUxMIFJFRkVSRU5DRVMgYWNjb3VudHMoaWQpLAogIHByb3ZpZGVyIFRFWFQgTk9UIE5VTEwsCiAga2luZCBURVhUIE5PVCBOVUxMIENIRUNLIChraW5kIElOICgnZGFpbHlfc2hhcmUnLCAnd2Vla2x5X3Bvc3QnKSksCiAgdXJsIFRFWFQgTk9UIE5VTEwsCiAgdXJsX2hhc2ggVEVYVCBOT1QgTlVMTCBVTklRVUUsCiAgZXZpZGVuY2VfaGFzaCBURVhULAogIHN0YXR1cyBURVhUIE5PVCBOVUxMCiAgICBDSEVDSyAoc3RhdHVzIElOICgndmVyaWZpZWQnLCAncGVuZGluZ192ZXJpZmljYXRpb24nLCAncmVqZWN0ZWQnKSksCiAgY3JlYXRlZF9hdCBJTlRFR0VSIE5PVCBOVUxMLAogIGRlY2lkZWRfYXQgSU5URUdFUgopOwpDUkVBVEUgSU5ERVggSUYgTk9UIEVYSVNUUyBpZHhfc2Vhc29uX3Byb29mc19hY2NvdW50CiAgT04gc2Vhc29uX3NvY2lhbF9wcm9vZnMoYWNjb3VudF9pZCwgY3JlYXRlZF9hdCBERVNDKTsKCi0tIFJlZmVycmFsczogb25lIHJlZmVycmVyIHBlciByZWZlcnJlZCBhY2NvdW50LCBldmVyLiBTdGF0ZXMgbW92ZQotLSBwZW5kaW5nIC0+IHZlcmlmaWVkIG9ubHkgYWZ0ZXIgdGhlIHJlZmVycmVkIGFjY291bnQgcmVhbGx5IHVzZXMgYQotLSB0b29sOyBwYWlkIGNvbnN1bXB0aW9uIGlzIHRyYWNrZWQgc2VwYXJhdGVseSBhbmQgbWF0dXJlcyBsYXRlci4KQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgc2Vhc29uX3JlZmVycmFsX2NvZGVzICgKICBjb2RlIFRFWFQgUFJJTUFSWSBLRVksCiAgYWNjb3VudF9pZCBURVhUIE5PVCBOVUxMIFVOSVFVRSBSRUZFUkVOQ0VTIGFjY291bnRzKGlkKSwKICBjcmVhdGVkX2F0IElOVEVHRVIgTk9UIE5VTEwKKTsKQ1JFQVRFIFRBQkxFIElGIE5PVCBFWElTVFMgc2Vhc29uX3JlZmVycmFscyAoCiAgaWQgVEVYVCBQUklNQVJZIEtFWSwKICByZWZlcnJlcl9hY2NvdW50X2lkIFRFWFQgTk9UIE5VTEwgUkVGRVJFTkNFUyBhY2NvdW50cyhpZCksCiAgcmVmZXJyZWRfYWNjb3VudF9pZCBURVhUIE5PVCBOVUxMIFVOSVFVRSBSRUZFUkVOQ0VTIGFjY291bnRzKGlkKSwKICBjb2RlIFRFWFQgTk9UIE5VTEwsCiAgc3RhdHVzIFRFWFQgTk9UIE5VTEwgREVGQVVMVCAncGVuZGluZycKICAgIENIRUNLIChzdGF0dXMgSU4gKCdwZW5kaW5nJywgJ3ZlcmlmaWVkJywgJ3JlamVjdGVkJykpLAogIHBhaWRfc3RhdHVzIFRFWFQgTk9UIE5VTEwgREVGQVVMVCAnbm9uZScKICAgIENIRUNLIChwYWlkX3N0YXR1cyBJTiAoJ25vbmUnLCAncGVuZGluZycsICd2ZXJpZmllZCcpKSwKICBjcmVhdGVkX2F0IElOVEVHRVIgTk9UIE5VTEwsCiAgdmVyaWZpZWRfYXQgSU5URUdFUiwKICBwYWlkX3ZlcmlmaWVkX2F0IElOVEVHRVIsCiAgQ0hFQ0sgKHJlZmVycmVyX2FjY291bnRfaWQgPD4gcmVmZXJyZWRfYWNjb3VudF9pZCkKKTsKQ1JFQVRFIElOREVYIElGIE5PVCBFWElTVFMgaWR4X3NlYXNvbl9yZWZlcnJhbHNfcmVmZXJyZXIKICBPTiBzZWFzb25fcmVmZXJyYWxzKHJlZmVycmVyX2FjY291bnRfaWQsIHN0YXR1cywgY3JlYXRlZF9hdCBERVNDKTsKCi0tIFNvY2lhbCBhY2NvdW50IGxpbmtzIChUZWxlZ3JhbSBmaXJzdCkuIFRoZSBzdWJqZWN0IGlkIGlzIHN0b3JlZCBhcyBhCi0tIFNIQS01MTIgaGFzaCBmb3IgdW5pcXVlbmVzcyBwbHVzIGFuIEFFUy0yNTYtR0NNIGNpcGhlcnRleHQsIGJlY2F1c2UKLS0gbWVtYmVyc2hpcCBjaGVja3MgbmVlZCB0aGUgcmF3IGlkOyBpdCBpcyBkZWNyeXB0ZWQgaW4gbWVtb3J5IG9ubHkuCkNSRUFURSBUQUJMRSBJRiBOT1QgRVhJU1RTIHNlYXNvbl9zb2NpYWxfbGlua3MgKAogIGFjY291bnRfaWQgVEVYVCBOT1QgTlVMTCBSRUZFUkVOQ0VTIGFjY291bnRzKGlkKSwKICBwcm92aWRlciBURVhUIE5PVCBOVUxMLAogIHN1YmplY3RfaGFzaCBURVhUIE5PVCBOVUxMLAogIHN1YmplY3RfZW5jIFRFWFQsCiAgc3RhdHVzIFRFWFQgTk9UIE5VTEwgQ0hFQ0sgKHN0YXR1cyBJTiAoJ3BlbmRpbmcnLCAnYWN0aXZlJywgJ3VubGlua2VkJykpLAogIGxpbmtlZF9hdCBJTlRFR0VSIE5PVCBOVUxMLAogIHVubGlua2VkX2F0IElOVEVHRVIsCiAgUFJJTUFSWSBLRVkgKGFjY291bnRfaWQsIHByb3ZpZGVyKSwKICBVTklRVUUgKHByb3ZpZGVyLCBzdWJqZWN0X2hhc2gpCik7CkNSRUFURSBUQUJMRSBJRiBOT1QgRVhJU1RTIHNlYXNvbl9saW5rX2NvZGVzICgKICBjb2RlX2hhc2ggVEVYVCBQUklNQVJZIEtFWSwKICBhY2NvdW50X2lkIFRFWFQgTk9UIE5VTEwgUkVGRVJFTkNFUyBhY2NvdW50cyhpZCksCiAgcHJvdmlkZXIgVEVYVCBOT1QgTlVMTCwKICBleHBpcmVzX2F0IElOVEVHRVIgTk9UIE5VTEwsCiAgdXNlZF9hdCBJTlRFR0VSLAogIGNyZWF0ZWRfYXQgSU5URUdFUiBOT1QgTlVMTAopOwotLSBUZWxlZ3JhbSB3ZWJob29rIHVwZGF0ZSBkZWR1cGUgKHJlcGxheXMgcmV0dXJuIHRoZSBzdG9yZWQgb3V0Y29tZSkuCkNSRUFURSBUQUJMRSBJRiBOT1QgRVhJU1RTIHNlYXNvbl90ZWxlZ3JhbV91cGRhdGVzICgKICB1cGRhdGVfaWQgSU5URUdFUiBQUklNQVJZIEtFWSwKICBwcm9jZXNzZWRfYXQgSU5URUdFUiBOT1QgTlVMTAopOwo=
+-- Season 1 points (testnet ledger, separate from credits and from any
+-- future mainnet season). One row per points event; the balance is the
+-- sum of matured rows, never a mutable counter. Idempotency keys are
+-- globally unique so a retried claim, webhook replay, or double tap can
+-- never award twice. Points are a loyalty/reputation record: not a
+-- token, not transferable, no conversion or profit promise.
+CREATE TABLE IF NOT EXISTS season_points_events (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  season TEXT NOT NULL DEFAULT 'season1',
+  network TEXT NOT NULL DEFAULT 'starknet-sepolia'
+    CHECK (network IN ('starknet-sepolia', 'starknet-mainnet')),
+  kind TEXT NOT NULL,
+  category TEXT NOT NULL
+    CHECK (category IN ('product', 'social', 'community', 'referral')),
+  points INTEGER NOT NULL CHECK (points > 0 AND points <= 10000),
+  state TEXT NOT NULL
+    CHECK (state IN ('pending', 'matured', 'clawed_back', 'rejected')),
+  idempotency_key TEXT NOT NULL UNIQUE,
+  evidence_hash TEXT,
+  period_day TEXT NOT NULL,
+  period_week TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  matures_at INTEGER,
+  decided_at INTEGER,
+  decision_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_season_points_account_state
+  ON season_points_events(account_id, season, network, state);
+CREATE INDEX IF NOT EXISTS idx_season_points_account_period
+  ON season_points_events(account_id, period_day, period_week, category);
+
+-- Tracked share link: opaque code, no wallet or username in the URL.
+CREATE TABLE IF NOT EXISTS season_share_links (
+  code TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL UNIQUE REFERENCES accounts(id),
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+-- Click dedupe: visitor hash uses a daily-rotating salt input; raw IP
+-- and user agent are never stored.
+CREATE TABLE IF NOT EXISTS season_share_clicks (
+  link_code TEXT NOT NULL REFERENCES season_share_links(code),
+  visitor_hash TEXT NOT NULL,
+  day TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (link_code, visitor_hash, day)
+);
+
+-- Social proof submissions. One row per normalized post URL, ever, so
+-- the same post cannot be claimed by two accounts.
+CREATE TABLE IF NOT EXISTS season_social_proofs (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  provider TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('daily_share', 'weekly_post')),
+  url TEXT NOT NULL,
+  url_hash TEXT NOT NULL UNIQUE,
+  evidence_hash TEXT,
+  status TEXT NOT NULL
+    CHECK (status IN ('verified', 'pending_verification', 'rejected')),
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_season_proofs_account
+  ON season_social_proofs(account_id, created_at DESC);
+
+-- Referrals: one referrer per referred account, ever. States move
+-- pending -> verified only after the referred account really uses a
+-- tool; paid consumption is tracked separately and matures later.
+CREATE TABLE IF NOT EXISTS season_referral_codes (
+  code TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL UNIQUE REFERENCES accounts(id),
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS season_referrals (
+  id TEXT PRIMARY KEY,
+  referrer_account_id TEXT NOT NULL REFERENCES accounts(id),
+  referred_account_id TEXT NOT NULL UNIQUE REFERENCES accounts(id),
+  code TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'verified', 'rejected')),
+  paid_status TEXT NOT NULL DEFAULT 'none'
+    CHECK (paid_status IN ('none', 'pending', 'verified')),
+  created_at INTEGER NOT NULL,
+  verified_at INTEGER,
+  paid_verified_at INTEGER,
+  CHECK (referrer_account_id <> referred_account_id)
+);
+CREATE INDEX IF NOT EXISTS idx_season_referrals_referrer
+  ON season_referrals(referrer_account_id, status, created_at DESC);
+
+-- Social account links (Telegram first). The subject id is stored as a
+-- SHA-512 hash for uniqueness plus an AES-256-GCM ciphertext, because
+-- membership checks need the raw id; it is decrypted in memory only.
+CREATE TABLE IF NOT EXISTS season_social_links (
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  provider TEXT NOT NULL,
+  subject_hash TEXT NOT NULL,
+  subject_enc TEXT,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'active', 'unlinked')),
+  linked_at INTEGER NOT NULL,
+  unlinked_at INTEGER,
+  PRIMARY KEY (account_id, provider),
+  UNIQUE (provider, subject_hash)
+);
+CREATE TABLE IF NOT EXISTS season_link_codes (
+  code_hash TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts(id),
+  provider TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  used_at INTEGER,
+  created_at INTEGER NOT NULL
+);
+-- Telegram webhook update dedupe (replays return the stored outcome).
+CREATE TABLE IF NOT EXISTS season_telegram_updates (
+  update_id INTEGER PRIMARY KEY,
+  processed_at INTEGER NOT NULL
+);

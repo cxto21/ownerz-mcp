@@ -234,7 +234,7 @@ describe("slice 0.6 marginal-cost classification", () => {
       expect(() => quote(id, { text: "x" }), id)
         .toThrowError(expect.objectContaining({ code: "tool_unavailable_on_network" }));
       expect(() => quote(id, { text: "x" }, "starknet-sepolia"), id)
-        .toThrowError(/runs on Starknet mainnet because it has a real provider cost\. Switch the network selector to mainnet and top up mainnet credits \(Sepolia trial credits cannot pay for it\)\. No credits were charged\./);
+        .toThrowError(/runs on Starknet mainnet because it has a real provider cost\. Switch the network selector to mainnet and top up mainnet credits \(trial credits cannot pay for it\)\. No credits were charged\./);
     }
     const mainnetQuote = quote("website_screenshot", { url: "https://example.com" }, "starknet-mainnet") as any;
     expect(mainnetQuote.credits).toBe(5);
@@ -321,7 +321,7 @@ describe("slice 0.7 objects by network (migration 0036)", () => {
   it("migration rehearsal: populated pre-0036 rows backfill to Sepolia", () => {
     const db = new DatabaseSync(":memory:");
     const files = migrationFiles();
-    applyMigrations(db, files.filter((f) => !f.startsWith("0036") && !f.startsWith("0038")));
+    applyMigrations(db, files.filter((f) => f < "0036" || (f >= "0037" && f < "0038") || (f >= "0039" && f < "0044")));
     const ts = Math.floor(Date.now() / 1000);
     db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES ('a',?,0,0,0,?)")
       .run(WALLET, ts);

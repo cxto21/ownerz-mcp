@@ -44,7 +44,11 @@ import { secretVaultPage } from "./secret-vault-page";
 import { acceptTradeRoom, addTradePortion, cancelTradeRoom, confirmTradeRoom, createTradeRoom, getTradeRoom, listTradeChatMessages, postTradeChatMessage, removeTradePortion, updateTradePortion } from "./trade-room";
 import { tradeRoomPage } from "./trade-room-page";
 import { listMarketplace, marketplacePage, reportMarketplaceDispute } from "./marketplace";
-import { blindRelayPage, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
+import { cancelMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent, disputeMarketplaceOrder, downloadMarketplaceOrder, getMarketplaceOrder, listMarketplaceSales, releaseMarketplaceOrder, releaseMarketplaceOrderIntent, resolveMarketplaceDispute, updateMarketplaceListingTerms, verifyMarketplaceOrder } from "./marketplace-orders";
+import { blindRelayPage, blindRelayUpgrade, listBlindNodes, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
+import { OWNERZ_BLIND_RELAY_JS_GZIP_BASE64 } from "./blind-relay-bundle";
+export { BlindRelayDO } from "./blind-relay-do";
+import { BODY_CAP_LARGE_BYTES, BODY_CAP_SMALL_BYTES, BODY_CAP_TEXT_BYTES, billingStatusForError, logStructuredError, readBoundedBody, readBoundedJson, readBoundedJsonOrEmpty, readBoundedText } from "./http-helpers";
 import { OWNERZ_SECRET_VAULT_JS_GZIP_BASE64 } from "./secret-vault-bundle";
 import { ownerzStarknetManifestConfig, starknetToolRegistryLinks } from "./starknet-tool-registry";
 import { assertBodyNetworkMatchesAuth, authNetwork } from "./network";
@@ -54,7 +58,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.83";
+const VERSION = "0.32.84";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -84,111 +88,6 @@ function pageOptions(env: Env, origin: string) {
     strk20HelperAddress: destination.strk20HelperAddress ?? undefined,
     paymentsEnabled: destination.paymentsEnabled,
   };
-}
-
-// Errors raised before any reservation (validation, oversize input, quote
-// failures, balance/cap checks) never charge, and must say so instead of
-// "unknown". Errors after reservation are refunded by the run wrapper and
-// keep "unknown" here because this layer cannot prove the refund landed.
-const NOT_CHARGED_CODES = new Set([
-  "insufficient_balance", "spending_cap_exceeded", "input_too_large",
-  "invalid_input", "invalid_idempotency_key", "tool_not_found",
-  "tool_not_executable", "daily_cap_reached", "provider_not_enabled",
-]);
-export function billingStatusForError(error: unknown): "not_charged" | "unknown" {
-  return error instanceof OwnerzError && NOT_CHARGED_CODES.has(error.code)
-    ? "not_charged"
-    : "unknown";
-}
-
-// Bounded request bodies (PQC best-practice: bounded inputs, fail closed).
-// Every route reads its body through readBoundedBody with a tier sized to
-// the largest legitimate payload downstream, so an oversize upload is
-// rejected before it is fully buffered or parsed, and never charged
-// (input_too_large is in NOT_CHARGED_CODES above).
-// - SMALL (256 KiB): auth, OAuth, session, keys, quotes, payment/channel
-//   creation and every other metadata-only route. The largest fields here
-//   are a 12,000-char channel-message ciphertext and a 4,000-char
-//   ML-DSA-44 public key, so 256 KiB is generous headroom.
-// - TEXT (1 MiB): routes whose payload is up to 100,000 characters of
-//   text (hosted memory, mail simulate/free-draft); worst-case JSON
-//   escaping of 100k chars stays under 1 MiB.
-// - LARGE (16 MiB): tool runs/quotes and /mcp (10 MB transcribe input is
-//   ~13.4 MB base64; 5 MB PDF/image is ~6.7 MB), mail import (one 5 MB
-//   PDF attachment as base64), paid-file-unlock create and channel file
-//   upload (20 ciphertext chunks x 360,000 chars = 7.2 MB).
-export const BODY_CAP_SMALL_BYTES = 256 * 1024;
-export const BODY_CAP_TEXT_BYTES = 1024 * 1024;
-export const BODY_CAP_LARGE_BYTES = 16 * 1024 * 1024;
-
-export async function readBoundedBody(request: Request, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
-  const tooLarge = () => new OwnerzError(
-    "input_too_large", `Request body exceeds ${maxBytes} bytes`, 413);
-  // Fast-fail on a declared length before reading any of the body.
-  const declared = request.headers.get("content-length");
-  if (declared !== null && /^\d+$/.test(declared.trim())
-      && Number(declared) > maxBytes) {
-    await request.body?.cancel().catch(() => undefined);
-    throw tooLarge();
-  }
-  if (!request.body) return new Uint8Array(0);
-  // Streaming cap: a missing or lying Content-Length cannot buffer more
-  // than maxBytes; the stream is cancelled as soon as the cap is crossed.
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => undefined);
-      throw tooLarge();
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-  return bytes;
-}
-
-export async function readBoundedText(request: Request, maxBytes: number): Promise<string> {
-  return new TextDecoder().decode(await readBoundedBody(request, maxBytes));
-}
-
-export async function readBoundedJson<T = unknown>(request: Request, maxBytes: number): Promise<T> {
-  return JSON.parse(await readBoundedText(request, maxBytes)) as T;
-}
-
-// Routes that historically treated a missing/malformed JSON body as {}
-// keep that behavior, but an oversize body must fail closed, not be
-// swallowed into an empty object.
-export async function readBoundedJsonOrEmpty(
-  request: Request, maxBytes: number,
-): Promise<Record<string, any>> {
-  try {
-    return await readBoundedJson<Record<string, any>>(request, maxBytes);
-  } catch (error) {
-    if (error instanceof OwnerzError) throw error;
-    return {};
-  }
-}
-
-// Bounded structured error log: error name plus a truncated, single-line
-// message only. Raw error objects can carry request data, tokens, or
-// provider payloads and are never logged.
-export function logStructuredError(scope: string, error: unknown): void {
-  const name = error instanceof Error ? error.name : typeof error;
-  const message = error instanceof Error ? error.message : "";
-  console.error(JSON.stringify({
-    level: "error",
-    scope,
-    error_name: name.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 64),
-    // Generic bearer/field redaction: a session key echoed by a provider
-    // or model into an error message must never reach Worker logs.
-    message: redactSecrets(message).replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 200),
-  }));
 }
 
 function jsonError(error: unknown, requestId: string = crypto.randomUUID()) {
@@ -225,6 +124,10 @@ app.use("*", async (c, next) => {
   const requestId = c.req.header("x-request-id") || crypto.randomUUID();
   c.header("x-request-id", requestId);
   await next();
+  // 101 WebSocket upgrades (Blind Relay) carry immutable headers;
+  // mutating them throws and kills the socket. The upgrade response
+  // has no body to protect, so header policy skips it.
+  if (c.res.status === 101) return;
   applySecurityHeaders(c.res.headers);
   // HTML and API responses are never cached: a stale cached page once
   // hid the one-time API-key popup fix, and key/session responses must
@@ -334,10 +237,85 @@ app.get("/season-1", (c) => c.html(seasonPage(new URL(c.req.url).origin)));
 app.get("/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.html(await marketplacePage(c.env,u.origin,u.searchParams.get("q")??"",net)); });
 app.get("/api/marketplace", async (c) => { const u=new URL(c.req.url); const net=u.searchParams.get("network")==="mainnet"?"starknet-mainnet":"starknet-sepolia"; return c.json(await listMarketplace(c.env,u.searchParams.get("q")??"",net)); });
 app.post("/api/marketplace/:id/dispute", async (c) => c.json(await reportMarketplaceDispute(c.env,c.req.param("id"),(await c.req.json().catch(()=>({}))) as Record<string,unknown>)));
+// Marketplace multi-buyer orders (migration 0045, Sepolia pilot gated
+// in src/marketplace-orders.ts until CheckoutV3 config is present).
+app.post("/api/marketplace/listings/:id/orders", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const auth = await authenticate(c.env, c.req.raw).catch(() => null);
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
+    return c.json(await createMarketplaceOrder(c.env, c.req.param("id"), body, new URL(c.req.url).origin, auth));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/marketplace/listings/:id/terms", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await updateMarketplaceListingTerms(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/marketplace/sales", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listMarketplaceSales(c.env, auth, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/marketplace/orders/:id", async (c) => {
+  try {
+    const auth = await authenticate(c.env, c.req.raw).catch(() => null);
+    return c.json(await getMarketplaceOrder(c.env, c.req.param("id"),
+      { claim_token: c.req.header("x-ownerz-claim-token") ?? "" }, new URL(c.req.url).origin, auth));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/marketplace/orders/:id/intent", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await createMarketplaceOrderIntent(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/marketplace/orders/:id/intent/release", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await releaseMarketplaceOrderIntent(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/marketplace/orders/:id/verify", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await verifyMarketplaceOrder(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/marketplace/orders/:id/download", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "channel_file_per_ip", clientIp(c.req.raw), {});
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
+    return c.json(await downloadMarketplaceOrder(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/marketplace/orders/:id/dispute", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await disputeMarketplaceOrder(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/marketplace/orders/:id/cancel", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
+    return c.json(await cancelMarketplaceOrder(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
 app.get("/blind-relay", (c) => c.html(blindRelayPage()));
-app.post("/api/blind-relay/nodes", async (c) => { const auth=requireAuth(await authenticate(c.env,c.req.raw)); return c.json(await registerBlindNode(c.env,auth,(await c.req.json()) as Record<string,unknown>)); });
-app.post("/api/blind-relay/messages", async (c) => { const auth=requireAuth(await authenticate(c.env,c.req.raw)); return c.json(await sendBlindMessage(c.env,auth,(await c.req.json()) as Record<string,unknown>)); });
-app.get("/api/blind-relay/nodes/:id/messages", async (c) => { const auth=requireAuth(await authenticate(c.env,c.req.raw)); return c.json(await pollBlindMessages(c.env,auth,c.req.param("id"))); });
+app.get("/assets/blind-relay.js", () => new Response(new Blob([fromBase64(OWNERZ_BLIND_RELAY_JS_GZIP_BASE64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }));
+app.post("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await registerBlindNode(c.env, auth, await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES))); } catch (error) { return jsonError(error); } });
+app.get("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await listBlindNodes(c.env, auth)); } catch (error) { return jsonError(error); } });
+app.get("/api/blind-relay/ws", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return await blindRelayUpgrade(c.env, auth, c.req.raw); } catch (error) { return jsonError(error); } });
+app.post("/api/blind-relay/messages", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await sendBlindMessage(c.env, auth, await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_TEXT_BYTES))); } catch (error) { return jsonError(error); } });
+app.get("/api/blind-relay/nodes/:id/messages", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await pollBlindMessages(c.env, auth, c.req.param("id"))); } catch (error) { return jsonError(error); } });
 app.get("/vault", (c) => c.html(secretVaultPage(new URL(c.req.url).origin)));
 app.get("/trade", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin)));
 app.get("/trade/:id", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin, c.req.param("id"))));
@@ -1230,6 +1208,20 @@ app.post("/api/operator/escrow-release", async (c) => {
       txHash: String(body.tx_hash ?? ""),
       dryRun: body.dry_run === true,
     }));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/operator/marketplace/disputes/:id/resolve", async (c) => {
+  try {
+    await requireOperator(c.env, c.req.raw);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await resolveMarketplaceDispute(c.env, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/operator/marketplace/orders/:id/release", async (c) => {
+  try {
+    await requireOperator(c.env, c.req.raw);
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES);
+    return c.json(await releaseMarketplaceOrder(c.env, c.req.param("id"), body));
   } catch (error) { return jsonError(error); }
 });
 app.get("/api/mainnet/owner-action", async (c) => {
