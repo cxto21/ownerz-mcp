@@ -104,3 +104,21 @@ holders can start payment or download.
   button. Save it: it is the receipt for re-downloading within the
   window (expiry or 7 days after payment, with the password if set).
   Ownerz stores only its hash and cannot re-issue it.
+
+## Accepted assets (multi-asset, v0.32.93)
+
+Sellers price in USD and select `accepted_assets` (any of `USDC`,
+`STRK`; default both in the web UI, `[currency]` for legacy API
+callers). The buyer chooses one accepted asset at order/intent time
+(`asset`); choosing none when several are accepted fails with
+`asset_required`, choosing an unaccepted asset with
+`asset_not_accepted`, and no sales slot is reserved for a failed
+choice. Exact token amount is quoted before signing:
+`GET /api/unlock/:id/quote?asset=STRK` and
+`GET /api/pay/:id/quote?asset=USDC`. USDC is 1:1 with the USD price;
+STRK uses the live rate plus a disclosed 1% buffer, rounded up.
+Public and private STRK20 modes work with either asset. Fixed
+`amount_token` listings stay single-asset. Legacy listings keep
+their single legacy currency (migrations 0052/0053 backfill, never
+widen). The chosen asset is snapshotted on the order and cannot be
+switched at intent time; cancel and re-order to change it.
