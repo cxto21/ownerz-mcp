@@ -86,6 +86,12 @@ a pack paid before that is honored until expiry.
 Hosted memory (paid by size x retention, ML-KEM-768 hybrid envelope):
 quote_hosted_memory, remember_hosted, recall_hosted,
 list_hosted_memories, extend_hosted_memory, forget_hosted.
+Project Memory (account+network boards at /projects; small writes free, larger writes 1 credit per started 10 KB; reads/search/export free; plaintext in Ownerz storage, not end-to-end encrypted, never for secrets):
+quote_project_memory, create_project, list_projects, get_project_board,
+update_project, delete_project, create_project_item, list_project_items,
+get_project_item, update_project_item, move_project_task, delete_project_item,
+list_project_inbox, answer_project_question, search_project_memory,
+export_project_memory (backlog-compatible markdown). HTTP: /api/project-memory/*.
 Proton Mail: link_proton_email, proton_status, free_mail_order_draft,
 import_mail_order, get_mail_order, list_mail_orders, approve_mail_order,
 reject_mail_order, mail_result_draft. Orders execute only after explicit
@@ -108,7 +114,10 @@ Paid: pdf_to_text, pdf_to_markdown, text_to_pdf, markdown_to_pdf,
 redact_pii, summarize, remove_background, image_resize, ocr_image, transcribe_video,
 website_screenshot, zor_proxy.
 Free (size/rate limited): verify_receipt, clean_metadata, secret_scan,
-detect_pii, json_validate_repair, extract_palette, qr_generate,
+detect_pii, json_validate_repair, jwt_decode, regex_test, text_diff,
+cron_explain, csv_json_convert, url_safety_check (developer pack; JWT
+decode accepts no key and never verifies signatures, URL check never
+fetches), extract_palette, qr_generate,
 cert_search (crt.sh via Ownerz proxy), wikipedia_search (Wikipedia via Ownerz proxy, official Wikimedia API, CC BY-SA 4.0 attribution), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz ERC-8257-style tools plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits; no Starknet registry yet), get_balance.
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
@@ -183,4 +192,4 @@ are E2E ciphertext-only. Paid file unlock escrows the wrapped key
 remain classical. Never ask for a STRK20 viewing key, Proton password,
 seed or private key.
 Marketplace: /marketplace listed creator files, SHA-256 search, 2.1% commission.
-Blind Relay: /blind-relay ciphertext-only ML-KEM node relay.
+Blind Relay: /blind-relay ciphertext-only ML-KEM-768 browser-node relay; same-account pdf_to_text jobs over WebSocket (/api/blind-relay/ws), PQC only, Ownerz never sees the PDF or extracted text. Protocol: docs/blind-relay.md in the repo.

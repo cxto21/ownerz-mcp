@@ -22,6 +22,7 @@ execution:
 | `src/tools/summarize.ts` | `summarize` | hosted sandbox |
 | `src/tools/get-balance.ts` | `get_balance` | account, no content |
 | `src/tools/private-brain.ts` | `context_status`, `context_search`, `context_pack`, `remember`, `recall`, `forget`, `export_context` | local agent |
+| `src/tools/developer-pack.ts` | `jwt_decode`, `regex_test`, `text_diff`, `cron_explain`, `csv_json_convert`, `url_safety_check` | hosted sandbox, free |
 
 `src/tools/registry.ts` is the only import surface for the core: it exposes
 `TOOLS`, `findTool`, `searchTools`, `quoteCredits`, and
@@ -78,8 +79,25 @@ does not spawn infrastructure.
 | Extractive scoring | `summarize`: sentence frequency scoring, no external AI provider |
 
 Free hosted tools (`verify_receipt`, `clean_metadata`, `secret_scan`,
-`detect_pii`, `json_validate_repair`) are regular tool modules in the same
-registry with zero-credit quotes and smaller input limits.
+`detect_pii`, `json_validate_repair`, and the developer pack
+`jwt_decode`, `regex_test`, `text_diff`, `cron_explain`,
+`csv_json_convert`, `url_safety_check`) are regular tool modules in the
+same registry with zero-credit quotes and smaller input limits. The
+developer pack is deterministic and provider-free: `jwt_decode` accepts
+no key material and never verifies signatures, and `url_safety_check`
+is a static analysis that never fetches the URL.
+
+Project Memory (`src/project-memory.ts`, page `src/project-memory-page.ts`
+at `/projects`, migration `0049_project_memory.sql`) is the one
+account-state family beside the catalog: account+network-scoped boards
+(tasks, decisions, docs, milestones, ask/answer inbox) in D1, served
+over MCP (`quote_project_memory`, `create_project`, `create_project_item`,
+`get_project_board`, `search_project_memory`, `export_project_memory`,
+and the rest of the board verbs) and HTTP (`/api/project-memory/*`)
+from the same core. Small writes are free; larger writes price by size
+(see `docs/pricing.md` and `docs/project-memory.md`). Board content is
+plaintext in Ownerz storage so boards can render and search — not
+end-to-end encrypted, and never for secrets (that is Secret Vault).
 
 ## Plaintext, retention, limits
 

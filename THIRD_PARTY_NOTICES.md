@@ -8,6 +8,8 @@ Runtime dependencies retain their own licences: Cloudflare Agents SDK (MIT), Mod
 
 Browser-loaded components, fetched on demand by the web app and not bundled in the Worker: almostnode (MIT) powers the Ownerz Node local runner; ffmpeg.wasm (@ffmpeg/ffmpeg MIT wrapper, @ffmpeg/core GPL-3.0-or-later build of FFmpeg) powers local MP4-to-MP3 conversion. Their licences apply to those components.
 
+Project-pattern reference: Backlog.md (MrLesk/Backlog.md), MIT License. Project Memory's markdown export is backlog-compatible in concept (frontmatter task/decision/doc/milestone files); it is a clean-room Ownerz implementation with no Backlog.md source code, UI, or assets copied or bundled, and no connection to that project.
+
 Wikipedia content: article extracts returned by `wikipedia_search` come
 from Wikipedia contributors via the official Wikimedia Action API and are
 licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/);

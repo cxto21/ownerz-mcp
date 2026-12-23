@@ -58,6 +58,7 @@ for that job size.
 | secret_scan | Free | 50,000 chars, 200 findings | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | detect_pii | Free | 50,000 chars, 200 findings | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | json_validate_repair | Free | 50,000 chars | <USD 0.0001 | quota-bounded | 100 / 2,000 |
+| developer pack (`jwt_decode`, `regex_test`, `text_diff`, `cron_explain`, `csv_json_convert`, `url_safety_check`) | Free | JWT 8,192 chars (no key, signature never verified); regex pattern 512 / sample 5,000 chars; diff 20,000 chars per side; cron 200 chars, next 1-20 runs; CSV/JSON 50,000 chars; URL 2,048 chars, static check, never fetched | <USD 0.0001 deterministic, no provider | quota-bounded | 100 / 2,000 each |
 | extract_palette (hosted) | Free | 2 MB PNG, 4096px/side, 16 MP, 200k samples | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | qr_generate | Free | 2,000 chars, 1024px | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | invoice_pdf | 8 credits | 1-50 items, exact decimal totals | ~USD 0 deterministic | profitable | default |
@@ -72,6 +73,7 @@ for that job size.
 | Private Brain (7 tools) | Free, local | User-owned vault on user device | USD 0 to Ownerz | n/a | local |
 | hosted_memory (remember_hosted) | from 4 credits | 3 base + 1 per started 10 KB per started 30 days; retention 7/30/90/365 days, 100k chars max, 5 MB / 500 memories per account | <USD 0.0001 (100 KB x 365d D1) | >99.9% | 100 / 2,000 creates |
 | secret_vault (store_secret) | from 10 credits | 10 first 30 days, +5 per extra started 30 days; retention 30/90/365; caps 100 secrets / 1 MB ciphertext, 64 KB envelope | <USD 0.0001 | >99.9% | account caps |
+| project_memory | Free small writes | reads/search/export/moves/answers/deletes free; writes up to 2 KB free, larger writes 1 credit per started 10 KB; caps 20 projects, 1,000 items/project, 2,000 items / 5 MB per account per network | <USD 0.0001 | >99.9% | 500 / 10,000 writes |
 | extend_hosted_memory | from 4 credits | +30/90/365 days, same size x time formula | <USD 0.0001 | >99.9% | grace 7 days |
 | responsive_preview | Free, local | 5 fixed widths, direct iframes, no proxy | USD 0 to Ownerz | n/a | local |
 | mp4_to_mp3 | Free, local | 200 MB, 30 minutes, ffmpeg.wasm in tab only | USD 0 to Ownerz | n/a | local |

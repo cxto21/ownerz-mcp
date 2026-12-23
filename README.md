@@ -110,6 +110,7 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `secret_scan` | Find secret-looking values without returning them | 0 | sandbox |
 | `detect_pii` | Report PII types/locations without echoing values | 0 | sandbox |
 | `json_validate_repair` | Validate and deterministically repair common JSON issues | 0 | sandbox |
+| `jwt_decode` / `regex_test` / `text_diff` / `cron_explain` / `csv_json_convert` / `url_safety_check` | Developer pack: JWT structure check (no key accepted, signature never verified), ReDoS-screened regex test, bounded text diff, cron explainer with next runs, CSV/JSON conversion, static URL safety check (never fetched) | 0 | sandbox |
 | `extract_palette` | Dominant PNG colors with hex/RGB/share; any format locally in `/app` | 0 | sandbox / local |
 | `remove_background` (Mainnet only) | Foreground cutout (transparent PNG) via Cloudflare Images | 5 | processor |
 | `pdf_to_markdown` | PDF as Markdown with headings/lists/page breaks | 10 + 2 per 100 KB | sandbox |
@@ -127,6 +128,7 @@ quote first, the amount is reserved, and it settles or refunds exactly once.
 | `context_status` / `context_search` / `context_pack` | Ownerz Private Brain: local search over a user-owned vault with citations | 0 local | local |
 | `remember` / `recall` / `forget` / `export_context` | Ownerz Private Brain memory with provenance, user-owned vault | 0 local | local |
 | `remember_hosted` / `recall_hosted` / `extend_hosted_memory` | Hosted encrypted memory, priced by size x retention time, expiry warnings + grace | from 4 | hosted |
+| `create_project` / `create_project_item` / `get_project_board` / `export_project_memory` | Project Memory boards at /projects: kanban tasks, decisions, docs, milestones, ask/answer inbox, search, backlog-compatible markdown export | free small writes | hosted |
 
 Privacy levels:
 
