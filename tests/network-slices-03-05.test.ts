@@ -80,7 +80,7 @@ const BASE_MIGRATIONS = [
   "0005_security_ops.sql", "0006_checkout_payments.sql",
   "0007_private_strk20_topups.sql", "0008_topup_currencies.sql",
   "0009_web_sessions.sql", "0010_escrow_releases.sql",
-  "0011_payment_links.sql", "0023_oauth.sql", "0025_api_key_kinds.sql",
+  "0011_payment_links.sql", "0052_marketplace_accepted_assets.sql", "0023_oauth.sql", "0025_api_key_kinds.sql",
   "0032_account_balances_by_network.sql",
 ];
 const SLICE_MIGRATIONS = [
