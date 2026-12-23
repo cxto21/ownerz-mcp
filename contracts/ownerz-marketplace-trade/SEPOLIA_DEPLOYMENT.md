@@ -137,3 +137,45 @@ execute_split `0x049b4c4dc7401b3c4fced7fd79adf805fa48b2bf79de185e1b9f15b07db38b8
 order status RELEASED, seller received exactly 979000 atomic USDC
 (97.9%). Private STRK20 paths and trade public settle with a second
 signer remain pending real-wallet verification. Unaudited.
+
+## Second lab wallet + trade settle, 2026-12-23 (Sepolia only)
+
+Second lab account `ownerz-sepolia-lab2`
+(`0x2d8851417d20ccbe85f5ed7b620ca2430ba46dde1ec3fe26c760a35fa5a7c75`,
+key only in the local accounts file, mode 600) created, funded from the
+deployer with 5 test STRK + 2 test USDC (tx
+`0x26b295b028356a30cf1d34eb86e6278a20187192d087722ec29139f1ed197ef`),
+account deployed (tx
+`0x52920c1c2e128969dcbf2d864749ac0a8e625f47e8c2d2a6ffc4a0a95ec2162`).
+
+Trade public settle with two signers verified: trade
+`0x50ea1fb65300a254430c5c29ce78a74beb047276a39f0e1d04bb61626abc1e3`,
+0.1 USDC each side, recipients swapped. Create
+`0x462a6655b7468239bef5ad719ad5f33c9d3be1fd7cc268a30335477f46dc5b`,
+lock A `0x418c40a2bd85f7d480f08b57903fdfae4066d49e5a09d9fe26f6601e9e9b3c0`,
+lock B `0x1d74ac3cd78f6463023ef85bf47919474164632aa628e0127f21c6efbdc98d3`,
+confirm A `0xae340c1236dce353c6e93cafaa40bf0686326d7f8aaa13420eda3fcf4ff68e`,
+confirm B `0x62c0e9b7a36541f1c9c950268c9a8760ad154ca3526f289b953e2cbea89c827`,
+settle by lab2
+`0x7c1e7016fc47c79d055ff39c07d318afba7cee18e493437de2736aec3aa6ff4`;
+`get_trade` status = 2 (SETTLED), each side received exactly 100000
+atomic USDC at settle.
+
+Marketplace with lab2 as buyer verified: order `0x1a2a4a093e5abc`,
+0.5 USDC, policy 1, seller = deployer. Pay
+`0x6aed570fe5d8e4cc843f898e5d6a3f21649b0e6b7bbc3f68cf265ee871dd9e3`,
+confirm `0x4e7505991ac918f2c6697e929e4cd3bce4bb99c3233f2b5d78fc048f2abea7c`,
+authorize `0x7c81b642526e643a179b15a5aa715cf0e6d474b675c2efcf40146772a86938b`,
+execute_split
+`0x47549005ef50130932d746b37ea69f4e99680238e05d03b49e89838e6c58c97`;
+status RELEASED (seller = fee recipient in lab wiring, so the deployer
+received the full 500000 atomic: 489500 seller + 10500 fee).
+
+Private STRK20 path: direct `privacy_invoke` calls to both helpers
+from a non-pool caller are rejected on-chain (`only pool` guard).
+Shielding itself cannot be run headlessly: deposits require
+StarkWare-administered screening and the wallet-held viewing
+key/proving in a real STRK20 wallet (Ready/Xverse), per
+`docs/strk20-sepolia.md`. Lab2 therefore holds public test funds only;
+no shielded balance was created and no private settle is claimed.
+No mainnet transaction was sent.
