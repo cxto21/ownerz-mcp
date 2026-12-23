@@ -118,7 +118,7 @@ redact_pii, summarize, remove_background, image_resize, ocr_image, transcribe_vi
 website_screenshot, zor_proxy.
 Free (size/rate limited): verify_receipt, clean_metadata, secret_scan,
 detect_pii, json_validate_repair, extract_palette, qr_generate,
-cert_search (crt.sh via Ownerz proxy), wikipedia_search (Wikipedia via Ownerz proxy, official Wikimedia API, CC BY-SA 4.0 attribution), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz tools registered in the Ownerz Starknet Cairo registry on mainnet and Sepolia, ERC-8257 semantics mapped to Cairo; plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits), get_balance.
+cert_search (crt.sh via Ownerz proxy), invoice_pdf (8 credits, exact decimal totals, not tax/legal advice), file_reputation (SHA-256 only, CIRCL hashlookup CC-BY; Team Cymru MHR gated by its non-commercial terms; unknown does not mean safe), wikipedia_search (Wikipedia via Ownerz proxy, official Wikimedia API, CC BY-SA 4.0 attribution), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz tools registered in the Ownerz Starknet Cairo registry on mainnet and Sepolia, ERC-8257 semantics mapped to Cairo; plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits), get_balance.
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
