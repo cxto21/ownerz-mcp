@@ -68,9 +68,13 @@ describe("secret vault server gate", () => {
 
   it("quotes PQC by default and prices retention", () => {
     expect(quoteSecretVault({}).layer).toBe("pqc");
-    expect(secretVaultCredits(30)).toBe(10);
-    expect(secretVaultCredits(90)).toBe(20);
-    expect(secretVaultCredits(365)).toBe(70);
+    // Size x retention: 6 record + 2 per started 4K chars per 30 days.
+    expect(secretVaultCredits(30, 2048)).toBe(8);
+    expect(secretVaultCredits(90, 2048)).toBe(12);
+    expect(secretVaultCredits(365, 2048)).toBe(32);
+    expect(secretVaultCredits(30, 16384)).toBe(14);
+    expect(secretVaultCredits(30, 65536)).toBe(38);
+    expect(secretVaultCredits(365, 65536)).toBe(422);
     expect(() => quoteSecretVault({ policy: "classical" })).toThrow(/explicit/);
   });
 
