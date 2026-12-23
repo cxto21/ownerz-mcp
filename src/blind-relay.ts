@@ -11,6 +11,7 @@ import {
   BLIND_RELAY_ALG, BLIND_RELAY_NODE_ID_RE, ML_KEM_768_PUBLIC_KEY_BYTES,
   isBase64OfBytes,
 } from "./blind-relay-protocol";
+import { authNetwork } from "./network";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
 export { BLIND_RELAY_ALG };
@@ -18,6 +19,12 @@ export { BLIND_RELAY_ALG };
 const now = () => Math.floor(Date.now() / 1000);
 const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
 const MAX_NODES_PER_ACCOUNT = 8;
+// Legacy mailbox bounds: retained ciphertext per account is capped
+// and expired/delivered rows are deleted on send and poll, so the
+// compatibility surface cannot fill storage.
+export const BLIND_RELAY_LEGACY_MAX_MESSAGES_PER_ACCOUNT = 100;
+export const BLIND_RELAY_LEGACY_MAX_CIPHERTEXT_CHARS_PER_ACCOUNT = 8 * 1024 * 1024;
+const LEGACY_MESSAGE_TTL_SECONDS = 3600;
 
 /** SHA-512 fingerprint of the node public key, for out-of-band
  * pinning: the requester can compare it with the value the node tab
@@ -78,6 +85,19 @@ export async function listBlindNodes(env: Env, auth: AuthContext) {
 // Legacy ciphertext mailbox (pre-DO surface). Kept for compatibility,
 // tightened to same-account: previously any account could post to any
 // node id. New integrations should use the WebSocket job protocol.
+
+/** Delete this account's expired/delivered mailbox rows, bounded. */
+async function cleanupBlindMailbox(env: Env, accountId: string): Promise<void> {
+  await env.DB.prepare(
+    `DELETE FROM blind_relay_messages WHERE id IN (
+       SELECT m.id FROM blind_relay_messages m
+         JOIN blind_relay_nodes n ON n.id = m.node_id
+        WHERE n.account_id = ?
+          AND (m.expires_at <= ? OR m.delivered_at IS NOT NULL)
+        LIMIT 500)`,
+  ).bind(accountId, now()).run().catch(() => undefined);
+}
+
 export async function sendBlindMessage(env: Env, auth: AuthContext, input: Record<string, unknown>) {
   const nodeId = String(input.node_id ?? "");
   const ciphertext = String(input.ciphertext ?? "");
@@ -88,26 +108,48 @@ export async function sendBlindMessage(env: Env, auth: AuthContext, input: Recor
     "SELECT id FROM blind_relay_nodes WHERE id = ? AND account_id = ? AND revoked_at IS NULL",
   ).bind(nodeId, auth.accountId).first();
   if (!node) throw new OwnerzError("not_found", "Node not found", 404);
+  await cleanupBlindMailbox(env, auth.accountId);
   const messageId = newId("relay");
   const ts = now();
-  await env.DB.prepare(
-    "INSERT INTO blind_relay_messages (id, node_id, ciphertext, alg, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
-  ).bind(messageId, nodeId, ciphertext, BLIND_RELAY_ALG, ts, ts + 3600).run();
-  return { message_id: messageId, expires_at: ts + 3600, ciphertext_only: true };
+  // Atomic per-account cap: retained count and ciphertext chars are
+  // checked in the insert statement itself.
+  const inserted = await env.DB.prepare(
+    `INSERT INTO blind_relay_messages (id, node_id, ciphertext, alg, created_at, expires_at)
+     SELECT ?, ?, ?, ?, ?, ?
+      WHERE (SELECT COUNT(*) FROM blind_relay_messages m
+               JOIN blind_relay_nodes n ON n.id = m.node_id
+              WHERE n.account_id = ?) < ?
+        AND (SELECT COALESCE(SUM(LENGTH(m.ciphertext)), 0)
+               FROM blind_relay_messages m
+               JOIN blind_relay_nodes n ON n.id = m.node_id
+              WHERE n.account_id = ?) + ? <= ?`,
+  ).bind(messageId, nodeId, ciphertext, BLIND_RELAY_ALG, ts, ts + LEGACY_MESSAGE_TTL_SECONDS,
+    auth.accountId, BLIND_RELAY_LEGACY_MAX_MESSAGES_PER_ACCOUNT,
+    auth.accountId, ciphertext.length,
+    BLIND_RELAY_LEGACY_MAX_CIPHERTEXT_CHARS_PER_ACCOUNT).run();
+  if (!inserted.meta.changes) {
+    throw new OwnerzError("mailbox_cap_reached",
+      "Blind Relay mailbox cap reached for this account. Poll or wait for expiry.", 429);
+  }
+  return { message_id: messageId, expires_at: ts + LEGACY_MESSAGE_TTL_SECONDS, ciphertext_only: true };
 }
 
 export async function pollBlindMessages(env: Env, auth: AuthContext, nodeId: string) {
+  await cleanupBlindMailbox(env, auth.accountId);
   const rows = await env.DB.prepare(
     `SELECT m.id, m.ciphertext, m.alg, m.expires_at
        FROM blind_relay_messages m
        JOIN blind_relay_nodes n ON n.id = m.node_id
       WHERE m.node_id = ? AND n.account_id = ? AND m.delivered_at IS NULL AND m.expires_at > ?
       ORDER BY m.created_at LIMIT 20`,
-  ).bind(nodeId, auth.accountId, now()).all();
+  ).bind(nodeId, auth.accountId, now()).all<{ id: string }>();
   if (rows.results.length) {
+    // Delete exactly the delivered rows: ciphertext does not linger
+    // after delivery, and undelivered rows past the page stay queued.
+    const placeholders = rows.results.map(() => "?").join(", ");
     await env.DB.prepare(
-      "UPDATE blind_relay_messages SET delivered_at = ? WHERE node_id = ? AND delivered_at IS NULL",
-    ).bind(now(), nodeId).run();
+      `DELETE FROM blind_relay_messages WHERE id IN (${placeholders})`,
+    ).bind(...rows.results.map((row) => row.id)).run();
   }
   await env.DB.prepare(
     "UPDATE blind_relay_nodes SET last_seen_at = ? WHERE id = ? AND account_id = ?",
@@ -144,6 +186,8 @@ export async function blindRelayUpgrade(env: Env, auth: AuthContext, request: Re
   const headers = new Headers(request.headers);
   headers.set("x-ownerz-account-id", auth.accountId);
   headers.set("x-ownerz-role", role);
+  headers.set("x-ownerz-network", authNetwork(auth));
+  headers.set("x-ownerz-api-key-id", auth.apiKeyId);
   if (role === "node") headers.set("x-ownerz-node-id", nodeId);
   else headers.delete("x-ownerz-node-id");
   const stub = env.BLIND_RELAY.get(env.BLIND_RELAY.idFromName(auth.accountId));
@@ -154,7 +198,8 @@ export function blindRelayPage(): string {
   return pageShell("Blind Relay", "/blind-relay", `<main class="br">
 <p class="tag">// Blind Relay</p>
 <h1>Zero-plaintext relay.</h1>
-<p class="lede">Your browser tab is the node. It holds an ML-KEM-768 private key in memory only, decrypts
+<p class="lede">Jobs cost 2 credits + 1 per started MiB (max 7), refunded if no result is produced.
+Your browser tab is the node. It holds an ML-KEM-768 private key in memory only, decrypts
 <code>pdf_to_text</code> jobs locally, extracts the text here, and seals the result back to the requester.
 Ownerz routes ciphertext chunks only: no PDF, no extracted text, no private key ever reaches the server.
 Metadata such as timing and size remains visible; content does not. Same account only, PQC only, no fallback.</p>
