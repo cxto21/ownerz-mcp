@@ -1596,7 +1596,7 @@ async function runPanel(tool, scope) {
       (data.credits ? ", " + data.credits + " credits" : ", no Ownerz credits") + ")";
   } else if (tool.id === "payment_links") {
     data = await fetchJson("/api/payment-links", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ amount_usd: paramValue("amount_usd", tool.id).trim(), currency: paramValue("currency", tool.id),
+      body: JSON.stringify({ amount_usd: paramValue("amount_usd", tool.id).trim(), accepted_assets: paramValue("accepted_assets", tool.id).split(","),
         mode: paramValue("mode", tool.id), note: paramValue("note", tool.id) || undefined,
         expires_in_seconds: Number(paramValue("ttl", tool.id)) }) });
     url = data.url;
@@ -1690,7 +1690,7 @@ async function runPanel(tool, scope) {
     data = await fetchJson("/api/paid-file-unlocks", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ title: paramValue("title", tool.id).trim(),
         description: paramValue("description", tool.id) || undefined,
-        amount_usd: paramValue("amount_usd", tool.id).trim(), currency: paramValue("currency", tool.id),
+        amount_usd: paramValue("amount_usd", tool.id).trim(), accepted_assets: paramValue("accepted_assets", tool.id).split(","),
         mode: paramValue("mode", tool.id), expires_in_seconds: Number(paramValue("ttl", tool.id) || 604800),
         plaintext_size: file.size, metadata_ciphertext: meta.ciphertext, metadata_iv: meta.iv,
         file_key_base64: b64(rawKey), chunks, ...passwordGate,
