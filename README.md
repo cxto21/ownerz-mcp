@@ -309,8 +309,7 @@ operated by Exponencial INC SAS under the low caps above.)
   cryptography today. PQC-first whenever client and technology support
   it; hybrid is transition, classical-only is an explicit labeled
   fallback, and versioned crypto-agility keeps Ownerz from ever being
-  the bottleneck to the PQC transition. Full layer table:
-  [docs/pqc.md](docs/pqc.md).
+  the bottleneck to the PQC transition. Full layer table: [docs/pqc.md](docs/pqc.md) and [SECURITY.md](SECURITY.md).
 - **No custody of user secrets.** Ownerz never asks for a STRK20 viewing
   key, a wallet private key, or a Proton password. Self-hosters hold their
   own operator secrets; users hold theirs.
