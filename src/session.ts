@@ -7,7 +7,8 @@ import { credentialNetwork, type Network } from "./network";
  * adapted to Starknet SNIP-12: the wallet signs a single-use, server-side
  * nonce challenge once; the server then issues a revocable session behind
  * an httpOnly cookie. Reconnecting restores the account without signing.
- * Signing again is required only when the session expires, is revoked
+ * Sliding renewal is capped at 30 days from creation. Signing again is
+ * required when that absolute cap or the idle expiry is reached, is revoked
  * (disconnect, key revoke/rotate, account deletion), on a new device, or
  * for sensitive actions after the step-up window (see requireFreshSignature).
  *
@@ -21,6 +22,8 @@ import { credentialNetwork, type Network } from "./network";
  */
 export const SESSION_COOKIE = "ownerz_session";
 export const SESSION_TTL_SECONDS = 7 * 24 * 3600;
+/** Hard ceiling from creation; sliding renewal can never pass it. */
+export const SESSION_ABSOLUTE_TTL_SECONDS = 30 * 24 * 3600;
 export const STEP_UP_WINDOW_SECONDS = 15 * 60;
 const RENEW_AFTER_SECONDS = 3600;
 // Issued tokens are "ownerz_sess_" + 43-char base64url (32 random bytes =
@@ -114,7 +117,7 @@ export async function authenticateSession(env: Env, request: Request): Promise<A
   if (!token || !csrfOk(request)) return null;
   const row = await env.DB.prepare(
     `SELECT s.id AS session_id, s.account_id, s.api_key_id, s.wallet_address, s.network AS session_network,
-            s.authenticated_at, s.expires_at AS session_expires_at, s.revoked_at AS session_revoked_at,
+            s.authenticated_at, s.created_at AS session_created_at, s.expires_at AS session_expires_at, s.revoked_at AS session_revoked_at,
             k.scopes, k.spending_cap_credits, k.kind AS key_kind, k.network AS key_network, k.expires_at AS key_expires_at, k.revoked_at AS key_revoked_at,
             a.deleted_at
        FROM web_sessions s
@@ -126,11 +129,13 @@ export async function authenticateSession(env: Env, request: Request): Promise<A
   const sessionExpiresAt = finiteNumber(row.session_expires_at);
   const keyExpiresAt = finiteNumber(row.key_expires_at);
   const authenticatedAt = finiteNumber(row.authenticated_at);
+  const sessionCreatedAt = finiteNumber(row.session_created_at);
   const spendingCapCredits = finiteNumber(row.spending_cap_credits);
   if (
     sessionExpiresAt === null || sessionExpiresAt <= now() ||
     keyExpiresAt === null || keyExpiresAt <= now() ||
-    authenticatedAt === null ||
+    authenticatedAt === null || sessionCreatedAt === null ||
+    sessionCreatedAt + SESSION_ABSOLUTE_TTL_SECONDS <= now() ||
     spendingCapCredits === null || spendingCapCredits < 0
   ) return null;
   let scopes: unknown;
@@ -170,21 +175,23 @@ export async function touchWebSession(env: Env, request: Request): Promise<strin
   const token = sessionTokenFromRequest(request);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT id, expires_at, last_seen_at, revoked_at FROM web_sessions WHERE token_hash IN (?, ?)",
+    "SELECT id, expires_at, last_seen_at, created_at, revoked_at FROM web_sessions WHERE token_hash IN (?, ?)",
   ).bind(...await tokenHashCandidates(token)).first<Record<string, unknown>>();
   const rowExpiresAt = row ? finiteNumber(row.expires_at) : null;
   const lastSeenAt = row ? finiteNumber(row.last_seen_at) : null;
-  if (!row || row.revoked_at || rowExpiresAt === null || rowExpiresAt <= now() || lastSeenAt === null) return null;
+  const createdAt = row ? finiteNumber(row.created_at) : null;
+  if (!row || row.revoked_at || rowExpiresAt === null || rowExpiresAt <= now() || lastSeenAt === null || createdAt === null
+      || createdAt + SESSION_ABSOLUTE_TTL_SECONDS <= now()) return null;
   if (now() - lastSeenAt < RENEW_AFTER_SECONDS) return null;
   const timestamp = now();
-  const expiresAt = timestamp + SESSION_TTL_SECONDS;
+  const expiresAt = Math.min(timestamp + SESSION_TTL_SECONDS, createdAt + SESSION_ABSOLUTE_TTL_SECONDS);
   // Re-check expiry/revocation in the UPDATE itself so a session that
   // expired or was revoked between SELECT and UPDATE is never resurrected.
   const result = await env.DB.prepare(
     "UPDATE web_sessions SET expires_at = ?, last_seen_at = ? WHERE id = ? AND revoked_at IS NULL AND expires_at > ?",
   ).bind(expiresAt, timestamp, String(row.id), timestamp).run();
   if (!result.meta.changes) return null;
-  return sessionCookieHeader(token, request);
+  return sessionCookieHeader(token, request, expiresAt - timestamp);
 }
 
 export async function revokeWebSession(env: Env, request: Request): Promise<boolean> {
