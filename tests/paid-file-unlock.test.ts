@@ -325,3 +325,52 @@ describe("paid file unlock", () => {
     expect(page).toContain("List my file unlocks");
   });
 });
+
+describe("paid unlock CFO P0 (listed premium, commission honesty, cleanup guard)", () => {
+  it("listed visibility pays +2 credits/day; commission copy is honest", async () => {
+    expect(paidFileUnlockCredits(1024, 604800)).toBe(9);
+    expect(paidFileUnlockCredits(1024, 604800, "listed")).toBe(9 + 14);
+    expect(paidFileUnlockCredits(1024, 604800, "unlisted")).toBe(9);
+    const quote = await quotePaidFileUnlock({
+      plaintext_size: 1024, expires_in_seconds: 604800, visibility: "listed",
+    }) as any;
+    expect(quote.storage_credits).toBe(23);
+    expect(quote.commission_percent).toBe(0);
+    expect(quote.pricing).toContain("No Ownerz commission on this checkout");
+    expect(quote.pricing).toContain("Sepolia CheckoutV3");
+    expect(quote.pricing).toContain("7-day post-payment download window");
+  });
+
+  it("cleanup never deletes ciphertext with a paid order/download window", async () => {
+    const { cleanupPaidFileUnlocks } = await import("../src/paid-file-unlock");
+    const { env, db, auth } = makeEnv();
+    const plain = new Uint8Array(1024);
+    const sealed = await sellerEncrypt(plain, "pack.pdf");
+    const created = await createPaidFileUnlock(env, auth, {
+      title: "Pack", amount_usd: 5, currency: "USDC", mode: "public",
+      expires_in_seconds: 86400, plaintext_size: plain.length,
+      metadata_ciphertext: sealed.meta.ciphertext, metadata_iv: sealed.meta.iv,
+      file_key_base64: sealed.file_key_base64, chunks: sealed.chunks,
+      visibility: "listed",
+    }, ORIGIN) as any;
+    expect(created.commission_percent).toBe(0);
+    expect(created.credits_charged).toBe(3 + 2); // 1 day listed premium
+    const ts = Math.floor(Date.now() / 1000);
+    // Orders table (0045) + a paid order whose window outlives the listing.
+    const { readFileSync } = (await import(fsSpecifier)) as any;
+    const { join } = (await import(pathSpecifier)) as any;
+    db.exec(readFileSync(join(process.cwd(), "migrations", "0045_marketplace_orders.sql"), "utf8"));
+    db.prepare("UPDATE paid_file_unlocks SET expires_at = ? WHERE id = ?").run(ts - 10, created.unlock_id);
+    db.prepare(`INSERT INTO marketplace_orders (id, unlock_id, seller_account_id, payment_link_id, status, currency, reference_cents, download_until, created_at, expires_at)
+      VALUES ('order_1', ?, 'acct_seller', (SELECT payment_link_id FROM paid_file_unlocks WHERE id = ?), 'released', 'USDC', 500, ?, ?, ?)`)
+      .run(created.unlock_id, created.unlock_id, ts + 7 * 86400, ts, ts + 3600);
+    expect(await cleanupPaidFileUnlocks(env)).toBe(0);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM paid_file_unlock_chunks WHERE unlock_id = ?")
+      .get(created.unlock_id)).toMatchObject({ n: 1 });
+    // Window closed and order released: cleanup proceeds.
+    db.prepare("UPDATE marketplace_orders SET download_until = ?").run(ts - 10);
+    expect(await cleanupPaidFileUnlocks(env)).toBe(1);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM paid_file_unlock_chunks WHERE unlock_id = ?")
+      .get(created.unlock_id)).toMatchObject({ n: 0 });
+  });
+});
