@@ -16,8 +16,12 @@ export const SECRET_VAULT = {
   maxAccountItems: 100,
   maxAccountBytes: 1_000_000,
   retentionOptionsDays: [30, 90, 365],
-  baseCredits: 10,
-  creditsPerExtra30Days: 5,
+  // Size x retention pricing (unit economics in docs/secret-vault.md):
+  // fixed record cost (audit, grants, support, abuse surface) plus
+  // per-started-4K-ciphertext-characters per started 30 days.
+  baseCredits: 6,
+  charsPerBlock: 4096,
+  creditsPerBlock30Days: 2,
   grantTtlMaxSeconds: 7 * 86_400,
   grantMaxUses: 100,
   types: ["api_key", "token", "password", "note"],
@@ -27,11 +31,14 @@ const now = () => Math.floor(Date.now() / 1000);
 const DAY = 86_400;
 const id = (p: string) => `${p}_${randomToken(18)}`;
 
-export function secretVaultCredits(retentionDays: number): number {
+export function secretVaultCredits(retentionDays: number, ciphertextChars = 2048): number {
   if (!SECRET_VAULT.retentionOptionsDays.includes(retentionDays as never)) {
     throw new OwnerzError("invalid_retention", `retention_days must be one of ${SECRET_VAULT.retentionOptionsDays.join(", ")}`);
   }
-  return SECRET_VAULT.baseCredits + Math.max(0, Math.ceil(retentionDays / 30) - 1) * SECRET_VAULT.creditsPerExtra30Days;
+  const chars = Math.min(SECRET_VAULT.maxEnvelopeBytes, Math.max(1, Math.floor(ciphertextChars) || 1));
+  const blocks = Math.ceil(chars / SECRET_VAULT.charsPerBlock);
+  const periods = Math.ceil(retentionDays / 30);
+  return SECRET_VAULT.baseCredits + blocks * periods * SECRET_VAULT.creditsPerBlock30Days;
 }
 
 const B64 = /^[A-Za-z0-9+/=_-]+$/;
@@ -114,12 +121,13 @@ function itemView(row: Record<string, unknown>) {
 export function quoteSecretVault(input: Record<string, unknown>) {
   const policy = policyOf(input);
   const days = Number(input.retention_days ?? 30);
-  const credits = secretVaultCredits(days);
+  const chars = Number(input.ciphertext_chars ?? (input.envelope ? JSON.stringify(input.envelope).length : 2048));
+  const credits = secretVaultCredits(days, chars);
   return {
-    quote_credits: credits, usd_reference: credits / 100, retention_days: days,
+    quote_credits: credits, usd_reference: credits / 100, retention_days: days, ciphertext_chars: chars,
     policy, alg: VAULT_ALGORITHMS[policy].id, layer: VAULT_ALGORITHMS[policy].layer,
     badge: VAULT_ALGORITHMS[policy].badge,
-    pricing: "10 credits first 30 days, +5 per extra started 30 days; caps 100 secrets / 1 MB ciphertext per account, 64 KB per envelope",
+    pricing: "6 credits record + 2 credits per started 4,096 ciphertext characters per started 30 days; quote before charge, charged on actual envelope size; caps 100 secrets / 1 MB per account, 64 KB per envelope",
     custody: "Ciphertext only. Encrypt on the client; Ownerz never sees plaintext or private keys. Seeds and wallet private keys are refused.",
   };
 }
@@ -141,9 +149,9 @@ export async function storeSecret(env: Env, auth: AuthContext, input: Record<str
     throw new OwnerzError("seed_refused", "display_name suggests a seed or wallet private key; Secret Vault refuses those", 400);
   }
   const days = Number(input.retention_days ?? 30);
-  const credits = secretVaultCredits(days);
   const envelopeJson = JSON.stringify(envelope);
   const byteSize = new TextEncoder().encode(envelopeJson).length;
+  const credits = secretVaultCredits(days, envelopeJson.length);
   const idempotencyKey = input.idempotency_key ? String(input.idempotency_key).slice(0, 128) : null;
   const inputHash = await sha512Hex(JSON.stringify({ envelopeJson, type, days, policy }));
   if (idempotencyKey) {
