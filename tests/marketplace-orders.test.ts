@@ -71,7 +71,7 @@ function makeEnv(withV3 = true) {
     "0016_private_channels.sql", "0017_private_channel_files_payments.sql",
     "0028_channel_token_gate.sql", "0029_privacy_bridge_intents.sql",
     "0036_objects_by_network.sql", "0044_marketplace_blind_relay.sql",
-    "0045_marketplace_orders.sql", "0048_marketplace_checkout_v3.sql",
+    "0045_marketplace_orders.sql", "0048_marketplace_checkout_v3.sql", "0051_marketplace_listing_age_extension.sql",
   ]) db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   const ts = Math.floor(Date.now() / 1000);
   db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, 500, 0, 0, ?)")
