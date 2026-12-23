@@ -1,5 +1,7 @@
 import { OwnerzError } from "../types";
 import { certSearchTool } from "./cert-search";
+import { fileReputationTool } from "./file-reputation";
+import { invoicePdfTool } from "./invoice-pdf";
 import { wikipediaSearchTool } from "./wikipedia-search";
 import { agentDiscoveryTool } from "./agent-discovery";
 import { toolDiscoveryTool } from "./tool-discovery";
@@ -38,7 +40,7 @@ export type { ToolManifest, ToolModule } from "./types";
 export const TOOL_MODULES: ToolModule[] = [
   pdfToTextTool, pdfToMarkdownTool, textToPdfTool, markdownToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
   verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, extractPaletteTool, removeBackgroundTool,
-  imageResizeTool, qrGenerateTool, ocrImageTool, transcribeVideoTool, websiteScreenshotTool, certSearchTool, wikipediaSearchTool, agentDiscoveryTool, toolDiscoveryTool, zorProxyTool,
+  imageResizeTool, qrGenerateTool, ocrImageTool, transcribeVideoTool, websiteScreenshotTool, certSearchTool, fileReputationTool, invoicePdfTool, wikipediaSearchTool, agentDiscoveryTool, toolDiscoveryTool, zorProxyTool,
   ...privateBrainTools, privateAgentTool, protonTranslateTool,
 ];
 

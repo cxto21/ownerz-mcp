@@ -19,7 +19,7 @@ export interface ToolManifest {
   contentAccess: "ephemeral_plaintext" | "none" | "local_plaintext";
   retention: "encrypted_until_expiry" | "none" | "user_owned";
   transport: "hybrid_tls_where_negotiated" | "local_only";
-  provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images" | "cloudflare-workers-ai" | "cloudflare-browser-rendering" | "crt.sh" | "wikimedia" | "proton-lumo" | "proton-translate" | "starknet-erc8004-registry";
+  provider: "ownerz" | "ownerz-local-agent" | "cloudflare-images" | "cloudflare-workers-ai" | "cloudflare-browser-rendering" | "crt.sh" | "circl-hashlookup" | "wikimedia" | "proton-lumo" | "proton-translate" | "starknet-erc8004-registry";
   /** Third-party creator, present only for approved contributed tools. */
   contributor?: { name: string; revenueShareBps: number };
   /**

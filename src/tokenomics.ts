@@ -47,6 +47,7 @@ export const DAILY_CAPS: Record<string, DailyCap> = {
   website_screenshot: { account: 10, global: 40 },
   // crt.sh is free upstream; caps are courtesy + abuse bounds, KV cache 1h.
   cert_search: { account: 30, global: 500 },
+  file_reputation: { account: 60, global: 1_000 },
   // Wikimedia is free upstream; caps + 1h KV cache keep Ownerz far inside
   // Wikimedia's unauthenticated rate budget and bound abuse.
   wikipedia_search: { account: 60, global: 1_000 },
@@ -216,7 +217,7 @@ const INPUT_ALIASES: Record<string, string[]> = {
 // declare `input`, and that declaration is the allowlist.
 const FALLBACK_INPUT_KEYS: Record<string, string[]> = {
   pdf_to_text: ["pdf_base64"], pdf_to_markdown: ["pdf_base64"],
-  text_to_pdf: ["text", "title"], markdown_to_pdf: ["text", "title"],
+  text_to_pdf: ["text", "title"], invoice_pdf: ["seller","client","invoice_number","date","due_date","items","tax_percent","discount_percent","discount_amount","currency","notes","payment_link"], markdown_to_pdf: ["text", "title"],
   redact_pii: ["text"], summarize: ["text", "sentences"], get_balance: [],
   verify_receipt: ["receipt"], clean_metadata: ["file_base64", "image_base64", "filename", "text"],
   secret_scan: ["text"], detect_pii: ["text"], json_validate_repair: ["text"],
@@ -226,7 +227,7 @@ const FALLBACK_INPUT_KEYS: Record<string, string[]> = {
   qr_generate: ["text", "size"],
   transcribe_video: ["media_base64", "url", "duration_seconds", "language"],
   website_screenshot: ["url", "width"],
-  cert_search: ["domain", "limit"], wikipedia_search: ["query", "mode", "language", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page", "source", "chain"], zor_proxy: ["url", "max_chars"],
+  cert_search: ["domain", "limit"], file_reputation: ["sha256"], wikipedia_search: ["query", "mode", "language", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page", "source", "chain"], zor_proxy: ["url", "max_chars"],
 };
 
 function serializedInputCap(toolId: string): number {
@@ -244,6 +245,7 @@ function serializedInputCap(toolId: string): number {
     case "qr_generate": return LIMITS.qrTextChars + 1_024;
     case "website_screenshot": case "zor_proxy": return LIMITS.urlChars + 1_024;
     case "cert_search": return 253 + 1_024;
+    case "file_reputation": return 64 + 1_024;
     case "wikipedia_search": return 200 + 1_024;
     case "agent_discovery": return 1_024;
     case "tool_discovery": return 2_048;
@@ -370,6 +372,10 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       text(input.domain, 253, "domain");
       const limit = Number(input.limit ?? 50);
       if (!Number.isFinite(limit) || limit < 1 || limit > 200) throw new OwnerzError("invalid_input", "limit must be 1-200");
+      return;
+    }
+    case "file_reputation": {
+      if (!/^[0-9a-fA-F]{64}$/.test(String(input.sha256 ?? "").trim())) throw new OwnerzError("invalid_input", "sha256 must be 64 hexadecimal characters");
       return;
     }
     case "wikipedia_search": {
