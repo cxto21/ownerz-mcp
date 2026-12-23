@@ -24,6 +24,18 @@ export const SECRET_VAULT = {
   creditsPerBlock30Days: 2,
   grantTtlMaxSeconds: 7 * 86_400,
   grantMaxUses: 100,
+  // CFO P0: an approved grant duplicates the whole envelope, so live
+  // grants are capped per account/network and per secret, and the
+  // wrapped copy is cleared the moment a grant closes.
+  maxLiveGrantsPerAccount: 20,
+  maxLiveGrantsPerItem: 5,
+  maxLiveGrantEnvelopeBytes: 1_000_000,
+  // Audit rows are metadata, not an archive: 90-day TTL, pruned by
+  // cleanupSecretVault (daily cron) and opportunistically on write.
+  auditTtlSeconds: 90 * 86_400,
+  // Soft-deleted/expired item rows (envelope already '{}') are dropped
+  // after 30 days so churn cannot grow D1 forever.
+  deletedItemRetentionSeconds: 30 * 86_400,
   types: ["api_key", "token", "password", "note"],
 } as const;
 
@@ -101,6 +113,9 @@ function policyOf(input: Record<string, unknown>): VaultPolicy {
 
 async function audit(env: Env, auth: AuthContext, event: string, itemId: string | null, grantId: string | null, alg: string | null, layer: string | null) {
   await env.DB.prepare(
+    "DELETE FROM secret_vault_audit WHERE account_id = ? AND created_at <= ?",
+  ).bind(auth.accountId, now() - SECRET_VAULT.auditTtlSeconds).run().catch(() => undefined);
+  await env.DB.prepare(
     "INSERT INTO secret_vault_audit (id, account_id, network, item_id, grant_id, event, alg, layer, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   ).bind(id("sva"), auth.accountId, authNetwork(auth), itemId, grantId, event, alg, layer, auth.authMethod ?? "api_key", now()).run();
 }
@@ -177,12 +192,24 @@ export async function storeSecret(env: Env, auth: AuthContext, input: Record<str
     apiKeyId: auth.apiKeyId, timestamp, ledger: { kind: "secret_vault", reference: secretId, timestamp },
   });
   try {
-    await env.DB.prepare(
+    // Atomic cap: count/bytes check and insert are one statement, so
+    // concurrent stores cannot both pass the pre-check and overshoot
+    // 100 secrets / 1 MB per account (both networks combined).
+    const inserted = await env.DB.prepare(
       `INSERT INTO secret_vault_items (id, account_id, network, display_name, secret_type, alg, alg_version, layer, envelope_json, byte_size, credits_paid, retention_days, recipient_fingerprint, idempotency_key, input_hash, created_at, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        WHERE (SELECT COUNT(*) FROM secret_vault_items
+                WHERE account_id = ? AND deleted_at IS NULL AND expires_at > ?) < ?
+          AND (SELECT COALESCE(SUM(byte_size), 0) FROM secret_vault_items
+                WHERE account_id = ? AND deleted_at IS NULL AND expires_at > ?) + ? <= ?`,
     ).bind(secretId, auth.accountId, authNetwork(auth), displayName, type, envelope.alg, envelope.layer,
       envelopeJson, byteSize, credits, days, envelope.recipient_fingerprint, idempotencyKey, inputHash,
-      timestamp, timestamp + days * DAY).run();
+      timestamp, timestamp + days * DAY,
+      auth.accountId, timestamp, SECRET_VAULT.maxAccountItems,
+      auth.accountId, timestamp, byteSize, SECRET_VAULT.maxAccountBytes).run();
+    if (!inserted.meta.changes) {
+      throw new OwnerzError("vault_cap_reached", "Secret Vault cap reached: 100 secrets / 1 MB ciphertext per account", 429);
+    }
   } catch (error) {
     await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
       apiKeyId: auth.apiKeyId, ledger: { kind: "secret_vault_refund", reference: secretId, timestamp: now() },
@@ -220,7 +247,7 @@ export async function fetchSecretEnvelope(env: Env, auth: AuthContext, secretId:
 export async function deleteSecret(env: Env, auth: AuthContext, secretId: string) {
   const row = await loadItem(env, auth, secretId);
   await env.DB.prepare("UPDATE secret_vault_items SET deleted_at = ?, envelope_json = '{}' WHERE id = ?").bind(now(), secretId).run();
-  await env.DB.prepare("UPDATE secret_vault_grants SET status = 'revoked', revoked_at = ? WHERE item_id = ? AND status IN ('pending','approved')").bind(now(), secretId).run();
+  await env.DB.prepare("UPDATE secret_vault_grants SET status = 'revoked', revoked_at = ?, wrapped_envelope_json = NULL, recipient_public_json = '{}' WHERE item_id = ? AND status IN ('pending','approved')").bind(now(), secretId).run();
   await audit(env, auth, "deleted", secretId, null, String(row.alg), String(row.layer));
   return { secret_id: secretId, status: "deleted" };
 }
@@ -252,12 +279,29 @@ export async function requestSecretGrant(env: Env, auth: AuthContext, input: Rec
   const maxUses = Math.min(SECRET_VAULT.grantMaxUses, Math.max(1, Math.floor(Number(input.max_uses ?? 1))));
   const grantId = id("grant");
   const fingerprint = (await sha512Hex(JSON.stringify(recipient))).slice(0, 32);
-  await env.DB.prepare(
+  const requestedAt = now();
+  // Atomic live-grant caps: pending+approved grants duplicate recipient
+  // keys now and the full envelope on approval, so they are bounded per
+  // account/network, per secret, and by total wrapped-envelope bytes.
+  const grantInserted = await env.DB.prepare(
     `INSERT INTO secret_vault_grants (id, item_id, account_id, network, agent_label, alg, layer, recipient_public_json, recipient_fingerprint, scope, max_uses, status, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?
+      WHERE (SELECT COUNT(*) FROM secret_vault_grants
+              WHERE account_id = ? AND network = ? AND status IN ('pending','approved') AND expires_at > ?) < ?
+        AND (SELECT COUNT(*) FROM secret_vault_grants
+              WHERE item_id = ? AND status IN ('pending','approved') AND expires_at > ?) < ?
+        AND (SELECT COALESCE(SUM(LENGTH(wrapped_envelope_json)), 0) FROM secret_vault_grants
+              WHERE account_id = ? AND network = ? AND status IN ('pending','approved') AND expires_at > ?) < ?`,
   ).bind(grantId, secretId, auth.accountId, authNetwork(auth), String(input.agent_label ?? "").slice(0, 80),
     VAULT_ALGORITHMS[policy].id, VAULT_ALGORITHMS[policy].layer, JSON.stringify(recipient), fingerprint,
-    maxUses === 1 ? "read_once" : "read_ttl", maxUses, now(), now() + ttl).run();
+    maxUses === 1 ? "read_once" : "read_ttl", maxUses, requestedAt, requestedAt + ttl,
+    auth.accountId, authNetwork(auth), requestedAt, SECRET_VAULT.maxLiveGrantsPerAccount,
+    secretId, requestedAt, SECRET_VAULT.maxLiveGrantsPerItem,
+    auth.accountId, authNetwork(auth), requestedAt, SECRET_VAULT.maxLiveGrantEnvelopeBytes).run();
+  if (!grantInserted.meta.changes) {
+    throw new OwnerzError("grant_cap_reached",
+      `Live grant cap reached (${SECRET_VAULT.maxLiveGrantsPerAccount} per account/network, ${SECRET_VAULT.maxLiveGrantsPerItem} per secret). Revoke or let a grant expire first.`, 429);
+  }
   await audit(env, auth, "grant_requested", secretId, grantId, VAULT_ALGORITHMS[policy].id, VAULT_ALGORITHMS[policy].layer);
   return {
     grant_id: grantId, secret_id: secretId, status: "pending", policy,
@@ -307,17 +351,23 @@ export async function approveSecretGrant(env: Env, auth: AuthContext, grantId: s
   if (envelope.ciphertext !== stored.ciphertext || envelope.iv !== stored.iv) {
     throw new OwnerzError("envelope_mismatch", "Approved envelope must rewrap the same ciphertext; only the DEK wrap may change", 400);
   }
+  const wrappedJson = JSON.stringify(envelope);
   const updated = await env.DB.prepare(
-    "UPDATE secret_vault_grants SET status = 'approved', wrapped_envelope_json = ?, approved_at = ? WHERE id = ? AND status = 'pending' AND expires_at > ?",
-  ).bind(JSON.stringify(envelope), now(), grantId, now()).run();
-  if (!updated.meta.changes) throw new OwnerzError("grant_replay", "Grant was already decided", 409);
+    `UPDATE secret_vault_grants SET status = 'approved', wrapped_envelope_json = ?, approved_at = ?
+      WHERE id = ? AND status = 'pending' AND expires_at > ?
+        AND (SELECT COALESCE(SUM(LENGTH(wrapped_envelope_json)), 0) FROM secret_vault_grants
+              WHERE account_id = ? AND network = ? AND status IN ('pending','approved') AND expires_at > ?) + ? <= ?`,
+  ).bind(wrappedJson, now(), grantId, now(),
+    auth.accountId, authNetwork(auth), now(), wrappedJson.length,
+    SECRET_VAULT.maxLiveGrantEnvelopeBytes).run();
+  if (!updated.meta.changes) throw new OwnerzError("grant_replay", "Grant was already decided, expired, or the live grant envelope byte cap is reached", 409);
   await audit(env, auth, "grant_approved", String(grant.item_id), grantId, envelope.alg, envelope.layer);
   return { grant_id: grantId, status: "approved", layer: envelope.layer, badge: VAULT_ALGORITHMS[policy].badge };
 }
 
 export async function revokeSecretGrant(env: Env, auth: AuthContext, grantId: string) {
   const updated = await env.DB.prepare(
-    "UPDATE secret_vault_grants SET status = 'revoked', revoked_at = ? WHERE id = ? AND account_id = ? AND network = ? AND status IN ('pending','approved')",
+    "UPDATE secret_vault_grants SET status = 'revoked', revoked_at = ?, wrapped_envelope_json = NULL, recipient_public_json = '{}' WHERE id = ? AND account_id = ? AND network = ? AND status IN ('pending','approved')",
   ).bind(now(), grantId, auth.accountId, authNetwork(auth)).run();
   if (!updated.meta.changes) throw new OwnerzError("grant_not_found", "Grant not found or already closed", 404);
   await audit(env, auth, "grant_revoked", null, grantId, null, null);
@@ -337,7 +387,7 @@ export async function fetchGrantedSecret(env: Env, auth: AuthContext, grantId: s
     throw new OwnerzError("grant_closed", "Grant is revoked, exhausted or expired", 410);
   }
   const consumed = await env.DB.prepare(
-    "UPDATE secret_vault_grants SET uses = uses + 1, status = CASE WHEN uses + 1 >= max_uses THEN 'exhausted' ELSE status END WHERE id = ? AND status = 'approved' AND uses < max_uses AND expires_at > ?",
+    "UPDATE secret_vault_grants SET uses = uses + 1, status = CASE WHEN uses + 1 >= max_uses THEN 'exhausted' ELSE status END, wrapped_envelope_json = CASE WHEN uses + 1 >= max_uses THEN NULL ELSE wrapped_envelope_json END, recipient_public_json = CASE WHEN uses + 1 >= max_uses THEN '{}' ELSE recipient_public_json END WHERE id = ? AND status = 'approved' AND uses < max_uses AND expires_at > ?",
   ).bind(grantId, now()).run();
   if (!consumed.meta.changes) throw new OwnerzError("grant_closed", "Grant is exhausted or expired", 410);
   await audit(env, auth, "grant_fetched", String(grant.item_id), grantId, String(grant.alg), String(grant.layer));
@@ -357,8 +407,29 @@ export async function secretVaultAudit(env: Env, auth: AuthContext) {
 }
 
 export async function cleanupSecretVault(env: Env): Promise<number> {
+  const ts = now();
   const result = await env.DB.prepare(
     "UPDATE secret_vault_items SET deleted_at = ?, envelope_json = '{}' WHERE deleted_at IS NULL AND expires_at <= ?",
-  ).bind(now(), now()).run();
+  ).bind(ts, ts).run();
+  // Close expired grants and clear every duplicated wrapped envelope /
+  // recipient key; closed grants keep only small metadata.
+  await env.DB.prepare(
+    `UPDATE secret_vault_grants
+        SET status = CASE WHEN status IN ('pending','approved') THEN 'expired' ELSE status END,
+            wrapped_envelope_json = NULL, recipient_public_json = '{}'
+      WHERE expires_at <= ? AND (status IN ('pending','approved')
+             OR wrapped_envelope_json IS NOT NULL OR recipient_public_json != '{}')`,
+  ).bind(ts).run();
+  await env.DB.prepare(
+    `UPDATE secret_vault_grants SET wrapped_envelope_json = NULL, recipient_public_json = '{}'
+      WHERE status IN ('revoked','exhausted','expired')
+        AND (wrapped_envelope_json IS NOT NULL OR recipient_public_json != '{}')`,
+  ).run();
+  // Audit TTL and deleted-item row retention: neither grows forever.
+  await env.DB.prepare("DELETE FROM secret_vault_audit WHERE created_at <= ?")
+    .bind(ts - SECRET_VAULT.auditTtlSeconds).run();
+  await env.DB.prepare(
+    "DELETE FROM secret_vault_items WHERE deleted_at IS NOT NULL AND deleted_at <= ?",
+  ).bind(ts - SECRET_VAULT.deletedItemRetentionSeconds).run();
   return Number(result.meta.changes ?? 0);
 }

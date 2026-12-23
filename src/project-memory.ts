@@ -17,15 +17,20 @@ import { OwnerzError, type AuthContext, type Env } from "./types";
 // search, so this is not end-to-end encrypted. Secrets belong in Secret
 // Vault (ciphertext only), never here.
 //
-// Pricing (storage class, like hosted memory): reads, search, board,
-// inbox, export, moves, answers, and deletes are free. A write whose
-// stored payload is at most 2 KB is free, so ordinary tasks, decisions,
-// and questions cost nothing; a larger write costs 1 credit per started
-// 10 KB of the new payload, quoted before charge and refunded if the
-// write does not land. Trial credits never pay for the paid writes
-// (storage class spend-wall); free small writes need no credits at all.
-// Retention is until the owner deletes the item/project,
-// bounded by the account caps below so storage cannot grow unbounded.
+// Pricing (storage class, size x time): reads, search, board, inbox,
+// export, moves, and deletes are free. The first 256 KB stored per
+// account on each network is free. Above that, excess storage is
+// bought in 365-day lots: ceil(excess_bytes / 40,960) blocks x
+// ceil(365 / 30) = 13 credits per block (1 MB total = 247 credits,
+// 5 MB total = 1,508 credits for the lot). A write charges only the
+// blocks not already covered by an unexpired lot, so shrinking and
+// regrowing inside a lot period never double-charges; a write after
+// a lot expires renews the uncovered excess for another 365 days
+// before it lands. Content is never auto-deleted at lot expiry:
+// reads and deletes stay free, and the next write renews. Trial
+// credits never pay for lots (storage class spend-wall). Charges are
+// refunded if the write does not land. Deletes are permanent hard
+// deletes: plaintext does not linger in soft-deleted rows.
 export const PROJECT_MEMORY = {
   maxProjectsPerAccount: 20,
   maxItemsPerProject: 1_000,
@@ -41,8 +46,10 @@ export const PROJECT_MEMORY = {
   maxAcceptanceCriteria: 20,
   maxAcceptanceChars: 500,
   maxAssigneeChars: 80,
-  freeWriteBytes: 2_048,
-  bytesPerCredit: 10_240,
+  freeAllowanceBytes: 262_144,
+  storageBlockBytes: 40_960,
+  lotDays: 365,
+  lotPeriodDays: 30,
   defaultLimit: 50,
   maxLimit: 100,
   maxOffset: 2_000,
@@ -77,16 +84,36 @@ const ID_PREFIX: Record<ProjectKind, string> = {
 
 const now = () => Math.floor(Date.now() / 1000);
 const DAY = 86_400;
+const LOT_REFERENCE_RE = /^lot:v1:(\d+):(\d+):[a-f0-9]{32}$/;
 const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
 const byteLen = (value: string) => new TextEncoder().encode(value).length;
 
-/** Credits for one write of `bytes` stored payload. Small writes free. */
-export function projectMemoryWriteCredits(bytes: number): number {
-  if (!Number.isFinite(bytes) || bytes < 0 || bytes > PROJECT_MEMORY.maxAccountBytes) {
-    throw new OwnerzError("project_memory_corrupt", "Project memory write size is out of bounds", 500);
+/** Paid 40,960-byte blocks needed to hold `totalBytes` stored. */
+export function projectMemoryStorageBlocks(totalBytes: number): number {
+  if (!Number.isFinite(totalBytes) || totalBytes < 0 || totalBytes > PROJECT_MEMORY.maxAccountBytes) {
+    throw new OwnerzError("project_memory_corrupt", "Project memory storage size is out of bounds", 500);
   }
-  if (bytes <= PROJECT_MEMORY.freeWriteBytes) return 0;
-  return Math.ceil(bytes / PROJECT_MEMORY.bytesPerCredit);
+  const excess = Math.max(0, Math.floor(totalBytes) - PROJECT_MEMORY.freeAllowanceBytes);
+  return Math.ceil(excess / PROJECT_MEMORY.storageBlockBytes);
+}
+
+/**
+ * Lot price for holding `totalBytes` for `days`:
+ * ceil(max(0, total - 262,144) / 40,960) * ceil(days / 30) credits.
+ * The standard lot is 365 days, so 13 credits per started block.
+ */
+export function projectMemoryStorageCredits(
+  totalBytes: number, days: number = PROJECT_MEMORY.lotDays,
+): number {
+  if (!Number.isInteger(days) || days < 1 || days > 3_650) {
+    throw new OwnerzError("invalid_input", "days must be a bounded positive integer");
+  }
+  return projectMemoryStorageBlocks(totalBytes) * Math.ceil(days / PROJECT_MEMORY.lotPeriodDays);
+}
+
+/** Back-compat name: lot price for a stored total, not per write. */
+export function projectMemoryWriteCredits(totalBytes: number): number {
+  return projectMemoryStorageCredits(totalBytes);
 }
 
 function scalarText(value: unknown, field: string): string {
@@ -211,7 +238,7 @@ function requireWriteScope(auth: AuthContext) {
 
 interface ProjectInput { name: string; description: string; status: string }
 interface ItemInput {
-  kind: ProjectKind; title: string; body: string; status: string;
+  kind: ProjectKind; title: string; body: string; answer: string; status: string;
   priority: string | null; labels: string[]; acceptance: string[];
   assignee: string; milestoneId: string | null; dueDate: string | null;
   position: number | null;
@@ -229,9 +256,11 @@ function projectInputOf(input: Record<string, unknown>): ProjectInput {
   };
 }
 
-function itemInputOf(input: Record<string, unknown>, kind: ProjectKind): ItemInput {
+function itemInputOf(
+  input: Record<string, unknown>, kind: ProjectKind, answer = "",
+): ItemInput {
   return {
-    kind,
+    kind, answer,
     title: boundedText(input.title, "title", PROJECT_MEMORY.maxTitleChars, true),
     body: boundedBody(input.body, "body", PROJECT_MEMORY.maxBodyChars),
     status: statusOf(kind, input.status),
@@ -249,25 +278,46 @@ function itemInputOf(input: Record<string, unknown>, kind: ProjectKind): ItemInp
 const projectBytes = (p: ProjectInput) => byteLen(JSON.stringify(p));
 const itemBytes = (i: ItemInput) => byteLen(JSON.stringify(i));
 
-/** Exact quote for a project-memory write, before any charge. */
+/**
+ * Exact lot quote. `byte_size` (or the payload fields) is the added
+ * bytes; `current_total_bytes` is what the account already stores on
+ * this network (default 0). The quote is the full lot price for the
+ * resulting total with no active lot coverage; a write covered by an
+ * unexpired lot charges less, down to zero.
+ */
 export function quoteProjectMemory(input: Record<string, unknown>) {
-  let bytes: number;
+  let addedBytes: number;
   if (input.byte_size !== undefined && input.byte_size !== null) {
-    bytes = Number(input.byte_size);
-    if (!Number.isFinite(bytes) || bytes < 0) {
+    addedBytes = Number(input.byte_size);
+    if (!Number.isFinite(addedBytes) || addedBytes < 0) {
       throw new OwnerzError("invalid_input", "byte_size must be a non-negative number");
     }
-    bytes = Math.floor(bytes);
+    addedBytes = Math.floor(addedBytes);
   } else if (scalarText(input.kind, "kind").trim()) {
-    bytes = itemBytes(itemInputOf(input, kindOf(input.kind)));
+    addedBytes = itemBytes(itemInputOf(input, kindOf(input.kind)));
   } else {
-    bytes = projectBytes(projectInputOf(input));
+    addedBytes = projectBytes(projectInputOf(input));
   }
-  const credits = projectMemoryWriteCredits(bytes);
+  const currentRaw = Number(input.current_total_bytes ?? 0);
+  if (!Number.isFinite(currentRaw) || currentRaw < 0) {
+    throw new OwnerzError("invalid_input", "current_total_bytes must be a non-negative number");
+  }
+  const currentTotalBytes = Math.floor(currentRaw);
+  const totalBytes = currentTotalBytes + addedBytes;
+  if (totalBytes > PROJECT_MEMORY.maxAccountBytes) {
+    throw new OwnerzError("project_memory_cap_reached",
+      "Project Memory cap reached (5 MB per account on this network). Delete items first. No credits were charged.", 429);
+  }
+  const blocks = projectMemoryStorageBlocks(totalBytes);
+  const credits = projectMemoryStorageCredits(totalBytes);
   return {
-    quote_credits: credits, usd_reference: credits / 100, byte_size: bytes,
-    free_write_bytes: PROJECT_MEMORY.freeWriteBytes,
-    pricing: "Reads, search, export, moves, answers and deletes are free. Writes up to 2 KB are free; larger writes cost 1 credit per started 10 KB of the new payload, quoted before charge.",
+    quote_credits: credits, usd_reference: credits / 100,
+    byte_size: addedBytes, current_total_bytes: currentTotalBytes,
+    total_bytes: totalBytes,
+    free_allowance_bytes: PROJECT_MEMORY.freeAllowanceBytes,
+    storage_block_bytes: PROJECT_MEMORY.storageBlockBytes,
+    required_blocks: blocks, lot_days: PROJECT_MEMORY.lotDays,
+    pricing: "First 256 KB stored per account on this network is free. Above that, excess is bought in 365-day lots: 1 credit per started 40,960 excess bytes per started 30 days (13 credits per block per lot). A write charges only blocks not covered by an unexpired lot. Reads, search, export, moves and deletes are free.",
     caps: `${PROJECT_MEMORY.maxProjectsPerAccount} projects, ${PROJECT_MEMORY.maxItemsPerProject} items per project, ${PROJECT_MEMORY.maxItemsPerAccount} items and 5 MB per account on this network.`,
     privacy: "Account-private plaintext in Ownerz storage, scoped to your account and network; not end-to-end encrypted. Never store secrets here; use Secret Vault.",
   };
@@ -333,21 +383,125 @@ async function loadItem(env: Env, auth: AuthContext, itemId: string) {
   return row;
 }
 
-async function chargeWrite(env: Env, auth: AuthContext, credits: number, reference: string, timestamp: number) {
-  if (credits <= 0) return;
-  await debitCredits(env, auth.accountId, authNetwork(auth), credits, {
-    apiKeyId: auth.apiKeyId, timestamp,
-    ledger: { kind: "project_memory", reference, timestamp },
+/** Live stored bytes for this account on this network. */
+async function accountStorageBytes(env: Env, auth: AuthContext): Promise<number> {
+  const row = await env.DB.prepare(
+    `SELECT
+       (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_projects
+         WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
+     + (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_items
+         WHERE account_id = ? AND network = ? AND deleted_at IS NULL) AS total`,
+  ).bind(auth.accountId, authNetwork(auth), auth.accountId, authNetwork(auth))
+    .first<{ total: number }>();
+  return Number(row?.total ?? 0);
+}
+
+/**
+ * Blocks covered by unexpired lots on this network, derived from the
+ * ledger (no extra table): each lot charge records
+ * lot:v1:<blocks>:<expires_at>:<id> as its reference, and a refund of
+ * that reference cancels it. Newest first, bounded; required blocks
+ * can never exceed 116 at the 5 MB cap.
+ */
+async function activeLotBlocks(env: Env, auth: AuthContext, timestamp: number): Promise<number> {
+  const rows = await env.DB.prepare(
+    `SELECT kind, reference_id FROM ledger_entries
+      WHERE account_id = ? AND network = ?
+        AND kind IN ('project_memory', 'project_memory_refund')
+        AND reference_id LIKE 'lot:v1:%'
+      ORDER BY created_at DESC LIMIT 2000`,
+  ).bind(auth.accountId, authNetwork(auth)).all<{ kind: string; reference_id: string }>();
+  let blocks = 0;
+  for (const row of rows.results) {
+    const match = LOT_REFERENCE_RE.exec(String(row.reference_id));
+    if (!match || Number(match[2]) <= timestamp) continue;
+    blocks += row.kind === "project_memory" ? Number(match[1]) : -Number(match[1]);
+  }
+  return Math.max(0, blocks);
+}
+
+interface StorageCharge {
+  credits: number;
+  reference: string;
+  totalBytes: number;
+  requiredBlocks: number;
+  coveredBlocks: number;
+  lotExpiresAt: number | null;
+}
+
+/** Price the uncovered excess for reaching `totalBytes` stored. */
+async function planStorageCharge(
+  env: Env, auth: AuthContext, totalBytes: number, timestamp: number,
+): Promise<StorageCharge> {
+  if (totalBytes > PROJECT_MEMORY.maxAccountBytes) {
+    throw new OwnerzError("project_memory_cap_reached",
+      "Project Memory cap reached (5 MB per account on this network). Delete items first. No credits were charged.", 429);
+  }
+  const requiredBlocks = projectMemoryStorageBlocks(totalBytes);
+  const coveredBlocks = requiredBlocks === 0
+    ? 0 : Math.min(requiredBlocks, await activeLotBlocks(env, auth, timestamp));
+  const uncovered = requiredBlocks - coveredBlocks;
+  const lotExpiresAt = uncovered > 0 ? timestamp + PROJECT_MEMORY.lotDays * DAY : null;
+  return {
+    credits: uncovered * Math.ceil(PROJECT_MEMORY.lotDays / PROJECT_MEMORY.lotPeriodDays),
+    reference: uncovered > 0
+      ? `lot:v1:${uncovered}:${lotExpiresAt}:${crypto.randomUUID().replaceAll("-", "")}`
+      : `lot:v1:0:${timestamp}:none`,
+    totalBytes, requiredBlocks, coveredBlocks, lotExpiresAt,
+  };
+}
+
+function storageView(charge: StorageCharge) {
+  return {
+    storage_total_bytes: charge.totalBytes,
+    free_allowance_bytes: PROJECT_MEMORY.freeAllowanceBytes,
+    ...(charge.lotExpiresAt ? { lot_expires_at: charge.lotExpiresAt } : {}),
+  };
+}
+
+async function chargeStorage(env: Env, auth: AuthContext, charge: StorageCharge, timestamp: number) {
+  if (charge.credits <= 0) return;
+  await debitCredits(env, auth.accountId, authNetwork(auth), charge.credits, {
+    apiKeyId: auth.apiKeyId, timestamp, reverseOnLedgerFailure: true,
+    ledger: { kind: "project_memory", reference: charge.reference, timestamp },
   });
 }
 
-async function refundWrite(env: Env, auth: AuthContext, credits: number, reference: string) {
-  if (credits <= 0) return;
-  await refundCredits(env, auth.accountId, authNetwork(auth), credits, {
+async function refundStorage(env: Env, auth: AuthContext, charge: StorageCharge) {
+  if (charge.credits <= 0) return;
+  await refundCredits(env, auth.accountId, authNetwork(auth), charge.credits, {
     apiKeyId: auth.apiKeyId,
-    ledger: { kind: "project_memory_refund", reference, timestamp: now() },
+    ledger: { kind: "project_memory_refund", reference: charge.reference, timestamp: now() },
   }).catch(() => undefined);
 }
+
+/**
+ * Hard-delete legacy soft-deleted rows for this account/network so
+ * plaintext from the old delete path cannot linger or grow storage
+ * through create/delete churn. Bounded per call; write paths call it.
+ */
+async function cleanupSoftDeleted(env: Env, auth: AuthContext) {
+  for (const table of ["project_memory_items", "project_memory_projects"] as const) {
+    await env.DB.prepare(
+      `DELETE FROM ${table} WHERE id IN (
+         SELECT id FROM ${table}
+          WHERE account_id = ? AND network = ? AND deleted_at IS NOT NULL
+          LIMIT 500)`,
+    ).bind(auth.accountId, authNetwork(auth)).run().catch(() => undefined);
+  }
+}
+
+/** Atomic account-byte guard fragment for UPDATE ... WHERE clauses. */
+const ACCOUNT_CAP_GUARD = `
+  AND (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_projects
+        WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
+    + (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_items
+        WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
+    - ? + ? <= ?`;
+const capGuardBinds = (auth: AuthContext, oldBytes: number, newBytes: number) => [
+  auth.accountId, authNetwork(auth), auth.accountId, authNetwork(auth),
+  oldBytes, newBytes, PROJECT_MEMORY.maxAccountBytes,
+];
 
 async function consumeWriteBudget(env: Env, auth: AuthContext) {
   for (const [subject, limit] of [
@@ -388,7 +542,6 @@ export async function createProject(env: Env, auth: AuthContext, input: Record<s
   requireWriteScope(auth);
   const project = projectInputOf(input);
   const bytes = projectBytes(project);
-  const credits = projectMemoryWriteCredits(bytes);
   const key = idempotencyOf(input);
   const inputHash = await sha512Hex(JSON.stringify(project));
   const replay = await replayIfStored(env, auth, "project_memory_projects", key, inputHash);
@@ -396,9 +549,13 @@ export async function createProject(env: Env, auth: AuthContext, input: Record<s
     return { ...projectView(replay), already_stored: true, credits_charged: 0, balance_credits: await availableCredits(env, auth) };
   }
   await consumeWriteBudget(env, auth);
+  await cleanupSoftDeleted(env, auth);
   const timestamp = now();
   const projectId = newId("proj");
-  await chargeWrite(env, auth, credits, projectId, timestamp);
+  const charge = await planStorageCharge(
+    env, auth, (await accountStorageBytes(env, auth)) + bytes, timestamp);
+  const credits = charge.credits;
+  await chargeStorage(env, auth, charge, timestamp);
   try {
     // Atomic caps: count/bytes check and insert are one statement, so
     // concurrent creates cannot both pass and overshoot the account caps.
@@ -420,19 +577,19 @@ export async function createProject(env: Env, auth: AuthContext, input: Record<s
       auth.accountId, authNetwork(auth), auth.accountId, authNetwork(auth),
       bytes, PROJECT_MEMORY.maxAccountBytes).run();
     if (!inserted.meta.changes) {
-      await refundWrite(env, auth, credits, projectId);
+      await refundStorage(env, auth, charge);
       throw new OwnerzError("project_memory_cap_reached",
         `Project Memory cap reached (${PROJECT_MEMORY.maxProjectsPerAccount} projects / 5 MB per account on this network). Delete a project first. No credits were charged.`, 429);
     }
   } catch (error) {
     if (error instanceof OwnerzError) throw error;
-    await refundWrite(env, auth, credits, projectId);
+    await refundStorage(env, auth, charge);
     const raced = await replayIfStored(env, auth, "project_memory_projects", key, inputHash).catch(() => null);
     if (raced) return { ...projectView(raced), already_stored: true, credits_charged: 0, balance_credits: await availableCredits(env, auth) };
     throw error;
   }
   const row = await loadProject(env, auth, projectId);
-  return { ...projectView(row), credits_charged: credits, balance_credits: await availableCredits(env, auth) };
+  return { ...projectView(row), credits_charged: credits, ...storageView(charge), balance_credits: await availableCredits(env, auth) };
 }
 
 export async function listProjects(env: Env, auth: AuthContext, input: Record<string, unknown> = {}) {
@@ -490,38 +647,51 @@ export async function updateProject(env: Env, auth: AuthContext, projectIdRaw: u
     throw new OwnerzError("project_memory_conflict", "Project changed since it was read; reload and retry. No credits were charged.", 409);
   }
   const bytes = projectBytes(merged);
-  const credits = projectMemoryWriteCredits(bytes);
   await consumeWriteBudget(env, auth);
+  await cleanupSoftDeleted(env, auth);
   const timestamp = now();
-  await chargeWrite(env, auth, credits, `${projectId}:v${expected + 1}`, timestamp);
+  const totalAfter = (await accountStorageBytes(env, auth))
+    - Number(current.byte_size ?? 0) + bytes;
+  const charge = await planStorageCharge(env, auth, totalAfter, timestamp);
+  const credits = charge.credits;
+  await chargeStorage(env, auth, charge, timestamp);
   const updated = await env.DB.prepare(
     `UPDATE project_memory_projects
         SET name = ?, description = ?, status = ?, byte_size = ?,
             credits_paid = credits_paid + ?, version = version + 1, updated_at = ?
-      WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL AND version = ?`,
+      WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL AND version = ?
+      ${ACCOUNT_CAP_GUARD}`,
   ).bind(merged.name, merged.description, merged.status, bytes, credits, timestamp,
-    projectId, auth.accountId, authNetwork(auth), expected).run()
-    .catch(async (error) => { await refundWrite(env, auth, credits, `${projectId}:v${expected + 1}`); throw error; });
+    projectId, auth.accountId, authNetwork(auth), expected,
+    ...capGuardBinds(auth, Number(current.byte_size ?? 0), bytes)).run()
+    .catch(async (error) => { await refundStorage(env, auth, charge); throw error; });
   if (!updated.meta.changes) {
-    await refundWrite(env, auth, credits, `${projectId}:v${expected + 1}`);
+    await refundStorage(env, auth, charge);
+    const fresh = await loadProject(env, auth, projectId).catch(() => null);
+    if (fresh && Number(fresh.version) === expected) {
+      throw new OwnerzError("project_memory_cap_reached",
+        "Project Memory cap reached (5 MB per account on this network). Delete items first. No credits were charged.", 429);
+    }
     throw new OwnerzError("project_memory_conflict", "Project changed concurrently; credits refunded, reload and retry.", 409);
   }
   const row = await loadProject(env, auth, projectId);
-  return { ...projectView(row), credits_charged: credits, balance_credits: await availableCredits(env, auth) };
+  return { ...projectView(row), credits_charged: credits, ...storageView(charge), balance_credits: await availableCredits(env, auth) };
 }
 
 export async function deleteProject(env: Env, auth: AuthContext, projectIdRaw: unknown) {
   requireWriteScope(auth);
   const projectId = idOf(projectIdRaw, "project_id");
   await loadProject(env, auth, projectId);
-  const timestamp = now();
+  await cleanupSoftDeleted(env, auth);
+  // Hard delete: plaintext is removed, not soft-deleted, so repeated
+  // create/delete churn cannot grow storage.
   await env.DB.prepare(
-    "UPDATE project_memory_items SET deleted_at = ?, updated_at = ? WHERE project_id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL",
-  ).bind(timestamp, timestamp, projectId, auth.accountId, authNetwork(auth)).run();
+    "DELETE FROM project_memory_items WHERE project_id = ? AND account_id = ? AND network = ?",
+  ).bind(projectId, auth.accountId, authNetwork(auth)).run();
   await env.DB.prepare(
-    "UPDATE project_memory_projects SET deleted_at = ?, updated_at = ? WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL",
-  ).bind(timestamp, timestamp, projectId, auth.accountId, authNetwork(auth)).run();
-  return { deleted: projectId, credits_charged: 0, note: "Project and its items deleted. Write credits already paid are not refunded." };
+    "DELETE FROM project_memory_projects WHERE id = ? AND account_id = ? AND network = ?",
+  ).bind(projectId, auth.accountId, authNetwork(auth)).run();
+  return { deleted: projectId, credits_charged: 0, note: "Project and its items permanently deleted. Storage-lot credits already paid are not refunded; lot coverage remains until expiry." };
 }
 
 async function assertMilestone(env: Env, auth: AuthContext, projectId: string, milestoneId: string | null) {
@@ -543,14 +713,15 @@ export async function createProjectItem(
   const item = itemInputOf(input, kindOf(input.kind));
   await assertMilestone(env, auth, projectId, item.milestoneId);
   const bytes = itemBytes(item);
-  const credits = projectMemoryWriteCredits(bytes);
   const key = idempotencyOf(input);
-  const inputHash = await sha512Hex(JSON.stringify({ projectId, item }));
+  const { answer: _answer, ...hashItem } = item;
+  const inputHash = await sha512Hex(JSON.stringify({ projectId, item: hashItem }));
   const replay = await replayIfStored(env, auth, "project_memory_items", key, inputHash);
   if (replay) {
     return { ...itemView(replay), already_stored: true, credits_charged: 0, balance_credits: await availableCredits(env, auth) };
   }
   await consumeWriteBudget(env, auth);
+  await cleanupSoftDeleted(env, auth);
   const timestamp = now();
   const itemId = newId(ID_PREFIX[item.kind]);
   // Append to the end of its column unless a position was given.
@@ -564,7 +735,10 @@ export async function createProjectItem(
       .first<{ tail: number }>();
     position = Number(tail?.tail ?? 0) + 1000;
   }
-  await chargeWrite(env, auth, credits, itemId, timestamp);
+  const charge = await planStorageCharge(
+    env, auth, (await accountStorageBytes(env, auth)) + bytes, timestamp);
+  const credits = charge.credits;
+  await chargeStorage(env, auth, charge, timestamp);
   try {
     const inserted = await env.DB.prepare(
       `INSERT INTO project_memory_items
@@ -591,13 +765,13 @@ export async function createProjectItem(
       auth.accountId, authNetwork(auth), auth.accountId, authNetwork(auth),
       bytes, PROJECT_MEMORY.maxAccountBytes).run();
     if (!inserted.meta.changes) {
-      await refundWrite(env, auth, credits, itemId);
+      await refundStorage(env, auth, charge);
       throw new OwnerzError("project_memory_cap_reached",
         `Project Memory cap reached (${PROJECT_MEMORY.maxItemsPerProject} items per project, ${PROJECT_MEMORY.maxItemsPerAccount} items / 5 MB per account on this network). Delete items first. No credits were charged.`, 429);
     }
   } catch (error) {
     if (error instanceof OwnerzError) throw error;
-    await refundWrite(env, auth, credits, itemId);
+    await refundStorage(env, auth, charge);
     const raced = await replayIfStored(env, auth, "project_memory_items", key, inputHash).catch(() => null);
     if (raced) return { ...itemView(raced), already_stored: true, credits_charged: 0, balance_credits: await availableCredits(env, auth) };
     throw error;
@@ -606,7 +780,7 @@ export async function createProjectItem(
     "UPDATE project_memory_projects SET updated_at = ? WHERE id = ? AND account_id = ? AND network = ?",
   ).bind(timestamp, projectId, auth.accountId, authNetwork(auth)).run();
   const row = await loadItem(env, auth, itemId);
-  return { ...itemView(row), credits_charged: credits, balance_credits: await availableCredits(env, auth) };
+  return { ...itemView(row), credits_charged: credits, ...storageView(charge), balance_credits: await availableCredits(env, auth) };
 }
 
 export async function listProjectItems(
@@ -705,7 +879,7 @@ export async function updateProjectItem(
     milestone_id: input.milestone_id === undefined ? current.milestone_id : input.milestone_id,
     due_date: input.due_date === undefined ? current.due_date : input.due_date,
     position: input.position ?? current.position,
-  }, kind);
+  }, kind, String(current.answer_body ?? ""));
   await assertMilestone(env, auth, String(current.project_id), merged.milestoneId);
   const expected = input.expected_version === undefined || input.expected_version === null
     ? Number(current.version) : Number(input.expected_version);
@@ -716,29 +890,39 @@ export async function updateProjectItem(
     throw new OwnerzError("project_memory_conflict", "Item changed since it was read; reload and retry. No credits were charged.", 409);
   }
   const bytes = itemBytes(merged);
-  const credits = projectMemoryWriteCredits(bytes);
   await consumeWriteBudget(env, auth);
+  await cleanupSoftDeleted(env, auth);
   const timestamp = now();
-  const reference = `${itemId}:v${expected + 1}`;
-  await chargeWrite(env, auth, credits, reference, timestamp);
+  const totalAfter = (await accountStorageBytes(env, auth))
+    - Number(current.byte_size ?? 0) + bytes;
+  const charge = await planStorageCharge(env, auth, totalAfter, timestamp);
+  const credits = charge.credits;
+  await chargeStorage(env, auth, charge, timestamp);
   const updated = await env.DB.prepare(
     `UPDATE project_memory_items
         SET title = ?, body = ?, status = ?, priority = ?, labels_json = ?,
             acceptance_json = ?, assignee = ?, milestone_id = ?, due_date = ?,
             position = ?, byte_size = ?, credits_paid = credits_paid + ?,
             version = version + 1, updated_at = ?
-      WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL AND version = ?`,
+      WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL AND version = ?
+      ${ACCOUNT_CAP_GUARD}`,
   ).bind(merged.title, merged.body, merged.status, merged.priority,
     JSON.stringify(merged.labels), JSON.stringify(merged.acceptance), merged.assignee,
     merged.milestoneId, merged.dueDate, merged.position ?? Number(current.position ?? 0),
-    bytes, credits, timestamp, itemId, auth.accountId, authNetwork(auth), expected).run()
-    .catch(async (error) => { await refundWrite(env, auth, credits, reference); throw error; });
+    bytes, credits, timestamp, itemId, auth.accountId, authNetwork(auth), expected,
+    ...capGuardBinds(auth, Number(current.byte_size ?? 0), bytes)).run()
+    .catch(async (error) => { await refundStorage(env, auth, charge); throw error; });
   if (!updated.meta.changes) {
-    await refundWrite(env, auth, credits, reference);
+    await refundStorage(env, auth, charge);
+    const fresh = await loadItem(env, auth, itemId).catch(() => null);
+    if (fresh && Number(fresh.version) === expected) {
+      throw new OwnerzError("project_memory_cap_reached",
+        "Project Memory cap reached (5 MB per account on this network). Delete items first. No credits were charged.", 429);
+    }
     throw new OwnerzError("project_memory_conflict", "Item changed concurrently; credits refunded, reload and retry.", 409);
   }
   const row = await loadItem(env, auth, itemId);
-  return { ...itemView(row), credits_charged: credits, balance_credits: await availableCredits(env, auth) };
+  return { ...itemView(row), credits_charged: credits, ...storageView(charge), balance_credits: await availableCredits(env, auth) };
 }
 
 /** Move a task across kanban columns (or reorder inside one). Free. */
@@ -775,10 +959,10 @@ export async function deleteProjectItem(env: Env, auth: AuthContext, itemIdRaw: 
   requireWriteScope(auth);
   const itemId = idOf(itemIdRaw, "item_id");
   await loadItem(env, auth, itemId);
-  const timestamp = now();
+  await cleanupSoftDeleted(env, auth);
   await env.DB.prepare(
-    "UPDATE project_memory_items SET deleted_at = ?, updated_at = ? WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL",
-  ).bind(timestamp, timestamp, itemId, auth.accountId, authNetwork(auth)).run();
+    "DELETE FROM project_memory_items WHERE id = ? AND account_id = ? AND network = ?",
+  ).bind(itemId, auth.accountId, authNetwork(auth)).run();
   return { deleted: itemId, credits_charged: 0 };
 }
 
@@ -810,7 +994,7 @@ export async function listProjectInbox(env: Env, auth: AuthContext, input: Recor
   };
 }
 
-/** Answer an open question. Free for ordinary answers (small write). */
+/** Answer a question. Priced as storage: only uncovered lot blocks. */
 export async function answerProjectQuestion(
   env: Env, auth: AuthContext, itemIdRaw: unknown, input: Record<string, unknown>,
 ) {
@@ -822,26 +1006,46 @@ export async function answerProjectQuestion(
   }
   const answer = boundedBody(input.answer, "answer", PROJECT_MEMORY.maxAnswerChars).trim();
   if (!answer) throw new OwnerzError("invalid_input", "answer is required");
-  const credits = projectMemoryWriteCredits(byteLen(answer));
+  // Recompute the full stored payload including the answer, so an
+  // answer can never grow the account past the cap uncounted.
+  const merged = itemInputOf({
+    title: current.title, body: current.body, status: "answered",
+    priority: current.priority, labels: parseJsonArray(current.labels_json),
+    acceptance_criteria: parseJsonArray(current.acceptance_json),
+    assignee: current.assignee, milestone_id: current.milestone_id,
+    due_date: current.due_date, position: current.position,
+  }, "question", answer);
+  const bytes = itemBytes(merged);
   await consumeWriteBudget(env, auth);
+  await cleanupSoftDeleted(env, auth);
   const timestamp = now();
-  const reference = `${itemId}:answer:v${Number(current.version) + 1}`;
-  await chargeWrite(env, auth, credits, reference, timestamp);
+  const totalAfter = (await accountStorageBytes(env, auth))
+    - Number(current.byte_size ?? 0) + bytes;
+  const charge = await planStorageCharge(env, auth, totalAfter, timestamp);
+  const credits = charge.credits;
+  await chargeStorage(env, auth, charge, timestamp);
   const updated = await env.DB.prepare(
     `UPDATE project_memory_items
         SET answer_body = ?, answered_at = ?, status = 'answered',
-            byte_size = MAX(0, byte_size + ?), credits_paid = credits_paid + ?,
+            byte_size = ?, credits_paid = credits_paid + ?,
             version = version + 1, updated_at = ?
-      WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL AND version = ?`,
-  ).bind(answer, timestamp, byteLen(answer) - byteLen(String(current.answer_body ?? "")), credits, timestamp,
-    itemId, auth.accountId, authNetwork(auth), Number(current.version)).run()
-    .catch(async (error) => { await refundWrite(env, auth, credits, reference); throw error; });
+      WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL AND version = ?
+      ${ACCOUNT_CAP_GUARD}`,
+  ).bind(answer, timestamp, bytes, credits, timestamp,
+    itemId, auth.accountId, authNetwork(auth), Number(current.version),
+    ...capGuardBinds(auth, Number(current.byte_size ?? 0), bytes)).run()
+    .catch(async (error) => { await refundStorage(env, auth, charge); throw error; });
   if (!updated.meta.changes) {
-    await refundWrite(env, auth, credits, reference);
+    await refundStorage(env, auth, charge);
+    const fresh = await loadItem(env, auth, itemId).catch(() => null);
+    if (fresh && Number(fresh.version) === Number(current.version)) {
+      throw new OwnerzError("project_memory_cap_reached",
+        "Project Memory cap reached (5 MB per account on this network). Delete items first. No credits were charged.", 429);
+    }
     throw new OwnerzError("project_memory_conflict", "Question changed concurrently; credits refunded, reload and retry.", 409);
   }
   const row = await loadItem(env, auth, itemId);
-  return { ...itemView(row), credits_charged: credits, balance_credits: await availableCredits(env, auth) };
+  return { ...itemView(row), credits_charged: credits, ...storageView(charge), balance_credits: await availableCredits(env, auth) };
 }
 
 const likeEscape = (value: string) => value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
