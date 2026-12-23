@@ -31,7 +31,7 @@ import { toBase64 } from "./crypto";
 import { consumeRateLimit, recordAuditEvent } from "./security";
 import { insertSplitStatement, planToolRevenueSplit } from "./tool-revenue";
 import { assertLedgerReferenceNetwork } from "./balances";
-import { assertToolAvailableOnNetwork } from "./tool-cost";
+import { assertToolAvailableOnNetwork, trialEligibleForTool } from "./tool-cost";
 import { assertRailEnabled, assertValueCaps } from "./ops-guard";
 import {
   assertNetworkMatchesChainId,
@@ -47,7 +47,7 @@ import {
 import {
   ensureBalanceRow,
   getNetworkBalance,
-  refundReservationStatement,
+  refundReservation,
   releaseReservation,
   reserveCredits,
   settleReservationStatement,
@@ -57,7 +57,8 @@ import {
 /** Single debit/refund helper for every credit-spending path (Phase 0
  *  slice 0.2). Implementation lives in src/balances.ts to avoid an
  *  import cycle with tool-revenue; this is the core entry point. */
-export { availableCredits, debitCredits, refundCredits, getNetworkBalance } from "./balances";
+export { availableCredits, debitCredits, refundCredits, getNetworkBalance, expireTrialLots, sweepExpiredTrialLots } from "./balances";
+export type { CreditSplit, Funding, NetworkBalance } from "./balances";
 
 const now = () => Math.floor(Date.now() / 1000);
 const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
@@ -125,6 +126,11 @@ export async function getBalance(env: Env, auth: AuthContext) {
     balance_credits: balance.balance_credits,
     reserved_credits: balance.reserved_credits,
     spent_credits: balance.spent_credits,
+    // Trial spend-wall split: paid credits never expire and fund
+    // everything; trial credits expire and fund non-metered runs only.
+    paid_credits: balance.paid_credits,
+    trial_credits: balance.trial_credits,
+    trial_expires_at: balance.trial_expires_at,
   };
 }
 
@@ -162,6 +168,7 @@ export function quote(
     provider: tool.provider,
     network,
     marginal_cost: tool.marginal_cost,
+    trial_credits_eligible: trialEligibleForTool(tool.id),
     networks: tool.networks,
     execution: tool.execution ?? "hosted",
     expires_at: now() + 300,
@@ -293,10 +300,33 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   }
   validateToolInput(tool, runInput);
   const credits = quoteCredits(tool, runInput);
+  const trialEligible = trialEligibleForTool(tool.id);
   const preBalance = await getBalance(env, auth);
+  if (credits > 0 && !trialEligible
+      && preBalance.paid_credits < credits
+      && preBalance.available_credits >= credits) {
+    // Spend-wall: the balance covers this only with trial credits,
+    // which never fund metered tools. Reject before reserve/provider.
+    throw new OwnerzError(
+      "trial_credits_not_spendable_on_metered_tool",
+      "Trial credits cannot pay for metered tools. Top up mainnet credits to run it; trial credits cover non-metered tool runs for 14 days after the grant. No credits were charged.",
+      402,
+      {
+        balance_credits: preBalance.available_credits,
+        paid_credits: preBalance.paid_credits,
+        trial_credits: preBalance.trial_credits,
+        trial_expires_at: preBalance.trial_expires_at,
+        estimated_cost_credits: credits,
+        topup_tool: "create_topup",
+      },
+    );
+  }
   if (preBalance.available_credits < credits) {
     throw new OwnerzError("insufficient_balance", "Insufficient Ownerz credits", 402, {
-      balance_credits: preBalance.available_credits, estimated_cost_credits: credits, topup_tool: "create_topup",
+      balance_credits: preBalance.available_credits,
+      paid_credits: preBalance.paid_credits,
+      trial_credits: preBalance.trial_credits,
+      estimated_cost_credits: credits, topup_tool: "create_topup",
     });
   }
   // Atomic D1 daily caps (per account + global) consumed before reservation
@@ -314,8 +344,8 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
      VALUES (?, ?, ?, ?, ?, 'quoted', ?, ?, ?, ?, ?)`,
   ).bind(jobId, auth.accountId, auth.apiKeyId, toolId, credits, idempotencyKey, inputHash, timestamp, timestamp, network).run();
 
-  const reserved = await reserveCredits(env, auth.accountId, network, credits);
-  if (!reserved) {
+  const split = await reserveCredits(env, auth.accountId, network, credits, "tool_execution", { trialEligible });
+  if (!split) {
     await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'insufficient_balance', updated_at = ? WHERE id = ?")
       .bind(now(), jobId).run();
     const balance = await getBalance(env, auth);
@@ -330,11 +360,18 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
       WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
   ).bind(credits, auth.apiKeyId, now(), credits).run();
   if (!reserveKey.meta.changes) {
-    await releaseReservation(env, auth.accountId, network, credits);
+    await releaseReservation(env, auth.accountId, network, credits, split.trial_credits_used);
     await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'spending_cap_exceeded', updated_at = ? WHERE id = ?")
       .bind(now(), jobId).run();
     throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
   }
+  // Funding split on the job row: refunds return trial credits to
+  // their lot, Season 1 paid-use evidence requires funding='paid',
+  // and creator revenue accrues only on the paid portion. Best-effort
+  // on a pre-0047 database (columns absent); migration ships first.
+  await env.DB.prepare(
+    "UPDATE jobs SET funding = ?, trial_credits_reserved = ? WHERE id = ?",
+  ).bind(split.funding, split.trial_credits_used, jobId).run().catch(() => undefined);
   await env.DB.prepare("UPDATE jobs SET status = 'running', updated_at = ? WHERE id = ? AND status = 'quoted'")
     .bind(now(), jobId).run();
 
@@ -346,6 +383,9 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     const receipt = await createReceipt(env, auth.accountId, network, "job", jobId, {
       tool_id: toolId,
       credits,
+      funding: split.funding,
+      trial_credits: split.trial_credits_used,
+      paid_credits: split.paid_credits_used,
       input_hash: inputHash,
       output_hash: outputHash,
       privacy_level: tool.privacyLevel,
@@ -360,7 +400,10 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     if (settle.meta.changes) {
       // Third-party revenue split accrues in the same batch as the
       // charge (exactly-once, unique per job); gated off by default.
-      const split = await planToolRevenueSplit(env, { toolId, payerAccountId: auth.accountId, grossCredits: credits, network });
+      // Creator payout accrues only on the paid portion: trial-funded
+      // credits can never wash into payout, even for a payer who
+      // also has lifetime top-ups backing other jobs.
+      const revenueSplit = await planToolRevenueSplit(env, { toolId, payerAccountId: auth.accountId, grossCredits: split.paid_credits_used, network });
       await env.DB.batch([
         settleReservationStatement(env, auth.accountId, network, credits),
         ...(network === "starknet-sepolia" ? [syncMirrorStatement(env, auth.accountId)] : []),
@@ -368,7 +411,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
           `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
            VALUES (?, ?, 'tool_spend', ?, ?, ?, ?)`,
         ).bind(id("led"), auth.accountId, -credits, jobId, now(), network),
-        ...(split ? [insertSplitStatement(env, split, { jobId, toolId, payerAccountId: auth.accountId, grossCredits: credits, network })] : []),
+        ...(revenueSplit ? [insertSplitStatement(env, revenueSplit, { jobId, toolId, payerAccountId: auth.accountId, grossCredits: split.paid_credits_used, network })] : []),
       ]);
     }
     const row = await env.DB.prepare("SELECT * FROM jobs WHERE id = ?").bind(jobId).first<Record<string, unknown>>();
@@ -378,9 +421,10 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
       "UPDATE jobs SET status = 'refunded', error_code = ?, updated_at = ? WHERE id = ? AND status = 'running'",
     ).bind(error instanceof OwnerzError ? error.code : "tool_failed", now(), jobId).run();
     if (refund.meta.changes) {
+      // Trial portion returns to its lot when still live; it dies if
+      // the lot expired while the job ran (declared in trial copy).
+      await refundReservation(env, auth.accountId, network, credits, split.trial_credits_used);
       await env.DB.batch([
-        refundReservationStatement(env, auth.accountId, network, credits),
-        ...(network === "starknet-sepolia" ? [syncMirrorStatement(env, auth.accountId)] : []),
         env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
         env.DB.prepare(
           `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
@@ -410,6 +454,9 @@ export async function jobResponse(env: Env, row: Record<string, unknown>) {
     status: row.status,
     credits: Number(row.quote_credits),
     credits_charged: row.status === "delivered" ? Number(row.quote_credits) : 0,
+    funding: typeof row.funding === "string" ? row.funding
+      : Number(row.quote_credits) > 0 ? "paid" : "free",
+    trial_credits_reserved: Number(row.trial_credits_reserved ?? 0),
     input_hash: row.input_hash,
     output_hash: row.output_hash,
     result,
@@ -990,8 +1037,7 @@ export async function listJobs(env: Env, auth: AuthContext, limit = 20) {
   const bounded = Math.min(100, Math.max(1, Math.floor(limit) || 20));
   const network = authNetwork(auth);
   const rows = await env.DB.prepare(
-    `SELECT id, tool_id, quote_credits, status, input_hash, output_hash, receipt_id, error_code, created_at, updated_at, network
-       FROM jobs WHERE account_id = ? AND network = ? ORDER BY created_at DESC LIMIT ?`,
+    `SELECT * FROM jobs WHERE account_id = ? AND network = ? ORDER BY created_at DESC LIMIT ?`,
   ).bind(auth.accountId, network, bounded).all<Record<string, unknown>>();
   return { network, jobs: rows.results.map((row) => ({
     job_id: row.id,
@@ -1001,6 +1047,9 @@ export async function listJobs(env: Env, auth: AuthContext, limit = 20) {
     credits: Number(row.quote_credits),
     credits_charged: row.status === "delivered" ? Number(row.quote_credits) : 0,
     billing_status: row.status === "delivered" ? "settled" : row.status === "refunded" ? "refunded" : "unknown",
+    funding: typeof row.funding === "string" ? row.funding
+      : Number(row.quote_credits) > 0 ? "paid" : "free",
+    trial_credits_reserved: Number(row.trial_credits_reserved ?? 0),
     input_hash: row.input_hash,
     output_hash: row.output_hash,
     receipt_id: row.receipt_id,
@@ -1017,7 +1066,7 @@ export async function listJobs(env: Env, auth: AuthContext, limit = 20) {
 // bounded so the wallet UI can never grow without limit.
 const ACTIVITY_LABELS: Record<string, string> = {
   tool_spend: "Tool run", tool_refund: "Tool refund", topup: "Credits top-up",
-  welcome_grant: "Welcome credits", trial_grant: "Trial credits",
+  welcome_grant: "Welcome credits", trial_grant: "Trial credits", trial_expired: "Trial credits expired",
   zor_session: "ZOR session", zor_session_extend: "ZOR extend", zor_fetch: "ZOR fetch",
   private_channel: "Private channel", private_channel_file: "Channel file",
   hosted_memory: "Hosted memory", hosted_memory_extend: "Memory extend",
@@ -1242,12 +1291,31 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null, requestI
   const claimed = !existingTrial && Boolean(ledger.meta.changes);
   if (claimed) {
     await ensureBalanceRow(env, auth.accountId, network);
-    await env.DB.batch([
+    const statements = [
       env.DB.prepare(`UPDATE account_balances SET available_credits = available_credits + 25 WHERE account_id = ? AND network = ?`).bind(auth.accountId, network),
       syncMirrorStatement(env, auth.accountId),
       env.DB.prepare(`INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind, network) VALUES (?, ?, ?, ?, ?, 25, 0, ?, NULL, ?, 'trial', ?)`).bind(id("key"), auth.accountId, await tokenHashHex(token), token.slice(0,17), JSON.stringify(["catalog:read","tools:run","balance:read"]), expiresAt, timestamp, network),
-    ]);
+    ];
+    if (network === "starknet-mainnet") {
+      // Spend-wall lot first in the batch: on a pre-0047 database the
+      // batch fails before any balance/key mutation and the legacy
+      // batch below runs instead. Deploy order is migration first;
+      // the lot is what makes the 14-day expiry and metered/object
+      // exclusion real, so a missing lot must never be silent in prod.
+      const lot = env.DB.prepare(
+        `INSERT OR IGNORE INTO credit_lots
+           (id, account_id, network, kind, amount, remaining, expires_at, created_at, reference_id)
+         VALUES (?, ?, 'starknet-mainnet', 'trial_mainnet', 25, 25, ?, ?, ?)`,
+      ).bind(id("lot"), auth.accountId, expiresAt, timestamp, `${auth.accountId}:mainnet`);
+      try {
+        await env.DB.batch([lot, ...statements]);
+      } catch {
+        await env.DB.batch(statements);
+      }
+    } else {
+      await env.DB.batch(statements);
+    }
   }
   const balance = await getBalance(env, auth);
-  return { network, status: claimed ? "trial_claimed" : "trial_already_claimed", already_claimed: !claimed, account_id: auth.accountId, wallet_address: auth.walletAddress, api_key: claimed ? token : null, credits_granted: claimed ? 25 : 0, balance_credits: balance.available_credits, spending_cap_credits: 25, expires_at: claimed ? expiresAt : null, welcome_grant_credits: network === "starknet-mainnet" ? 0 : 100, trial_grant_credits: 25, max_initial_grant_credits: network === "starknet-mainnet" ? 25 : 125, guards: network === "starknet-mainnet" ? "25 once per wallet, 14-day expiry, max 200 grants/day, non-transferable, no Season 1 paid-use points" : undefined, warning: claimed ? "Shown once. Store it as a secret; never print it in chat, logs, or transcripts." : "Trial was already claimed for this wallet account; no duplicate credits were granted." };
+  return { network, status: claimed ? "trial_claimed" : "trial_already_claimed", already_claimed: !claimed, account_id: auth.accountId, wallet_address: auth.walletAddress, api_key: claimed ? token : null, credits_granted: claimed ? 25 : 0, balance_credits: balance.available_credits, spending_cap_credits: 25, expires_at: claimed ? expiresAt : null, welcome_grant_credits: network === "starknet-mainnet" ? 0 : 100, trial_grant_credits: 25, max_initial_grant_credits: network === "starknet-mainnet" ? 25 : 125, paid_credits: balance.paid_credits, trial_credits: balance.trial_credits, trial_expires_at: balance.trial_expires_at, guards: network === "starknet-mainnet" ? "25 once per wallet, 14-day expiry, max 200 grants/day, non-transferable, non-metered tool runs only (no metered tools, Ownerz-key Lumo/Translate, storage objects or payout), no Season 1 paid-use points" : undefined, warning: claimed ? "Shown once. Store it as a secret; never print it in chat, logs, or transcripts." : "Trial was already claimed for this wallet account; no duplicate credits were granted." };
 }

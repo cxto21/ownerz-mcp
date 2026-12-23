@@ -27,10 +27,11 @@ import type { Network } from "./network";
  * pays Proton — so that mode runs on either network. Their Ownerz-key
  * mode is metered and mainnet-only (`mainnet_only_modes`), live when
  * the LUMO_API_KEY secret is configured. Hosted tools the agent
- * invokes still obey the credential's network. Welcome/trial credits
- * are Sepolia-only; a mainnet balance starts at zero and is topped up
- * under the mainnet caps (USD 10 per intent, USD 20 per account per
- * day, USD 200 global per day).
+ * invokes still obey the credential's network. Welcome credits are
+ * Sepolia-only; the mainnet trial is 25 credits once per wallet with
+ * a 14-day expiry, spendable only on non-metered tools (spend-wall
+ * below). Mainnet top-ups run under the mainnet caps (USD 10 per
+ * intent, USD 20 per account per day, USD 200 global per day).
  *
  * `image_resize` is local and free in the web app, but the hosted agent
  * path runs on Cloudflare Images (account-wide transform quota), so the
@@ -73,7 +74,7 @@ const storage = (note: string): ToolCostClassification => ({
 });
 
 const METERED_NOTE =
-  "Mainnet only: Ownerz pays a provider for every run, so this tool is paid with mainnet credits and does not run on Sepolia testnet. Mainnet is open: switch the network selector to mainnet and top up (caps USD 10 per intent, USD 20 per account per day, USD 200 global per day); Sepolia trial credits cannot pay for it.";
+  "Mainnet only: Ownerz pays a provider for every run, so this tool is paid with mainnet credits and does not run on Sepolia testnet. Mainnet is open: switch the network selector to mainnet and top up (caps USD 10 per intent, USD 20 per account per day, USD 200 global per day); Trial credits cannot pay for it; topped-up mainnet credits are required.";
 
 export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = {
   // Deterministic hosted tools (no provider bill): Sepolia + mainnet.
@@ -154,7 +155,7 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
   website_screenshot: metered(METERED_NOTE),
   transcribe_video: metered(METERED_NOTE),
   zor_proxy: metered(
-    "Mainnet only: hosted ZOR fetches and session packs spend Ownerz bandwidth/CPU per request, so they are paid with mainnet credits and do not run on Sepolia testnet. Mainnet is open: top up mainnet credits to run it; Sepolia trial credits cannot pay for it.",
+    "Mainnet only: hosted ZOR fetches and session packs spend Ownerz bandwidth/CPU per request, so they are paid with mainnet credits and do not run on Sepolia testnet. Mainnet is open: top up mainnet credits to run it; trial credits cannot pay for it.",
   ),
   image_resize: metered(
     "Hosted resize runs on Cloudflare Images and is mainnet only for agents. Resizing in the web app is local in your browser and stays free on any network.",
@@ -229,7 +230,7 @@ export function assertToolAvailableOnNetwork(
     throw new OwnerzError(
       "tool_unavailable_on_network",
       mainnetOnly
-        ? "This tool runs on Starknet mainnet because it has a real provider cost. Switch the network selector to mainnet and top up mainnet credits (Sepolia trial credits cannot pay for it). No credits were charged."
+        ? "This tool runs on Starknet mainnet because it has a real provider cost. Switch the network selector to mainnet and top up mainnet credits (trial credits cannot pay for it). No credits were charged."
         : "This tool runs on Starknet Sepolia testnet only. Switch the network selector to Sepolia to run it. No credits were charged.",
       403,
       {
@@ -246,4 +247,41 @@ export function assertToolAvailableOnNetwork(
     );
   }
   return entry;
+}
+
+/**
+ * Object-creating / payout-adjacent surfaces trial credits must never
+ * fund, whatever their marginal-cost class: trial buys tool runs,
+ * never objects, never anything transferable. Storage-class tools are
+ * excluded by class below as well; this set also covers the `none`
+ * class object tools.
+ */
+export const TRIAL_INELIGIBLE_TOOLS: ReadonlySet<string> = new Set([
+  "payment_links",
+  "paid_file_unlock",
+  "private_channels",
+  "hosted_memory",
+  "secret_vault",
+  "usernames",
+  "soulbound_badges",
+  "privacy_bridge",
+  "season_1",
+  "trade_room",
+]);
+
+/**
+ * Whether trial-lot credits may fund a run of this tool (in this
+ * mode). Fail-closed: unknown tools, metered tools, storage tools,
+ * object tools and Ownerz-key modes are never trial-eligible.
+ * Bring-your-own-key Lumo/Translate modes charge no Ownerz credits,
+ * so they are eligible in the trivial sense (nothing to wall).
+ */
+export function trialEligibleForTool(toolId: string, mode?: string): boolean {
+  if (TRIAL_INELIGIBLE_TOOLS.has(toolId)) return false;
+  const entry = TOOL_COST_CLASSIFICATION[toolId];
+  if (!entry) return false;
+  if (mode && entry.mainnet_only_modes?.includes(mode)) return false;
+  if (entry.mainnet_only_modes?.length && mode === "session_key") return true;
+  return entry.marginal_cost === "none"
+    || entry.marginal_cost === "external_free_capped";
 }

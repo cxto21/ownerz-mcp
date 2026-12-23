@@ -34,6 +34,40 @@ export const SEASON_DISCLAIMER =
   "Ownerz may use points for tiers, discounts, and access, and may " +
   "change or end the program.";
 
+/**
+ * Paid-use evidence for Season 1 (trial spend-wall, plan section 2):
+ * a job counts as paid only when it settled on the Season network
+ * (Sepolia) AND was funded entirely by paid credits. Trial-funded and
+ * mixed-funded jobs never earn paid-use points, and a mainnet job —
+ * trial or paid — can never satisfy Sepolia Season evidence. The
+ * funding column arrives with migration 0047; on a pre-0047 database
+ * the legacy quote>0 check runs, still network-filtered.
+ */
+async function paidRunExists(
+  env: Env,
+  accountId: string,
+  since?: number,
+): Promise<boolean> {
+  const sinceClause = since === undefined ? "" : " AND created_at >= ?";
+  const binds = since === undefined
+    ? [accountId, SEASON_NETWORK]
+    : [accountId, SEASON_NETWORK, since];
+  try {
+    const row = await env.DB.prepare(
+      `SELECT id FROM jobs WHERE account_id = ? AND network = ?
+         AND status = 'delivered' AND quote_credits > 0
+         AND funding = 'paid'${sinceClause} LIMIT 1`,
+    ).bind(...binds).first();
+    return Boolean(row);
+  } catch {
+    const row = await env.DB.prepare(
+      `SELECT id FROM jobs WHERE account_id = ? AND network = ?
+         AND status = 'delivered' AND quote_credits > 0${sinceClause} LIMIT 1`,
+    ).bind(...binds).first().catch(() => null);
+    return Boolean(row);
+  }
+}
+
 export type SeasonCategory = "product" | "social" | "community" | "referral";
 export type SeasonState = "pending" | "matured" | "clawed_back" | "rejected";
 
@@ -239,10 +273,10 @@ export async function syncProductMissions(env: Env, accountId: string, now?: num
   if (account.created_at <= ts - 7 * DAY_SECONDS) {
     const tools = await env.DB.prepare(
       `SELECT DISTINCT tool_id FROM jobs
-       WHERE account_id = ? AND status = 'delivered' AND quote_credits = 0
+       WHERE account_id = ? AND network = ? AND status = 'delivered' AND quote_credits = 0
          AND created_at >= ? AND created_at < ?
        ORDER BY tool_id LIMIT 3`,
-    ).bind(accountId, dayStart, dayStart + DAY_SECONDS).all<{ tool_id: string }>();
+    ).bind(accountId, SEASON_NETWORK, dayStart, dayStart + DAY_SECONDS).all<{ tool_id: string }>();
     for (const row of tools.results ?? []) {
       await awardSeasonPoints(env, {
         accountId, kind: "discover_free_tool", category: "product", points: 2,
@@ -283,9 +317,9 @@ export async function syncReferrals(env: Env, now?: number): Promise<void> {
   ).all<any>();
   for (const referral of pending.results ?? []) {
     const freeRun = await env.DB.prepare(
-      `SELECT id FROM jobs WHERE account_id = ? AND status = 'delivered'
+      `SELECT id FROM jobs WHERE account_id = ? AND network = ? AND status = 'delivered'
          AND created_at >= ? LIMIT 1`,
-    ).bind(referral.referred_account_id, referral.created_at).first();
+    ).bind(referral.referred_account_id, SEASON_NETWORK, referral.created_at).first();
     if (referral.status === "pending" && freeRun) {
       const weekStart = ts - ((new Date(ts * 1000).getUTCDay() + 6) % 7) * DAY_SECONDS - (ts % DAY_SECONDS);
       const verifiedThisWeek = await env.DB.prepare(
@@ -310,10 +344,9 @@ export async function syncReferrals(env: Env, now?: number): Promise<void> {
       }
     }
     if (referral.paid_status === "none") {
-      const paidRun = await env.DB.prepare(
-        `SELECT id FROM jobs WHERE account_id = ? AND status = 'delivered'
-           AND quote_credits > 0 AND created_at >= ? LIMIT 1`,
-      ).bind(referral.referred_account_id, referral.created_at).first();
+      const paidRun = await paidRunExists(
+        env, referral.referred_account_id, Number(referral.created_at),
+      );
       if (paidRun) {
         const paidCount = await env.DB.prepare(
           `SELECT COUNT(*) AS n FROM season_referrals
@@ -489,9 +522,7 @@ export async function submitSocialProof(
   const account = await accountRow(env, auth.accountId);
   if (!account) throw new OwnerzError("account_not_found", "Account not found.", 404);
   if (account.created_at > ts - 7 * DAY_SECONDS) {
-    const paid = await env.DB.prepare(
-      "SELECT id FROM jobs WHERE account_id = ? AND status = 'delivered' AND quote_credits > 0 LIMIT 1",
-    ).bind(auth.accountId).first();
+    const paid = await paidRunExists(env, auth.accountId);
     if (!paid) {
       throw new OwnerzError(
         "account_too_new",
@@ -502,9 +533,9 @@ export async function submitSocialProof(
   }
   if (kind === "weekly_post") {
     const used = await env.DB.prepare(
-      `SELECT id FROM jobs WHERE account_id = ? AND status = 'delivered'
+      `SELECT id FROM jobs WHERE account_id = ? AND network = ? AND status = 'delivered'
          AND created_at >= ? LIMIT 1`,
-    ).bind(auth.accountId, ts - 7 * DAY_SECONDS).first();
+    ).bind(auth.accountId, SEASON_NETWORK, ts - 7 * DAY_SECONDS).first();
     if (!used) {
       throw new OwnerzError(
         "weekly_post_needs_use",

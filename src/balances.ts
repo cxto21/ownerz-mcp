@@ -1,1 +1,847 @@
-aW1wb3J0IHsgYXV0aE5ldHdvcmssIGNyZWRlbnRpYWxOZXR3b3JrLCByZXF1aXJlTmV0d29ya0VuYWJsZWQsIHR5cGUgTmV0d29yayB9IGZyb20gIi4vbmV0d29yayI7CmltcG9ydCB7IE93bmVyekVycm9yLCB0eXBlIEF1dGhDb250ZXh0LCB0eXBlIEVudiB9IGZyb20gIi4vdHlwZXMiOwppbXBvcnQgeyBhc3NlcnRSYWlsRW5hYmxlZCwgYXNzZXJ0VmFsdWVDYXBzLCB0eXBlIFJhaWwgfSBmcm9tICIuL29wcy1ndWFyZCI7CgovKioKICogUGVyLW5ldHdvcmsgYmFsYW5jZXMgKFBoYXNlIDAgc2xpY2VzIDAuMi8wLjMpIOKAlCB0aGUgc2luZ2xlIGRlYml0IHBhdGguCiAqCiAqIGBhY2NvdW50X2JhbGFuY2VzKGFjY291bnRfaWQsIG5ldHdvcmspYCBpcyB0aGUgc291cmNlIG9mIHRydXRoLgogKiBUaGUgbGVnYWN5IGBhY2NvdW50cy5iYWxhbmNlX2NyZWRpdHMgLyByZXNlcnZlZF9jcmVkaXRzIC8KICogc3BlbnRfY3JlZGl0c2AgY29sdW1ucyBhcmUgbWlycm9yLXdyaXR0ZW4gZm9yIFNlcG9saWEgZm9yIG9uZQogKiByZWxlYXNlIChzeW5jTWlycm9yU3RhdGVtZW50KSBzbyBvbGRlciByZWFkZXJzIHN0YXkgY29ycmVjdDsgdGhleQogKiBhcmUgbmV2ZXIgcmVhZCB0byBkZWNpZGUgYSBkZWJpdC4gTWFpbm5ldCByb3dzIGFyZSBjcmVhdGVkIGxhemlseQogKiBhdCB6ZXJvIGFuZCBhcmUgbmV2ZXIgZGViaXRhYmxlIHdoaWxlIG1haW5uZXQgaXMgaGFyZC1kaXNhYmxlZAogKiAocmVxdWlyZU5ldHdvcmtFbmFibGVkIHJ1bnMgYmVmb3JlIGFueSBiYWxhbmNlIG11dGF0aW9uKS4KICoKICogVGhpcyBtb2R1bGUgaXMgcmUtZXhwb3J0ZWQgZnJvbSBzcmMvY29yZS50cyBhcyB0aGUgY29yZSBkZWJpdAogKiBoZWxwZXIuIEl0IGxpdmVzIGluIGl0cyBvd24gZmlsZSBvbmx5IHRvIGF2b2lkIGFuIGltcG9ydCBjeWNsZToKICogY29yZSBpbXBvcnRzIHRvb2wtcmV2ZW51ZSwgYW5kIHRvb2wtcmV2ZW51ZSBjcmVkaXRzIGJhbGFuY2VzIGhlcmUuCiAqLwoKZXhwb3J0IGludGVyZmFjZSBOZXR3b3JrQmFsYW5jZSB7CiAgbmV0d29yazogTmV0d29yazsKICBhdmFpbGFibGVfY3JlZGl0czogbnVtYmVyOwogIGJhbGFuY2VfY3JlZGl0czogbnVtYmVyOwogIHJlc2VydmVkX2NyZWRpdHM6IG51bWJlcjsKICBzcGVudF9jcmVkaXRzOiBudW1iZXI7Cn0KCmNvbnN0IGlkID0gKHByZWZpeDogc3RyaW5nKSA9PiBgJHtwcmVmaXh9XyR7Y3J5cHRvLnJhbmRvbVVVSUQoKS5yZXBsYWNlQWxsKCItIiwgIiIpfWA7CmNvbnN0IG5vdyA9ICgpID0+IE1hdGguZmxvb3IoRGF0ZS5ub3coKSAvIDEwMDApOwoKZnVuY3Rpb24gYXNzZXJ0Q3JlZGl0cyhjcmVkaXRzOiBudW1iZXIpOiB2b2lkIHsKICBpZiAoIU51bWJlci5pc0ludGVnZXIoY3JlZGl0cykgfHwgY3JlZGl0cyA8PSAwKSB7CiAgICB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoImludmFsaWRfY3JlZGl0cyIsICJjcmVkaXRzIG11c3QgYmUgYSBwb3NpdGl2ZSBpbnRlZ2VyIiwgNDAwKTsKICB9Cn0KCi8qKgogKiBSZWplY3QgcmVwbGF5aW5nIG9uZSBsZWRnZXIgcmVmZXJlbmNlIGFjcm9zcyBuZXR3b3JrcyAoc2xpY2UgMC4zKS4KICogUmVmZXJlbmNlIGlkcyBhcmUgZ2xvYmFsbHkgdW5pcXVlIGpvYi9pbnRlbnQvb2JqZWN0IGlkcywgc28gdGhlIHNhbWUKICogKGtpbmQsIHJlZmVyZW5jZV9pZCkgb24gYSBzZWNvbmQgbmV0d29yayBpcyBuZXZlciBhIGxlZ2l0aW1hdGUgc2Vjb25kCiAqIGNoYXJnZSBvciBjcmVkaXQuIENoZWNrZWQgYmVmb3JlIGFueSBiYWxhbmNlIG11dGF0aW9uLgogKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGFzc2VydExlZGdlclJlZmVyZW5jZU5ldHdvcmsoCiAgZW52OiBFbnYsCiAga2luZDogc3RyaW5nLAogIHJlZmVyZW5jZTogc3RyaW5nLAogIG5ldHdvcms6IE5ldHdvcmssCik6IFByb21pc2U8dm9pZD4gewogIGNvbnN0IGV4aXN0aW5nID0gYXdhaXQgZW52LkRCLnByZXBhcmUoCiAgICAiU0VMRUNUIG5ldHdvcmsgRlJPTSBsZWRnZXJfZW50cmllcyBXSEVSRSBraW5kID0gPyBBTkQgcmVmZXJlbmNlX2lkID0gPyBMSU1JVCAxIiwKICApLmJpbmQoa2luZCwgcmVmZXJlbmNlKS5maXJzdDxSZWNvcmQ8c3RyaW5nLCB1bmtub3duPj4oKS5jYXRjaCgoKSA9PiBudWxsKTsKICBpZiAoZXhpc3RpbmcgJiYgY3JlZGVudGlhbE5ldHdvcmsoZXhpc3RpbmcubmV0d29yaykgJiYgZXhpc3RpbmcubmV0d29yayAhPT0gbmV0d29yaykgewogICAgdGhyb3cgbmV3IE93bmVyekVycm9yKAogICAgICAiY3Jvc3NfbmV0d29ya19yZXBsYXkiLAogICAgICAiVGhpcyByZWZlcmVuY2Ugd2FzIGFscmVhZHkgcmVjb3JkZWQgb24gYSBkaWZmZXJlbnQgbmV0d29yayBhbmQgY2Fubm90IGJlIHJlcGxheWVkIGhlcmUuIE5vIGNyZWRpdHMgd2VyZSBjaGFyZ2VkLiIsCiAgICAgIDQwOSwKICAgICAgeyBuZXR3b3JrIH0sCiAgICApOwogIH0KfQoKLyoqCiAqIEVuc3VyZSB0aGUgKGFjY291bnQsIG5ldHdvcmspIHJvdyBleGlzdHMuIFNlcG9saWEgc2VlZHMgZnJvbSB0aGUKICogbGVnYWN5IGFjY291bnRzIGNvbHVtbnMgKGFjY291bnRzIGNyZWF0ZWQgYWZ0ZXIgbWlncmF0aW9uIDAwMzIgYnkKICogb2xkZXIgY29kZSwgb3Igd2VsY29tZSBncmFudHMpOyBtYWlubmV0IHNlZWRzIGF0IGV4YWN0bHkgemVyby4KICogSU5TRVJUIE9SIElHTk9SRSBtYWtlcyBjb25jdXJyZW50IGZpcnN0IGFjY2VzcyBzYWZlLgogKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGVuc3VyZUJhbGFuY2VSb3coZW52OiBFbnYsIGFjY291bnRJZDogc3RyaW5nLCBuZXR3b3JrOiBOZXR3b3JrKTogUHJvbWlzZTx2b2lkPiB7CiAgaWYgKG5ldHdvcmsgPT09ICJzdGFya25ldC1zZXBvbGlhIikgewogICAgYXdhaXQgZW52LkRCLnByZXBhcmUoCiAgICAgIGBJTlNFUlQgT1IgSUdOT1JFIElOVE8gYWNjb3VudF9iYWxhbmNlcwogICAgICAgICAoYWNjb3VudF9pZCwgbmV0d29yaywgYXZhaWxhYmxlX2NyZWRpdHMsIHJlc2VydmVkX2NyZWRpdHMsIHNwZW50X2NyZWRpdHMpCiAgICAgICBTRUxFQ1QgaWQsICdzdGFya25ldC1zZXBvbGlhJywgYmFsYW5jZV9jcmVkaXRzLCByZXNlcnZlZF9jcmVkaXRzLCBzcGVudF9jcmVkaXRzCiAgICAgICAgIEZST00gYWNjb3VudHMgV0hFUkUgaWQgPSA/YCwKICAgICkuYmluZChhY2NvdW50SWQpLnJ1bigpOwogICAgcmV0dXJuOwogIH0KICBhd2FpdCBlbnYuREIucHJlcGFyZSgKICAgIGBJTlNFUlQgT1IgSUdOT1JFIElOVE8gYWNjb3VudF9iYWxhbmNlcwogICAgICAgKGFjY291bnRfaWQsIG5ldHdvcmssIGF2YWlsYWJsZV9jcmVkaXRzLCByZXNlcnZlZF9jcmVkaXRzLCBzcGVudF9jcmVkaXRzKQogICAgIFNFTEVDVCBpZCwgPywgMCwgMCwgMCBGUk9NIGFjY291bnRzIFdIRVJFIGlkID0gP2AsCiAgKS5iaW5kKG5ldHdvcmssIGFjY291bnRJZCkucnVuKCk7Cn0KCi8qKgogKiBNaXJyb3Itd3JpdGUgc3RhdGVtZW50OiBzeW5jIHRoZSBsZWdhY3kgYWNjb3VudHMgY29sdW1ucyBmcm9tIHRoZQogKiBTZXBvbGlhIGJhbGFuY2Ugcm93LiBJbmNsdWRlIGFmdGVyIGEgU2Vwb2xpYSBiYWxhbmNlIG11dGF0aW9uIGluCiAqIHRoZSBzYW1lIGJhdGNoLCBvciBydW4gdmlhIHN5bmNNaXJyb3IgYWZ0ZXIgYSBzZXF1ZW50aWFsIG11dGF0aW9uLgogKiBTeW5jaW5nIGZyb20gdGhlIHJvdyAoaW5zdGVhZCBvZiByZXBsYXlpbmcgZGVsdGFzKSBtZWFucyB0aGUgbWlycm9yCiAqIGNhbiBuZXZlciBhY2N1bXVsYXRlIGRyaWZ0LgogKi8KZXhwb3J0IGZ1bmN0aW9uIHN5bmNNaXJyb3JTdGF0ZW1lbnQoZW52OiBFbnYsIGFjY291bnRJZDogc3RyaW5nKSB7CiAgcmV0dXJuIGVudi5EQi5wcmVwYXJlKAogICAgYFVQREFURSBhY2NvdW50cwogICAgICAgIFNFVCBiYWxhbmNlX2NyZWRpdHMgPSAoU0VMRUNUIGF2YWlsYWJsZV9jcmVkaXRzIEZST00gYWNjb3VudF9iYWxhbmNlcwogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFdIRVJFIGFjY291bnRfaWQgPSA/IEFORCBuZXR3b3JrID0gJ3N0YXJrbmV0LXNlcG9saWEnKSwKICAgICAgICAgICAgcmVzZXJ2ZWRfY3JlZGl0cyA9IChTRUxFQ1QgcmVzZXJ2ZWRfY3JlZGl0cyBGUk9NIGFjY291bnRfYmFsYW5jZXMKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgV0hFUkUgYWNjb3VudF9pZCA9ID8gQU5EIG5ldHdvcmsgPSAnc3RhcmtuZXQtc2Vwb2xpYScpLAogICAgICAgICAgICBzcGVudF9jcmVkaXRzID0gKFNFTEVDVCBzcGVudF9jcmVkaXRzIEZST00gYWNjb3VudF9iYWxhbmNlcwogICAgICAgICAgICAgICAgICAgICAgICAgICAgICBXSEVSRSBhY2NvdW50X2lkID0gPyBBTkQgbmV0d29yayA9ICdzdGFya25ldC1zZXBvbGlhJykKICAgICAgV0hFUkUgaWQgPSA/IEFORCBFWElTVFMgKFNFTEVDVCAxIEZST00gYWNjb3VudF9iYWxhbmNlcwogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFdIRVJFIGFjY291bnRfaWQgPSA/IEFORCBuZXR3b3JrID0gJ3N0YXJrbmV0LXNlcG9saWEnKWAsCiAgKS5iaW5kKGFjY291bnRJZCwgYWNjb3VudElkLCBhY2NvdW50SWQsIGFjY291bnRJZCwgYWNjb3VudElkKTsKfQoKZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHN5bmNNaXJyb3IoZW52OiBFbnYsIGFjY291bnRJZDogc3RyaW5nLCBuZXR3b3JrOiBOZXR3b3JrKTogUHJvbWlzZTx2b2lkPiB7CiAgaWYgKG5ldHdvcmsgIT09ICJzdGFya25ldC1zZXBvbGlhIikgcmV0dXJuOwogIGF3YWl0IHN5bmNNaXJyb3JTdGF0ZW1lbnQoZW52LCBhY2NvdW50SWQpLnJ1bigpOwp9CgpleHBvcnQgYXN5bmMgZnVuY3Rpb24gZ2V0TmV0d29ya0JhbGFuY2UoCiAgZW52OiBFbnYsCiAgYWNjb3VudElkOiBzdHJpbmcsCiAgbmV0d29yazogTmV0d29yaywKKTogUHJvbWlzZTxOZXR3b3JrQmFsYW5jZT4gewogIGNvbnN0IGFjY291bnQgPSBhd2FpdCBlbnYuREIucHJlcGFyZSgiU0VMRUNUIGlkIEZST00gYWNjb3VudHMgV0hFUkUgaWQgPSA/IikKICAgIC5iaW5kKGFjY291bnRJZCkuZmlyc3Q8UmVjb3JkPHN0cmluZywgdW5rbm93bj4+KCk7CiAgaWYgKCFhY2NvdW50KSB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoImFjY291bnRfbm90X2ZvdW5kIiwgIkFjY291bnQgbm90IGZvdW5kIiwgNDA0KTsKICBhd2FpdCBlbnN1cmVCYWxhbmNlUm93KGVudiwgYWNjb3VudElkLCBuZXR3b3JrKTsKICBjb25zdCByb3cgPSBhd2FpdCBlbnYuREIucHJlcGFyZSgKICAgIGBTRUxFQ1QgYXZhaWxhYmxlX2NyZWRpdHMsIHJlc2VydmVkX2NyZWRpdHMsIHNwZW50X2NyZWRpdHMKICAgICAgIEZST00gYWNjb3VudF9iYWxhbmNlcyBXSEVSRSBhY2NvdW50X2lkID0gPyBBTkQgbmV0d29yayA9ID9gLAogICkuYmluZChhY2NvdW50SWQsIG5ldHdvcmspLmZpcnN0PFJlY29yZDxzdHJpbmcsIG51bWJlcj4+KCk7CiAgY29uc3QgYXZhaWxhYmxlID0gcm93ID8gTnVtYmVyKHJvdy5hdmFpbGFibGVfY3JlZGl0cykgOiAwOwogIHJldHVybiB7CiAgICBuZXR3b3JrLAogICAgYXZhaWxhYmxlX2NyZWRpdHM6IGF2YWlsYWJsZSwKICAgIGJhbGFuY2VfY3JlZGl0czogYXZhaWxhYmxlLAogICAgcmVzZXJ2ZWRfY3JlZGl0czogcm93ID8gTnVtYmVyKHJvdy5yZXNlcnZlZF9jcmVkaXRzKSA6IDAsCiAgICBzcGVudF9jcmVkaXRzOiByb3cgPyBOdW1iZXIocm93LnNwZW50X2NyZWRpdHMpIDogMCwKICB9Owp9CgovKiogQXZhaWxhYmxlIGNyZWRpdHMgZm9yIGFuIGF1dGggY29udGV4dCwgb3IgbnVsbCBpZiB0aGUgYWNjb3VudCBpcyBnb25lLiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gYXZhaWxhYmxlQ3JlZGl0cyhlbnY6IEVudiwgYXV0aDogQXV0aENvbnRleHQpOiBQcm9taXNlPG51bWJlciB8IG51bGw+IHsKICB0cnkgewogICAgcmV0dXJuIChhd2FpdCBnZXROZXR3b3JrQmFsYW5jZShlbnYsIGF1dGguYWNjb3VudElkLCBhdXRoTmV0d29yayhhdXRoKSkpLmF2YWlsYWJsZV9jcmVkaXRzOwogIH0gY2F0Y2ggKGVycm9yKSB7CiAgICBpZiAoZXJyb3IgaW5zdGFuY2VvZiBPd25lcnpFcnJvciAmJiBlcnJvci5jb2RlID09PSAiYWNjb3VudF9ub3RfZm91bmQiKSByZXR1cm4gbnVsbDsKICAgIHRocm93IGVycm9yOwogIH0KfQoKZXhwb3J0IGludGVyZmFjZSBEZWJpdENyZWRpdHNPcHRpb25zIHsKICAvKiogV2hlbiBzZXQsIHRoZSBjcmVkZW50aWFsJ3Mgc3BlbmRpbmcgY2FwIGlzIGNvbnN1bWVkIGF0b21pY2FsbHktaXNoOgogICAqICBjYXAgZmFpbHVyZSByZXZlcnNlcyB0aGUgZGViaXQgZXhhY3RseSBhcyB0aGUgbGVnYWN5IHBhdGhzIGRpZC4gKi8KICBhcGlLZXlJZD86IHN0cmluZzsKICAvKiogVGltZXN0YW1wIGZvciB0aGUgYXBpX2tleXMgZXhwaXJ5IGNoZWNrIChkZWZhdWx0cyB0byBub3cpLiAqLwogIHRpbWVzdGFtcD86IG51bWJlcjsKICAvKiogTGVkZ2VyIGVudHJ5IHdyaXR0ZW4gYWZ0ZXIgYSBzdWNjZXNzZnVsIGRlYml0LiAqLwogIGxlZGdlcj86IHsga2luZDogc3RyaW5nOyByZWZlcmVuY2U6IHN0cmluZzsgdGltZXN0YW1wPzogbnVtYmVyOyBpZD86IHN0cmluZyB9OwogIC8qKiBSZXZlcnNlIHRoZSBkZWJpdCBpZiB0aGUgbGVkZ2VyIGluc2VydCBmYWlscyAocHJvdG9uLXRyYW5zbGF0ZSkuICovCiAgcmV2ZXJzZU9uTGVkZ2VyRmFpbHVyZT86IGJvb2xlYW47CiAgaW5zdWZmaWNpZW50TWVzc2FnZT86IHN0cmluZzsKICAvKiogSW5jbHVkZSBiYWxhbmNlL2VzdGltYXRlL3RvcHVwIGRldGFpbHMgaW4gdGhlIDQwMiAoZGVmYXVsdCB0cnVlKS4gKi8KICBpbnN1ZmZpY2llbnREZXRhaWxzPzogYm9vbGVhbjsKICBzcGVuZGluZ0NhcE1lc3NhZ2U/OiBzdHJpbmc7CiAgLyoqIEtpbGwtc3dpdGNoIHJhaWwgZm9yIHRoaXMgZGViaXQgKGNvcmUgZ3VhcmQsIEhUVFArTUNQIHBhcml0eSkuICovCiAgcmFpbD86IFJhaWw7Cn0KCi8qKgogKiBUaGUgc2luZ2xlIGRlYml0IGhlbHBlci4gQ29uZGl0aW9uYWwgdXBkYXRlIG9uIHRoZSBhdXRoIG5ldHdvcmsncwogKiByb3cgb25seTsgaW5zdWZmaWNpZW50IGJhbGFuY2UgYW5kIHNwZW5kaW5nLWNhcCBmYWlsdXJlcyBjaGFyZ2UKICogbm90aGluZy4gUmV0dXJucyB0aGUgcG9zdC1kZWJpdCBiYWxhbmNlLgogKi8KZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIGRlYml0Q3JlZGl0cygKICBlbnY6IEVudiwKICBhY2NvdW50SWQ6IHN0cmluZywKICBuZXR3b3JrOiBOZXR3b3JrLAogIGNyZWRpdHM6IG51bWJlciwKICBvcHRpb25zOiBEZWJpdENyZWRpdHNPcHRpb25zID0ge30sCik6IFByb21pc2U8TmV0d29ya0JhbGFuY2U+IHsKICByZXF1aXJlTmV0d29ya0VuYWJsZWQobmV0d29yayk7CiAgYXNzZXJ0Q3JlZGl0cyhjcmVkaXRzKTsKICAvLyBDb3JlIGtpbGwgc3dpdGNoICsgdmFsdWUgY2FwczogZXZlcnkgZGViaXQgcGF0aCAoSFRUUCBhbmQgTUNQKQogIC8vIG9iZXlzIHRoZSBzYW1lIGluY2lkZW50IGJyYWtlIGJlZm9yZSBhbnkgYmFsYW5jZSBtdXRhdGlvbi4KICBhd2FpdCBhc3NlcnRSYWlsRW5hYmxlZChlbnYsIG9wdGlvbnMucmFpbCA/PyAiY3JlZGl0X3NwZW5kIiwgbmV0d29yaywgeyBhY2NvdW50SWQgfSk7CiAgYXdhaXQgYXNzZXJ0VmFsdWVDYXBzKGVudiwgeyBhY2NvdW50SWQsIG5ldHdvcmssIGNyZWRpdHMsIGtpbmQ6ICJzcGVuZCIgfSk7CiAgaWYgKG9wdGlvbnMubGVkZ2VyKSB7CiAgICBhd2FpdCBhc3NlcnRMZWRnZXJSZWZlcmVuY2VOZXR3b3JrKGVudiwgb3B0aW9ucy5sZWRnZXIua2luZCwgb3B0aW9ucy5sZWRnZXIucmVmZXJlbmNlLCBuZXR3b3JrKTsKICB9CiAgYXdhaXQgZW5zdXJlQmFsYW5jZVJvdyhlbnYsIGFjY291bnRJZCwgbmV0d29yayk7CiAgY29uc3QgZGViaXQgPSBhd2FpdCBlbnYuREIucHJlcGFyZSgKICAgIGBVUERBVEUgYWNjb3VudF9iYWxhbmNlcwogICAgICAgIFNFVCBhdmFpbGFibGVfY3JlZGl0cyA9IGF2YWlsYWJsZV9jcmVkaXRzIC0gPywgc3BlbnRfY3JlZGl0cyA9IHNwZW50X2NyZWRpdHMgKyA/CiAgICAgIFdIRVJFIGFjY291bnRfaWQgPSA/IEFORCBuZXR3b3JrID0gPyBBTkQgYXZhaWxhYmxlX2NyZWRpdHMgPj0gP2AsCiAgKS5iaW5kKGNyZWRpdHMsIGNyZWRpdHMsIGFjY291bnRJZCwgbmV0d29yaywgY3JlZGl0cykucnVuKCk7CiAgaWYgKCFkZWJpdC5tZXRhLmNoYW5nZXMpIHsKICAgIGNvbnN0IGJhbGFuY2UgPSBhd2FpdCBnZXROZXR3b3JrQmFsYW5jZShlbnYsIGFjY291bnRJZCwgbmV0d29yaykuY2F0Y2goKCkgPT4gbnVsbCk7CiAgICB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoCiAgICAgICJpbnN1ZmZpY2llbnRfYmFsYW5jZSIsCiAgICAgIG9wdGlvbnMuaW5zdWZmaWNpZW50TWVzc2FnZSA/PyAiSW5zdWZmaWNpZW50IE93bmVyeiBjcmVkaXRzIiwKICAgICAgNDAyLAogICAgICBvcHRpb25zLmluc3VmZmljaWVudERldGFpbHMgPT09IGZhbHNlID8ge30gOiB7CiAgICAgICAgYmFsYW5jZV9jcmVkaXRzOiBiYWxhbmNlID8gYmFsYW5jZS5hdmFpbGFibGVfY3JlZGl0cyA6IDAsCiAgICAgICAgZXN0aW1hdGVkX2Nvc3RfY3JlZGl0czogY3JlZGl0cywKICAgICAgICB0b3B1cF90b29sOiAiY3JlYXRlX3RvcHVwIiwKICAgICAgfSwKICAgICk7CiAgfQogIGF3YWl0IHN5bmNNaXJyb3IoZW52LCBhY2NvdW50SWQsIG5ldHdvcmspOwogIGlmIChvcHRpb25zLmFwaUtleUlkKSB7CiAgICBjb25zdCBzcGVuZEtleSA9IGF3YWl0IGVudi5EQi5wcmVwYXJlKAogICAgICBgVVBEQVRFIGFwaV9rZXlzIFNFVCBzcGVudF9jcmVkaXRzID0gc3BlbnRfY3JlZGl0cyArID8KICAgICAgICBXSEVSRSBpZCA9ID8gQU5EIHJldm9rZWRfYXQgSVMgTlVMTCBBTkQgZXhwaXJlc19hdCA+ID8gQU5EIHNwZW50X2NyZWRpdHMgKyA/IDw9IHNwZW5kaW5nX2NhcF9jcmVkaXRzYCwKICAgICkuYmluZChjcmVkaXRzLCBvcHRpb25zLmFwaUtleUlkLCBvcHRpb25zLnRpbWVzdGFtcCA/PyBub3coKSwgY3JlZGl0cykucnVuKCk7CiAgICBpZiAoIXNwZW5kS2V5Lm1ldGEuY2hhbmdlcykgewogICAgICBhd2FpdCByZXZlcnNlRGViaXQoZW52LCBhY2NvdW50SWQsIG5ldHdvcmssIGNyZWRpdHMpOwogICAgICB0aHJvdyBuZXcgT3duZXJ6RXJyb3IoCiAgICAgICAgInNwZW5kaW5nX2NhcF9leGNlZWRlZCIsCiAgICAgICAgb3B0aW9ucy5zcGVuZGluZ0NhcE1lc3NhZ2UgPz8gIkFQSSBrZXkgc3BlbmRpbmcgY2FwIGV4Y2VlZGVkIiwKICAgICAgICA0MDIsCiAgICAgICk7CiAgICB9CiAgfQogIGlmIChvcHRpb25zLmxlZGdlcikgewogICAgdHJ5IHsKICAgICAgYXdhaXQgZW52LkRCLnByZXBhcmUoCiAgICAgICAgIklOU0VSVCBJTlRPIGxlZGdlcl9lbnRyaWVzIChpZCwgYWNjb3VudF9pZCwga2luZCwgYW1vdW50X2NyZWRpdHMsIHJlZmVyZW5jZV9pZCwgY3JlYXRlZF9hdCwgbmV0d29yaykgVkFMVUVTICg/LCA/LCA/LCA/LCA/LCA/LCA/KSIsCiAgICAgICkuYmluZCgKICAgICAgICBvcHRpb25zLmxlZGdlci5pZCA/PyBpZCgibGVkIiksCiAgICAgICAgYWNjb3VudElkLAogICAgICAgIG9wdGlvbnMubGVkZ2VyLmtpbmQsCiAgICAgICAgLWNyZWRpdHMsCiAgICAgICAgb3B0aW9ucy5sZWRnZXIucmVmZXJlbmNlLAogICAgICAgIG9wdGlvbnMubGVkZ2VyLnRpbWVzdGFtcCA/PyBub3coKSwKICAgICAgICBuZXR3b3JrLAogICAgICApLnJ1bigpOwogICAgfSBjYXRjaCAoZXJyb3IpIHsKICAgICAgaWYgKG9wdGlvbnMucmV2ZXJzZU9uTGVkZ2VyRmFpbHVyZSkgewogICAgICAgIGF3YWl0IHJldmVyc2VEZWJpdChlbnYsIGFjY291bnRJZCwgbmV0d29yaywgY3JlZGl0cywgb3B0aW9ucy5hcGlLZXlJZCkuY2F0Y2goKCkgPT4gdW5kZWZpbmVkKTsKICAgICAgfQogICAgICB0aHJvdyBlcnJvcjsKICAgIH0KICB9CiAgcmV0dXJuIGdldE5ldHdvcmtCYWxhbmNlKGVudiwgYWNjb3VudElkLCBuZXR3b3JrKTsKfQoKLyoqIFVuZG8gYSBkZWJpdCdzIGJhbGFuY2UgKGFuZCBvcHRpb25hbGx5IGtleS1zcGVuZCkgd2l0aG91dCBhIGxlZGdlciByb3cuICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiByZXZlcnNlRGViaXQoCiAgZW52OiBFbnYsCiAgYWNjb3VudElkOiBzdHJpbmcsCiAgbmV0d29yazogTmV0d29yaywKICBjcmVkaXRzOiBudW1iZXIsCiAgYXBpS2V5SWQ/OiBzdHJpbmcsCik6IFByb21pc2U8dm9pZD4gewogIGF3YWl0IGVuc3VyZUJhbGFuY2VSb3coZW52LCBhY2NvdW50SWQsIG5ldHdvcmspOwogIGF3YWl0IGVudi5EQi5wcmVwYXJlKAogICAgYFVQREFURSBhY2NvdW50X2JhbGFuY2VzCiAgICAgICAgU0VUIGF2YWlsYWJsZV9jcmVkaXRzID0gYXZhaWxhYmxlX2NyZWRpdHMgKyA/LAogICAgICAgICAgICBzcGVudF9jcmVkaXRzID0gTUFYKDAsIHNwZW50X2NyZWRpdHMgLSA/KQogICAgICBXSEVSRSBhY2NvdW50X2lkID0gPyBBTkQgbmV0d29yayA9ID9gLAogICkuYmluZChjcmVkaXRzLCBjcmVkaXRzLCBhY2NvdW50SWQsIG5ldHdvcmspLnJ1bigpOwogIGF3YWl0IHN5bmNNaXJyb3IoZW52LCBhY2NvdW50SWQsIG5ldHdvcmspOwogIGlmIChhcGlLZXlJZCkgewogICAgYXdhaXQgZW52LkRCLnByZXBhcmUoIlVQREFURSBhcGlfa2V5cyBTRVQgc3BlbnRfY3JlZGl0cyA9IE1BWCgwLCBzcGVudF9jcmVkaXRzIC0gPykgV0hFUkUgaWQgPSA/IikKICAgICAgLmJpbmQoY3JlZGl0cywgYXBpS2V5SWQpLnJ1bigpOwogIH0KfQoKZXhwb3J0IGludGVyZmFjZSBSZWZ1bmRDcmVkaXRzT3B0aW9ucyB7CiAgYXBpS2V5SWQ/OiBzdHJpbmc7CiAgbGVkZ2VyPzogeyBraW5kOiBzdHJpbmc7IHJlZmVyZW5jZTogc3RyaW5nOyB0aW1lc3RhbXA/OiBudW1iZXI7IGlkPzogc3RyaW5nIH07CiAgLyoqIEd1YXJkIHNwZW50IGNvdW50ZXJzIHNvIGEgcmVwbGF5ZWQgcmVmdW5kIGNhbm5vdCBkcml2ZSB0aGVtCiAgICogIG5lZ2F0aXZlIChwYWlkLWZpbGUtdW5sb2NrIHNlbWFudGljcykuICovCiAgZ3VhcmRTcGVudD86IGJvb2xlYW47Cn0KCi8qKiBSZWZ1bmQgYSBwcmV2aW91cyBkZWJpdCBvbiB0aGUgc2FtZSBuZXR3b3JrLCB3aXRoIG9wdGlvbmFsIGxlZGdlciByb3cuICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiByZWZ1bmRDcmVkaXRzKAogIGVudjogRW52LAogIGFjY291bnRJZDogc3RyaW5nLAogIG5ldHdvcms6IE5ldHdvcmssCiAgY3JlZGl0czogbnVtYmVyLAogIG9wdGlvbnM6IFJlZnVuZENyZWRpdHNPcHRpb25zID0ge30sCik6IFByb21pc2U8dm9pZD4gewogIHJlcXVpcmVOZXR3b3JrRW5hYmxlZChuZXR3b3JrKTsKICBpZiAoIU51bWJlci5pc0ludGVnZXIoY3JlZGl0cykgfHwgY3JlZGl0cyA8PSAwKSByZXR1cm47CiAgaWYgKG9wdGlvbnMubGVkZ2VyKSB7CiAgICBhd2FpdCBhc3NlcnRMZWRnZXJSZWZlcmVuY2VOZXR3b3JrKGVudiwgb3B0aW9ucy5sZWRnZXIua2luZCwgb3B0aW9ucy5sZWRnZXIucmVmZXJlbmNlLCBuZXR3b3JrKTsKICB9CiAgYXdhaXQgZW5zdXJlQmFsYW5jZVJvdyhlbnYsIGFjY291bnRJZCwgbmV0d29yayk7CiAgY29uc3QgZ3VhcmQgPSBvcHRpb25zLmd1YXJkU3BlbnQgPyAiIEFORCBzcGVudF9jcmVkaXRzID49ID8iIDogIiI7CiAgY29uc3Qgc3RhdGVtZW50cyA9IFsKICAgIGVudi5EQi5wcmVwYXJlKAogICAgICBgVVBEQVRFIGFjY291bnRfYmFsYW5jZXMKICAgICAgICAgIFNFVCBhdmFpbGFibGVfY3JlZGl0cyA9IGF2YWlsYWJsZV9jcmVkaXRzICsgPywgc3BlbnRfY3JlZGl0cyA9IHNwZW50X2NyZWRpdHMgLSA/CiAgICAgICAgV0hFUkUgYWNjb3VudF9pZCA9ID8gQU5EIG5ldHdvcmsgPSA/JHtndWFyZH1gLAogICAgKS5iaW5kKC4uLihvcHRpb25zLmd1YXJkU3BlbnQKICAgICAgPyBbY3JlZGl0cywgY3JlZGl0cywgYWNjb3VudElkLCBuZXR3b3JrLCBjcmVkaXRzXQogICAgICA6IFtjcmVkaXRzLCBjcmVkaXRzLCBhY2NvdW50SWQsIG5ldHdvcmtdKSksCiAgXTsKICBpZiAobmV0d29yayA9PT0gInN0YXJrbmV0LXNlcG9saWEiKSBzdGF0ZW1lbnRzLnB1c2goc3luY01pcnJvclN0YXRlbWVudChlbnYsIGFjY291bnRJZCkpOwogIGlmIChvcHRpb25zLmFwaUtleUlkKSB7CiAgICBzdGF0ZW1lbnRzLnB1c2goZW52LkRCLnByZXBhcmUoCiAgICAgIGBVUERBVEUgYXBpX2tleXMgU0VUIHNwZW50X2NyZWRpdHMgPSBzcGVudF9jcmVkaXRzIC0gPyBXSEVSRSBpZCA9ID8ke29wdGlvbnMuZ3VhcmRTcGVudCA/ICIgQU5EIHNwZW50X2NyZWRpdHMgPj0gPyIgOiAiIn1gLAogICAgKS5iaW5kKC4uLihvcHRpb25zLmd1YXJkU3BlbnQKICAgICAgPyBbY3JlZGl0cywgb3B0aW9ucy5hcGlLZXlJZCwgY3JlZGl0c10KICAgICAgOiBbY3JlZGl0cywgb3B0aW9ucy5hcGlLZXlJZF0pKSk7CiAgfQogIGlmIChvcHRpb25zLmxlZGdlcikgewogICAgc3RhdGVtZW50cy5wdXNoKGVudi5EQi5wcmVwYXJlKAogICAgICAiSU5TRVJUIElOVE8gbGVkZ2VyX2VudHJpZXMgKGlkLCBhY2NvdW50X2lkLCBraW5kLCBhbW91bnRfY3JlZGl0cywgcmVmZXJlbmNlX2lkLCBjcmVhdGVkX2F0LCBuZXR3b3JrKSBWQUxVRVMgKD8sID8sID8sID8sID8sID8sID8pIiwKICAgICkuYmluZCgKICAgICAgb3B0aW9ucy5sZWRnZXIuaWQgPz8gaWQoImxlZCIpLAogICAgICBhY2NvdW50SWQsCiAgICAgIG9wdGlvbnMubGVkZ2VyLmtpbmQsCiAgICAgIGNyZWRpdHMsCiAgICAgIG9wdGlvbnMubGVkZ2VyLnJlZmVyZW5jZSwKICAgICAgb3B0aW9ucy5sZWRnZXIudGltZXN0YW1wID8/IG5vdygpLAogICAgICBuZXR3b3JrLAogICAgKSk7CiAgfQogIGF3YWl0IGVudi5EQi5iYXRjaChzdGF0ZW1lbnRzKTsKfQoKLyoqIFJlc2VydmUgY3JlZGl0cyBmb3IgYSBydW5uaW5nIGpvYjogYXZhaWxhYmxlIC0+IHJlc2VydmVkLiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gcmVzZXJ2ZUNyZWRpdHMoCiAgZW52OiBFbnYsCiAgYWNjb3VudElkOiBzdHJpbmcsCiAgbmV0d29yazogTmV0d29yaywKICBjcmVkaXRzOiBudW1iZXIsCiAgcmFpbDogUmFpbCA9ICJ0b29sX2V4ZWN1dGlvbiIsCik6IFByb21pc2U8Ym9vbGVhbj4gewogIHJlcXVpcmVOZXR3b3JrRW5hYmxlZChuZXR3b3JrKTsKICBhd2FpdCBhc3NlcnRSYWlsRW5hYmxlZChlbnYsIHJhaWwsIG5ldHdvcmssIHsgYWNjb3VudElkIH0pOwogIGlmIChjcmVkaXRzID4gMCkgYXdhaXQgYXNzZXJ0VmFsdWVDYXBzKGVudiwgeyBhY2NvdW50SWQsIG5ldHdvcmssIGNyZWRpdHMsIGtpbmQ6ICJzcGVuZCIgfSk7CiAgLy8gRnJlZSB0b29scyBxdW90ZSAwIGNyZWRpdHM7IHJlc2VydmluZyB6ZXJvIGlzIGEgbm8tb3Agc3VjY2Vzcy4KICBpZiAoY3JlZGl0cyA9PT0gMCkgcmV0dXJuIHRydWU7CiAgYXNzZXJ0Q3JlZGl0cyhjcmVkaXRzKTsKICBhd2FpdCBlbnN1cmVCYWxhbmNlUm93KGVudiwgYWNjb3VudElkLCBuZXR3b3JrKTsKICBjb25zdCByZXN1bHQgPSBhd2FpdCBlbnYuREIucHJlcGFyZSgKICAgIGBVUERBVEUgYWNjb3VudF9iYWxhbmNlcwogICAgICAgIFNFVCBhdmFpbGFibGVfY3JlZGl0cyA9IGF2YWlsYWJsZV9jcmVkaXRzIC0gPywgcmVzZXJ2ZWRfY3JlZGl0cyA9IHJlc2VydmVkX2NyZWRpdHMgKyA/CiAgICAgIFdIRVJFIGFjY291bnRfaWQgPSA/IEFORCBuZXR3b3JrID0gPyBBTkQgYXZhaWxhYmxlX2NyZWRpdHMgPj0gP2AsCiAgKS5iaW5kKGNyZWRpdHMsIGNyZWRpdHMsIGFjY291bnRJZCwgbmV0d29yaywgY3JlZGl0cykucnVuKCk7CiAgaWYgKCFyZXN1bHQubWV0YS5jaGFuZ2VzKSByZXR1cm4gZmFsc2U7CiAgYXdhaXQgc3luY01pcnJvcihlbnYsIGFjY291bnRJZCwgbmV0d29yayk7CiAgcmV0dXJuIHRydWU7Cn0KCi8qKiBSZWxlYXNlIGEgcmVzZXJ2YXRpb24gYmFjayB0byBhdmFpbGFibGUgKHNwZW5kaW5nLWNhcCBmYWlsdXJlIHBhdGgpLiAqLwpleHBvcnQgYXN5bmMgZnVuY3Rpb24gcmVsZWFzZVJlc2VydmF0aW9uKAogIGVudjogRW52LAogIGFjY291bnRJZDogc3RyaW5nLAogIG5ldHdvcms6IE5ldHdvcmssCiAgY3JlZGl0czogbnVtYmVyLAopOiBQcm9taXNlPHZvaWQ+IHsKICBhd2FpdCBlbnN1cmVCYWxhbmNlUm93KGVudiwgYWNjb3VudElkLCBuZXR3b3JrKTsKICBhd2FpdCBlbnYuREIucHJlcGFyZSgKICAgIGBVUERBVEUgYWNjb3VudF9iYWxhbmNlcwogICAgICAgIFNFVCBhdmFpbGFibGVfY3JlZGl0cyA9IGF2YWlsYWJsZV9jcmVkaXRzICsgPywKICAgICAgICAgICAgcmVzZXJ2ZWRfY3JlZGl0cyA9IE1BWCgwLCByZXNlcnZlZF9jcmVkaXRzIC0gPykKICAgICAgV0hFUkUgYWNjb3VudF9pZCA9ID8gQU5EIG5ldHdvcmsgPSA/YCwKICApLmJpbmQoY3JlZGl0cywgY3JlZGl0cywgYWNjb3VudElkLCBuZXR3b3JrKS5ydW4oKTsKICBhd2FpdCBzeW5jTWlycm9yKGVudiwgYWNjb3VudElkLCBuZXR3b3JrKTsKfQoKLyoqIFNldHRsZSBzdGF0ZW1lbnQgZm9yIGEgZGVsaXZlcmVkIGpvYjogcmVzZXJ2ZWQgLT4gc3BlbnQuICovCmV4cG9ydCBmdW5jdGlvbiBzZXR0bGVSZXNlcnZhdGlvblN0YXRlbWVudChlbnY6IEVudiwgYWNjb3VudElkOiBzdHJpbmcsIG5ldHdvcms6IE5ldHdvcmssIGNyZWRpdHM6IG51bWJlcikgewogIHJldHVybiBlbnYuREIucHJlcGFyZSgKICAgIGBVUERBVEUgYWNjb3VudF9iYWxhbmNlcwogICAgICAgIFNFVCByZXNlcnZlZF9jcmVkaXRzID0gTUFYKDAsIHJlc2VydmVkX2NyZWRpdHMgLSA/KSwgc3BlbnRfY3JlZGl0cyA9IHNwZW50X2NyZWRpdHMgKyA/CiAgICAgIFdIRVJFIGFjY291bnRfaWQgPSA/IEFORCBuZXR3b3JrID0gP2AsCiAgKS5iaW5kKGNyZWRpdHMsIGNyZWRpdHMsIGFjY291bnRJZCwgbmV0d29yayk7Cn0KCi8qKiBSZWZ1bmQgc3RhdGVtZW50IGZvciBhIGZhaWxlZCBqb2I6IHJlc2VydmVkIC0+IGF2YWlsYWJsZS4gKi8KZXhwb3J0IGZ1bmN0aW9uIHJlZnVuZFJlc2VydmF0aW9uU3RhdGVtZW50KGVudjogRW52LCBhY2NvdW50SWQ6IHN0cmluZywgbmV0d29yazogTmV0d29yaywgY3JlZGl0czogbnVtYmVyKSB7CiAgcmV0dXJuIGVudi5EQi5wcmVwYXJlKAogICAgYFVQREFURSBhY2NvdW50X2JhbGFuY2VzCiAgICAgICAgU0VUIGF2YWlsYWJsZV9jcmVkaXRzID0gYXZhaWxhYmxlX2NyZWRpdHMgKyA/LAogICAgICAgICAgICByZXNlcnZlZF9jcmVkaXRzID0gTUFYKDAsIHJlc2VydmVkX2NyZWRpdHMgLSA/KQogICAgICBXSEVSRSBhY2NvdW50X2lkID0gPyBBTkQgbmV0d29yayA9ID9gLAogICkuYmluZChjcmVkaXRzLCBjcmVkaXRzLCBhY2NvdW50SWQsIG5ldHdvcmspOwp9Cg==
+import { authNetwork, credentialNetwork, requireNetworkEnabled, type Network } from "./network";
+import { OwnerzError, type AuthContext, type Env } from "./types";
+import { assertRailEnabled, assertValueCaps, type Rail } from "./ops-guard";
+
+/**
+ * Per-network balances (Phase 0 slices 0.2/0.3) — the single debit path.
+ *
+ * `account_balances(account_id, network)` is the source of truth.
+ * The legacy `accounts.balance_credits / reserved_credits /
+ * spent_credits` columns are mirror-written for Sepolia for one
+ * release (syncMirrorStatement) so older readers stay correct; they
+ * are never read to decide a debit. Mainnet rows are created lazily
+ * at zero.
+ *
+ * Trial spend-wall (migration 0047): mainnet trial credits live in
+ * `credit_lots` rows with a 14-day expiry. The paid portion of a
+ * balance is derived — available minus unexpired trial remainder — so
+ * paid credits never expire and need no lot rows. Debits are paid-only
+ * by default: metered tools, Ownerz-key Lumo/Translate, storage
+ * objects, usernames, channels, unlock listings and every other
+ * payout-adjacent or object-creating path can never consume trial
+ * credits unless a caller explicitly passes `trialEligible` (only
+ * non-metered tool runs do, via src/tool-cost.ts classification).
+ * Trial-eligible debits consume the trial lot first (FIFO by expiry),
+ * then paid. Expired lots are swept lazily on balance read, debit and
+ * reserve, so expired trial credits are never spendable even if no
+ * cron runs. A pre-0047 database (no credit_lots table) degrades to
+ * the legacy undifferentiated balance; deploy order is migration
+ * first, then code.
+ *
+ * This module is re-exported from src/core.ts as the core debit
+ * helper. It lives in its own file only to avoid an import cycle:
+ * core imports tool-revenue, and tool-revenue credits balances here.
+ */
+
+export type Funding = "paid" | "trial" | "mixed" | "free";
+
+export interface CreditSplit {
+  trial_credits_used: number;
+  paid_credits_used: number;
+  funding: Funding;
+}
+
+export interface NetworkBalance {
+  network: Network;
+  available_credits: number;
+  balance_credits: number;
+  reserved_credits: number;
+  spent_credits: number;
+  /** Available credits that are not trial-lot credits. Never expires. */
+  paid_credits: number;
+  /** Unexpired trial-lot remainder included in available_credits. */
+  trial_credits: number;
+  /** Earliest expiry among live trial lots, or null when none. */
+  trial_expires_at: number | null;
+}
+
+const id = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-", "")}`;
+const now = () => Math.floor(Date.now() / 1000);
+
+function assertCredits(credits: number): void {
+  if (!Number.isInteger(credits) || credits <= 0) {
+    throw new OwnerzError("invalid_credits", "credits must be a positive integer", 400);
+  }
+}
+
+function fundingFor(credits: number, trialUsed: number): Funding {
+  if (credits <= 0) return "free";
+  if (trialUsed <= 0) return "paid";
+  return trialUsed >= credits ? "trial" : "mixed";
+}
+
+/**
+ * Reject replaying one ledger reference across networks (slice 0.3).
+ * Reference ids are globally unique job/intent/object ids, so the same
+ * (kind, reference_id) on a second network is never a legitimate second
+ * charge or credit. Checked before any balance mutation.
+ */
+export async function assertLedgerReferenceNetwork(
+  env: Env,
+  kind: string,
+  reference: string,
+  network: Network,
+): Promise<void> {
+  const existing = await env.DB.prepare(
+    "SELECT network FROM ledger_entries WHERE kind = ? AND reference_id = ? LIMIT 1",
+  ).bind(kind, reference).first<Record<string, unknown>>().catch(() => null);
+  if (existing && credentialNetwork(existing.network) && existing.network !== network) {
+    throw new OwnerzError(
+      "cross_network_replay",
+      "This reference was already recorded on a different network and cannot be replayed here. No credits were charged.",
+      409,
+      { network },
+    );
+  }
+}
+
+/**
+ * Ensure the (account, network) row exists. Sepolia seeds from the
+ * legacy accounts columns (accounts created after migration 0032 by
+ * older code, or welcome grants); mainnet seeds at exactly zero.
+ * INSERT OR IGNORE makes concurrent first access safe.
+ */
+export async function ensureBalanceRow(env: Env, accountId: string, network: Network): Promise<void> {
+  if (network === "starknet-sepolia") {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO account_balances
+         (account_id, network, available_credits, reserved_credits, spent_credits)
+       SELECT id, 'starknet-sepolia', balance_credits, reserved_credits, spent_credits
+         FROM accounts WHERE id = ?`,
+    ).bind(accountId).run();
+    return;
+  }
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO account_balances
+       (account_id, network, available_credits, reserved_credits, spent_credits)
+     SELECT id, ?, 0, 0, 0 FROM accounts WHERE id = ?`,
+  ).bind(network, accountId).run();
+}
+
+/**
+ * Mirror-write statement: sync the legacy accounts columns from the
+ * Sepolia balance row. Include after a Sepolia balance mutation in
+ * the same batch, or run via syncMirror after a sequential mutation.
+ * Syncing from the row (instead of replaying deltas) means the mirror
+ * can never accumulate drift.
+ */
+export function syncMirrorStatement(env: Env, accountId: string) {
+  return env.DB.prepare(
+    `UPDATE accounts
+        SET balance_credits = (SELECT available_credits FROM account_balances
+                                WHERE account_id = ? AND network = 'starknet-sepolia'),
+            reserved_credits = (SELECT reserved_credits FROM account_balances
+                                 WHERE account_id = ? AND network = 'starknet-sepolia'),
+            spent_credits = (SELECT spent_credits FROM account_balances
+                              WHERE account_id = ? AND network = 'starknet-sepolia')
+      WHERE id = ? AND EXISTS (SELECT 1 FROM account_balances
+                                WHERE account_id = ? AND network = 'starknet-sepolia')`,
+  ).bind(accountId, accountId, accountId, accountId, accountId);
+}
+
+export async function syncMirror(env: Env, accountId: string, network: Network): Promise<void> {
+  if (network !== "starknet-sepolia") return;
+  await syncMirrorStatement(env, accountId).run();
+}
+
+/* ------------------------------------------------------------------ */
+/* Trial credit lots                                                   */
+/* ------------------------------------------------------------------ */
+
+interface TrialLotState {
+  trialCredits: number;
+  trialExpiresAt: number | null;
+}
+
+/** Live trial-lot remainder, or null on a pre-0047 database. */
+async function trialLotState(
+  env: Env,
+  accountId: string,
+  network: Network,
+  timestamp: number,
+): Promise<TrialLotState | null> {
+  try {
+    const row = await env.DB.prepare(
+      `SELECT COALESCE(SUM(remaining), 0) AS trial,
+              MIN(CASE WHEN remaining > 0 THEN expires_at END) AS expires_at
+         FROM credit_lots
+        WHERE account_id = ? AND network = ? AND kind LIKE 'trial%'
+          AND remaining > 0 AND (expires_at IS NULL OR expires_at > ?)`,
+    ).bind(accountId, network, timestamp).first<Record<string, unknown>>();
+    return {
+      trialCredits: Math.max(0, Number(row?.trial ?? 0)),
+      trialExpiresAt: row?.expires_at == null ? null : Number(row.expires_at),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lazy expiry: zero expired trial lots, deduct their remainder from
+ * available (never below zero), and write one 'trial_expired' ledger
+ * entry per lot. Conditional lot update makes concurrent sweeps
+ * exactly-once. Returns credits expired. Safe on pre-0047 databases.
+ */
+export async function expireTrialLots(
+  env: Env,
+  accountId: string,
+  network: Network,
+  timestamp: number = now(),
+): Promise<number> {
+  let lots: Record<string, unknown>[];
+  try {
+    const rows = await env.DB.prepare(
+      `SELECT id, remaining FROM credit_lots
+        WHERE account_id = ? AND network = ? AND kind LIKE 'trial%'
+          AND remaining > 0 AND expires_at IS NOT NULL AND expires_at <= ?
+        ORDER BY expires_at ASC LIMIT 20`,
+    ).bind(accountId, network, timestamp).all<Record<string, unknown>>();
+    lots = rows.results ?? [];
+  } catch {
+    return 0;
+  }
+  let expired = 0;
+  for (const lot of lots) {
+    const remaining = Number(lot.remaining);
+    if (!Number.isInteger(remaining) || remaining <= 0) continue;
+    const zeroed = await env.DB.prepare(
+      "UPDATE credit_lots SET remaining = 0 WHERE id = ? AND remaining = ?",
+    ).bind(String(lot.id), remaining).run();
+    if (!zeroed.meta.changes) continue;
+    // Deduct only what available actually holds (reserved trial credits
+    // were already removed from the lot at reserve time, so available
+    // normally covers the remainder in full).
+    const balance = await env.DB.prepare(
+      "SELECT available_credits FROM account_balances WHERE account_id = ? AND network = ?",
+    ).bind(accountId, network).first<Record<string, number>>();
+    const deduct = Math.min(remaining, Math.max(0, Number(balance?.available_credits ?? 0)));
+    const statements = [];
+    if (deduct > 0) {
+      statements.push(env.DB.prepare(
+        `UPDATE account_balances SET available_credits = available_credits - ?
+          WHERE account_id = ? AND network = ? AND available_credits >= ?`,
+      ).bind(deduct, accountId, network, deduct));
+      statements.push(env.DB.prepare(
+        `INSERT OR IGNORE INTO ledger_entries
+           (id, account_id, kind, amount_credits, reference_id, created_at, network)
+         VALUES (?, ?, 'trial_expired', ?, ?, ?, ?)`,
+      ).bind(id("led"), accountId, -deduct, String(lot.id), timestamp, network));
+    }
+    if (network === "starknet-sepolia") statements.push(syncMirrorStatement(env, accountId));
+    if (statements.length) await env.DB.batch(statements);
+    expired += deduct;
+  }
+  return expired;
+}
+
+/**
+ * Global expiry sweep for the daily cron: bounded batch of accounts
+ * holding expired trial lots. Lazy expiry on read/debit is the
+ * backstop; this only keeps balances and the ledger tidy.
+ */
+export async function sweepExpiredTrialLots(
+  env: Env,
+  timestamp: number = now(),
+  limit = 200,
+): Promise<{ accounts: number; credits_expired: number }> {
+  const bounded = Math.min(1000, Math.max(1, Math.floor(limit) || 200));
+  let rows: Record<string, unknown>[];
+  try {
+    const result = await env.DB.prepare(
+      `SELECT DISTINCT account_id, network FROM credit_lots
+        WHERE kind LIKE 'trial%' AND remaining > 0
+          AND expires_at IS NOT NULL AND expires_at <= ?
+        LIMIT ?`,
+    ).bind(timestamp, bounded).all<Record<string, unknown>>();
+    rows = result.results ?? [];
+  } catch {
+    return { accounts: 0, credits_expired: 0 };
+  }
+  let credits = 0;
+  for (const row of rows) {
+    const network = credentialNetwork(row.network);
+    if (!network) continue;
+    credits += await expireTrialLots(env, String(row.account_id), network, timestamp);
+  }
+  return { accounts: rows.length, credits_expired: credits };
+}
+
+/** Consume trial lots FIFO by expiry. Returns credits actually taken. */
+async function consumeTrialLots(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  timestamp: number,
+): Promise<number> {
+  if (credits <= 0) return 0;
+  let lots: Record<string, unknown>[];
+  try {
+    const rows = await env.DB.prepare(
+      `SELECT id, remaining FROM credit_lots
+        WHERE account_id = ? AND network = ? AND kind LIKE 'trial%'
+          AND remaining > 0 AND (expires_at IS NULL OR expires_at > ?)
+        ORDER BY expires_at ASC, created_at ASC LIMIT 20`,
+    ).bind(accountId, network, timestamp).all<Record<string, unknown>>();
+    lots = rows.results ?? [];
+  } catch {
+    return 0;
+  }
+  let taken = 0;
+  for (const lot of lots) {
+    if (taken >= credits) break;
+    const take = Math.min(credits - taken, Number(lot.remaining));
+    if (!Number.isInteger(take) || take <= 0) continue;
+    const updated = await env.DB.prepare(
+      "UPDATE credit_lots SET remaining = remaining - ? WHERE id = ? AND remaining >= ?",
+    ).bind(take, String(lot.id), take).run();
+    if (updated.meta.changes) taken += take;
+  }
+  return taken;
+}
+
+/**
+ * Return trial credits to the earliest-expiring live lot (capped at
+ * the lot amount). If every lot has expired meanwhile, the refunded
+ * trial credits die — declared in the trial guard copy. Returns the
+ * credits actually restored to a lot.
+ */
+async function restoreTrialLots(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  timestamp: number,
+): Promise<number> {
+  if (credits <= 0) return 0;
+  let lot: Record<string, unknown> | null;
+  try {
+    lot = await env.DB.prepare(
+      `SELECT id, amount, remaining FROM credit_lots
+        WHERE account_id = ? AND network = ? AND kind LIKE 'trial%' AND remaining < amount
+          AND (expires_at IS NULL OR expires_at > ?)
+        ORDER BY expires_at ASC, created_at ASC LIMIT 1`,
+    ).bind(accountId, network, timestamp).first<Record<string, unknown>>();
+  } catch {
+    return 0;
+  }
+  if (!lot) return 0;
+  const headroom = Math.max(0, Number(lot.amount) - Number(lot.remaining));
+  const restored = Math.min(credits, headroom);
+  if (restored <= 0) return 0;
+  const updated = await env.DB.prepare(
+    "UPDATE credit_lots SET remaining = remaining + ? WHERE id = ? AND remaining + ? <= amount",
+  ).bind(restored, String(lot.id), restored).run();
+  return updated.meta.changes ? restored : 0;
+}
+
+/**
+ * Split a prospective debit into trial/paid parts under the funding
+ * policy, after lazy expiry. Throws nothing; callers decide the error.
+ */
+async function planSplit(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  trialEligible: boolean,
+  timestamp: number,
+): Promise<{ split: CreditSplit; balance: NetworkBalance }> {
+  await expireTrialLots(env, accountId, network, timestamp);
+  const balance = await getNetworkBalance(env, accountId, network, timestamp);
+  const trialUsed = trialEligible ? Math.min(credits, balance.trial_credits) : 0;
+  return {
+    balance,
+    split: {
+      trial_credits_used: trialUsed,
+      paid_credits_used: credits - trialUsed,
+      funding: fundingFor(credits, trialUsed),
+    },
+  };
+}
+
+function trialBlockedError(
+  credits: number,
+  balance: NetworkBalance,
+  split: CreditSplit,
+): OwnerzError {
+  return new OwnerzError(
+    "trial_credits_not_spendable",
+    "Trial credits cannot pay for this. It needs topped-up (paid) credits; trial credits only cover non-metered tool runs and expire 14 days after the grant. No credits were charged.",
+    402,
+    {
+      balance_credits: balance.available_credits,
+      paid_credits: balance.paid_credits,
+      trial_credits: balance.trial_credits,
+      trial_expires_at: balance.trial_expires_at,
+      estimated_cost_credits: credits,
+      paid_credits_required: split.paid_credits_used,
+      topup_tool: "create_topup",
+    },
+  );
+}
+
+export async function getNetworkBalance(
+  env: Env,
+  accountId: string,
+  network: Network,
+  timestamp: number = now(),
+): Promise<NetworkBalance> {
+  const account = await env.DB.prepare("SELECT id FROM accounts WHERE id = ?")
+    .bind(accountId).first<Record<string, unknown>>();
+  if (!account) throw new OwnerzError("account_not_found", "Account not found", 404);
+  await ensureBalanceRow(env, accountId, network);
+  // Lazy expiry backstop: expired trial credits leave available before
+  // any reader can spend or display them.
+  await expireTrialLots(env, accountId, network, timestamp);
+  const row = await env.DB.prepare(
+    `SELECT available_credits, reserved_credits, spent_credits
+       FROM account_balances WHERE account_id = ? AND network = ?`,
+  ).bind(accountId, network).first<Record<string, number>>();
+  const available = row ? Number(row.available_credits) : 0;
+  const lots = await trialLotState(env, accountId, network, timestamp);
+  // Trial remainder can never exceed available; clamp so a drifted lot
+  // row cannot make paid credits negative or invent spendable balance.
+  const trial = Math.min(available, lots?.trialCredits ?? 0);
+  return {
+    network,
+    available_credits: available,
+    balance_credits: available,
+    reserved_credits: row ? Number(row.reserved_credits) : 0,
+    spent_credits: row ? Number(row.spent_credits) : 0,
+    paid_credits: available - trial,
+    trial_credits: trial,
+    trial_expires_at: trial > 0 ? (lots?.trialExpiresAt ?? null) : null,
+  };
+}
+
+/** Available credits for an auth context, or null if the account is gone. */
+export async function availableCredits(env: Env, auth: AuthContext): Promise<number | null> {
+  try {
+    return (await getNetworkBalance(env, auth.accountId, authNetwork(auth))).available_credits;
+  } catch (error) {
+    if (error instanceof OwnerzError && error.code === "account_not_found") return null;
+    throw error;
+  }
+}
+
+export interface DebitCreditsOptions {
+  /** When set, the credential's spending cap is consumed atomically-ish:
+   *  cap failure reverses the debit exactly as the legacy paths did. */
+  apiKeyId?: string;
+  /** Timestamp for the api_keys expiry check (defaults to now). */
+  timestamp?: number;
+  /** Ledger entry written after a successful debit. */
+  ledger?: { kind: string; reference: string; timestamp?: number; id?: string };
+  /** Reverse the debit if the ledger insert fails (proton-translate). */
+  reverseOnLedgerFailure?: boolean;
+  insufficientMessage?: string;
+  /** Include balance/estimate/topup details in the 402 (default true). */
+  insufficientDetails?: boolean;
+  spendingCapMessage?: string;
+  /** Kill-switch rail for this debit (core guard, HTTP+MCP parity). */
+  rail?: Rail;
+  /**
+   * Funding policy. Default false = paid-only: trial-lot credits can
+   * never fund this debit (metered tools, Ownerz-key Lumo/Translate,
+   * storage objects, anything payout-adjacent). Only non-metered tool
+   * runs pass true (classification in src/tool-cost.ts).
+   */
+  trialEligible?: boolean;
+}
+
+export type DebitResult = NetworkBalance & CreditSplit;
+
+
+/**
+ * Conditional available-balance move with the spend-wall guard: after
+ * trial lots are consumed, `available - live trial remainder` is the
+ * paid portion plus the trial portion of this debit, so requiring it
+ * to cover the full debit makes a paid-only debit unable to dip into
+ * trial credits even under a concurrent eligible debit. Falls back to
+ * the legacy conditional update on a pre-0047 database.
+ */
+async function moveAvailable(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  timestamp: number,
+  mode: "spend" | "reserve",
+): Promise<boolean> {
+  const set = mode === "spend"
+    ? "available_credits = available_credits - ?, spent_credits = spent_credits + ?"
+    : "available_credits = available_credits - ?, reserved_credits = reserved_credits + ?";
+  try {
+    const guarded = await env.DB.prepare(
+      `UPDATE account_balances SET ${set}
+        WHERE account_id = ? AND network = ? AND available_credits >= ?
+          AND available_credits - COALESCE((
+            SELECT SUM(remaining) FROM credit_lots
+             WHERE account_id = ? AND network = ? AND kind LIKE 'trial%'
+               AND remaining > 0 AND (expires_at IS NULL OR expires_at > ?)
+          ), 0) >= ?`,
+    ).bind(credits, credits, accountId, network, credits,
+      accountId, network, timestamp, credits).run();
+    return Boolean(guarded.meta.changes);
+  } catch {
+    const legacy = await env.DB.prepare(
+      `UPDATE account_balances SET ${set}
+        WHERE account_id = ? AND network = ? AND available_credits >= ?`,
+    ).bind(credits, credits, accountId, network, credits).run();
+    return Boolean(legacy.meta.changes);
+  }
+}
+
+/**
+ * The single debit helper. Conditional update on the auth network's
+ * row only; insufficient balance and spending-cap failures charge
+ * nothing. Trial-lot credits are consumed first only when the caller
+ * declares the debit trial-eligible; otherwise the paid portion alone
+ * must cover the debit, even when the total balance would. Returns
+ * the post-debit balance with the funding split.
+ */
+export async function debitCredits(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  options: DebitCreditsOptions = {},
+): Promise<DebitResult> {
+  requireNetworkEnabled(network);
+  assertCredits(credits);
+  // Core kill switch + value caps: every debit path (HTTP and MCP)
+  // obeys the same incident brake before any balance mutation.
+  await assertRailEnabled(env, options.rail ?? "credit_spend", network, { accountId });
+  await assertValueCaps(env, { accountId, network, credits, kind: "spend" });
+  if (options.ledger) {
+    await assertLedgerReferenceNetwork(env, options.ledger.kind, options.ledger.reference, network);
+  }
+  await ensureBalanceRow(env, accountId, network);
+  const timestamp = options.timestamp ?? now();
+  const { split, balance } = await planSplit(
+    env, accountId, network, credits, Boolean(options.trialEligible), timestamp,
+  );
+  if (split.paid_credits_used > balance.paid_credits) {
+    if (balance.available_credits >= credits && balance.trial_credits > 0) {
+      throw trialBlockedError(credits, balance, split);
+    }
+    throw new OwnerzError(
+      "insufficient_balance",
+      options.insufficientMessage ?? "Insufficient Ownerz credits",
+      402,
+      options.insufficientDetails === false ? {} : {
+        balance_credits: balance.available_credits,
+        paid_credits: balance.paid_credits,
+        trial_credits: balance.trial_credits,
+        estimated_cost_credits: credits,
+        topup_tool: "create_topup",
+      },
+    );
+  }
+  // Consume the trial lot first so the guarded balance move below
+  // sees the post-consume remainder and cannot dip into trial credits
+  // on a paid-only debit.
+  if (split.trial_credits_used > 0) {
+    const taken = await consumeTrialLots(
+      env, accountId, network, split.trial_credits_used, timestamp,
+    );
+    if (taken !== split.trial_credits_used) {
+      await restoreTrialLots(env, accountId, network, taken, timestamp);
+      throw new OwnerzError(
+        "insufficient_balance",
+        options.insufficientMessage ?? "Insufficient Ownerz credits",
+        402,
+        options.insufficientDetails === false ? {} : {
+          balance_credits: balance.available_credits,
+          paid_credits: balance.paid_credits,
+          trial_credits: balance.trial_credits,
+          estimated_cost_credits: credits,
+          topup_tool: "create_topup",
+        },
+      );
+    }
+  }
+  const moved = await moveAvailable(env, accountId, network, credits, timestamp, "spend");
+  if (!moved) {
+    await restoreTrialLots(env, accountId, network, split.trial_credits_used, timestamp);
+    const fresh = await getNetworkBalance(env, accountId, network).catch(() => null);
+    if (fresh && fresh.available_credits >= credits && fresh.trial_credits > 0
+        && split.paid_credits_used > fresh.paid_credits) {
+      throw trialBlockedError(credits, fresh, split);
+    }
+    throw new OwnerzError(
+      "insufficient_balance",
+      options.insufficientMessage ?? "Insufficient Ownerz credits",
+      402,
+      options.insufficientDetails === false ? {} : {
+        balance_credits: fresh ? fresh.available_credits : 0,
+        paid_credits: fresh ? fresh.paid_credits : 0,
+        trial_credits: fresh ? fresh.trial_credits : 0,
+        estimated_cost_credits: credits,
+        topup_tool: "create_topup",
+      },
+    );
+  }
+  await syncMirror(env, accountId, network);
+  if (options.apiKeyId) {
+    const spendKey = await env.DB.prepare(
+      `UPDATE api_keys SET spent_credits = spent_credits + ?
+        WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND spent_credits + ? <= spending_cap_credits`,
+    ).bind(credits, options.apiKeyId, timestamp, credits).run();
+    if (!spendKey.meta.changes) {
+      await reverseDebit(env, accountId, network, credits, undefined, split.trial_credits_used);
+      throw new OwnerzError(
+        "spending_cap_exceeded",
+        options.spendingCapMessage ?? "API key spending cap exceeded",
+        402,
+      );
+    }
+  }
+  if (options.ledger) {
+    try {
+      await env.DB.prepare(
+        "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      ).bind(
+        options.ledger.id ?? id("led"),
+        accountId,
+        options.ledger.kind,
+        -credits,
+        options.ledger.reference,
+        options.ledger.timestamp ?? now(),
+        network,
+      ).run();
+    } catch (error) {
+      if (options.reverseOnLedgerFailure) {
+        await reverseDebit(
+          env, accountId, network, credits, options.apiKeyId, split.trial_credits_used,
+        ).catch(() => undefined);
+      }
+      throw error;
+    }
+  }
+  return { ...(await getNetworkBalance(env, accountId, network)), ...split };
+}
+
+/**
+ * Undo a debit's balance (and optionally key-spend) without a ledger
+ * row. The trial portion returns to its lot when the lot is still
+ * live; if it expired meanwhile that portion dies instead of becoming
+ * paid credits.
+ */
+export async function reverseDebit(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  apiKeyId?: string,
+  trialCredits = 0,
+): Promise<void> {
+  await ensureBalanceRow(env, accountId, network);
+  const trial = Math.max(0, Math.min(credits, Math.floor(trialCredits) || 0));
+  const restored = trial > 0
+    ? await restoreTrialLots(env, accountId, network, trial, now())
+    : 0;
+  const availableBack = credits - trial + restored;
+  await env.DB.prepare(
+    `UPDATE account_balances
+        SET available_credits = available_credits + ?,
+            spent_credits = MAX(0, spent_credits - ?)
+      WHERE account_id = ? AND network = ?`,
+  ).bind(availableBack, credits, accountId, network).run();
+  await syncMirror(env, accountId, network);
+  if (apiKeyId) {
+    await env.DB.prepare("UPDATE api_keys SET spent_credits = MAX(0, spent_credits - ?) WHERE id = ?")
+      .bind(credits, apiKeyId).run();
+  }
+}
+
+export interface RefundCreditsOptions {
+  apiKeyId?: string;
+  ledger?: { kind: string; reference: string; timestamp?: number; id?: string };
+  /** Guard spent counters so a replayed refund cannot drive them
+   *  negative (paid-file-unlock semantics). */
+  guardSpent?: boolean;
+  /** Trial-lot portion of the original debit. Returns to the lot when
+   *  still live; dies if the lot expired meanwhile. Default 0 (paid). */
+  trialCredits?: number;
+}
+
+/** Refund a previous debit on the same network, with optional ledger row. */
+export async function refundCredits(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  options: RefundCreditsOptions = {},
+): Promise<void> {
+  requireNetworkEnabled(network);
+  if (!Number.isInteger(credits) || credits <= 0) return;
+  if (options.ledger) {
+    await assertLedgerReferenceNetwork(env, options.ledger.kind, options.ledger.reference, network);
+  }
+  await ensureBalanceRow(env, accountId, network);
+  const trial = Math.max(0, Math.min(credits, Math.floor(options.trialCredits ?? 0) || 0));
+  const restored = trial > 0
+    ? await restoreTrialLots(env, accountId, network, trial, now())
+    : 0;
+  const availableBack = credits - trial + restored;
+  const guard = options.guardSpent ? " AND spent_credits >= ?" : "";
+  const statements = [
+    env.DB.prepare(
+      `UPDATE account_balances
+          SET available_credits = available_credits + ?, spent_credits = spent_credits - ?
+        WHERE account_id = ? AND network = ?${guard}`,
+    ).bind(...(options.guardSpent
+      ? [availableBack, credits, accountId, network, credits]
+      : [availableBack, credits, accountId, network])),
+  ];
+  if (network === "starknet-sepolia") statements.push(syncMirrorStatement(env, accountId));
+  if (options.apiKeyId) {
+    statements.push(env.DB.prepare(
+      `UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?${options.guardSpent ? " AND spent_credits >= ?" : ""}`,
+    ).bind(...(options.guardSpent
+      ? [credits, options.apiKeyId, credits]
+      : [credits, options.apiKeyId])));
+  }
+  if (options.ledger) {
+    statements.push(env.DB.prepare(
+      "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).bind(
+      options.ledger.id ?? id("led"),
+      accountId,
+      options.ledger.kind,
+      credits,
+      options.ledger.reference,
+      options.ledger.timestamp ?? now(),
+      network,
+    ));
+  }
+  await env.DB.batch(statements);
+}
+
+/**
+ * Reserve credits for a running job: available -> reserved. Returns
+ * the funding split, or null when the balance (under the funding
+ * policy) cannot cover the reservation. Paid-only by default, exactly
+ * like debitCredits; trial-eligible reservations consume the trial
+ * lot first and the split must be carried on the job row so settle /
+ * refund / release know which portion was trial.
+ */
+export async function reserveCredits(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  rail: Rail = "tool_execution",
+  options: { trialEligible?: boolean; timestamp?: number } = {},
+): Promise<CreditSplit | null> {
+  requireNetworkEnabled(network);
+  await assertRailEnabled(env, rail, network, { accountId });
+  if (credits > 0) await assertValueCaps(env, { accountId, network, credits, kind: "spend" });
+  // Free tools quote 0 credits; reserving zero is a no-op success.
+  if (credits === 0) return { trial_credits_used: 0, paid_credits_used: 0, funding: "free" };
+  assertCredits(credits);
+  await ensureBalanceRow(env, accountId, network);
+  const timestamp = options.timestamp ?? now();
+  const { split, balance } = await planSplit(
+    env, accountId, network, credits, Boolean(options.trialEligible), timestamp,
+  );
+  if (split.paid_credits_used > balance.paid_credits
+      || balance.available_credits < credits) {
+    return null;
+  }
+  if (split.trial_credits_used > 0) {
+    const taken = await consumeTrialLots(
+      env, accountId, network, split.trial_credits_used, timestamp,
+    );
+    if (taken !== split.trial_credits_used) {
+      await restoreTrialLots(env, accountId, network, taken, timestamp);
+      return null;
+    }
+  }
+  const moved = await moveAvailable(env, accountId, network, credits, timestamp, "reserve");
+  if (!moved) {
+    await restoreTrialLots(env, accountId, network, split.trial_credits_used, timestamp);
+    return null;
+  }
+  await syncMirror(env, accountId, network);
+  return split;
+}
+
+/**
+ * Release a reservation back to available (spending-cap failure path).
+ * The trial portion returns to its lot when still live.
+ */
+export async function releaseReservation(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  trialCredits = 0,
+): Promise<void> {
+  await ensureBalanceRow(env, accountId, network);
+  const trial = Math.max(0, Math.min(credits, Math.floor(trialCredits) || 0));
+  const restored = trial > 0
+    ? await restoreTrialLots(env, accountId, network, trial, now())
+    : 0;
+  await env.DB.prepare(
+    `UPDATE account_balances
+        SET available_credits = available_credits + ?,
+            reserved_credits = MAX(0, reserved_credits - ?)
+      WHERE account_id = ? AND network = ?`,
+  ).bind(credits - trial + restored, credits, accountId, network).run();
+  await syncMirror(env, accountId, network);
+}
+
+/** Settle statement for a delivered job: reserved -> spent. The trial
+ *  lot was already consumed at reserve time, so settle moves no lots. */
+export function settleReservationStatement(env: Env, accountId: string, network: Network, credits: number) {
+  return env.DB.prepare(
+    `UPDATE account_balances
+        SET reserved_credits = MAX(0, reserved_credits - ?), spent_credits = spent_credits + ?
+      WHERE account_id = ? AND network = ?`,
+  ).bind(credits, credits, accountId, network);
+}
+
+/**
+ * Refund a failed job's reservation: reserved -> available, with the
+ * trial portion returning to its lot when still live (it dies if the
+ * lot expired while the job ran). Exactly-once is the caller's job
+ * status transition, as before.
+ */
+export async function refundReservation(
+  env: Env,
+  accountId: string,
+  network: Network,
+  credits: number,
+  trialCredits = 0,
+): Promise<void> {
+  await ensureBalanceRow(env, accountId, network);
+  const trial = Math.max(0, Math.min(credits, Math.floor(trialCredits) || 0));
+  const restored = trial > 0
+    ? await restoreTrialLots(env, accountId, network, trial, now())
+    : 0;
+  const statements = [
+    env.DB.prepare(
+      `UPDATE account_balances
+          SET available_credits = available_credits + ?,
+              reserved_credits = MAX(0, reserved_credits - ?)
+        WHERE account_id = ? AND network = ?`,
+    ).bind(credits - trial + restored, credits, accountId, network),
+  ];
+  if (network === "starknet-sepolia") statements.push(syncMirrorStatement(env, accountId));
+  await env.DB.batch(statements);
+}
+
+/** Refund statement for a failed job: reserved -> available.
+ *  Paid-only legacy form; lot-aware callers use refundReservation. */
+export function refundReservationStatement(env: Env, accountId: string, network: Network, credits: number) {
+  return env.DB.prepare(
+    `UPDATE account_balances
+        SET available_credits = available_credits + ?,
+            reserved_credits = MAX(0, reserved_credits - ?)
+      WHERE account_id = ? AND network = ?`,
+  ).bind(credits, credits, accountId, network);
+}
