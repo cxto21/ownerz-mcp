@@ -60,6 +60,8 @@ for that job size.
 | json_validate_repair | Free | 50,000 chars | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | extract_palette (hosted) | Free | 2 MB PNG, 4096px/side, 16 MP, 200k samples | <USD 0.0001 | quota-bounded | 100 / 2,000 |
 | qr_generate | Free | 2,000 chars, 1024px | <USD 0.0001 | quota-bounded | 100 / 2,000 |
+| invoice_pdf | 8 credits | 1-50 items, exact decimal totals | ~USD 0 deterministic | profitable | default |
+| file_reputation | Free | SHA-256 only, KV cache 1h | ~USD 0 (CIRCL CC-BY) | courtesy/abuse caps | 60 / 1,000 |
 | cert_search | Free | domain, limit 1-200, 8 MB upstream cap, KV cache 1h | ~USD 0 (crt.sh public) | courtesy/abuse caps | 30 / 500 |
 | wikipedia_search | Free | query 200 chars, 12 editions, limit 1-10, 512 KB upstream cap, KV cache 1h | ~USD 0 (Wikimedia public API) | courtesy/abuse caps | 60 / 1,000 |
 | zor_proxy | 2 credits | one public URL, 1 MB body cap, 12s timeout, 20k text chars | <USD 0.00001 | >99.9% | 50 / 1,000 |
