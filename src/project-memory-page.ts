@@ -9,9 +9,9 @@ const CSS = `
 :root{color-scheme:dark;--ink:#eef3ff;--muted:#d2ddf7;--line:#5b70a8;--accent:#99b0ff}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{overflow-x:clip}
 body{margin:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,rgba(5,7,22,.35),rgba(2,4,10,.92)),url("/assets/ownerz_cosmic_background.png?v=0.32.25") center top/cover fixed no-repeat #02040a;min-height:100vh}
-main{max-width:1240px;margin:auto;padding:26px 20px 64px}
+main{width:100%;max-width:1240px;margin:auto;padding:0 0 64px;min-width:0}.content{padding:26px 24px 0;min-width:0}
 .tag{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin:0}
-h1{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:clamp(28px,5vw,42px);margin:8px 0 6px}
+h1{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:clamp(26px,4.5vw,42px);line-height:1.15;margin:8px 0 6px;overflow-wrap:break-word}
 .lede{color:var(--muted);font-size:16px;line-height:1.55;max-width:62ch}
 .panel{border:1px solid rgba(112,145,255,.32);border-radius:2px;background:rgba(5,8,18,.62);backdrop-filter:blur(14px);padding:18px;margin-top:16px}
 .panel h2{font-family:Orbitron,Inter,sans-serif;text-transform:uppercase;font-size:14px;margin:0 0 12px}
@@ -33,7 +33,7 @@ button.small{min-height:40px;padding:8px 12px;margin-top:8px}
 .small{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
 .status{color:var(--accent);line-height:1.6;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-@media(max-width:760px){main{padding:18px 12px 48px}.panel{padding:15px}.board{grid-template-columns:repeat(5,minmax(78vw,1fr))}}
+@media(max-width:760px){main{padding-bottom:48px}.content{padding:18px 16px 0}.panel{padding:15px}.board{grid-template-columns:repeat(5,minmax(78vw,1fr))}}
 `;
 
 const JS = `
@@ -42,9 +42,9 @@ const esc=(v)=>String(v??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">
 let projects=[],currentId=null,board=null;
 function setStatus(t){$("#status").textContent=t;}
 async function api(path,opts={}){
-  const r=await fetch(path,{credentials:"same-origin",headers:{"content-type":"application/json"},...opts});
+  const r=await fetch(path,{credentials:"same-origin",cache:"no-store",headers:{"content-type":"application/json","x-ownerz-csrf":"1"},...opts});
   const d=await r.json().catch(()=>({}));
-  if(r.status===401) throw new Error("Sign in with your wallet first (top right), then reload.");
+  if(r.status===401) throw new Error("Session not detected. Connect your wallet (top right), then reload.");
   if(!r.ok) throw new Error(d.detail||d.message||d.error||("HTTP "+r.status));
   return d;
 }
@@ -115,6 +115,7 @@ async function loadBoard(){
   }));
 }
 $("#createProject").addEventListener("click",async()=>{
+  if(!$("#projectName").value.trim()){setStatus("Write a project name first.");$("#projectName").focus();return;}
   try{
     const d=await api("/api/project-memory/projects",{method:"POST",body:JSON.stringify({
       name:$("#projectName").value,description:$("#projectDesc").value})});
@@ -166,24 +167,25 @@ ${siteHeadHtml({ page: "Project Memory", origin, path: "/projects", description:
 <style>${CSS}${NAVBAR_CSS}</style></head>
 <body><main>
 ${navbarHtml("/projects")}
+<div class="content">
 <p class="tag">// Project Memory</p>
 <h1>Projects your agents remember.</h1>
 <p class="lede">Tasks, decisions, docs, milestones, and questions in one board. Small writes free; reads, search, and export free. Account-private, not for secrets.</p>
 <section class="panel"><h2>Projects</h2><div class="chips" id="projects"></div>
-<div class="row"><input id="projectName" maxlength="120" placeholder="New project name">
-<input id="projectDesc" maxlength="2000" placeholder="Description (optional)">
-<button type="button" id="createProject">Create</button></div>
+<div class="row"><div><label for="projectName">Project name</label><input id="projectName" maxlength="120" placeholder="e.g. Golden" autocomplete="off"></div>
+<div><label for="projectDesc">Description (optional)</label><input id="projectDesc" maxlength="2000" placeholder="What is this project about?" autocomplete="off"></div>
+<button type="button" id="createProject">Create project</button></div>
 <p class="status" id="status" role="status"></p></section>
 <section class="panel" id="boardWrap" hidden><h2 id="boardTitle">Board</h2>
 <p class="small" id="boardDesc"></p>
 <div class="board" id="board"></div>
 <div class="row">
-<select id="itemKind" aria-label="Kind">
+<div><label for="itemKind">Kind</label><select id="itemKind">
 <option value="task">Task</option><option value="decision">Decision</option>
 <option value="doc">Doc</option><option value="milestone">Milestone</option>
-<option value="question">Question</option></select>
-<input id="itemTitle" maxlength="200" placeholder="Title">
-<input id="itemLabels" placeholder="Labels, comma separated">
+<option value="question">Question</option></select></div>
+<div><label for="itemTitle">Title</label><input id="itemTitle" maxlength="200" placeholder="Title"></div>
+<div><label for="itemLabels">Labels</label><input id="itemLabels" placeholder="comma, separated"></div>
 <button type="button" id="addItem">Add</button>
 <button type="button" class="secondary" id="exportBtn">Export .md</button></div>
 <label for="itemBody">Body (markdown, optional)</label>
@@ -195,9 +197,10 @@ ${navbarHtml("/projects")}
 <section><h2>Questions</h2><div id="questions"></div></section>
 </div></section>
 <section class="panel"><h2>Search</h2>
-<div class="row"><input id="search" maxlength="200" placeholder="Search titles, bodies, labels">
+<div class="row"><div><label for="search">Search this account</label><input id="search" maxlength="200" placeholder="Titles, bodies, labels"></div>
 <button type="button" id="searchBtn">Search</button></div>
 <div id="results"></div></section>
+</div>
 ${footerHtml()}
 </main>
 <script>${JS}</script>

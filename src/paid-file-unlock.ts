@@ -865,7 +865,7 @@ let account=null,pending=null;
 try{pending=JSON.parse(sessionStorage.getItem("ownerz_unlock_"+UNLOCK_ID)||"null")}catch{}
 function say(t){statusEl.textContent=t}
 function save(){try{sessionStorage.setItem("ownerz_unlock_"+UNLOCK_ID,JSON.stringify(pending))}catch{}}
-async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));return{r,d}}
+async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json","x-ownerz-csrf":"1"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));return{r,d}}
 async function connect(){
   if(account?.address)return account;
   say("Detecting wallet...");

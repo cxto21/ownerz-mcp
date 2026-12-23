@@ -34,7 +34,7 @@ const $=(s)=>document.querySelector(s);
 let recipient=null;
 function setStatus(t){$("#status").textContent=t;}
 async function api(path,opts={}){
-  const r=await fetch(path,{headers:{"content-type":"application/json"},...opts});
+  const r=await fetch(path,{headers:{"content-type":"application/json","x-ownerz-csrf":"1"},...opts});
   const d=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(d.message||d.error||("HTTP "+r.status));
   return d;

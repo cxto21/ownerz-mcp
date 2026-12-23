@@ -253,6 +253,11 @@ describe("project memory surfaces", () => {
     const page = projectMemoryPage("https://ownerz.naiamstudio.com");
     expect(page).toContain("Project Memory");
     expect(page).toContain("/api/project-memory/projects");
+    // Cookie-session mutations require the CSRF header (session.ts);
+    // without it a signed-in wallet got 401 on Create (2026-12-23).
+    expect(page).toContain('"x-ownerz-csrf":"1"');
+    expect(page).toContain('for="projectName">Project name</label>');
+    expect(page).toContain('for="projectDesc">Description (optional)</label>');
     expect(page).toContain("not for secrets");
     // Network purity: the shared navbar filter ships with the page and
     // the page copy itself names neither network.
