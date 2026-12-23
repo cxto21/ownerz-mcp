@@ -9,12 +9,14 @@
 // (localStorage, bounded and deletable below), never on Ownerz servers.
 // The Lumo session key is never stored anywhere. Private chats list the
 // channels this account created; the fragment secret is never stored
-// server-side or here, so opening a chat still needs the original full
-// link.
+// server-side. When this browser creates or opens a full #k= link, the
+// link is saved only in this browser, scoped to the account, so Open
+// works from the list; it can be removed per channel or cleared.
 
 import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 import { AGENT_CHAT_CSS, AGENT_CHAT_HTML, AGENT_CHAT_JS } from "./private-agent-chat";
+import { CHANNEL_LINK_STORE_JS } from "./channel-link-store";
 
 const BASE_CSS = `
 :root{color-scheme:dark;--ink:#eef3ff;--muted:#d2ddf7;--line:#5b70a8;--accent:#99b0ff}
@@ -51,6 +53,11 @@ input,select,textarea{background:rgba(4,7,26,.62);color:var(--ink);border:1px so
 .toolbar input{flex:1 1 220px}
 .toolbar a.btn{display:inline-flex;align-items:center;min-height:48px;padding:13px 20px;border-radius:2px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;text-decoration:none;background:#eef3ff;color:#050812}
 .status{color:var(--accent);line-height:1.6;overflow-wrap:anywhere}
+.chat-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px}
+.chat-actions a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:999px;background:#eef3ff;color:#050812;font-weight:650;text-decoration:none}
+.chat-actions button{padding:10px 16px}
+.chat-actions input{flex:1 1 220px;min-width:0}
+@media(max-width:760px){.chat-actions a.btn,.chat-actions button{flex:1 1 auto;justify-content:center}.chat-actions input{flex-basis:100%}}
 main h1{text-transform:none;font-family:Inter,sans-serif}main button{border-radius:999px;text-transform:none;letter-spacing:0;font-family:Inter,sans-serif}main .panel,main .chat-card{border-radius:24px}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.session-list{max-height:24dvh}}
 @media(max-width:760px){main{padding:18px 12px 48px}.chat-grid{grid-template-columns:1fr}.panel{padding:15px}}
@@ -261,7 +268,7 @@ export function chatsPage(origin: string): string {
 <section>
   <p class="tag">// Private chats</p>
   <h1>Your private chats.</h1>
-  <p class="lede">End-to-end encrypted channels. Ownerz stores ciphertext only; the link secret never reaches the server.</p>
+  <p class="lede">End-to-end encrypted channels. Ownerz stores ciphertext only; the link secret never reaches the server. Full links you create or open here are saved only in this browser for this account.</p>
 </section>
 <div class="toolbar">
   <input id="chatSearch" type="search" placeholder="Search your channels…" aria-label="Search your channels" autocomplete="off">
@@ -271,17 +278,20 @@ export function chatsPage(origin: string): string {
 <div class="chat-grid" id="chatGrid"></div>
 <section class="panel" style="margin-top:16px" aria-label="Open a chat from its link">
   <h2>Joined a chat?</h2>
-  <p class="small">Paste the full invite link (with its #k= secret) to open it. It is used here only and never stored.</p>
+  <p class="small">Paste the full invite link (with its #k= secret) to open it. It is saved only in this browser for this account, never on Ownerz servers. Anyone using this browser profile could read it; remove it from the channel card when you are done.</p>
   <div class="toolbar">
     <input id="chatLink" type="url" placeholder="https://ownerz.naiamstudio.com/channel/…#k=…" aria-label="Full private chat link" autocomplete="off">
     <button type="button" id="chatLinkOpen">Open chat</button>
   </div>
-  <p class="small">Channels you created are listed above without their secret, because it was never stored. To invite someone, share the original full link you saved at creation.</p>
+  <p class="small">Ownerz never stored the secret. If a card above has no saved link in this browser, paste the original full link there once and Open will work from the list after that.</p>
+  <div class="toolbar"><button type="button" class="secondary" id="chatLinksClear">Remove all saved links for this account</button></div>
 </section>
+<script>${CHANNEL_LINK_STORE_JS}</script>
 <script>
 const grid = document.getElementById("chatGrid");
 const statusEl = document.getElementById("chatsStatus");
 let channels = [];
+let accountScope = "guest";
 function fmtDate(sec) { return sec ? new Date(sec * 1000).toLocaleString() : "—"; }
 function render() {
   const q = document.getElementById("chatSearch").value.trim().toLowerCase();
@@ -311,30 +321,78 @@ function render() {
     meta.className = "chat-meta";
     meta.textContent = (c.members_joined ?? 0) + "/" + c.max_members + " members · "
       + (c.messages ?? 0) + " messages · expires " + fmtDate(c.expires_at);
+    const savedLink = window.OwnerzChannelLinks.get(accountScope, c.channel_id);
     const note = document.createElement("p");
     note.className = "small";
-    note.textContent = "Open with your original full link (with #k= secret). The secret was never stored.";
-    const open = document.createElement("a");
-    open.href = c.channel_url;
-    open.textContent = "Open channel page ↗";
-    card.append(badges, id, meta, note, open);
+    const actions = document.createElement("div");
+    actions.className = "chat-actions";
+    if (savedLink) {
+      note.textContent = "Full link saved in this browser only for this account. Ownerz never stored the secret.";
+      const open = document.createElement("a");
+      open.className = "btn";
+      open.href = savedLink;
+      open.textContent = "Open chat ↗";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "secondary";
+      remove.textContent = "Remove saved link";
+      remove.addEventListener("click", () => {
+        window.OwnerzChannelLinks.remove(accountScope, c.channel_id);
+        statusEl.textContent = "Saved link removed from this browser. The channel itself was not changed.";
+        render();
+      });
+      actions.append(open, remove);
+    } else {
+      note.textContent = "No full link saved in this browser for this account. Ownerz never stored the secret, so the channel address alone cannot open it. Paste the original full link once to save it here and open.";
+      const input = document.createElement("input");
+      input.type = "url";
+      input.placeholder = "https://ownerz.naiamstudio.com/channel/…#k=…";
+      input.setAttribute("aria-label", "Full link for channel " + c.channel_id);
+      input.autocomplete = "off";
+      const saveOpen = document.createElement("button");
+      saveOpen.type = "button";
+      saveOpen.textContent = "Save & open";
+      saveOpen.addEventListener("click", () => {
+        const parsed = window.OwnerzChannelLinks.parseFullLink(input.value.trim());
+        if (!parsed || parsed.channelId !== c.channel_id) {
+          statusEl.textContent = "That is not the full link for this channel. Paste this channel's link ending in #k=…";
+          input.focus();
+          return;
+        }
+        window.OwnerzChannelLinks.save(accountScope, parsed.url);
+        location.href = parsed.url;
+      });
+      actions.append(input, saveOpen);
+    }
+    card.append(badges, id, meta, note, actions);
     grid.append(card);
   }
 }
 document.getElementById("chatSearch").addEventListener("input", render);
 window.addEventListener("ownerz:network", render);
 document.getElementById("chatLinkOpen").addEventListener("click", () => {
-  const value = document.getElementById("chatLink").value.trim();
-  try {
-    const url = new URL(value);
-    if (url.origin !== location.origin || !url.pathname.startsWith("/channel/") || !url.hash.startsWith("#k=")) {
-      statusEl.textContent = "That is not a full Ownerz channel link with its #k= secret.";
-      return;
-    }
-    location.href = url.toString();
-  } catch { statusEl.textContent = "Paste the full channel link first."; }
+  const parsed = window.OwnerzChannelLinks.parseFullLink(document.getElementById("chatLink").value.trim());
+  if (!parsed) {
+    statusEl.textContent = "That is not a full Ownerz channel link with its #k= secret.";
+    return;
+  }
+  window.OwnerzChannelLinks.save(accountScope, parsed.url);
+  location.href = parsed.url;
 });
-fetch("/api/private-channels", { credentials: "same-origin", cache: "no-store" })
+document.getElementById("chatLinksClear").addEventListener("click", () => {
+  if (!window.OwnerzChannelLinks.count(accountScope)) {
+    statusEl.textContent = "No saved channel links for this account in this browser.";
+    return;
+  }
+  if (!confirm("Remove all saved channel links for this account from this browser? Channels themselves are not changed.")) return;
+  window.OwnerzChannelLinks.clearScope(accountScope);
+  statusEl.textContent = "All saved channel links for this account were removed from this browser.";
+  render();
+});
+Promise.all([
+  window.OwnerzChannelLinks.currentScope(),
+  fetch("/api/private-channels", { credentials: "same-origin", cache: "no-store" }),
+]).then(([scope, res]) => { accountScope = scope; return res; })
   .then(async (res) => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || data.title || res.status);
