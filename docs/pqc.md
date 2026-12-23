@@ -1,4 +1,4 @@
-# Ownerz PQC-ready posture (v0.32.34)
+# Ownerz PQC-ready posture (v0.32.78)
 
 Ownerz is **PQC-ready by layer, not full PQC**. Every layer that can
 prefer post-quantum today does; layers that cannot are named honestly.
@@ -34,10 +34,10 @@ move to post-quantum cryptography.
 | Secret Vault envelope | Client-encrypted, ciphertext-only; **PQC-first ML-KEM-768** + AES-256-GCM + HKDF-SHA-512 default, hybrid interop, classical explicit labeled opt-in, versioned alg ids, DEK rewrap migration, no silent downgrade | Live /vault + MCP |
 | Hosted-memory envelope | AES-256-GCM; DEK wrapped by **ML-KEM-768 + classical master via HKDF** (v2) | Live where runtime exposes ML-KEM; v1 fallback |
 | Results / mail pending / paid-file key escrow / private top-up secret | Same hybrid ML-KEM-768 envelope via `encryptResult` | Live v0.29; legacy AES-GCM records still decrypt |
-| Receipts | Ed25519 **plus ML-DSA-44 co-signature** | Live where ML-DSA exists |
+| Receipts | Ed25519 **plus ML-DSA-44 co-signature**, persisted (migration 0043) and returned on retrieval/export/mail | Live where ML-DSA exists |
 | Private channels / trade chat | **ML-KEM-768 envelope v3** + AES-256-GCM + HKDF-SHA-512, ciphertext-only server | PQC-first in browser above TLS; recipient derived locally from fragment secret, lazy ~32 KB module. Hybrid explicit interop, classical explicit opt-in, legacy v1/v2 readable until expiry. Bearer-link root: anyone with full link can read |
 | Paid file unlock | File AES-256-GCM in browser; key escrowed in hybrid ML-KEM envelope | Declared not E2E against Ownerz |
-| Username credential | ECDSA P-256 **plus optional ML-DSA-44** dual signature when browser/agent supplies it | Both required when registered; classical-only legacy names still verify |
+| Username credential | Registration proof of possession over single-use challenge; ECDSA P-256 **plus optional ML-DSA-44** dual signature | Both required when dual registered; classical-only legacy names still verify |
 | Sessions / API keys / ZOR / claim tokens | **SHA-512** token hashes for new tokens | Legacy SHA-256 hashes accepted on lookup, never newly issued |
 | Agent auth (OAuth 2.1 / API keys) | Codes/access/refresh tokens stored as **SHA-512** hashes, short-lived, scoped, spend-capped, refresh rotation; registered scope/grant_types enforced at authorize and token (refresh only when registered, scope narrowing only); CIMD metadata fetched with manual redirect revalidation and a 64 KiB streaming cap; PKCE S256 per MCP standard (interop, classical) | OAuth preferred; `OWNERZ_API_KEY` env-var fallback |
 | Token-gated channels | Shielded STRK20 threshold proof (Sepolia), periodic recheck | Classical pool cryptography; reveals threshold/timing, not address or total balance |
@@ -54,7 +54,7 @@ Derived-key caches are keyed by a SHA-512 fingerprint of the source
 secret, so rotation takes effect inside a long-lived isolate. Envelope
 fields are length-bounded before decode (ciphertext cap 32 MiB base64
 chars); hosted-memory input commitments are SHA-512 for new rows
-(legacy SHA-256 verified constant-time, sunset pending). Payment and
+(legacy SHA-256 verified constant-time until expiry/rewrite). Payment and
 Privacy Bridge state transitions are compare-and-swap; receipt
 verification fails closed when a bound transaction hash is absent.
 
@@ -75,9 +75,10 @@ validate payment addresses and support email fail-closed; wallet
 clients fail closed on fund-moving calls unless Starknet Sepolia
 is positively verified. Channel member,
 message and file caps are enforced atomically. Username
-proof-of-possession at registration, HMAC subject hashes, EC
-fingerprint lengthening and the legacy SHA-256 sunset remain open
-decisions, named here rather than silently changed. The agents
+proof-of-possession at registration, EC fingerprint lengthening to
+128 bits, session absolute cap (30 days), and SHA-512 for new hashes
+shipped in v0.32.78; legacy SHA-256 verification remains only until
+stored rows expire or are rewritten. HMAC subject hashes remain open. The agents
 explorer, Proton Translate, private-agent runtime, served web/intro
 clients, ops scripts, local context agent and Sepolia contract
 sources received the same bounded-input, fail-closed and
@@ -99,3 +100,32 @@ grants are audience-bound to /mcp and cannot manage keys.
 Honest limits: no full PQC claim. Starknet/STRK20, Proton Drive,
 wallet signatures and browsers without native ML-DSA remain classical.
 Hosted plaintext still transits Worker memory.
+
+## Cryptography declaration
+
+Ownerz is **PQC-ready by layer, not full PQC**. Badges mean exactly:
+**PQC** = post-quantum algorithm is the default; **Hybrid** = classical
++ PQC combined for transition/interop; **Classical** = explicit labeled
+fallback or upstream layer. A negotiated PQC/hybrid mode never silently
+downgrades; weaker modes require explicit selection and are labeled.
+
+| Layer | Exact cryptography | Badge |
+|---|---|---|
+| Data in transit | TLS 1.3; hybrid **X25519MLKEM768** key exchange when client and Cloudflare edge negotiate it; otherwise classical TLS 1.3 key exchange. Certificates are classical. | Hybrid / Classical |
+| Data at rest: results, mail input, hosted memory, paid-file key escrow, private top-up secret | Fresh AES-256-GCM data key; wrap is **ML-KEM-768 + classical master secret via HKDF** (envelope v2) where runtime supports ML-KEM, legacy AES-256-GCM envelope v1 readable until expiry/re-wrap. | Hybrid |
+| Secret Vault | Default `ownerz.secret.v1.ml-kem-768+aes-256-gcm+hkdf-sha512`: **ML-KEM-768 + HKDF-SHA-512 + AES-256-GCM**, client-encrypted, ciphertext-only server. Hybrid `x25519+ml-kem-768` interop; classical X25519 explicit opt-in only. | PQC / Hybrid / Classical |
+| Private channels and trade chat | Default `ownerz.channel.v3.ml-kem-768+aes-256-gcm+hkdf-sha512`: per-message **ML-KEM-768 wrap + HKDF-SHA-512 + AES-256-GCM**, ciphertext-only server, key in URL fragment. Hybrid X25519+ML-KEM-768 explicit interop; classical X25519 explicit opt-in; legacy v1/v2 readable until expiry. Bearer-link root: full link can read. | PQC / Hybrid / Classical |
+| Receipts | **Ed25519 + ML-DSA-44 co-signature** over the same payload where runtime supports ML-DSA-44; persisted with the receipt and returned on retrieval/export. Hash-only fallback is SHA-512, never newly SHA-256. | Hybrid |
+| Username credential | Registration proof of possession over a single-use server challenge binding account, username, and public keys. **ECDSA P-256 with SHA-256** always; **ML-DSA-44** additionally required when a dual credential is registered. Fingerprints are SHA-512 truncated to 128 bits. Bearer credential, not soulbound. | Classical / Hybrid |
+| Sessions, API keys, OAuth tokens | Bearer secrets stored only as **SHA-512** hashes; legacy SHA-256 hashes verify by stored length until expiry/revocation, never newly issued. Web session sliding renewal is capped at **30 days absolute** from creation. PKCE S256 is OAuth interop and classical. | Classical bearer, SHA-512 at rest |
+| Hashes and commitments | New token hashes, input/output hashes, idempotency hashes, subject hashes, and fingerprints use **SHA-512**. SHA-256 remains only for legacy verification, interop formats that name it (PKCE S256, attachment `sha256`, ECDSA P-256), Starknet felt commitments, and existing HKDF derivations whose change would orphan stored envelopes/keys. | SHA-512 new; SHA-256 legacy/interop |
+| Wallet and Starknet/STRK20 | Starknet account signatures, STRK20 viewing-key channels, and pool cryptography are **classical** today; STARK proofs are hash-based. Ownerz never asks for a viewing key or wallet private key. | Classical |
+| Proton | Proton Mail/Drive/Lumo cryptography is Proton-controlled. Ownerz claims Proton PQC only for eligible encrypted mail when enabled by both accounts; Drive wrapping remains classical in this declaration. | Upstream |
+| Hosted tools | Plaintext transits Worker memory during execution. This is operational confidentiality, **not end-to-end encryption** and not full PQC. | Declared limit |
+
+Lesson applied from public post-quantum private-payment research:
+private-note discovery, diversified addresses, and proof/ciphertext size
+costs must be designed and measured per layer; algebra that curves gave
+for free does not automatically exist post-quantum. Ownerz therefore
+versions every envelope/signature, labels the layer, and keeps a
+re-wrap/re-sign path instead of claiming a uniform property.
