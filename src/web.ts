@@ -101,6 +101,12 @@ a pack paid before that is honored until expiry.
 Hosted memory (paid by size x retention, ML-KEM-768 hybrid envelope):
 quote_hosted_memory, remember_hosted, recall_hosted,
 list_hosted_memories, extend_hosted_memory, forget_hosted.
+Project Memory (account+network boards at /projects; small writes free, larger writes 1 credit per started 10 KB; reads/search/export free; plaintext in Ownerz storage, not end-to-end encrypted, never for secrets):
+quote_project_memory, create_project, list_projects, get_project_board,
+update_project, delete_project, create_project_item, list_project_items,
+get_project_item, update_project_item, move_project_task, delete_project_item,
+list_project_inbox, answer_project_question, search_project_memory,
+export_project_memory (backlog-compatible markdown). HTTP: /api/project-memory/*.
 Secret Vault (client-encrypted, ciphertext only, PQC-first ML-KEM-768):
 quote_secret_vault, store_secret, list_secrets, request_secret_unlock,
 fetch_granted_secret, revoke_secret_grant, delete_secret. UI: /vault.
@@ -117,7 +123,10 @@ Paid: pdf_to_text, pdf_to_markdown, text_to_pdf, markdown_to_pdf,
 redact_pii, summarize, remove_background, image_resize, ocr_image, transcribe_video,
 website_screenshot, zor_proxy.
 Free (size/rate limited): verify_receipt, clean_metadata, secret_scan,
-detect_pii, json_validate_repair, extract_palette, qr_generate,
+detect_pii, json_validate_repair, jwt_decode, regex_test, text_diff,
+cron_explain, csv_json_convert, url_safety_check (developer pack; JWT
+decode accepts no key and never verifies signatures, URL check never
+fetches), extract_palette, qr_generate,
 cert_search (crt.sh via Ownerz proxy), invoice_pdf (8 credits, exact decimal totals, not tax/legal advice), file_reputation (Ownerz Hashlookup, SHA-256 only; unknown does not mean safe), wikipedia_search (Wikipedia via Ownerz proxy, official Wikimedia API, CC BY-SA 4.0 attribution), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz tools registered in the Ownerz Starknet Cairo registry on mainnet and Sepolia, ERC-8257 semantics mapped to Cairo; plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits), get_balance.
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: /app (unified catalog, tool popup). Local-only there:
@@ -342,9 +351,14 @@ export function homePage(
   const homeTools = webCatalog();
   const homeFamilies = ["documents", "media", "payments", "private-brain"].filter((f) => homeTools.some((t) => t.family === f));
   const homeCatalogCards = homeTools.map((t, i) => {
-    const desc = t.description.length > 62 ? t.description.slice(0, 61).trimEnd() + "…" : t.description;
+    // Minimal card copy at 54 tools: shorter description slice,
+    // "Free" without the redundant (~$0), and a bare ↗ affordance
+    // (the whole card is the link). Full descriptions and price
+    // labels stay unchanged in /app, the catalog API, and manifests.
+    const desc = t.description.length > 58 ? t.description.slice(0, 57).trimEnd() + "…" : t.description;
+    const price = (t.priceLabel ?? "Quote first").replace("Free (~$0)", "Free");
     const search = escHome(`${t.title} ${t.description} ${t.family} ${(t.taskKeywords ?? []).join(" ")}`.toLowerCase());
-    return `<a class="home-tool tool-card" href="/app?tool=${t.id}"${t.networks?.length === 1 ? ` data-net-only="${t.networks[0] === "starknet-mainnet" ? "mainnet" : "sepolia"}"` : ""} data-home-tool data-family="${escHome(t.family)}" data-free="${t.trulyFree ? "1" : "0"}" data-search="${search}"><span class="home-tool-top"><span>//${String(i + 1).padStart(2, "0")} · ${escHome(t.family.replaceAll("-", " "))}</span><b>${escHome(t.priceLabel ?? "Quote first")}</b></span><strong>${escHome(t.title)}</strong><span class="tool-desc">${escHome(desc)}</span><span class="home-tool-meta">${escHome(t.execution ?? "hosted")} <i>Open ↗</i></span></a>`;
+    return `<a class="home-tool tool-card" href="/app?tool=${t.id}"${t.networks?.length === 1 ? ` data-net-only="${t.networks[0] === "starknet-mainnet" ? "mainnet" : "sepolia"}"` : ""} data-home-tool data-family="${escHome(t.family)}" data-free="${t.trulyFree ? "1" : "0"}" data-search="${search}"><span class="home-tool-top"><span>//${String(i + 1).padStart(2, "0")} · ${escHome(t.family.replaceAll("-", " "))}</span><b>${escHome(price)}</b></span><strong>${escHome(t.title)}</strong><span class="tool-desc">${escHome(desc)}</span><span class="home-tool-meta">${escHome(t.execution ?? "hosted")} <i>↗</i></span></a>`;
   }).join("");
   return `<!doctype html>
 <html lang="en">
@@ -1382,6 +1396,6 @@ description: Run private sensitive-file tools through Ownerz with quote-before-c
 6. Reopen results with get_job; do not repay to retrieve a receipt.
 7. For Proton mail, link the address, import the OWNERZ/1 order, show the quote, and approve only after explicit user approval.
 8. Pricing: 100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01. pdf_to_text from ~$0.10, text_to_pdf ~$0.08, redact_pii ~$0.05, summarize ~$0.12, free tools ~$0. Packs 500/5 USDC, 1000/10, 5000/50, custom (mainnet per-intent cap USD 10). Top-ups are paid only to the Ownerz Checkout escrow contract on the intent's network (Sepolia checkout 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d; the mainnet intent carries the mainnet checkout, token and calldata), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet is open, operated by Exponencial INC SAS, caps USD 10 per intent / USD 20 per account per day / USD 200 global per day; private STRK20 on mainnet is open once the escrow owner has authorized the helper on-chain (set_helper), checked live below. Welcome/trial credits are Sepolia-only.
-Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, hosted image_resize, ocr_image, transcribe_video, website_screenshot and zor_proxy are metered-provider and Mainnet only, runnable with mainnet credits: Sepolia quote/run reject with tool_unavailable_on_network and no charge (image_resize in the web app is local and free); pdf_to_markdown, markdown_to_pdf, and qr_generate are live on Sepolia and mainnet. Ownerz-key Lumo (private_agent, proton_translate) is mainnet-only and live when configured; bring-your-own-key mode runs on either network. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
+Free zero-cost tools: verify_receipt, clean_metadata, secret_scan, detect_pii, json_validate_repair, jwt_decode, regex_test, text_diff, cron_explain, csv_json_convert, url_safety_check, extract_palette for PNG (size and rate limited). Manual web runner at /app: upload a file or paste text, quote, run with credits, download the result; palette and MP4-to-MP3 run locally in the browser. remove_background, hosted image_resize, ocr_image, transcribe_video, website_screenshot and zor_proxy are metered-provider and Mainnet only, runnable with mainnet credits: Sepolia quote/run reject with tool_unavailable_on_network and no charge (image_resize in the web app is local and free); pdf_to_markdown, markdown_to_pdf, and qr_generate are live on Sepolia and mainnet. Ownerz-key Lumo (private_agent, proton_translate) is mainnet-only and live when configured; bring-your-own-key mode runs on either network. Ownerz Private Brain tools run locally over a user-owned vault; never ask for Proton credentials or claim hosted Drive access.
 9. Never claim end-to-end encryption for sandbox tools or total post-quantum security.
 `;

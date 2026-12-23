@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { createPaidFileUnlock } from "../src/paid-file-unlock";
 import {
-  cancelMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent,
-  disputeMarketplaceOrder, downloadMarketplaceOrder, listMarketplaceSales,
-  marketplaceCheckoutV3Config, releaseMarketplaceOrder, resolveMarketplaceDispute,
+  cancelMarketplaceOrder, confirmMarketplaceOrder, createMarketplaceOrder,
+  createMarketplaceOrderIntent, disputeMarketplaceOrder,
+  downloadMarketplaceOrder, listMarketplaceSales,
+  marketplaceCheckoutV3Config, releaseMarketplaceOrder,
+  releaseMarketplaceOrderIntent, resolveMarketplaceDispute,
   splitAtomic, updateMarketplaceListingTerms, verifyMarketplaceOrder,
 } from "../src/marketplace-orders";
-import { PAYMENT_RECEIVED_SELECTOR, PAYMENT_TEST_FIXTURES } from "../src/payments";
+import {
+  MARKETPLACE_EVENT_SELECTORS, MARKETPLACE_V3_SEPOLIA_ESCROW,
+  MARKETPLACE_V3_SEPOLIA_FEE_RECIPIENT, MARKETPLACE_V3_SEPOLIA_HELPER,
+  MARKETPLACE_V3_SEPOLIA_POOL,
+} from "../src/marketplace-checkout-v3";
+import { createPaymentLinkIntent } from "../src/payment-links";
+import { PAYMENT_TEST_FIXTURES } from "../src/payments";
 import type { AuthContext, Env } from "../src/types";
 
 // Simulated multi-buyer E2E: fake addresses, in-memory SQLite as D1,
@@ -63,7 +71,7 @@ function makeEnv(withV3 = true) {
     "0016_private_channels.sql", "0017_private_channel_files_payments.sql",
     "0028_channel_token_gate.sql", "0029_privacy_bridge_intents.sql",
     "0036_objects_by_network.sql", "0044_marketplace_blind_relay.sql",
-    "0045_marketplace_orders.sql",
+    "0045_marketplace_orders.sql", "0048_marketplace_checkout_v3.sql",
   ]) db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   const ts = Math.floor(Date.now() / 1000);
   db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, 500, 0, 0, ?)")
@@ -83,13 +91,7 @@ function makeEnv(withV3 = true) {
     STRK20_HELPER_ADDRESS: F.helperAddress,
     STRK20_POOL_ADDRESS: `0x${"55".repeat(32)}`,
     RESULT_ENCRYPTION_KEY: Buffer.from(new Uint8Array(32).fill(7)).toString("base64"),
-    ...(withV3 ? {
-      MARKETPLACE_ORDERS_ENABLED: "true",
-      MARKETPLACE_CHECKOUT_V3_SEPOLIA_ADDRESS: `0x${"a1".repeat(32)}`,
-      MARKETPLACE_CHECKOUT_V3_SEPOLIA_HELPER_ADDRESS: `0x${"a2".repeat(32)}`,
-      MARKETPLACE_CHECKOUT_V3_SEPOLIA_FEE_RECIPIENT_ADDRESS: `0x${"a3".repeat(32)}`,
-      MARKETPLACE_CHECKOUT_V3_SEPOLIA_POLICY_ID: "1",
-    } : {}),
+    ...(withV3 ? { MARKETPLACE_ORDERS_ENABLED: "true" } : {}),
   } as unknown as Env;
   const auth: AuthContext = {
     accountId: "acct_seller", apiKeyId: "key_1", walletAddress: SELLER,
@@ -128,21 +130,56 @@ async function makeListing(env: Env, auth: AuthContext, extra: Record<string, un
   return { unlockId: created.unlock_id as string, sealed };
 }
 
-function receiptFor(intent: Record<string, any>, buyer: string, txHash: string) {
-  const amount = BigInt(intent.amount_atomic);
+const u256 = (amount: bigint) => [
+  `0x${(amount & ((1n << 128n) - 1n)).toString(16)}`,
+  `0x${(amount >> 128n).toString(16)}`,
+];
+function receipt(txHash: string, events: any[]) {
   return {
     transaction_hash: txHash, execution_status: "SUCCEEDED",
-    finality_status: "ACCEPTED_ON_L2",
-    events: [{
-      from_address: F.checkoutContractAddress,
-      keys: [PAYMENT_RECEIVED_SELECTOR, intent.intent_hash, buyer],
-      data: [F.tokenAddress,
-        `0x${(amount & ((1n << 128n) - 1n)).toString(16)}`,
-        `0x${(amount >> 128n).toString(16)}`,
-        `0x${Number(intent.expires_at).toString(16)}`, "0x0"],
-    }],
+    finality_status: "ACCEPTED_ON_L2", events,
   };
 }
+function orderPaidReceipt(intent: Record<string, any>, buyer: string, txHash: string) {
+  const amount = BigInt(intent.amount_atomic);
+  const deadline = Math.floor(Date.now() / 1000) + 172800;
+  const events: any[] = [{
+    from_address: MARKETPLACE_V3_SEPOLIA_ESCROW,
+    keys: [MARKETPLACE_EVENT_SELECTORS.OrderPaid, intent.order_hash,
+      intent.mode === "private" ? MARKETPLACE_V3_SEPOLIA_HELPER : buyer],
+    data: [intent.seller_address, intent.token_address, ...u256(amount),
+      "0xd2", `0x${intent.policy_id.toString(16)}`,
+      `0x${deadline.toString(16)}`, `0x${intent.escrow_expiry.toString(16)}`,
+      intent.mode === "private" ? "0x1" : "0x0"],
+  }];
+  if (intent.mode === "private") {
+    events.push({
+      from_address: MARKETPLACE_V3_SEPOLIA_HELPER,
+      keys: [MARKETPLACE_EVENT_SELECTORS.PrivateOrderPaid, intent.order_hash],
+      data: [intent.seller_address, intent.token_address,
+        `0x${amount.toString(16)}`, `0x${intent.policy_id.toString(16)}`],
+    });
+  }
+  return receipt(txHash, events);
+}
+// Mock Sepolia preflight reads: deployed wiring, policy 210/172800.
+async function rpcCall(contract: string, entrypoint: string, calldata: string[]) {
+  const escrow = MARKETPLACE_V3_SEPOLIA_ESCROW;
+  const helper = MARKETPLACE_V3_SEPOLIA_HELPER;
+  if (entrypoint === "is_paused") return ["0x0"];
+  if (entrypoint === "helper") return [helper];
+  if (entrypoint === "fee_recipient") return [MARKETPLACE_V3_SEPOLIA_FEE_RECIPIENT];
+  if (entrypoint === "get_policy") {
+    return ["0xd2", "0x2a300", "0x174876e800", "0x0", "0x1"];
+  }
+  if (entrypoint === "is_token_allowed") return ["0x1"];
+  if (entrypoint === "escrow") return [escrow];
+  if (entrypoint === "pool") return [MARKETPLACE_V3_SEPOLIA_POOL];
+  throw new Error(`unexpected rpc ${contract} ${entrypoint} ${calldata}`);
+}
+const depsFor = (receiptValue: any) => ({
+  rpcCall, fetchReceipt: async () => receiptValue,
+});
 
 describe("marketplace orders", () => {
   it("splits 97.9/2.1 in atomic units, fee floors, dust to seller", () => {
@@ -157,7 +194,7 @@ describe("marketplace orders", () => {
     expect(() => splitAtomic(0n)).toThrow();
   });
 
-  it("is gated without Sepolia CheckoutV3 env and never reads mainnet vars", async () => {
+  it("is gated without the enable flag and never reads mainnet vars", async () => {
     const { env, auth } = makeEnv(false);
     const { unlockId } = await makeListing(env, auth);
     const config = marketplaceCheckoutV3Config({
@@ -166,7 +203,8 @@ describe("marketplace orders", () => {
     } as Env);
     expect(config.enabled).toBe(false);
     expect(config.mainnet).toBe("not_configured_no_promise");
-    expect(config.missing_env).toContain("MARKETPLACE_CHECKOUT_V3_SEPOLIA_ADDRESS");
+    expect(config.escrow_address).toBe(MARKETPLACE_V3_SEPOLIA_ESCROW);
+    expect(config.split_enforcement).toBe("onchain_checkout_v3_sepolia");
     await expect(createMarketplaceOrder(env, unlockId, {}, ORIGIN))
       .rejects.toMatchObject({ code: "marketplace_orders_gated", status: 503 });
   });
@@ -220,10 +258,29 @@ describe("marketplace orders", () => {
       { claim_token: orderC.claim_token, payer_address: BUYER_A, mode: "public" }))
       .rejects.toMatchObject({ code: "claim_token_required" });
     const intentA = await createMarketplaceOrderIntent(env, orderA.order_id,
-      { claim_token: orderA.claim_token, payer_address: BUYER_A, mode: "public" }) as any;
+      { claim_token: orderA.claim_token, payer_address: BUYER_A, mode: "public" },
+      { rpcCall }) as any;
     const intentC = await createMarketplaceOrderIntent(env, orderC.order_id,
-      { claim_token: orderC.claim_token, payer_address: BUYER_B, mode: "public" }) as any;
+      { claim_token: orderC.claim_token, payer_address: BUYER_B, mode: "public" },
+      { rpcCall }) as any;
     expect(intentA.intent_id).not.toBe(intentC.intent_id);
+    expect(intentA.escrow_address).toBe(MARKETPLACE_V3_SEPOLIA_ESCROW);
+    expect(intentA.policy_id).toBe(1);
+    expect(intentA.wallet_calls[1]).toMatchObject({
+      contract_address: MARKETPLACE_V3_SEPOLIA_ESCROW, entrypoint: "pay",
+    });
+    expect(intentA.wallet_calls[1].calldata[0]).toBe(
+      `0x${BigInt(intentA.order_hash).toString(16)}`);
+    // Generic payment-link flow cannot bypass CheckoutV3.
+    await expect(createPaymentLinkIntent(env, orderA.payment_link_id,
+      { payer_address: BUYER_A, mode: "public" }))
+      .rejects.toMatchObject({ code: "marketplace_order_link" });
+    // Same payer/mode reuses the commitment instead of double-charging.
+    const intentAgain = await createMarketplaceOrderIntent(env, orderA.order_id,
+      { claim_token: orderA.claim_token, payer_address: BUYER_A, mode: "public" },
+      { rpcCall }) as any;
+    expect(intentAgain.order_hash).toBe(intentA.order_hash);
+    expect(intentAgain.reused_pending_intent).toBe(true);
 
     // No download before verified payment.
     await expect(downloadMarketplaceOrder(env, orderA.order_id,
@@ -234,12 +291,12 @@ describe("marketplace orders", () => {
     const txC = `0x${"cd".repeat(32)}`;
     const verifiedA = await verifyMarketplaceOrder(env, orderA.order_id, {
       claim_token: orderA.claim_token, intent_id: intentA.intent_id, tx_hash: txA,
-    }, ORIGIN, { fetchReceipt: async () => receiptFor(intentA, BUYER_A, txA) } as any) as any;
+    }, ORIGIN, { fetchReceipt: async () => orderPaidReceipt(intentA, BUYER_A, txA) } as any) as any;
     expect(verifiedA.status).toBe("paid_hold");
     expect(verifiedA.dispute_deadline).toBeGreaterThan(verifiedA.paid_at);
     const verifiedC = await verifyMarketplaceOrder(env, orderC.order_id, {
       claim_token: orderC.claim_token, intent_id: intentC.intent_id, tx_hash: txC,
-    }, ORIGIN, { fetchReceipt: async () => receiptFor(intentC, BUYER_B, txC) } as any) as any;
+    }, ORIGIN, { fetchReceipt: async () => orderPaidReceipt(intentC, BUYER_B, txC) } as any) as any;
     expect(verifiedC.status).toBe("paid_hold");
 
     // Slots converted exactly once; re-verify is idempotent.
@@ -281,8 +338,23 @@ describe("marketplace orders", () => {
     expect(dispute.status).toBe("disputed");
     await expect(releaseMarketplaceOrder(env, orderA.order_id, {}))
       .rejects.toMatchObject({ code: "order_not_releasable" });
-    const resolved = await resolveMarketplaceDispute(env, dispute.dispute_id,
+    expect(dispute.dispute_call.entrypoint).toBe("open_dispute");
+    // No tx hash: arbiter calldata only, nothing recorded as refunded.
+    const pendingResolve = await resolveMarketplaceDispute(env, dispute.dispute_id,
       { outcome: "refund" }) as any;
+    expect(pendingResolve.status).toBe("open");
+    expect(pendingResolve.resolve_call).toMatchObject({
+      contract_address: MARKETPLACE_V3_SEPOLIA_ESCROW,
+      entrypoint: "resolve_dispute",
+    });
+    const resolveTx = `0x${"ef".repeat(32)}`;
+    const resolved = await resolveMarketplaceDispute(env, dispute.dispute_id,
+      { outcome: "refund", resolve_tx_hash: resolveTx },
+      depsFor(receipt(resolveTx, [{
+        from_address: MARKETPLACE_V3_SEPOLIA_ESCROW,
+        keys: [MARKETPLACE_EVENT_SELECTORS.DisputeResolved, intentA.order_hash],
+        data: ["0x2710", ...u256(10_000_000n), ...u256(0n), ...u256(0n)],
+      }]))) as any;
     expect(resolved).toMatchObject({ status: "upheld_refund", order_status: "refunded" });
     const kinds = (db.prepare(
       "SELECT kind FROM marketplace_order_accounting WHERE order_id = ? ORDER BY kind",
@@ -297,7 +369,20 @@ describe("marketplace orders", () => {
     await expect(disputeMarketplaceOrder(env, orderC.order_id, {
       claim_token: orderC.claim_token, reason: "other",
     })).rejects.toMatchObject({ code: "dispute_window_closed" });
-    const released = await releaseMarketplaceOrder(env, orderC.order_id, {}) as any;
+    const pendingRelease = await releaseMarketplaceOrder(env, orderC.order_id, {}) as any;
+    expect(pendingRelease.status).toBe("paid_hold");
+    expect(pendingRelease.release_calls.authorize_release.entrypoint)
+      .toBe("authorize_release");
+    expect(pendingRelease.release_calls.execute_split.entrypoint)
+      .toBe("execute_split");
+    const releaseTx = `0x${"99".repeat(32)}`;
+    const released = await releaseMarketplaceOrder(env, orderC.order_id,
+      { release_tx_hash: releaseTx },
+      depsFor(receipt(releaseTx, [{
+        from_address: MARKETPLACE_V3_SEPOLIA_ESCROW,
+        keys: [MARKETPLACE_EVENT_SELECTORS.SplitExecuted, intentC.order_hash, SELLER],
+        data: [intentC.token_address, ...u256(9_790_000n), ...u256(210_000n)],
+      }]))) as any;
     expect(released.status).toBe("released");
 
     const sales = await listMarketplaceSales(env, auth, ORIGIN) as any;
@@ -306,6 +391,73 @@ describe("marketplace orders", () => {
       currency: "USDC", orders: 1, gross_atomic: "10000000",
       fee_atomic: "210000", seller_atomic: "9790000",
     }]);
+  });
+
+  it("private STRK20 intent, verify, confirm-with-secret calldata and recording", async () => {
+    const { env, auth } = makeEnv();
+    const { unlockId } = await makeListing(env, auth);
+    const order = await createMarketplaceOrder(env, unlockId, {}, ORIGIN) as any;
+    const intent = await createMarketplaceOrderIntent(env, order.order_id,
+      { claim_token: order.claim_token, payer_address: BUYER_A, mode: "private" },
+      { rpcCall }) as any;
+    expect(intent.wallet_api_actions).toHaveLength(3);
+    expect(intent.wallet_api_actions[0]).toMatchObject({
+      type: "withdraw", amount: "0x989681", // 10 USDC + 1 atomic dust
+      recipient: `0x${BigInt(MARKETPLACE_V3_SEPOLIA_HELPER).toString(16)}`,
+    });
+    const invoke = intent.wallet_api_actions[2];
+    expect(invoke.type).toBe("invoke");
+    expect(invoke.calldata).toHaveLength(6);
+    expect(invoke.calldata[3]).toBe("0x989680"); // 10_000_000
+    expect(invoke.calldata[4]).toBe("0x1"); // policy 1
+    expect(invoke.calldata[5]).toBe("${openNoteIds[0]}");
+    // Release requires explicit no-payment confirmation, then re-intent
+    // as public gets a fresh commitment.
+    await expect(releaseMarketplaceOrderIntent(env, order.order_id,
+      { claim_token: order.claim_token, intent_id: intent.intent_id }))
+      .rejects.toMatchObject({ code: "payment_in_progress" });
+    const tx = `0x${"77".repeat(32)}`;
+    const verified = await verifyMarketplaceOrder(env, order.order_id, {
+      claim_token: order.claim_token, intent_id: intent.intent_id, tx_hash: tx,
+    }, ORIGIN, depsFor(orderPaidReceipt(intent, BUYER_A, tx))) as any;
+    expect(verified.status).toBe("paid_hold");
+    expect(verified.payment_mode).toBe("private");
+    const confirm = await confirmMarketplaceOrder(env, order.order_id,
+      { claim_token: order.claim_token }) as any;
+    expect(confirm.confirm_call.entrypoint).toBe("confirm_with_secret");
+    expect(confirm.confirm_call.calldata[1]).toBe(invoke.calldata[0]);
+    const confirmTx = `0x${"88".repeat(32)}`;
+    const confirmed = await confirmMarketplaceOrder(env, order.order_id,
+      { claim_token: order.claim_token, tx_hash: confirmTx },
+      depsFor(receipt(confirmTx, [{
+        from_address: MARKETPLACE_V3_SEPOLIA_ESCROW,
+        keys: [MARKETPLACE_EVENT_SELECTORS.DeliveryConfirmed, intent.order_hash],
+        data: [],
+      }]))) as any;
+    expect(confirmed.buyer_confirmed_at).toBeGreaterThan(0);
+    // Confirmed: release calldata available inside the window.
+    const pending = await releaseMarketplaceOrder(env, order.order_id, {}) as any;
+    expect(pending.release_calls.execute_split.entrypoint).toBe("execute_split");
+  });
+
+  it("preflight mismatch fails closed before any intent is stored", async () => {
+    const { env, db, auth } = makeEnv();
+    const { unlockId } = await makeListing(env, auth);
+    const order = await createMarketplaceOrder(env, unlockId, {}, ORIGIN) as any;
+    const badRpc = async (contract: string, entrypoint: string, calldata: string[]) => {
+      if (entrypoint === "get_policy") return ["0x1", "0x2a300", "0x174876e800", "0x0", "0x1"];
+      return rpcCall(contract, entrypoint, calldata);
+    };
+    await expect(createMarketplaceOrderIntent(env, order.order_id,
+      { claim_token: order.claim_token, payer_address: BUYER_A, mode: "public" },
+      { rpcCall: badRpc })).rejects.toMatchObject({
+      code: "marketplace_preflight_failed", status: 503,
+    });
+    const row = db.prepare(
+      "SELECT claim_intent_id, order_hash FROM marketplace_orders WHERE id = ?",
+    ).get(order.order_id) as any;
+    expect(row.claim_intent_id).toBeNull();
+    expect(row.order_hash).toBeNull();
   });
 
   it("migration and routes are wired", () => {
@@ -321,6 +473,7 @@ describe("marketplace orders", () => {
       "/api/marketplace/orders/:id/verify",
       "/api/marketplace/orders/:id/download",
       "/api/marketplace/orders/:id/dispute",
+      "/api/marketplace/orders/:id/confirm",
       "/api/marketplace/sales",
       "/api/operator/marketplace/disputes/:id/resolve",
     ]) expect(index).toContain(route);
