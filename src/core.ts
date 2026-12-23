@@ -1,6 +1,6 @@
 import { findTool, quoteCredits } from "./catalog";
 import { creditsToUsd, TOPUP_PACKS } from "./pricing";
-import { decryptResult, encryptResult, randomToken, sha256Hex, signReceipt, tokenHashCandidates, tokenHashHex } from "./crypto";
+import { decryptResult, encryptResult, randomToken, sha256Hex, sha512Hex, hashMatchesStored, signReceipt, tokenHashCandidates, tokenHashHex } from "./crypto";
 import {
   amountAtomicForCredits,
   amountMicroUsdcForCredits,
@@ -168,6 +168,31 @@ export function quote(
   };
 }
 
+/** Receipt view with persisted ML-DSA-44 co-signature. Rows issued
+ * before migration 0043 (or on a pre-migration database) are re-signed
+ * over the exact stored payload so retrieval still carries PQC when
+ * the runtime supports it; the classical signature stays authoritative. */
+export async function receiptView(env: Env, row: Record<string, unknown>) {
+  const payload = JSON.parse(String(row.payload_json));
+  let pqc: unknown = null;
+  if (typeof row.pqc_signature === "string" && row.pqc_signature
+      && typeof row.pqc_public_key_spki === "string" && row.pqc_public_key_spki) {
+    pqc = { algorithm: "ML-DSA-44", signature: row.pqc_signature, public_key_spki: row.pqc_public_key_spki };
+  } else if (row.algorithm === "Ed25519") {
+    const resigned = await signReceipt(env, payload).catch(() => null);
+    if (resigned?.pqc) pqc = resigned.pqc;
+  }
+  return {
+    receipt_id: row.id,
+    network: row.network ?? "starknet-sepolia",
+    payload,
+    signature: row.signature,
+    algorithm: row.algorithm,
+    public_key_jwk: env.RECEIPT_PUBLIC_KEY_JWK ? JSON.parse(env.RECEIPT_PUBLIC_KEY_JWK) : null,
+    ...(pqc ? { pqc } : {}),
+  };
+}
+
 async function createReceipt(env: Env, accountId: string, network: Network, kind: string, referenceId: string, payload: Record<string, unknown>) {
   // One reference, one network (slice 0.3): replaying a job/intent
   // reference on a second network is rejected, never a second receipt.
@@ -188,21 +213,23 @@ async function createReceipt(env: Env, accountId: string, network: Network, kind
   // still verify; see src/tools/verify-receipt.ts.
   const fullPayload = { schema_version: "ownerz.receipt.v2", receipt_id: receiptId, kind, reference_id: referenceId, network, chain_id: chainIdForNetwork(network), issued_at: now(), billing_status: "settled", ...payload };
   const signed = await signReceipt(env, fullPayload);
-  await env.DB.prepare(
-    `INSERT OR IGNORE INTO receipts (id, account_id, kind, reference_id, payload_json, signature, algorithm, created_at, network)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).bind(receiptId, accountId, kind, referenceId, JSON.stringify(fullPayload), signed.signature, signed.algorithm, now(), network).run();
+  try {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO receipts (id, account_id, kind, reference_id, payload_json, signature, algorithm, created_at, network, pqc_algorithm, pqc_signature, pqc_public_key_spki)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(receiptId, accountId, kind, referenceId, JSON.stringify(fullPayload), signed.signature, signed.algorithm, now(), network,
+      signed.pqc?.algorithm ?? null, signed.pqc?.signature ?? null, signed.pqc?.public_key_spki ?? null).run();
+  } catch {
+    // Pre-migration 0043 database: classical columns only; receiptView
+    // re-signs the stored payload on retrieval.
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO receipts (id, account_id, kind, reference_id, payload_json, signature, algorithm, created_at, network)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(receiptId, accountId, kind, referenceId, JSON.stringify(fullPayload), signed.signature, signed.algorithm, now(), network).run();
+  }
   const row = await env.DB.prepare("SELECT * FROM receipts WHERE network = ? AND kind = ? AND reference_id = ?")
     .bind(network, kind, referenceId).first<Record<string, unknown>>();
-  return row ? {
-    receipt_id: row.id,
-    network: row.network,
-    payload: JSON.parse(String(row.payload_json)),
-    signature: row.signature,
-    algorithm: row.algorithm,
-    public_key_jwk: env.RECEIPT_PUBLIC_KEY_JWK ? JSON.parse(env.RECEIPT_PUBLIC_KEY_JWK) : null,
-    ...(signed.pqc && row.id === receiptId ? { pqc: signed.pqc } : {}),
-  } : null;
+  return row ? receiptView(env, row) : null;
 }
 
 export async function runTool(env: Env, auth: AuthContext, toolId: string, input: Record<string, unknown>, idempotencyKey: string) {
@@ -227,13 +254,13 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   // storage or the network. An idempotent replay carries the same input
   // that already passed this check when the job was created.
   validateToolInput(tool, input);
-  const inputHash = await sha256Hex(JSON.stringify(input));
+  const inputHash = await sha512Hex(JSON.stringify(input));
   // Idempotency is scoped to (account, network, key) (slice 0.3): the
   // same key on another network is a different job, never a replay.
   const existing = await env.DB.prepare("SELECT * FROM jobs WHERE account_id = ? AND network = ? AND idempotency_key = ?")
     .bind(auth.accountId, network, idempotencyKey).first<Record<string, unknown>>();
   if (existing) {
-    if (existing.tool_id !== toolId || existing.input_hash !== inputHash) {
+    if (existing.tool_id !== toolId || !(await hashMatchesStored(JSON.stringify(input), existing.input_hash))) {
       throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
     }
     return jobResponse(env, existing);
@@ -313,7 +340,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
 
   try {
     const result = await runDeterministicTool(toolId, runInput, env);
-    const outputHash = await sha256Hex(JSON.stringify(result));
+    const outputHash = await sha512Hex(JSON.stringify(result));
     const encrypted = await encryptResult(env, result);
     const expiresAt = now() + 3600;
     const receipt = await createReceipt(env, auth.accountId, network, "job", jobId, {
@@ -374,16 +401,7 @@ export async function jobResponse(env: Env, row: Record<string, unknown>) {
   if (row.receipt_id) {
     const receiptRow = await env.DB.prepare("SELECT * FROM receipts WHERE id = ?").bind(row.receipt_id)
       .first<Record<string, unknown>>();
-    if (receiptRow) {
-      receipt = {
-        receipt_id: receiptRow.id,
-        network: receiptRow.network ?? row.network ?? "starknet-sepolia",
-        payload: JSON.parse(String(receiptRow.payload_json)),
-        signature: receiptRow.signature,
-        algorithm: receiptRow.algorithm,
-        public_key_jwk: env.RECEIPT_PUBLIC_KEY_JWK ? JSON.parse(env.RECEIPT_PUBLIC_KEY_JWK) : null,
-      };
-    }
+    if (receiptRow) receipt = await receiptView(env, receiptRow);
   }
   return {
     job_id: row.id,
@@ -683,9 +701,9 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   const expiresAt = opts.expiresAt ?? createdAt + PRIVATE_INTENT_TTL_SECONDS;
   // 31 random bytes: a felt252-safe secret. It never leaves the server in
   // plaintext, never goes onchain, and is stored only envelope-encrypted
-  // (encryptResult: hybrid ML-KEM wrap) plus a SHA-256 integrity hash
-  // (secret_hash is an integrity check verified in wallet.ts, not a token
-  // lookup, so it intentionally stays SHA-256).
+  // (encryptResult: hybrid ML-KEM wrap) plus a SHA-512 integrity hash
+  // (secret_hash is an integrity check verified in wallet.ts; legacy
+  // SHA-256 rows still verify by stored length).
   const secretBytes = crypto.getRandomValues(new Uint8Array(31));
   const secret = `0x${[...secretBytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
   const intentCommitment = isV3 ? computePrivateIntentCommitmentV3(secret, beneficiaryAddress, tokenAddress, amountAtomic) : computePrivateIntentCommitment(secret);
@@ -694,7 +712,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     intent_id: intentId,
     secret,
   });
-  const secretHash = await sha256Hex(secret);
+  const secretHash = await sha512Hex(secret);
   await env.DB.prepare(
     `INSERT INTO payment_intents
        (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
@@ -1053,7 +1071,7 @@ export async function exportEvidence(env: Env, auth: AuthContext) {
     getNetworkBalance(env, auth.accountId, "starknet-mainnet").catch(() => null),
     listJobs(env, auth, 100),
     env.DB.prepare(
-      "SELECT id, kind, reference_id, payload_json, signature, algorithm, created_at, network FROM receipts WHERE account_id = ? AND network = ? ORDER BY created_at DESC LIMIT 100",
+      "SELECT * FROM receipts WHERE account_id = ? AND network = ? ORDER BY created_at DESC LIMIT 100",
     ).bind(auth.accountId, network).all<Record<string, unknown>>(),
     env.DB.prepare(
       "SELECT id, kind, amount_credits, reference_id, created_at, network FROM ledger_entries WHERE account_id = ? AND network = ? ORDER BY created_at DESC LIMIT 100",
@@ -1070,16 +1088,12 @@ export async function exportEvidence(env: Env, auth: AuthContext) {
       "starknet-mainnet": mainnetBalance,
     },
     jobs: jobs.jobs,
-    receipts: receipts.results.map((row) => ({
-      receipt_id: row.id,
-      network: row.network ?? network,
+    receipts: await Promise.all(receipts.results.map(async (row) => ({
+      ...(await receiptView(env, row)),
       kind: row.kind,
       reference_id: row.reference_id,
-      payload: JSON.parse(String(row.payload_json)),
-      signature: row.signature,
-      algorithm: row.algorithm,
       created_at: Number(row.created_at),
-    })),
+    }))),
     ledger: ledger.results.map((row) => ({
       entry_id: row.id,
       network: row.network ?? network,
@@ -1099,7 +1113,7 @@ export async function linkProtonEmail(env: Env, auth: AuthContext, email: string
     throw new OwnerzError("invalid_email", "A valid Proton Mail address is required");
   }
   const encrypted = await encryptResult(env, { email: normalized });
-  const emailHash = await sha256Hex(normalized);
+  const emailHash = await sha512Hex(normalized);
   await env.DB.prepare(
     `INSERT INTO proton_links (account_id, email_hash, email_ciphertext, email_iv, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, 'linked_unverified', ?, ?)
@@ -1140,7 +1154,7 @@ export async function simulateMailOrder(env: Env, auth: AuthContext, subject: st
   await env.DB.prepare(
     `INSERT INTO mail_orders (id, account_id, tool_id, quote_credits, status, input_hash, source, created_at)
      VALUES (?, ?, ?, ?, 'awaiting_approval', ?, 'simulator', ?)`,
-  ).bind(orderId, auth.accountId, toolId, quoted.credits, await sha256Hex(JSON.stringify(input)), now()).run();
+  ).bind(orderId, auth.accountId, toolId, quoted.credits, await sha512Hex(JSON.stringify(input)), now()).run();
   return {
     mail_order_id: orderId,
     status: "awaiting_approval",
@@ -1179,6 +1193,7 @@ export async function driveBackupManifest(env: Env, auth: AuthContext) {
   return {
     schema_version: "ownerz.drive-backup-manifest.v1",
     filename: `ownerz-evidence-${evidence.exported_at}.json`,
+    sha512: await sha512Hex(payload),
     sha256: await sha256Hex(payload),
     bytes: new TextEncoder().encode(payload).length,
     evidence,
