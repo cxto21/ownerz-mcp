@@ -60,7 +60,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.87";
+const VERSION = "0.32.88";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -2501,10 +2501,10 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     idempotency_key: z.string().max(128).optional(),
   };
   server.registerTool("quote_project_memory",
-    { description: "Exact quote for a Project Memory write by payload size, before any charge. Writes up to 2 KB are free; larger writes cost 1 credit per started 10 KB. Reads, search, export, moves, answers and deletes are free.", inputSchema: { byte_size: z.number().int().min(0).optional(), kind: z.enum(["task", "decision", "doc", "milestone", "question"]).optional(), title: z.string().max(200).optional(), body: z.string().max(50_000).optional(), name: z.string().max(120).optional(), description: z.string().max(2_000).optional() } },
+    { description: "Exact quote for a Project Memory write by payload size, before any charge. First 256 KB free per account on each network; excess is quoted as a 365-day size×time storage lot. Reads, search, export, moves, answers and deletes are free.", inputSchema: { byte_size: z.number().int().min(0).optional(), current_total_bytes: z.number().int().min(0).optional(), kind: z.enum(["task", "decision", "doc", "milestone", "question"]).optional(), title: z.string().max(200).optional(), body: z.string().max(50_000).optional(), name: z.string().max(120).optional(), description: z.string().max(2_000).optional() } },
     async (input) => textResult(quoteProjectMemory(input)));
   server.registerTool("create_project",
-    { description: "Create an account-private Project Memory board on your credential network. Small writes free. Content is plaintext in Ownerz storage, not end-to-end encrypted; never store secrets here (use Secret Vault).", inputSchema: { name: z.string().min(1).max(120), description: z.string().max(2_000).optional(), status: z.enum(["active", "archived"]).default("active"), idempotency_key: z.string().max(128).optional() } },
+    { description: "Create an account-private Project Memory board on your credential network. 256 KB free, then size×time. Content is plaintext in Ownerz storage, not end-to-end encrypted; never store secrets here (use Secret Vault).", inputSchema: { name: z.string().min(1).max(120), description: z.string().max(2_000).optional(), status: z.enum(["active", "archived"]).default("active"), idempotency_key: z.string().max(128).optional() } },
     async (input) => textResult(await createProject(env, requireAuth(auth), input)));
   server.registerTool("list_projects",
     { description: "List your Project Memory projects on this network with item and open-question counts. Paginated, free.", inputSchema: { status: z.enum(["active", "archived"]).optional(), limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(2_000).default(0) } },
@@ -2540,7 +2540,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     { description: "Ask/answer inbox: questions across your projects (open by default, oldest first). Paginated, free.", inputSchema: { status: z.enum(["open", "answered", "closed"]).default("open"), project_id: z.string().max(128).optional(), limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(2_000).default(0) } },
     async (input) => textResult(await listProjectInbox(env, requireAuth(auth), input)));
   server.registerTool("answer_project_question",
-    { description: "Answer an open project question; it moves to answered with the answer stored on the item. Ordinary answers are free small writes.", inputSchema: { item_id: z.string().max(128), answer: z.string().min(1).max(20_000) } },
+    { description: "Answer an open project question; it moves to answered with the answer stored on the item. Answers count toward the 256 KB free allowance, then size×time storage lots.", inputSchema: { item_id: z.string().max(128), answer: z.string().min(1).max(20_000) } },
     async ({ item_id, answer }) => textResult(await answerProjectQuestion(env, requireAuth(auth), item_id, { answer })));
   server.registerTool("search_project_memory",
     { description: "Search your projects and items by substring over titles, bodies, labels, and answers, on this network only. Paginated, free.", inputSchema: { query: z.string().min(1).max(200), project_id: z.string().max(128).optional(), kind: z.enum(["task", "decision", "doc", "milestone", "question"]).optional(), limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(2_000).default(0) } },
