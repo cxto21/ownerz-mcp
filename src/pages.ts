@@ -267,7 +267,7 @@ ${["/pricing","/developers","/status","/support"].includes(activePath) ? INTRO_C
 </style>
 </head>
 <body>
-<main class="shell" style="padding-top:14px">${navbarHtml(activePath, options.logoUrl)}<div style="padding-top:58px"${["/terms","/privacy"].includes(activePath) ? " data-net-exempt" : ""}>${body}</div>${footerHtml()}</main>
+<main class="shell" style="padding-top:14px">${navbarHtml(activePath, options.logoUrl)}<div style="padding-top:58px">${body}</div>${footerHtml()}</main>
 <footer><div class="shell footer-grid">
   <div>Ownerz lab preview · Version ${escapeHtml(options.version)} · Updated ${escapeHtml(options.updatedAt)}<br>PQC-ready by layer. Sandbox tools are not end-to-end encrypted.</div>
   <div class="footer-links">
