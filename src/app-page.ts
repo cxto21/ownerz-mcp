@@ -1319,24 +1319,47 @@ async function runLocalMp4(file, scope) {
     { name: file.name.replace(/\\.[^.]+$/, "") + ".mp3", blob }, null,
     "Local run in this tab. No upload, no credits charged.", null, scope);
 }
-let nodeContainer = null;
 async function runLocalNode(scope) {
-  if (paramValue("code", scope.toolId).length > 100000) throw new Error("Code exceeds 100,000 characters local limit.");
-  setStatus("Loading Ownerz Node (first time only). Your code stays on this device...", scope);
-  if (!nodeContainer) {
-    const mod = await new Function("return import('https://esm.sh/almostnode@0.2.14')")();
-    nodeContainer = mod.createContainer();
-  }
-  const lines = [];
-  const originalLog = console.log;
-  console.log = (...args) => { lines.push(args.map(String).join(" ")); };
-  let result;
-  try { result = nodeContainer.execute(paramValue("code", scope.toolId)); } finally { console.log = originalLog; }
-  if (result && result.exports !== undefined) lines.push("exports: " + JSON.stringify(result.exports));
-  const text = lines.join("\\n") || "(no output)";
+  const code = paramValue("code", scope.toolId);
+  if (code.length > 100000) throw new Error("Code exceeds 100,000 characters local limit.");
+  setStatus("Running Ownerz Node locally in a sandbox. Your code stays on this device...", scope);
+  // User code runs only inside an opaque-origin sandboxed iframe whose
+  // own CSP allows eval for the local Node shim. The Ownerz page CSP
+  // is unchanged and never gains unsafe-eval.
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "allow-scripts");
+  frame.style.display = "none";
+  const runner = "<!doctype html><meta charset=utf-8>"
+    + "<meta http-equiv='Content-Security-Policy' content='default-src &#39;none&#39;; script-src &#39;unsafe-inline&#39; &#39;unsafe-eval&#39; https://esm.sh; connect-src https://esm.sh'>"
+    + "<script type=module>"
+    + "const lines=[];const log=(...a)=>lines.push(a.map(String).join(' '));"
+    + "addEventListener('message',async(e)=>{try{"
+    + "const mod=await import('https://esm.sh/almostnode@0.2.14');"
+    + "const container=mod.createContainer();const original=console.log;console.log=log;"
+    + "let result;try{result=container.execute(String(e.data&&e.data.code||''));}finally{console.log=original;}"
+    + "if(result&&result.exports!==undefined)lines.push('exports: '+JSON.stringify(result.exports));"
+    + "parent.postMessage({ownerzLocalNode:true,ok:true,text:lines.join('\\n')||'(no output)'},'*');"
+    + "}catch(err){parent.postMessage({ownerzLocalNode:true,ok:false,error:String(err&&err.message||err||'Local code failed')},'*');}});"
+    + "parent.postMessage({ownerzLocalNodeReady:true},'*');"
+    + "<" + "/script>";
+  const result = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { cleanup(); reject(new Error("Ownerz Node timed out locally. Simplify the code and retry; nothing was uploaded or charged.")); }, 20000);
+    function cleanup() { clearTimeout(timer); removeEventListener("message", onMessage); frame.remove(); }
+    function onMessage(event) {
+      if (event.source !== frame.contentWindow || !event.data) return;
+      if (event.data.ownerzLocalNodeReady) { frame.contentWindow.postMessage({ code }, "*"); return; }
+      if (!event.data.ownerzLocalNode) return;
+      cleanup();
+      if (event.data.ok) resolve(String(event.data.text || "(no output)"));
+      else reject(new Error("Local code error: " + String(event.data.error || "failed") + ". Nothing was uploaded or charged."));
+    }
+    addEventListener("message", onMessage);
+    frame.srcdoc = runner;
+    document.body.append(frame);
+  });
   if (isCurrentScope(scope)) $("#swatches").hidden = true;
-  showResult(text, { name: "ownerz-node-output.txt", text, type: "text/plain" }, null,
-    "Local run in this tab. Nothing uploaded, no credits charged. Only run code you trust.", null, scope);
+  showResult(result, { name: "ownerz-node-output.txt", text: result, type: "text/plain" }, null,
+    "Local sandboxed run in this tab. Nothing uploaded, no credits charged. Only run code you trust.", null, scope);
 }
 async function runLocalResize(file, scope) {
   const width = Math.min(2048, Math.max(16, Math.round(Number(paramValue("width", scope.toolId)) || 1024)));
@@ -1679,19 +1702,34 @@ async function runPanel(tool, scope) {
     const publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
     const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
     // Dual PQC credential where the browser exposes ML-DSA-44 natively.
-    let pqcPublicSpki = null, pqcPrivatePkcs8 = null;
+    let pqcPublicSpki = null, pqcPrivatePkcs8 = null, pqcPairRef = null;
     try {
-      const pqcPair = await crypto.subtle.generateKey({ name: "ML-DSA-44" }, true, ["sign", "verify"]);
+      const pqcPair = await crypto.subtle.generateKey({ name: "ML-DSA-44" }, true, ["sign", "verify"]); pqcPairRef = pqcPair;
       const b64 = (buf) => { let out = ""; const v = new Uint8Array(buf);
         for (let i = 0; i < v.length; i += 0x8000) out += String.fromCharCode(...v.subarray(i, i + 0x8000));
         return btoa(out); };
       pqcPublicSpki = b64(await crypto.subtle.exportKey("spki", pqcPair.publicKey));
       pqcPrivatePkcs8 = b64(await crypto.subtle.exportKey("pkcs8", pqcPair.privateKey));
     } catch { /* browser without ML-DSA: classical-only, declared in result */ }
+    const publicKeyJwk = { kty: "EC", crv: "P-256", x: publicJwk.x, y: publicJwk.y };
+    const regChallenge = await fetchJson("/api/usernames/registration-challenge", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username, public_key_jwk: publicKeyJwk, pqc_public_key_spki: pqcPublicSpki || undefined }) });
+    const b64sig = (buf) => { let out = ""; const v = new Uint8Array(buf);
+      for (let i = 0; i < v.length; i += 0x8000) out += String.fromCharCode(...v.subarray(i, i + 0x8000));
+      return btoa(out); };
+    const regBytes = new TextEncoder().encode(regChallenge.sign_this);
+    const regSignature = b64sig(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, regBytes));
+    let regPqcSignature;
+    if (pqcPublicSpki) {
+      // Re-import is avoided: pqcPair stays in scope from generation above.
+      regPqcSignature = b64sig(await crypto.subtle.sign({ name: "ML-DSA-44" }, pqcPairRef.privateKey, regBytes));
+    }
     data = await fetchJson("/api/usernames", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ username,
-        public_key_jwk: { kty: "EC", crv: "P-256", x: publicJwk.x, y: publicJwk.y },
+        public_key_jwk: publicKeyJwk,
         pqc_public_key_spki: pqcPublicSpki || undefined,
+        challenge_id: regChallenge.challenge_id, signature_base64: regSignature,
+        pqc_signature_base64: regPqcSignature,
         idempotency_key: "web-user-" + crypto.randomUUID() }) });
     url = data.profile_url;
     headline = "Username registered: " + data.username + "\\n" + url +
