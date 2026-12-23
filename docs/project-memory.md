@@ -104,3 +104,15 @@ section, an Acceptance Criteria checklist for tasks, and an Answer
 section for answered questions. File names are
 `backlog/tasks/task-1 - <slug>.md` and likewise for the other kinds,
 numbered in creation order per kind.
+
+## Project journal (hash chain)
+
+Append-only journal per project: `POST|GET
+/api/project-memory/projects/:id/journal`, `GET .../journal/verify`,
+`GET .../journal/snapshot`; MCP `append_project_journal` /
+`verify_project_journal`. Entries are SHA-512 hash-chained
+(genesis bound to account+network+project), database triggers reject
+UPDATE/DELETE, and verification returns head and snapshot hashes.
+Tamper-evident, not tamper-proof: anchor the snapshot hash outside
+the table (receipt/export) to detect a full rewrite. Plaintext
+account-private storage, never for secrets.
