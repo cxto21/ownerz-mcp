@@ -7,7 +7,7 @@ import {
   revokeWebSession,
   sessionCookieHeader,
   touchWebSession,
-  SESSION_TTL_SECONDS,
+  SESSION_TTL_SECONDS, SESSION_ABSOLUTE_TTL_SECONDS,
 } from "../src/session";
 import { homePage } from "../src/web";
 import { appPage } from "../src/app-page";
@@ -132,6 +132,20 @@ describe("persistent web session (sign once)", () => {
     db.prepare("UPDATE web_sessions SET authenticated_at = ? WHERE id = ?").run(ts, sessionId);
     const fresh = await authenticateSession(env, cookieRequest(token));
     expect(() => requireFreshSignature(fresh!)).not.toThrow();
+  });
+  it("absolute cap: sliding renewal never passes 30 days from creation", async () => {
+    const { env, db, ts } = makeEnv();
+    const { token, sessionId } = await createWebSession(env, "acct_1", "key_1", WALLET);
+    const created = ts - SESSION_ABSOLUTE_TTL_SECONDS + 3600;
+    db.prepare("UPDATE web_sessions SET created_at = ?, last_seen_at = ?, expires_at = ? WHERE id = ?")
+      .run(created, ts - 7200, ts + 3600, sessionId);
+    await touchWebSession(env, cookieRequest(token));
+    const row = db.prepare("SELECT expires_at FROM web_sessions WHERE id = ?").get(sessionId) as Record<string, unknown>;
+    expect(Number(row.expires_at)).toBeLessThanOrEqual(created + SESSION_ABSOLUTE_TTL_SECONDS);
+    db.prepare("UPDATE web_sessions SET created_at = ?, expires_at = ? WHERE id = ?")
+      .run(ts - SESSION_ABSOLUTE_TTL_SECONDS - 1, ts + 3600, sessionId);
+    expect(await authenticateSession(env, cookieRequest(token))).toBeNull();
+    expect(await touchWebSession(env, cookieRequest(token))).toBeNull();
   });
 });
 
