@@ -1,46 +1,62 @@
 import {
-  decryptResult, fromBase64, randomToken, sha512Hex, timingSafeEqual, tokenHashHex,
+  decryptResult, encryptResult, fromBase64, randomToken, sha512Hex,
+  timingSafeEqual, tokenHashHex,
 } from "./crypto";
 import {
-  createPaymentLinkIntent, modeAllowed, normalizePaymentLinkMode,
-  releasePaymentLinkIntent, verifyPaymentLink,
-} from "./payment-links";
+  assertMarketplaceV3Enabled, assertMarketplaceV3Preflight,
+  marketplaceCheckoutV3Config, marketplaceConfirmCall,
+  marketplaceDisputeCall, marketplaceEvidenceFelt,
+  marketplaceOrderCommitment, marketplacePrivatePayActions,
+  marketplacePublicPayCalls, marketplaceReleaseCalls,
+  marketplaceResolveDisputeCall, newMarketplaceOrderSecret,
+  sepoliaRpcCall, verifyDeliveryConfirmedReceipt,
+  verifyDisputeOpenedReceipt, verifyDisputeResolvedReceipt,
+  verifyOrderPaidReceipt, verifySplitExecutedReceipt,
+  MARKETPLACE_PRIVATE_PREFLIGHT_NOTE,
+  MARKETPLACE_V3_DISPUTE_WINDOW_SECONDS,
+  MARKETPLACE_V3_EXPIRY_AFTER_DISPUTE_SECONDS,
+  MARKETPLACE_V3_POLICY_BY_CURRENCY,
+  type MarketplaceRpcCall,
+} from "./marketplace-checkout-v3";
+import { modeAllowed, normalizePaymentLinkMode } from "./payment-links";
+import {
+  amountAtomicForCredits, formatAtomicAmount, getStrkRateQuote,
+  normalizeStarknetAddressOrNull, SEPOLIA_STRK_ADDRESS,
+  SEPOLIA_USDC_ADDRESS, type StarknetTransactionReceipt,
+} from "./payments";
 import { assertRailEnabled } from "./ops-guard";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
+export { marketplaceCheckoutV3Config };
+
 /**
- * Marketplace multi-buyer orders (migration 0045).
+ * Marketplace multi-buyer orders (migrations 0045 + 0048), wired to
+ * the deployed Sepolia CheckoutV3 escrow/helper (see
+ * src/marketplace-checkout-v3.ts for addresses, policy and evidence).
  *
- * A sale listing (paid_file_unlocks, sale_mode='sale') can sell to many
- * buyers: every order owns a single-use payment link, a claim token
- * (SHA-512 hash only), its own download counter/cap and its own dispute
- * state. A sales slot is reserved with a CAS on the listing counters at
- * order creation, converted to a sale at verified payment, and released
+ * A sale listing can sell to many buyers: every order owns a claim
+ * token (SHA-512 hash only), its own download counter/cap, dispute
+ * state and poseidon order commitment. A sales slot is reserved with
+ * a CAS at order creation, converted at verified OrderPaid, released
  * on cancel/expiry, each exactly once (slot_status).
  *
- * Money, honestly: the 97.9% seller / 2.1% Ownerz split is snapshotted
- * per order and written to append-only accounting rows. It is NOT yet
- * enforced on-chain: the live CheckoutV2 escrow pays the single bound
- * beneficiary 100% and cannot split or refund a buyer after payment.
- * Until CheckoutV3 (split + dispute escrow, see the internal contract
- * plan) is deployed on Sepolia and wired into pay/verify, order
- * creation is gated OFF unless the operator explicitly enables it and
- * configures the Sepolia V3 placeholders below. Env only, never in
- * code or committed config:
- *
- *   MARKETPLACE_ORDERS_ENABLED=true
- *   MARKETPLACE_CHECKOUT_V3_SEPOLIA_ADDRESS=0x...
- *   MARKETPLACE_CHECKOUT_V3_SEPOLIA_HELPER_ADDRESS=0x...
- *   MARKETPLACE_CHECKOUT_V3_SEPOLIA_FEE_RECIPIENT_ADDRESS=0x...
- *   MARKETPLACE_CHECKOUT_V3_SEPOLIA_POLICY_ID=1   (optional, default 1)
- *
- * Sepolia only. There is deliberately no mainnet variable read here and
- * no mainnet marketplace promise: mainnet listings are rejected, and
- * enabling mainnet needs its own owner decision, legal review, caps
- * and a mainnet V3 deploy. No Ownerz credits are issued for a sale;
- * payout/refund move on-chain via escrow only. Disputes freeze payout,
- * never the already-downloaded file. File key release stays key
- * escrow, not end-to-end encryption against Ownerz.
+ * Money, honestly: payment escrows in CheckoutV3 under policy 1
+ * (USDC) / 11 (STRK) at 210 bps. The contract, not this backend,
+ * enforces the dispute window and the 97.9/2.1 split: authorize
+ * needs buyer confirmation or a passed deadline, execute_split pays
+ * the bound seller + fee recipient exactly once, dispute resolution
+ * is arbiter-signed (key never in the Worker; backend returns
+ * calldata and records outcomes only against verified events).
+ * Order creation stays gated OFF unless MARKETPLACE_ORDERS_ENABLED
+ * is set, and every intent re-reads escrow/helper/policy over
+ * Sepolia RPC and fails closed. Sepolia only: no mainnet variable is
+ * read here, mainnet listings are rejected, and mainnet needs its
+ * own owner decision, legal review, caps and deploy. No Ownerz
+ * credits are issued for a sale. Disputes freeze payout, never the
+ * already-downloaded file. File key release stays key escrow, not
+ * end-to-end encryption against Ownerz. Private STRK20 helper
+ * calldata follows the deployed ABI but is not yet proven with a
+ * real shielded wallet.
  */
 
 export const MARKETPLACE_TAKE_RATE_BPS = 210; // 2.1% Ownerz, 97.9% seller
@@ -68,52 +84,37 @@ export function splitAtomic(gross: bigint, takeRateBps = MARKETPLACE_TAKE_RATE_B
   return { grossAtomic: gross, feeAtomic: fee, sellerAtomic: gross - fee, takeRateBps };
 }
 
-function isStarknetAddress(value: unknown): value is string {
-  return typeof value === "string"
-    && /^0x[0-9a-fA-F]{1,64}$/.test(value.trim())
-    && BigInt(value.trim()) !== 0n;
+const assertOrdersEnabled = assertMarketplaceV3Enabled;
+
+export interface MarketplaceOrderDeps {
+  fetchReceipt?: (txHash: string) => Promise<StarknetTransactionReceipt>;
+  rpcCall?: MarketplaceRpcCall;
 }
 
-/**
- * Sepolia CheckoutV3 placeholder config, read from env only. Returns
- * names of missing/invalid variables, never values of secrets (these
- * are public contract addresses, but nothing here needs echoing).
- */
-export function marketplaceCheckoutV3Config(env: Env) {
-  const vars = env as unknown as Record<string, string | undefined>;
-  const required = [
-    "MARKETPLACE_CHECKOUT_V3_SEPOLIA_ADDRESS",
-    "MARKETPLACE_CHECKOUT_V3_SEPOLIA_HELPER_ADDRESS",
-    "MARKETPLACE_CHECKOUT_V3_SEPOLIA_FEE_RECIPIENT_ADDRESS",
-  ] as const;
-  const missing = required.filter((name) => !isStarknetAddress(vars[name]));
-  const policyRaw = String(vars.MARKETPLACE_CHECKOUT_V3_SEPOLIA_POLICY_ID ?? "1").trim();
-  const policyId = /^[0-9]{1,10}$/.test(policyRaw) && Number(policyRaw) > 0 ? policyRaw : null;
-  if (!policyId) missing.push("MARKETPLACE_CHECKOUT_V3_SEPOLIA_POLICY_ID" as never);
-  const enabled = ["true", "1"].includes(
-    String(vars.MARKETPLACE_ORDERS_ENABLED ?? "").trim().toLowerCase());
-  return {
-    enabled: enabled && missing.length === 0,
-    configured: missing.length === 0,
-    network: "starknet-sepolia" as const,
-    mainnet: "not_configured_no_promise" as const,
-    policy_id: policyId,
-    missing_env: [...missing],
-    split_enforcement: "accounting_only_until_checkout_v3_pay_verify_wired" as const,
-  };
-}
-
-function assertOrdersEnabled(env: Env) {
-  const config = marketplaceCheckoutV3Config(env);
-  if (!config.enabled) {
-    throw new OwnerzError(
-      "marketplace_orders_gated",
-      "Marketplace multi-buyer orders are gated: Sepolia CheckoutV3 split escrow is not configured/enabled, so no order was created and no funds moved. Mainnet marketplace is not promised.",
-      503,
-      { missing_env: config.missing_env, network: config.network, mainnet: config.mainnet },
-    );
+async function fetchOrderReceipt(
+  env: Env, txHash: string, deps: MarketplaceOrderDeps,
+): Promise<StarknetTransactionReceipt> {
+  if (deps.fetchReceipt) return deps.fetchReceipt(txHash);
+  const rpcUrl = (env.STARKNET_RPC_URL ?? "").trim();
+  if (!rpcUrl) {
+    throw new OwnerzError("marketplace_rpc_not_configured",
+      "Sepolia RPC is not configured; payment was not verified and no funds moved by this check.", 503);
   }
-  return config;
+  const response = await fetch(rpcUrl, {
+    method: "POST", headers: { "content-type": "application/json" },
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "starknet_getTransactionReceipt",
+      params: { transaction_hash: txHash },
+    }),
+  });
+  const data = await response.json().catch(() => null) as
+    { result?: StarknetTransactionReceipt } | null;
+  if (!response.ok || !data?.result) {
+    throw new OwnerzError("payment_not_final",
+      "Transaction receipt is not available yet; verify again shortly and do not pay again.", 409);
+  }
+  return data.result;
 }
 
 async function listingRow(env: Env, unlockId: string): Promise<Row | null> {
@@ -165,10 +166,16 @@ function orderView(row: Row, origin: string) {
     reference_cents: Number(row.reference_cents),
     split,
     split_note: split
-      ? "97.9% seller / 2.1% Ownerz accounting snapshot; on-chain split enforcement waits for CheckoutV3 pay/verify wiring."
-      : "Exact atomic amount is quoted at payment intent time; the 97.9/2.1 split is snapshotted from that quote before payment.",
+      ? "97.9% seller / 2.1% Ownerz, enforced on-chain by Sepolia CheckoutV3 policy at execute_split."
+      : "Exact atomic amount is quoted at payment intent time; the 97.9/2.1 split is bound into the CheckoutV3 order commitment before payment.",
     payment_link_id: String(row.payment_link_id),
-    payment_url: `${origin}/pay/${String(row.payment_link_id)}`,
+    order_path: `/marketplace/orders/${String(row.id)}`,
+    checkout_version: String(row.checkout_version ?? "v3_sepolia"),
+    checkout_policy_id: row.checkout_policy_id ? Number(row.checkout_policy_id) : null,
+    payment_mode: row.payment_mode ? String(row.payment_mode) : null,
+    order_hash: row.order_hash ? String(row.order_hash) : null,
+    buyer_confirmed_at: row.buyer_confirmed_at ? Number(row.buyer_confirmed_at) : null,
+    escrow_expiry: row.escrow_expiry ? Number(row.escrow_expiry) : null,
     downloads: Number(row.downloads ?? 0),
     max_downloads: Number(row.max_downloads),
     paid_at: row.paid_at ? Number(row.paid_at) : null,
@@ -349,6 +356,17 @@ export async function createMarketplaceOrder(
     throw new OwnerzError("unlock_expired", "This listing has expired", 410);
   }
   await requirePasswordProof(row, input);
+  if (Number(row.dispute_window_hours ?? 48) * 3600
+      !== MARKETPLACE_V3_DISPUTE_WINDOW_SECONDS) {
+    throw new OwnerzError("marketplace_orders_gated",
+      "Sepolia CheckoutV3 policy dispute window is 48 hours; set the listing dispute_window_hours to 48 for the testnet pilot. No order was created.", 503);
+  }
+  const sellerAddress = normalizeStarknetAddressOrNull(String(row.beneficiary_address ?? ""));
+  if (!sellerAddress || sellerAddress === config.escrow_address
+      || sellerAddress === config.helper_address) {
+    throw new OwnerzError("invalid_state",
+      "Listing seller address cannot receive a CheckoutV3 split", 409);
+  }
   if (row.file_sha256) {
     const blocked = await env.DB.prepare(
       "SELECT sha256 FROM marketplace_hash_blocklist WHERE sha256 = ?",
@@ -386,6 +404,14 @@ export async function createMarketplaceOrder(
     ? BigInt(String(row.amount_atomic))
     : currency === "USDC" ? BigInt(referenceCents) * 10_000n : null;
   const split = gross ? splitAtomic(gross) : null;
+  const policyId = MARKETPLACE_V3_POLICY_BY_CURRENCY[
+    currency as keyof typeof MARKETPLACE_V3_POLICY_BY_CURRENCY];
+  if (!policyId) {
+    throw new OwnerzError("invalid_currency", "Marketplace currency must be USDC or STRK", 409);
+  }
+  const tokenAddress = normalizeStarknetAddressOrNull(
+    currency === "USDC" ? (env.USDC_ADDRESS || SEPOLIA_USDC_ADDRESS)
+      : (env.STRK_ADDRESS || SEPOLIA_STRK_ADDRESS))!;
   const licenseSnapshotHash = await sha512Hex(JSON.stringify({
     license_terms: row.license_terms ?? null,
     file_sha256: row.file_sha256 ?? null,
@@ -408,18 +434,21 @@ export async function createMarketplaceOrder(
             network, status, slot_status, claim_token_hash, currency,
             reference_cents, gross_atomic, fee_atomic, seller_atomic,
             take_rate_bps, checkout_version, checkout_policy_id,
-            license_snapshot_hash, max_downloads, created_at, expires_at)
+            license_snapshot_hash, max_downloads, created_at, expires_at,
+            checkout_escrow_address, checkout_helper_address,
+            seller_address, token_address)
          VALUES (?, ?, ?, ?, ?, 'starknet-sepolia', 'intent', 'reserved', ?,
-                 ?, ?, ?, ?, ?, ?, 'v3_sepolia_configured', ?, ?, ?, ?, ?)`,
+                 ?, ?, ?, ?, ?, ?, 'v3_sepolia', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(orderId, unlockId, String(row.seller_account_id),
         auth?.accountId ?? null, linkId, await tokenHashHex(claimToken),
         currency, referenceCents,
         split ? split.grossAtomic.toString() : null,
         split ? split.feeAtomic.toString() : null,
         split ? split.sellerAtomic.toString() : null,
-        MARKETPLACE_TAKE_RATE_BPS, config.policy_id, licenseSnapshotHash,
+        MARKETPLACE_TAKE_RATE_BPS, String(policyId), licenseSnapshotHash,
         Number(row.max_downloads_per_order ?? MARKETPLACE_DEFAULT_MAX_DOWNLOADS),
-        ts, expiresAt),
+        ts, expiresAt, config.escrow_address, config.helper_address,
+        sellerAddress, tokenAddress),
     ]);
   } catch (error) {
     await env.DB.prepare(
@@ -433,11 +462,16 @@ export async function createMarketplaceOrder(
     claim_token: claimToken,
     claim_note: "Keep this claim token: it binds this order's payment, download and dispute to you, including after a private STRK20 payment. Shown once; only its SHA-512 hash is stored.",
     checkout: {
-      version: "v3_sepolia_configured",
+      version: "v3_sepolia",
       network_id: "starknet-sepolia",
-      policy_id: config.policy_id,
+      escrow_address: config.escrow_address,
+      helper_address: config.helper_address,
+      policy_id: policyId,
+      fee_bps: config.fee_bps,
+      dispute_window_seconds: config.dispute_window_seconds,
       split_enforcement: config.split_enforcement,
       mainnet: config.mainnet,
+      next_step: "POST /api/marketplace/orders/:id/intent with claim_token, payer_address and mode to get sign-ready CheckoutV3 calldata. Do not pay the placeholder payment link.",
     },
   };
 }
@@ -453,8 +487,187 @@ export async function getMarketplaceOrder(
   return orderView(row, origin);
 }
 
-/** Buyer starts paying their own order link; claim binds the attempt. */
+/**
+ * Buyer starts paying their order into CheckoutV3; claim binds the
+ * attempt. Returns sign-ready calldata (public multicall or private
+ * STRK20 wallet actions), never a CheckoutV2 payment-link intent.
+ * Re-calling with the same payer/mode while the intent is live
+ * returns the same commitment (idempotent; the on-chain order hash
+ * is single-use, so a second pay of it reverts instead of double
+ * charging). A different payer/mode must release first.
+ */
 export async function createMarketplaceOrderIntent(
+  env: Env, orderId: string, input: Record<string, unknown>,
+  deps: MarketplaceOrderDeps = {},
+) {
+  const config = assertOrdersEnabled(env);
+  const row = await orderRow(env, orderId);
+  if (!row) throw new OwnerzError("order_not_found", "Marketplace order not found", 404);
+  await requireClaim(row, input);
+  if (String(row.network) !== "starknet-sepolia") {
+    throw new OwnerzError("marketplace_orders_gated",
+      "Marketplace orders are Sepolia-only; mainnet is not promised and no intent was created.", 503);
+  }
+  if (String(row.status) !== "intent") {
+    throw new OwnerzError("order_not_payable", `This order is ${String(row.status)}`, 409);
+  }
+  if (Number(row.expires_at) <= now() && !row.order_hash) {
+    await releaseSlot(env, row, "expired").catch(() => false);
+    throw new OwnerzError("order_expired", "This order expired unpaid; create a new order", 410);
+  }
+  const mode = typeof input.mode === "string" ? input.mode.trim().toLowerCase() : "";
+  if (mode !== "public" && mode !== "private") {
+    throw new OwnerzError("invalid_mode", "mode must be public or private");
+  }
+  if (!modeAllowed(normalizePaymentLinkMode(row.allowed_modes), mode)) {
+    throw new OwnerzError("mode_not_allowed", `This listing only allows ${String(row.allowed_modes)} payment`, 403);
+  }
+  await requirePasswordProof(row, input);
+  const payer = normalizeStarknetAddressOrNull(String(input.payer_address ?? ""));
+  if (!payer) throw new OwnerzError("invalid_payer", "A valid Starknet payer address is required");
+  await assertRailEnabled(env, "paid_file_unlock", "starknet-sepolia");
+
+  const currency = String(row.currency) as "USDC" | "STRK";
+  const policyId = MARKETPLACE_V3_POLICY_BY_CURRENCY[currency];
+  const seller = normalizeStarknetAddressOrNull(String(row.seller_address ?? ""));
+  const token = normalizeStarknetAddressOrNull(String(row.token_address ?? ""));
+  if (!policyId || !seller || !token) {
+    throw new OwnerzError("invalid_state",
+      "Order is missing its CheckoutV3 seller/token/policy snapshot; create a new order", 409);
+  }
+
+  const liveIntent = Boolean(row.claim_intent_id && row.order_hash
+    && Number(row.intent_expires_at ?? 0) > now());
+  if (liveIntent && (String(row.payment_mode) !== mode
+      || normalizeStarknetAddressOrNull(String(row.payer_address ?? "")) !== payer)) {
+    throw new OwnerzError("payment_in_progress",
+      "Another payment attempt is active for this order. Release it (only if nothing was submitted) or wait for it to expire; do not pay twice.", 409);
+  }
+
+  // Exact amount: fixed/USDC snapshot, or STRK quote at intent time.
+  let gross = row.gross_atomic ? BigInt(String(row.gross_atomic)) : null;
+  let rateNote: string | null = null;
+  if (!gross) {
+    const rate = await getStrkRateQuote(env);
+    if (!Number.isFinite(rate.rateUsd) || rate.rateUsd <= 0) {
+      throw new OwnerzError("rate_unavailable", "STRK rate unavailable; retry shortly", 503);
+    }
+    gross = amountAtomicForCredits(Number(row.reference_cents), currency, rate.rateUsd);
+    rateNote = "Exact STRK amount includes a disclosed 1% slippage buffer over spot at quote time.";
+  }
+  const split = splitAtomic(gross, Number(row.take_rate_bps));
+
+  // Fail closed on deployed wiring before any wallet prompt.
+  await assertMarketplaceV3Preflight(
+    config, deps.rpcCall ?? sepoliaRpcCall(env),
+    { currency, token, amountAtomic: gross });
+
+  let intentId = liveIntent ? String(row.claim_intent_id) : newId("pay");
+  let orderHash = liveIntent ? String(row.order_hash) : null;
+  let secret: string | null = null;
+  let intentExpiresAt = liveIntent ? Number(row.intent_expires_at) : 0;
+  let escrowExpiry = liveIntent && row.escrow_expiry ? Number(row.escrow_expiry) : 0;
+  if (liveIntent) {
+    const dec = await decryptResult(
+      env, String(row.secret_ciphertext), String(row.secret_iv),
+    ) as { secret?: string };
+    secret = dec?.secret ?? null;
+    if (!secret) {
+      throw new OwnerzError("invalid_state", "Order secret material is missing", 409);
+    }
+  } else {
+    secret = newMarketplaceOrderSecret();
+    orderHash = marketplaceOrderCommitment({
+      secret, seller, token, amountAtomic: gross, policyId,
+    });
+    intentExpiresAt = now() + (mode === "private" ? 7200 : 1800);
+    escrowExpiry = now() + MARKETPLACE_V3_DISPUTE_WINDOW_SECONDS
+      + MARKETPLACE_V3_EXPIRY_AFTER_DISPUTE_SECONDS;
+    const encrypted = await encryptResult(env, {
+      schema_version: "ownerz.marketplace-order-secret.v1",
+      order_id: orderId, secret,
+    });
+    const updated = await env.DB.prepare(
+      `UPDATE marketplace_orders
+          SET claim_intent_id = ?, payment_mode = ?, payer_address = ?,
+              order_hash = ?, secret_ciphertext = ?, secret_iv = ?,
+              intent_expires_at = ?, escrow_expiry = ?,
+              gross_atomic = ?, fee_atomic = ?, seller_atomic = ?,
+              checkout_escrow_address = ?, checkout_helper_address = ?,
+              checkout_policy_id = ?, expires_at = MAX(expires_at, ?)
+        WHERE id = ? AND status = 'intent'
+          AND (claim_intent_id IS NULL OR intent_expires_at IS NULL
+               OR intent_expires_at <= ?)`,
+    ).bind(intentId, mode, payer, orderHash, encrypted.ciphertext,
+      encrypted.iv, intentExpiresAt, escrowExpiry,
+      split.grossAtomic.toString(), split.feeAtomic.toString(),
+      split.sellerAtomic.toString(), config.escrow_address,
+      config.helper_address, String(policyId), intentExpiresAt,
+      orderId, now()).run();
+    if (!updated.meta.changes) {
+      throw new OwnerzError("payment_in_progress",
+        "A payment attempt just started for this order; retry to reuse it instead of paying twice.", 409);
+    }
+  }
+
+  const terms = {
+    config, orderHash: orderHash!, policyId, seller, token,
+    amountAtomic: gross, escrowExpiry,
+  };
+  const fresh = await orderRow(env, orderId);
+  return {
+    order_id: orderId,
+    intent_id: intentId,
+    reused_pending_intent: liveIntent,
+    mode,
+    payment_mode: mode === "private" ? "private_strk20" : "public",
+    network_id: "starknet-sepolia",
+    chain_id: "SN_SEPOLIA",
+    currency,
+    amount_atomic: gross.toString(),
+    amount_display: `${formatAtomicAmount(gross, currency)} ${currency}`,
+    rate_note: rateNote,
+    split: orderView(fresh!, "").split,
+    order_hash: orderHash,
+    policy_id: policyId,
+    fee_bps: config.fee_bps,
+    dispute_window_seconds: config.dispute_window_seconds,
+    escrow_address: config.escrow_address,
+    helper_address: config.helper_address,
+    seller_address: seller,
+    token_address: token,
+    payer_address: payer,
+    expires_at: intentExpiresAt,
+    escrow_expiry: escrowExpiry,
+    ...(mode === "public"
+      ? {
+          checkout_call: {
+            entrypoint: "pay",
+            calldata: marketplacePublicPayCalls(terms)[1].calldata,
+          },
+          wallet_calls: marketplacePublicPayCalls(terms),
+          next_step: "Approve the exact token amount to the CheckoutV3 escrow and call pay in one wallet multicall (wallet_calls), then submit the transaction hash to /verify. Do not pay again if status is unknown.",
+        }
+      : {
+          wallet_api_actions: marketplacePrivatePayActions({
+            ...terms, secret: secret!, payer,
+          }),
+          shielded_required_atomic: (gross + 1n).toString(),
+          pool_fee_strk_atomic: "2000000000000000000",
+          privacy_boundary: MARKETPLACE_PRIVATE_PREFLIGHT_NOTE,
+          next_step: "Approve one STRK20 transaction with wallet_api_actions exactly as returned, then submit only the transaction hash to /verify. The invoke secret is single-use payer-session material; never share it or put it in a URL.",
+        }),
+    mainnet: config.mainnet,
+  };
+}
+
+/**
+ * Release an unpaid attempt; order and slot survive for retry. Only
+ * the claim holder, only with explicit confirmation nothing was
+ * submitted: if a payment did land, /verify recovers it from the
+ * receipt instead of a second payment.
+ */
+export async function releaseMarketplaceOrderIntent(
   env: Env, orderId: string, input: Record<string, unknown>,
 ) {
   const row = await orderRow(env, orderId);
@@ -463,58 +676,22 @@ export async function createMarketplaceOrderIntent(
   if (String(row.status) !== "intent") {
     throw new OwnerzError("order_not_payable", `This order is ${String(row.status)}`, 409);
   }
-  if (Number(row.expires_at) <= now()) {
-    await releaseSlot(env, row, "expired").catch(() => false);
-    throw new OwnerzError("order_expired", "This order expired unpaid; create a new order", 410);
+  if (input.payment_submitted !== false) {
+    throw new OwnerzError("payment_in_progress",
+      "Confirm payment_submitted=false to release. If a transaction was submitted, verify it by hash instead; do not pay again.", 409);
   }
-  const requested = typeof input.mode === "string" ? input.mode.trim().toLowerCase() : "";
-  if (requested !== "public" && requested !== "private") {
-    throw new OwnerzError("invalid_mode", "mode must be public or private");
+  const intentId = String(input.intent_id ?? "");
+  if (!row.claim_intent_id || intentId !== String(row.claim_intent_id)) {
+    throw new OwnerzError("intent_not_found", "Payment intent not found for this order", 404);
   }
-  if (!modeAllowed(normalizePaymentLinkMode(row.allowed_modes), requested)) {
-    throw new OwnerzError("mode_not_allowed", `This listing only allows ${String(row.allowed_modes)} payment`, 403);
-  }
-  await requirePasswordProof(row, input);
-  const intent = await createPaymentLinkIntent(env, String(row.payment_link_id), input) as Row;
-  // Snapshot the exact quoted atomic amount (USD-priced STRK is only
-  // known now). A mismatch against a fixed/USDC snapshot is a bug:
-  // release the attempt instead of selling at a different split.
-  const quoted = intent.amount_atomic ? BigInt(String(intent.amount_atomic)) : null;
-  if (quoted) {
-    const split = splitAtomic(quoted, Number(row.take_rate_bps));
-    if (row.gross_atomic && BigInt(String(row.gross_atomic)) !== quoted) {
-      await releasePaymentLinkIntent(env, String(row.payment_link_id),
-        { intent_id: intent.intent_id, payer_address: input.payer_address }).catch(() => undefined);
-      throw new OwnerzError("invalid_state",
-        "Quoted amount does not match the order snapshot; no payment was started", 409);
-    }
-    await env.DB.prepare(
-      `UPDATE marketplace_orders
-          SET claim_intent_id = ?, gross_atomic = ?, fee_atomic = ?, seller_atomic = ?
-        WHERE id = ? AND status = 'intent'`,
-    ).bind(String(intent.intent_id), split.grossAtomic.toString(),
-      split.feeAtomic.toString(), split.sellerAtomic.toString(), orderId).run();
-  } else {
-    await env.DB.prepare(
-      "UPDATE marketplace_orders SET claim_intent_id = ? WHERE id = ? AND status = 'intent'",
-    ).bind(String(intent.intent_id), orderId).run();
-  }
-  const fresh = await orderRow(env, orderId);
-  return { order_id: orderId, ...intent, split: orderView(fresh!, "").split };
-}
-
-/** Release an unpaid attempt; the order and its slot survive for retry. */
-export async function releaseMarketplaceOrderIntent(
-  env: Env, orderId: string, input: Record<string, unknown>,
-) {
-  const row = await orderRow(env, orderId);
-  if (!row) throw new OwnerzError("order_not_found", "Marketplace order not found", 404);
-  await requireClaim(row, input);
-  const released = await releasePaymentLinkIntent(env, String(row.payment_link_id), input);
   await env.DB.prepare(
-    "UPDATE marketplace_orders SET claim_intent_id = NULL WHERE id = ? AND claim_intent_id = ? AND status = 'intent'",
-  ).bind(orderId, String(input.intent_id ?? "")).run();
-  return { order_id: orderId, ...released };
+    `UPDATE marketplace_orders
+        SET claim_intent_id = NULL, payment_mode = NULL, payer_address = NULL,
+            order_hash = NULL, secret_ciphertext = NULL, secret_iv = NULL,
+            intent_expires_at = NULL, escrow_expiry = NULL
+      WHERE id = ? AND claim_intent_id = ? AND status = 'intent'`,
+  ).bind(orderId, intentId).run();
+  return { order_id: orderId, intent_id: intentId, released: true };
 }
 
 /** Buyer cancels an unpaid order, freeing the sales slot exactly once. */
@@ -524,79 +701,95 @@ export async function cancelMarketplaceOrder(
   const row = await orderRow(env, orderId);
   if (!row) throw new OwnerzError("order_not_found", "Marketplace order not found", 404);
   await requireClaim(row, input);
-  if (String(row.status) !== "intent" || String(row.link_status) === "paid") {
+  if (String(row.status) !== "intent") {
     throw new OwnerzError("order_not_cancellable", `This order is ${String(row.status)}`, 409);
   }
-  if (row.claim_intent_id) {
-    const intent = await env.DB.prepare(
-      "SELECT status, tx_hash FROM payment_intents WHERE id = ? AND payment_link_id = ?",
-    ).bind(String(row.claim_intent_id), String(row.payment_link_id)).first<Row>().catch(() => null);
-    if (intent && (intent.tx_hash || intent.status === "credited")) {
-      throw new OwnerzError("payment_in_progress",
-        "A payment for this order is already submitted. Verify it with the transaction hash; do not pay again.", 409);
-    }
+  if (row.order_hash && Number(row.intent_expires_at ?? 0) > now()
+      && input.payment_submitted !== false) {
+    throw new OwnerzError("payment_in_progress",
+      "A CheckoutV3 payment attempt is active. If a transaction was submitted, verify it by hash; do not pay again. Cancel requires payment_submitted=false.", 409);
   }
   const cancelled = await releaseSlot(env, row, "cancelled");
   return { order_id: orderId, status: cancelled ? "cancelled" : String(row.status), slot_released: cancelled };
 }
 
 /**
- * Verify the order link payment exactly once, convert the reserved
- * slot to a sale, open the dispute hold and write split accounting.
- * Idempotent: re-verifying a paid order returns it unchanged.
+ * Verify the CheckoutV3 OrderPaid event exactly once, convert the
+ * reserved slot to a sale, open the on-chain dispute hold and write
+ * split accounting. Idempotent for an already-paid order. A payment
+ * that landed after local expiry/cancel still verifies (funds are
+ * escrowed; refusing would strand them) and converts the slot then.
  */
 export async function verifyMarketplaceOrder(
   env: Env, orderId: string, input: Record<string, unknown>, origin: string,
-  deps: Parameters<typeof verifyPaymentLink>[3] = {},
+  deps: MarketplaceOrderDeps = {},
 ) {
+  const config = assertOrdersEnabled(env);
   const row = await orderRow(env, orderId);
   if (!row) throw new OwnerzError("order_not_found", "Marketplace order not found", 404);
   await requireClaim(row, input);
   if (["paid_hold", "disputed", "released", "refunded"].includes(String(row.status))) {
     return { ...orderView(row, origin), already_verified: true };
   }
-  if (String(row.status) !== "intent") {
-    throw new OwnerzError("order_not_payable", `This order is ${String(row.status)}`, 409);
+  if (!row.order_hash || !row.payment_mode || !row.gross_atomic) {
+    throw new OwnerzError("order_not_payable",
+      "No CheckoutV3 payment intent exists for this order; create one first", 409);
   }
-  const verified = await verifyPaymentLink(env, String(row.payment_link_id), input, deps);
-  const intent = await env.DB.prepare(
-    "SELECT amount_atomic, currency FROM payment_intents WHERE id = ? AND payment_link_id = ?",
-  ).bind(String(input.intent_id ?? ""), String(row.payment_link_id)).first<Row>().catch(() => null);
-  const gross = intent?.amount_atomic
-    ? BigInt(String(intent.amount_atomic))
-    : row.gross_atomic ? BigInt(String(row.gross_atomic)) : null;
-  if (!gross) {
-    throw new OwnerzError("invalid_state",
-      "Paid amount could not be snapshotted for split accounting; operator review required", 409);
+  if (input.intent_id && String(input.intent_id) !== String(row.claim_intent_id ?? "")) {
+    throw new OwnerzError("intent_not_found", "Payment intent not found for this order", 404);
   }
-  const split = splitAtomic(gross, Number(row.take_rate_bps));
-  const paidAt = now();
-  const listing = await listingRow(env, String(row.unlock_id));
-  const disputeDeadline = paidAt + Number(listing?.dispute_window_hours ?? 48) * 3600;
+  const txHash = String(input.tx_hash ?? "");
+  const receipt = await fetchOrderReceipt(env, txHash, deps);
+  const mode = String(row.payment_mode) as "public" | "private";
+  const paid = verifyOrderPaidReceipt(receipt, txHash, {
+    config,
+    orderHash: String(row.order_hash),
+    mode,
+    payer: mode === "private" ? config.helper_address : String(row.payer_address),
+    seller: String(row.seller_address),
+    token: String(row.token_address),
+    amountAtomic: BigInt(String(row.gross_atomic)),
+    policyId: Number(row.checkout_policy_id),
+  });
+  const split = splitAtomic(paid.amountAtomic, Number(row.take_rate_bps));
+  const paidAt = paid.disputeDeadline - MARKETPLACE_V3_DISPUTE_WINDOW_SECONDS;
   const downloadUntil = Math.max(
-    Number(row.listing_expires_at), paidAt + MARKETPLACE_DOWNLOAD_WINDOW_SECONDS);
+    Number(row.listing_expires_at), now() + MARKETPLACE_DOWNLOAD_WINDOW_SECONDS);
   const ts = now();
-  // Counter conversion is conditioned on the order still holding its
-  // reserved slot, inside the same batch as the order transition:
-  // a racing verify converts the slot exactly once.
+  const wasReserved = String(row.slot_status) === "reserved"
+    && String(row.status) === "intent";
   await env.DB.batch([
-    env.DB.prepare(
-      `UPDATE paid_file_unlocks
-          SET sales_reserved = sales_reserved - 1, sales_count = sales_count + 1
-        WHERE id = ? AND sales_reserved > 0
-          AND EXISTS (SELECT 1 FROM marketplace_orders
-                       WHERE id = ? AND slot_status = 'reserved' AND status = 'intent')`,
-    ).bind(String(row.unlock_id), orderId),
+    wasReserved
+      ? env.DB.prepare(
+          `UPDATE paid_file_unlocks
+              SET sales_reserved = sales_reserved - 1, sales_count = sales_count + 1
+            WHERE id = ? AND sales_reserved > 0
+              AND EXISTS (SELECT 1 FROM marketplace_orders
+                           WHERE id = ? AND slot_status = 'reserved' AND status = 'intent')`,
+        ).bind(String(row.unlock_id), orderId)
+      : env.DB.prepare(
+          `UPDATE paid_file_unlocks SET sales_count = sales_count + 1
+            WHERE id = ?
+              AND EXISTS (SELECT 1 FROM marketplace_orders
+                           WHERE id = ? AND status IN ('expired', 'cancelled'))`,
+        ).bind(String(row.unlock_id), orderId),
     env.DB.prepare(
       `UPDATE marketplace_orders
           SET status = 'paid_hold', slot_status = 'converted',
               gross_atomic = ?, fee_atomic = ?, seller_atomic = ?,
               paid_intent_id = ?, paid_tx_hash = ?, paid_at = ?,
-              dispute_deadline = ?, download_until = ?
-        WHERE id = ? AND slot_status = 'reserved' AND status = 'intent'`,
+              dispute_deadline = ?, escrow_expiry = ?, download_until = ?
+        WHERE id = ? AND status IN ('intent', 'expired', 'cancelled')`,
     ).bind(split.grossAtomic.toString(), split.feeAtomic.toString(),
-      split.sellerAtomic.toString(), String(verified.intent_id),
-      String(verified.tx_hash), paidAt, disputeDeadline, downloadUntil, orderId),
+      split.sellerAtomic.toString(), String(row.claim_intent_id), txHash,
+      paidAt > 0 ? paidAt : ts, paid.disputeDeadline, paid.expiry,
+      downloadUntil, orderId),
+    env.DB.prepare(
+      `UPDATE payment_links SET status = 'paid', paid_at = ?,
+              paid_intent_id = NULL, paid_tx_hash = ?,
+              active_intent_id = NULL, active_intent_expires_at = NULL
+        WHERE id = ?`,
+    ).bind(ts, txHash, String(row.payment_link_id)),
     env.DB.prepare(
       `INSERT OR IGNORE INTO marketplace_order_accounting
          (id, order_id, kind, currency, amount_atomic, take_rate_bps, created_at)
@@ -613,11 +806,65 @@ export async function verifyMarketplaceOrder(
   const fresh = await orderRow(env, orderId);
   return {
     ...orderView(fresh!, origin),
-    intent_id: verified.intent_id,
-    tx_hash: verified.tx_hash,
-    payment_mode: verified.payment_mode,
-    receipt: verified.receipt,
-    note: "Payment verified exactly once. Payout is held through the dispute window; download is available now with your claim token. No Ownerz credits were issued for the sale.",
+    intent_id: String(row.claim_intent_id),
+    tx_hash: txHash,
+    payment_mode: mode,
+    note: "CheckoutV3 payment verified exactly once. Funds stay escrowed through the on-chain dispute window; confirm delivery to allow early release, or dispute inside the window. Download is available now with your claim token. No Ownerz credits were issued.",
+  };
+}
+
+/**
+ * Buyer confirms delivery on-chain, waiving the remaining dispute
+ * window for release authorization. Without tx_hash returns the
+ * sign-ready call; with tx_hash verifies DeliveryConfirmed and
+ * records it. Public orders confirm as payer, private by secret.
+ */
+export async function confirmMarketplaceOrder(
+  env: Env, orderId: string, input: Record<string, unknown>,
+  deps: MarketplaceOrderDeps = {},
+) {
+  const config = assertOrdersEnabled(env);
+  const row = await orderRow(env, orderId);
+  if (!row) throw new OwnerzError("order_not_found", "Marketplace order not found", 404);
+  await requireClaim(row, input);
+  if (row.buyer_confirmed_at) {
+    return { order_id: orderId, status: String(row.status),
+      buyer_confirmed_at: Number(row.buyer_confirmed_at), already_confirmed: true };
+  }
+  if (String(row.status) !== "paid_hold" || !row.order_hash) {
+    throw new OwnerzError("order_not_confirmable", `This order is ${String(row.status)}`, 409);
+  }
+  const mode = String(row.payment_mode) as "public" | "private";
+  let secret: string | undefined;
+  if (mode === "private") {
+    const dec = await decryptResult(
+      env, String(row.secret_ciphertext), String(row.secret_iv),
+    ) as { secret?: string };
+    secret = dec?.secret;
+    if (!secret) throw new OwnerzError("invalid_state", "Order secret material is missing", 409);
+  }
+  const call = marketplaceConfirmCall(config, String(row.order_hash), mode, secret);
+  if (!input.tx_hash) {
+    return {
+      order_id: orderId, status: "paid_hold", confirm_call: call,
+      network_id: "starknet-sepolia",
+      next_step: "Sign confirm_call in your wallet, then POST the transaction hash here to record confirmation. Confirmation waives the remaining dispute window for release.",
+    };
+  }
+  const txHash = String(input.tx_hash);
+  verifyDeliveryConfirmedReceipt(
+    await fetchOrderReceipt(env, txHash, deps), txHash, config,
+    String(row.order_hash));
+  await env.DB.prepare(
+    `UPDATE marketplace_orders SET buyer_confirmed_at = ?, confirm_tx_hash = ?
+      WHERE id = ? AND status = 'paid_hold' AND buyer_confirmed_at IS NULL`,
+  ).bind(now(), txHash, orderId).run();
+  const fresh = await orderRow(env, orderId);
+  return {
+    order_id: orderId, status: String(fresh?.status),
+    buyer_confirmed_at: Number(fresh?.buyer_confirmed_at),
+    confirm_tx_hash: txHash,
+    note: "Delivery confirmed on-chain; the arbiter can now authorize the split release before the dispute deadline.",
   };
 }
 
@@ -698,13 +945,39 @@ export async function downloadMarketplaceOrder(
   }
 }
 
-/** Buyer dispute inside the window: freezes payout, not the file. */
+/**
+ * Buyer dispute inside the on-chain window: freezes payout in the
+ * backend immediately and returns the sign-ready open_dispute call;
+ * posting dispute_tx_hash verifies DisputeOpened on-chain. The file
+ * is never recalled. Evidence is a hash only.
+ */
 export async function disputeMarketplaceOrder(
   env: Env, orderId: string, input: Record<string, unknown>,
+  deps: MarketplaceOrderDeps = {},
 ) {
+  const config = assertOrdersEnabled(env);
   const row = await orderRow(env, orderId);
   if (!row) throw new OwnerzError("order_not_found", "Marketplace order not found", 404);
   await requireClaim(row, input);
+
+  // Second step: record the on-chain dispute transaction.
+  if (input.dispute_tx_hash) {
+    if (String(row.status) !== "disputed" || !row.order_hash) {
+      throw new OwnerzError("order_not_disputable", `This order is ${String(row.status)}`, 409);
+    }
+    const txHash = String(input.dispute_tx_hash);
+    verifyDisputeOpenedReceipt(
+      await fetchOrderReceipt(env, txHash, deps), txHash, config,
+      String(row.order_hash));
+    await env.DB.prepare(
+      "UPDATE marketplace_orders SET dispute_tx_hash = ? WHERE id = ? AND status = 'disputed'",
+    ).bind(txHash, orderId).run();
+    return {
+      order_id: orderId, status: "disputed", dispute_tx_hash: txHash,
+      note: "Dispute is open on-chain; release authorization is frozen and cleared. If the arbiter misses the 14-day SLA, anyone can execute the default buyer refund.",
+    };
+  }
+
   const reason = String(input.reason ?? "");
   if (!(DISPUTE_REASONS as readonly string[]).includes(reason)) {
     throw new OwnerzError("invalid_input", `reason must be one of: ${DISPUTE_REASONS.join(", ")}`);
@@ -715,8 +988,6 @@ export async function disputeMarketplaceOrder(
   if (!row.dispute_deadline || now() > Number(row.dispute_deadline)) {
     throw new OwnerzError("dispute_window_closed", "The dispute window for this order has closed", 410);
   }
-  // Evidence is a hash only. Never accept or store the file or its key
-  // on this endpoint; a buyer-provided key is a separate scoped flow.
   let evidenceHash: string | null = null;
   if (typeof input.evidence_hash === "string" && input.evidence_hash) {
     if (!/^[a-f0-9]{128}$/i.test(input.evidence_hash)) {
@@ -749,28 +1020,55 @@ export async function disputeMarketplaceOrder(
   if (String(fresh?.status) !== "disputed") {
     throw new OwnerzError("order_not_disputable", "This order changed concurrently; retry", 409);
   }
+  const mode = String(row.payment_mode) as "public" | "private";
+  let secret: string | undefined;
+  if (mode === "private") {
+    const dec = await decryptResult(
+      env, String(row.secret_ciphertext), String(row.secret_iv),
+    ) as { secret?: string };
+    secret = dec?.secret;
+  }
   return {
     dispute_id: disputeId, order_id: orderId, status: "disputed",
     dispute_deadline: Number(row.dispute_deadline),
-    note: "Payout release is frozen for review. The downloaded file cannot be recalled; send hashes and the listing URL only, never the file or keys.",
+    dispute_call: marketplaceDisputeCall(
+      config, String(row.order_hash), mode,
+      marketplaceEvidenceFelt(evidenceHash), secret),
+    network_id: "starknet-sepolia",
+    note: "Payout is frozen for review. Sign dispute_call before the deadline so the freeze is also on-chain, then POST dispute_tx_hash here. The downloaded file cannot be recalled; send hashes and the listing URL only, never the file or keys.",
   };
 }
 
 /**
- * Operator dispute decision (route is operator-token gated). This
- * records the outcome and accounting reversals; the on-chain refund
- * or split release itself is executed via escrow (CheckoutV3 when
- * wired) and recorded with its tx hash, never by this backend alone.
+ * Operator dispute decision (route is operator-token gated). Without
+ * a transaction hash this returns the arbiter resolve_dispute
+ * calldata and records nothing: the backend never claims a refund
+ * the chain has not executed. With resolve_tx_hash it verifies
+ * DisputeResolved amounts, then records outcome + accounting.
+ * buyer_bps is 10000 (full refund, no fee) or 0 (full split);
+ * partial splits are contract-supported but backend accounting for
+ * them is not wired yet, so they are rejected rather than misbooked.
  */
 export async function resolveMarketplaceDispute(
   env: Env, disputeId: string, input: Record<string, unknown>,
+  deps: MarketplaceOrderDeps = {},
 ) {
+  const config = assertOrdersEnabled(env);
   if (!DISPUTE_ID.test(disputeId)) {
     throw new OwnerzError("dispute_not_found", "Marketplace dispute not found", 404);
   }
   const outcome = String(input.outcome ?? "");
   if (outcome !== "refund" && outcome !== "release") {
     throw new OwnerzError("invalid_input", "outcome must be refund or release");
+  }
+  const buyerBps = input.buyer_bps === undefined
+    ? (outcome === "refund" ? 10_000 : 0) : Number(input.buyer_bps);
+  if (buyerBps !== 0 && buyerBps !== 10_000) {
+    throw new OwnerzError("invalid_input",
+      "buyer_bps partial splits are not wired in backend accounting yet; use 10000 (refund) or 0 (release)", 409);
+  }
+  if ((outcome === "refund") !== (buyerBps === 10_000)) {
+    throw new OwnerzError("invalid_input", "outcome and buyer_bps disagree");
   }
   const note = typeof input.decision_note === "string"
     ? input.decision_note.slice(0, 500) : null;
@@ -783,9 +1081,35 @@ export async function resolveMarketplaceDispute(
   }
   const order = await orderRow(env, String(dispute.order_id));
   if (!order) throw new OwnerzError("order_not_found", "Marketplace order not found", 404);
+  if (String(order.status) !== "disputed" || !order.order_hash) {
+    throw new OwnerzError("order_not_disputable", `This order is ${String(order.status)}`, 409);
+  }
+  const resolveCall = marketplaceResolveDisputeCall(
+    config, String(order.order_hash), buyerBps);
+  const txHash = typeof input.resolve_tx_hash === "string" && input.resolve_tx_hash
+    ? input.resolve_tx_hash
+    : typeof input.refund_tx_hash === "string" && input.refund_tx_hash
+      ? input.refund_tx_hash : null;
+  if (!txHash) {
+    return {
+      dispute_id: disputeId, order_id: String(order.id),
+      status: "open", order_status: "disputed",
+      resolve_call: resolveCall, network_id: "starknet-sepolia",
+      note: "Sign resolve_call with the arbiter key (never in the Worker), then POST resolve_tx_hash here. Nothing was recorded yet; private-payment refunds return to the helper as payer of record and need manual rescue/re-shield.",
+    };
+  }
+  const gross = BigInt(String(order.gross_atomic));
+  const expected = buyerBps === 10_000
+    ? { buyerBps, buyerAtomic: gross, sellerAtomic: 0n, feeAtomic: 0n }
+    : {
+        buyerBps, buyerAtomic: 0n,
+        sellerAtomic: BigInt(String(order.seller_atomic)),
+        feeAtomic: BigInt(String(order.fee_atomic)),
+      };
+  verifyDisputeResolvedReceipt(
+    await fetchOrderReceipt(env, txHash, deps), txHash, config,
+    String(order.order_hash), expected);
   const ts = now();
-  const refundTx = typeof input.refund_tx_hash === "string"
-    && /^0x[0-9a-fA-F]{1,64}$/.test(input.refund_tx_hash) ? input.refund_tx_hash : null;
   const statements = [
     env.DB.prepare(
       "UPDATE marketplace_disputes SET status = ?, decision_note = ?, decided_at = ? WHERE id = ? AND status = 'open'",
@@ -795,10 +1119,12 @@ export async function resolveMarketplaceDispute(
           `UPDATE marketplace_orders
               SET status = 'refunded', refunded_at = ?, refund_tx_hash = ?
             WHERE id = ? AND status = 'disputed'`,
-        ).bind(ts, refundTx, String(order.id))
+        ).bind(ts, txHash, String(order.id))
       : env.DB.prepare(
-          "UPDATE marketplace_orders SET status = 'paid_hold' WHERE id = ? AND status = 'disputed'",
-        ).bind(String(order.id)),
+          `UPDATE marketplace_orders
+              SET status = 'released', released_at = ?, release_tx_hash = ?
+            WHERE id = ? AND status = 'disputed'`,
+        ).bind(ts, txHash, String(order.id)),
   ];
   if (outcome === "refund" && order.gross_atomic) {
     statements.push(
@@ -828,31 +1154,56 @@ export async function resolveMarketplaceDispute(
     dispute_id: disputeId, order_id: String(order.id),
     status: outcome === "refund" ? "upheld_refund" : "rejected",
     order_status: String(fresh?.status),
+    resolve_tx_hash: txHash,
     note: outcome === "refund"
-      ? "Refund recorded with split accounting reversed (fee not taken). On-chain refund executes via escrow; private-payment refunds return to the helper as payer of record and need manual rescue/re-shield."
-      : "Dispute rejected; payout hold resumes until the dispute deadline, then release can be recorded.",
+      ? "On-chain refund verified; split accounting reversed (fee not taken). Private-payment refunds return to the helper as payer of record and need manual rescue/re-shield."
+      : "On-chain split verified after dispute rejection; seller and fee recipient were paid by the escrow.",
   };
 }
 
-/** Operator records escrow release after the dispute window closes. */
+/**
+ * Operator release path. Without release_tx_hash returns the
+ * authorize (arbiter) + execute_split (anyone) calldata once the
+ * buyer confirmed or the dispute deadline passed; with the
+ * execute_split tx hash verifies SplitExecuted exact amounts and
+ * only then records released.
+ */
 export async function releaseMarketplaceOrder(
   env: Env, orderId: string, input: Record<string, unknown>,
+  deps: MarketplaceOrderDeps = {},
 ) {
+  const config = assertOrdersEnabled(env);
   const row = await orderRow(env, orderId);
   if (!row) throw new OwnerzError("order_not_found", "Marketplace order not found", 404);
   if (String(row.status) === "released") {
     return { order_id: orderId, status: "released", already_released: true };
   }
-  if (String(row.status) !== "paid_hold") {
+  if (String(row.status) !== "paid_hold" || !row.order_hash) {
     throw new OwnerzError("order_not_releasable", `This order is ${String(row.status)}`, 409);
   }
   if (row.dispute_deadline && now() <= Number(row.dispute_deadline)
-      && input.buyer_confirmed !== true) {
+      && !row.buyer_confirmed_at && input.buyer_confirmed !== true) {
     throw new OwnerzError("dispute_window_open",
-      "Payout stays held until the dispute deadline unless the buyer confirmed delivery", 409);
+      "Payout stays held until the dispute deadline unless the buyer confirmed delivery on-chain", 409);
   }
-  const txHash = typeof input.release_tx_hash === "string"
-    && /^0x[0-9a-fA-F]{1,64}$/.test(input.release_tx_hash) ? input.release_tx_hash : null;
+  const calls = marketplaceReleaseCalls(config, String(row.order_hash));
+  const txHash = typeof input.release_tx_hash === "string" && input.release_tx_hash
+    ? input.release_tx_hash : null;
+  if (!txHash) {
+    return {
+      order_id: orderId, status: "paid_hold",
+      split: orderView(row, "").split,
+      release_calls: calls, network_id: "starknet-sepolia",
+      note: "Sign authorize_release with the arbiter key (never in the Worker), then execute_split from any account, then POST the execute_split tx hash as release_tx_hash. Nothing was recorded yet.",
+    };
+  }
+  verifySplitExecutedReceipt(
+    await fetchOrderReceipt(env, txHash, deps), txHash, config,
+    String(row.order_hash), {
+      seller: String(row.seller_address), token: String(row.token_address),
+      sellerAtomic: BigInt(String(row.seller_atomic)),
+      feeAtomic: BigInt(String(row.fee_atomic)),
+    });
   const updated = await env.DB.prepare(
     `UPDATE marketplace_orders SET status = 'released', released_at = ?, release_tx_hash = ?
       WHERE id = ? AND status = 'paid_hold'`,
@@ -861,7 +1212,8 @@ export async function releaseMarketplaceOrder(
     order_id: orderId,
     status: updated.meta.changes ? "released" : String(row.status),
     split: orderView(row, "").split,
-    note: "Release recorded against the order split snapshot (97.9% seller / 2.1% Ownerz accounting; on-chain split executes via CheckoutV3 when wired).",
+    release_tx_hash: txHash,
+    note: "On-chain split verified: 97.9% seller / 2.1% Ownerz fee recipient, paid by the CheckoutV3 escrow exactly once.",
   };
 }
 

@@ -136,6 +136,7 @@ const SIDEBAR_LINKS = [
   ["/agent", "Private agent"],
   ["/chats", "Private chats"],
   ["/vault", "Secret Vault"],
+  ["/projects", "Project Memory"],
   ["/marketplace", "Marketplace"],
   ["/blind-relay", "Blind Relay"],
   ["/trade", "Trade room"],

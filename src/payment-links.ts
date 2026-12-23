@@ -229,6 +229,23 @@ export async function getPublicPaymentLink(env: Env, linkId: string, origin: str
  * intent slot so two payers cannot both pay the same link; the slot frees
  * when the intent expires unpaid.
  */
+
+/**
+ * Marketplace order placeholder links must never be paid through the
+ * generic CheckoutV2 payment-link flow: that escrow pays one
+ * beneficiary 100% and would bypass the CheckoutV3 split/dispute
+ * escrow. Orders pay only via /api/marketplace/orders/:id/intent.
+ */
+async function assertNotMarketplaceOrderLink(env: Env, linkId: string) {
+  const order = await env.DB.prepare(
+    "SELECT id FROM marketplace_orders WHERE payment_link_id = ? LIMIT 1",
+  ).bind(linkId).first<Record<string, unknown>>().catch(() => null);
+  if (order) {
+    throw new OwnerzError("marketplace_order_link",
+      "This link belongs to a marketplace order and cannot be paid as a payment link. Use the order intent endpoint with the claim token; no funds moved.", 409);
+  }
+}
+
 export async function createPaymentLinkIntent(
   env: Env,
   linkId: string,
@@ -236,6 +253,7 @@ export async function createPaymentLinkIntent(
 ) {
   const row = await getLinkRow(env, linkId);
   if (!row) throw new OwnerzError("payment_link_not_found", "Payment link not found", 404);
+  await assertNotMarketplaceOrderLink(env, linkId);
   // A link can only be paid on its own network; the intent, token,
   // checkout contract and calldata all come from that network.
   const linkNetwork = assertObjectNetwork(row);
@@ -336,6 +354,7 @@ export async function releasePaymentLinkIntent(
 ) {
   const row = await getLinkRow(env, linkId);
   if (!row) throw new OwnerzError("payment_link_not_found", "Payment link not found", 404);
+  await assertNotMarketplaceOrderLink(env, linkId);
   const intentId = String(input.intent_id ?? "");
   const payerAddress = normalizeStarknetAddressOrNull(String(input.payer_address ?? ""));
   const intent = await env.DB.prepare(
@@ -374,6 +393,7 @@ export async function verifyPaymentLink(
 ) {
   const row = await getLinkRow(env, linkId);
   if (!row) throw new OwnerzError("payment_link_not_found", "Payment link not found", 404);
+  await assertNotMarketplaceOrderLink(env, linkId);
   const intentId = String(input.intent_id ?? "");
   const intent = await env.DB.prepare(
     "SELECT * FROM payment_intents WHERE id = ? AND payment_link_id = ?",
