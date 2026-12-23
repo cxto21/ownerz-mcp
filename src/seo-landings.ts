@@ -10,6 +10,7 @@ import { navbarHtml, footerHtml, NAVBAR_CSS } from "./navbar";
 const INTENT: Record<string, { slug: string; h1: string; query: string }> = {
   mp4_to_mp3: { slug: "convert-mp4-to-mp3", h1: "Convert MP4 to MP3 online, free", query: "convert mp4 to mp3" },
   pdf_to_text: { slug: "pdf-to-text", h1: "Extract text from a PDF online", query: "pdf to text" },
+  invoice_pdf: { slug: "invoice-pdf-generator", h1: "Invoice PDF generator", query: "invoice pdf generator" },
   text_to_pdf: { slug: "text-to-pdf", h1: "Convert text to PDF online", query: "text to pdf" },
   markdown_to_pdf: { slug: "markdown-to-pdf", h1: "Convert Markdown to PDF online", query: "markdown to pdf" },
   pdf_to_markdown: { slug: "pdf-to-markdown", h1: "Convert PDF to Markdown online", query: "pdf to markdown" },
@@ -28,6 +29,7 @@ const INTENT: Record<string, { slug: string; h1: string; query: string }> = {
   json_validate_repair: { slug: "json-validator", h1: "Validate and repair JSON online, free", query: "json validator" },
   summarize: { slug: "summarize-text-online", h1: "Summarize text online", query: "text summarizer" },
   wikipedia_search: { slug: "wikipedia-search", h1: "Search Wikipedia, free", query: "wikipedia search" },
+  file_reputation: { slug: "file-hash-reputation-check", h1: "File hash reputation check, free", query: "sha256 malware hash check" },
   cert_search: { slug: "certificate-transparency-search", h1: "Certificate transparency search, free", query: "certificate transparency search" },
   proton_translate: { slug: "private-translate", h1: "Translate text privately with Proton Lumo", query: "private translator" },
   private_agent: { slug: "private-ai-agent", h1: "Private AI agent chat with Proton Lumo", query: "private ai agent" },
