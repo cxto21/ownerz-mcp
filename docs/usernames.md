@@ -51,7 +51,7 @@ A private bearer username credential:
 - HTTP: `GET /api/usernames/check/<name>`, `POST/GET /api/usernames`,
   `GET /api/usernames/<name>`, `POST /api/usernames/<name>/challenge`,
   `POST /api/usernames/<name>/verify`.
-- MCP: `check_username`, `register_username`, `resolve_username`,
+- MCP: `check_username`, `username_registration_challenge`, `register_username`, `resolve_username`,
   `list_usernames`.
 - Private channels: a member may optionally prove this `@username`
   inside a channel by signing a channel+member-bound challenge;
@@ -60,3 +60,5 @@ A private bearer username credential:
   the channel default; opting in lets the server see that the name
   joined that channel, never a wallet. See
   `docs/private-channels.md`.
+
+Registration requires proof of possession: call `username_registration_challenge` (MCP) or `POST /api/usernames/registration-challenge`, sign `sign_this` locally with the ECDSA P-256 private key (and ML-DSA-44 private key for a dual credential), then register with `challenge_id`, `signature_base64`, and `pqc_signature_base64` when dual. Private keys never reach Ownerz.
