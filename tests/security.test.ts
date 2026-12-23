@@ -142,7 +142,7 @@ describe("security rate limits and audit", () => {
     await expect(consumeRateLimit(env, { ...input, now: 180 })).resolves.toMatchObject({ allowed: true, remaining: 1 });
     const stored = db.prepare("SELECT subject_hash FROM rate_limit_buckets LIMIT 1").get() as { subject_hash: string };
     expect(stored.subject_hash).not.toContain("acct_1");
-    expect(stored.subject_hash).toHaveLength(64);
+    expect(stored.subject_hash).toHaveLength(128);
   });
 
   it("allowlists audit metadata and drops content or credentials", async () => {
