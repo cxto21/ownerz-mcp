@@ -154,3 +154,36 @@ describe("hosted encrypted memory", () => {
     expect(html).toContain("/api/hosted-memory/extend");
   });
 });
+
+describe("hosted memory network isolation (CFO P0)", () => {
+  it("Sepolia-funded memory is invisible on mainnet; legacy rows are Sepolia-only", async () => {
+    const { env, db } = makeEnv();
+    const mainnetAuth = { ...auth, network: "starknet-mainnet" } as AuthContext;
+    const stored = await rememberHosted(env, auth, {
+      text: "sepolia only note", retention_days: 30, idempotency_key: "net-1",
+    }) as any;
+    expect(stored.network).toBe("starknet-sepolia");
+    expect((await listHostedMemories(env, mainnetAuth)).count).toBe(0);
+    expect((await hostedMemoryNotifications(env, mainnetAuth)).total_memories).toBe(0);
+    await expect(recallHosted(env, mainnetAuth, { memory_id: stored.memory_id }))
+      .rejects.toMatchObject({ code: "memory_not_found" });
+    await expect(extendHostedMemory(env, mainnetAuth, { memory_id: stored.memory_id, days: 30 }))
+      .rejects.toMatchObject({ code: "memory_not_found" });
+    await expect(forgetHosted(env, mainnetAuth, { memory_id: stored.memory_id }))
+      .rejects.toMatchObject({ code: "memory_not_found" });
+    // Same idempotency key on mainnet is not a replay of the Sepolia row:
+    // it tries to charge the (empty) mainnet balance instead.
+    await expect(rememberHosted(env, mainnetAuth, {
+      text: "sepolia only note", retention_days: 30, idempotency_key: "net-1",
+    })).rejects.toMatchObject({ code: "insufficient_balance" });
+    // Legacy row without a network field: Sepolia-visible, mainnet-blind.
+    const row = db.prepare("SELECT ciphertext FROM hosted_memories").get() as Record<string, unknown>;
+    const legacy = JSON.parse(String(row.ciphertext));
+    delete legacy.network;
+    db.prepare("UPDATE hosted_memories SET ciphertext = ?").run(JSON.stringify(legacy));
+    expect((await listHostedMemories(env, auth)).count).toBe(1);
+    expect((await listHostedMemories(env, mainnetAuth)).count).toBe(0);
+    const recalled = await recallHosted(env, auth, { memory_id: stored.memory_id }) as any;
+    expect(recalled.text).toBe("sepolia only note");
+  });
+});
