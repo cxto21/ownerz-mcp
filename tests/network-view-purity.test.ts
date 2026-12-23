@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { navbarHtml, NAVBAR_CSS } from "../src/navbar";
 import { NETWORK_VIEW_SCRIPT } from "../src/network-view";
-import { pricingPage } from "../src/pages";
+import { pricingPage, privacyPage, termsPage } from "../src/pages";
 import { readPoolFee } from "../src/payments";
 
 // Owner criterion 2026-12-22: MAINNET selected => nothing Sepolia
@@ -44,6 +44,14 @@ describe("network view purity", () => {
     const html = pricingPage({ origin: "https://ownerz.naiamstudio.com" });
     expect(html).toContain('card" data-net-only="sepolia"><span class="badge">Start');
     expect(html).toContain('card" data-net-only="mainnet"><span class="badge">Mainnet');
+  });
+
+
+  it("legal pages are not exempt from network purity", () => {
+    for (const html of [termsPage(), privacyPage()]) {
+      expect(html).not.toContain(' data-net-exempt>');
+      expect(html).toContain("__ownerzApplyNetworkView");
+    }
   });
 
   it("pool fee reads the selected network, never Sepolia data in mainnet", async () => {
