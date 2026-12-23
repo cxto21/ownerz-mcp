@@ -13,7 +13,9 @@ import {
   MARKETPLACE_V3_SEPOLIA_FEE_RECIPIENT, MARKETPLACE_V3_SEPOLIA_HELPER,
   MARKETPLACE_V3_SEPOLIA_POOL,
 } from "../src/marketplace-checkout-v3";
-import { createPaymentLinkIntent } from "../src/payment-links";
+import { createPaymentLink, createPaymentLinkIntent, quotePaymentLinkAsset } from "../src/payment-links";
+import { getPublicPaidFileUnlock, quotePaidFileUnlockAsset } from "../src/paid-file-unlock";
+import { listMarketplace } from "../src/marketplace";
 import { PAYMENT_TEST_FIXTURES } from "../src/payments";
 import type { AuthContext, Env } from "../src/types";
 
@@ -71,7 +73,7 @@ function makeEnv(withV3 = true) {
     "0016_private_channels.sql", "0017_private_channel_files_payments.sql",
     "0028_channel_token_gate.sql", "0029_privacy_bridge_intents.sql",
     "0036_objects_by_network.sql", "0044_marketplace_blind_relay.sql",
-    "0045_marketplace_orders.sql", "0048_marketplace_checkout_v3.sql", "0051_marketplace_listing_age_extension.sql",
+    "0045_marketplace_orders.sql", "0048_marketplace_checkout_v3.sql", "0051_marketplace_listing_age_extension.sql", "0052_marketplace_accepted_assets.sql", "0053_marketplace_order_accepted_assets.sql",
   ]) db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   const ts = Math.floor(Date.now() / 1000);
   db.prepare("INSERT INTO accounts (id, wallet_address, balance_credits, reserved_credits, spent_credits, created_at) VALUES (?, ?, 500, 0, 0, ?)")
@@ -170,7 +172,10 @@ async function rpcCall(contract: string, entrypoint: string, calldata: string[])
   if (entrypoint === "helper") return [helper];
   if (entrypoint === "fee_recipient") return [MARKETPLACE_V3_SEPOLIA_FEE_RECIPIENT];
   if (entrypoint === "get_policy") {
-    return ["0xd2", "0x2a300", "0x174876e800", "0x0", "0x1"];
+    // Policy 11 (STRK, 18 decimals) cap must cover whole-token amounts.
+    return calldata[0] === "0xb"
+      ? ["0xd2", "0x2a300", "0x56bc75e2d63100000", "0x0", "0x1"]
+      : ["0xd2", "0x2a300", "0x174876e800", "0x0", "0x1"];
   }
   if (entrypoint === "is_token_allowed") return ["0x1"];
   if (entrypoint === "escrow") return [escrow];
@@ -458,6 +463,88 @@ describe("marketplace orders", () => {
     ).get(order.order_id) as any;
     expect(row.claim_intent_id).toBeNull();
     expect(row.order_hash).toBeNull();
+  });
+
+  it("multi-asset: seller accepts USDC+STRK, buyer chooses, exact quote before pay", async () => {
+    const { env, db, auth } = makeEnv();
+    const now = Math.floor(Date.now() / 1000);
+    (env as any).KV = { get: async () => JSON.stringify({
+      rateUsd: 0.5, source: "test", sources: ["test"], fetchedAt: now,
+      expiresAt: now + 60, stale: false, bufferBps: 100,
+    }), put: async () => undefined };
+    const { unlockId } = await makeListing(env, auth, {
+      accepted_assets: ["STRK", "USDC"], idempotency_key: "multi-asset-1",
+    });
+    const view = await getPublicPaidFileUnlock(env, unlockId, ORIGIN) as any;
+    expect(view).toMatchObject({ accepted_assets: ["USDC", "STRK"], price_usd: 10 });
+    const listed = await listMarketplace(env, "", "starknet-sepolia") as any;
+    expect(listed.items[0]).toMatchObject({
+      accepted_assets: ["USDC", "STRK"], price_usd: 10,
+      price_display: "$10.00 USD \u00b7 pay in USDC or STRK",
+    });
+    // Buyer must choose; no silent default when seller accepts both.
+    await expect(createMarketplaceOrder(env, unlockId, {}, ORIGIN))
+      .rejects.toMatchObject({ code: "asset_required" });
+    await expect(createMarketplaceOrder(env, unlockId, { asset: "ETH" }, ORIGIN))
+      .rejects.toMatchObject({ code: "asset_not_accepted" });
+    // Failed choices reserved no slot.
+    const row = db.prepare(
+      "SELECT sales_reserved FROM paid_file_unlocks WHERE id = ?").get(unlockId) as any;
+    expect(Number(row.sales_reserved)).toBe(0);
+    // Exact quotes: USDC 1:1, STRK = 10/0.5 * 1.01 = 20.2 STRK.
+    const qUsdc = await quotePaidFileUnlockAsset(env, unlockId, { asset: "USDC" }) as any;
+    expect(qUsdc).toMatchObject({ asset: "USDC", amount_atomic: "10000000", price_usd: 10 });
+    const qStrk = await quotePaidFileUnlockAsset(env, unlockId, { asset: "STRK" }) as any;
+    expect(qStrk.asset).toBe("STRK");
+    expect(BigInt(qStrk.amount_atomic)).toBe(20200000000000000000n);
+    expect(qStrk.note).toContain("1%");
+    // STRK order + private intent; asset cannot switch at intent time.
+    const order = await createMarketplaceOrder(env, unlockId, { asset: "STRK" }, ORIGIN) as any;
+    expect(order).toMatchObject({
+      currency: "STRK", asset: "STRK", accepted_assets: ["USDC", "STRK"], price_usd: 10,
+    });
+    await expect(createMarketplaceOrderIntent(env, order.order_id,
+      { claim_token: order.claim_token, payer_address: BUYER_A, mode: "private", asset: "USDC" },
+      { rpcCall })).rejects.toMatchObject({ code: "asset_not_accepted" });
+    const intent = await createMarketplaceOrderIntent(env, order.order_id,
+      { claim_token: order.claim_token, payer_address: BUYER_A, mode: "private", asset: "STRK" },
+      { rpcCall }) as any;
+    expect(intent).toMatchObject({ asset: "STRK", price_usd: 10, policy_id: 11 });
+    expect(BigInt(intent.amount_atomic)).toBe(20200000000000000000n);
+    // USDC order on same listing, public intent exact 10 USDC.
+    const orderUsdc = await createMarketplaceOrder(env, unlockId, { asset: "USDC" }, ORIGIN) as any;
+    const intentUsdc = await createMarketplaceOrderIntent(env, orderUsdc.order_id,
+      { claim_token: orderUsdc.claim_token, payer_address: BUYER_B, mode: "public" },
+      { rpcCall }) as any;
+    expect(intentUsdc).toMatchObject({ asset: "USDC", amount_atomic: "10000000", policy_id: 1 });
+    // Single-asset seller: other asset rejected, omitted asset defaults to it.
+    const single = await makeListing(env, auth, {
+      accepted_assets: ["STRK"], idempotency_key: "multi-asset-single",
+    });
+    await expect(createMarketplaceOrder(env, single.unlockId, { asset: "USDC" }, ORIGIN))
+      .rejects.toMatchObject({ code: "asset_not_accepted" });
+    const singleOrder = await createMarketplaceOrder(env, single.unlockId, {}, ORIGIN) as any;
+    expect(singleOrder.currency).toBe("STRK");
+    // Fixed amount_token cannot be multi-asset.
+    await expect(makeListing(env, auth, {
+      amount_usd: undefined, amount_token: "6", accepted_assets: ["USDC", "STRK"],
+      idempotency_key: "multi-asset-fixed",
+    })).rejects.toMatchObject({ code: "invalid_assets" });
+    // Payment link multi-asset + quote + buyer choice at intent.
+    const link = await createPaymentLink(env, auth, {
+      amount_usd: 5, accepted_assets: ["USDC", "STRK"], mode: "both",
+    }, ORIGIN) as any;
+    expect(link).toMatchObject({ accepted_assets: ["USDC", "STRK"], price_usd: 5 });
+    const linkId = link.url.split("/pay/")[1];
+    const lq = await quotePaymentLinkAsset(env, linkId, { asset: "STRK" }) as any;
+    expect(BigInt(lq.amount_atomic)).toBe(10100000000000000000n);
+    await expect(createPaymentLinkIntent(env, linkId,
+      { payer_address: BUYER_A, mode: "public" }))
+      .rejects.toMatchObject({ code: "asset_required" });
+    const linkIntent = await createPaymentLinkIntent(env, linkId,
+      { payer_address: BUYER_A, mode: "private", asset: "STRK" }) as any;
+    expect(linkIntent.asset).toBe("STRK");
+    expect(BigInt(linkIntent.amount_atomic)).toBe(10100000000000000000n);
   });
 
   it("migration and routes are wired", () => {
