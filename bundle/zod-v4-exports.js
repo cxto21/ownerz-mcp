@@ -51,7 +51,7 @@ export {
   getDiscriminatedOption,
 } from "./zod-core-exports.js";
 export { toJSONSchema } from "../node_modules/zod/v4/core/json-schema-processors.js";
-export { fromJSONSchema } from "../node_modules/zod/v4/classic/from-json-schema.js";
+export const fromJSONSchema = () => { throw new Error("fromJSONSchema is not bundled in Ownerz"); };
 export { deepPartial } from "../node_modules/zod/v4/classic/deep-partial.js";
 // Types and values both, from one module (mirrors upstream).
 export { input, output } from "../node_modules/zod/v4/classic/in-out.js";

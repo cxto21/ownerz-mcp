@@ -7,6 +7,8 @@
 // mode is shown as such, never guessed.
 import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
+import { TOOLS } from "./catalog";
+import { projectAgentCardSkill } from "./tool-projections";
 import { canonicalStarknetFelt, starknetContractExplorerLinks, starknetTxExplorerLinks, type ExplorerLink } from "./explorer-links";
 
 export type AgentNetwork = "sepolia" | "mainnet";
@@ -133,12 +135,15 @@ export function ownerzAgentCard(origin: string): Record<string, unknown> {
     capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false },
     defaultInputModes: ["text/plain", "application/json"],
     defaultOutputModes: ["text/plain", "application/json"],
-    skills: OWNERZ_AGENT.skills.map((s) => ({
-      id: s.id, name: s.name, description: s.description, tags: [...s.tags],
-      examples: s.id === "discover_agents"
-        ? ["List the newest Starknet Sepolia agents and their payment modes"]
-        : undefined,
-    })),
+    skills: [
+      ...OWNERZ_AGENT.skills.map((s) => ({
+        id: s.id, name: s.name, description: s.description, tags: [...s.tags],
+        examples: s.id === "discover_agents"
+          ? ["List the newest Starknet Sepolia agents and their payment modes"]
+          : undefined,
+      })),
+      ...TOOLS.map((tool) => projectAgentCardSkill(tool)),
+    ],
     securitySchemes: {
       bearer: { type: "http", scheme: "bearer", description: "Ownerz API key or MCP OAuth token; only needed for paid tools, discovery is public." },
     },

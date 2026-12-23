@@ -45,6 +45,13 @@ describe("bundle-slim aliases", () => {
     }
   });
 
+  it("never embeds PNGs or converts JSON Schema back to zod (stubbed in bundle)", () => {
+    for (const { path, text } of sources) {
+      expect(text, path).not.toContain("embedPng");
+      expect(text, path).not.toContain("fromJSONSchema");
+    }
+  });
+
   it("keeps the alias map in both wrangler configs", () => {
     for (const name of ["wrangler.jsonc", "wrangler.example.jsonc"]) {
       const config = readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
@@ -53,6 +60,7 @@ describe("bundle-slim aliases", () => {
       expect(config, name).toContain(
         '"@pdf-lib/standard-fonts": "./bundle/standard-fonts-slim.js"',
       );
+      expect(config, name).toContain('"@pdf-lib/upng": "./bundle/upng-slim.js"');
     }
   });
 });
