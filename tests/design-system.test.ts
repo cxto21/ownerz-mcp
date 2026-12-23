@@ -196,6 +196,25 @@ describe("original Ownerz design system", () => {
     expect(blind).toContain(".br button{width:auto;margin-top:12px;padding:13px 18px;background:#eef3ff;color:#050812");
     expect(blind).toContain(".br button:disabled{background:#8fa0c4;color:#050812");
   });
+  it("sidebar alignment is identical on every route, never centered by page nav CSS", () => {
+    // Regression (owner, 2026-12-23): /pricing, /developers, /status
+    // and /support showed sidebar links centered ("align middle")
+    // while home showed them left/full-width. pages.ts carries a
+    // generic `nav{align-items:center;justify-content:flex-end}`
+    // rule that leaked into the sidebar <nav>; measured at 1440px
+    // the first link sat at x=93/w=92 there vs x=20/w=237 on home,
+    // with line-height 21.6px/font-weight 600 vs normal/400. The
+    // shared sidebar rules now pin alignment, line-height and
+    // weight so no page-level nav rule can move it.
+    expect(DESIGN_SYSTEM_CSS).toContain(
+      ".ownerz-sidebar nav{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:2px}",
+    );
+    expect(DESIGN_SYSTEM_CSS).toContain("line-height:normal;text-align:left}");
+    expect(DESIGN_SYSTEM_CSS).toContain("font-weight:400;line-height:normal;letter-spacing:.14em;text-transform:uppercase;text-align:left");
+    expect(DESIGN_SYSTEM_CSS).toContain(
+      ".ownerz-bottomnav{align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:0;line-height:normal}",
+    );
+  });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
     expect(NAVBAR_CSS).toContain("header.brand{position:sticky;top:0");

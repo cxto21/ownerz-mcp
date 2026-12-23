@@ -76,11 +76,14 @@ header.brand{top:0!important;padding:6px 14px!important;border-radius:0!importan
 header.brand img{width:138px!important;height:42px!important;object-fit:contain}
 .ownerz-burger{display:none;background:none;border:1px solid rgba(91,112,168,.45);color:#eef3ff;border-radius:2px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;cursor:pointer;flex:none;align-items:center;justify-content:center}.ownerz-burger-icon{display:block;width:22px;height:22px;margin:auto;flex:none}.ownerz-bottomnav .ownerz-burger-icon{width:20px;height:20px}
 /* Sidebar: specific on desktop, drawer on mobile */
-.ownerz-sidebar{position:fixed;left:0;top:56px;bottom:0;width:232px;overflow-y:auto;background:rgba(5,8,18,.92);backdrop-filter:blur(18px);border-right:1px solid rgba(91,112,168,.3);padding:18px 16px 30px;z-index:55;scrollbar-width:thin}
+.ownerz-sidebar{position:fixed;left:0;top:56px;bottom:0;width:232px;overflow-y:auto;background:rgba(5,8,18,.92);backdrop-filter:blur(18px);border-right:1px solid rgba(91,112,168,.3);padding:18px 16px 30px;z-index:55;scrollbar-width:thin;line-height:normal;text-align:left}
 .ownerz-sidebar .side-sec{padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid rgba(91,112,168,.2)}
 .ownerz-sidebar .side-kick{font-family:var(--font-mono);color:rgba(153,176,255,.95);font-size:10px;letter-spacing:.28em;text-transform:uppercase;margin:0 0 10px}
-.ownerz-sidebar nav{display:flex;flex-direction:column;gap:2px}
-.ownerz-sidebar nav a{color:rgba(210,221,247,.8);text-decoration:none;font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:9px 10px;border:1px solid transparent;border-radius:2px}
+/* Explicit alignment: page-level generic nav rules with
+   align-items:center / justify-content:flex-end (pages.ts) must
+   never center the sidebar links; identical on every route. */
+.ownerz-sidebar nav{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:2px}
+.ownerz-sidebar nav a{color:rgba(210,221,247,.8);text-decoration:none;font-family:var(--font-mono);font-size:11px;font-weight:400;line-height:normal;letter-spacing:.14em;text-transform:uppercase;text-align:left;padding:9px 10px;border:1px solid transparent;border-radius:2px}
 .ownerz-sidebar nav a:hover{color:#fff;border-color:rgba(91,112,168,.4)}
 .ownerz-sidebar nav a[aria-current="page"]{color:#fff;background:rgba(112,145,255,.13);border-color:rgba(153,176,255,.55);box-shadow:inset 3px 0 0 rgba(153,176,255,.95)}
 .ownerz-sidebar .side-row{display:flex;justify-content:space-between;gap:12px;font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7180a2;padding:5px 0}
@@ -553,4 +556,7 @@ export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWN
 @media(max-width:640px){.nav-connect{padding:9px 8px;font-size:11px}header.brand .wallet-cluster{gap:5px}header.brand .credits-pill{padding:6px 7px}}
 
 header.brand .wallet-cluster{grid-area:credits;display:flex;align-items:center;gap:8px;justify-self:end}
+/* Bottom nav is a <nav> too: page-level generic nav rules must not
+   shift it; identical on every route. */
+.ownerz-bottomnav{align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:0;line-height:normal}
 ` + OWNERZ_V11_CSS;
