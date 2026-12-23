@@ -640,7 +640,7 @@ describe("private STRK20 top-up intent flow (mock D1 + mock receipt)", () => {
     expect(row.helper_address).toBe(F.helperAddress);
     expect(row.intent_commitment).toBe(intent.intent_commitment);
     expect(String(row.secret_ciphertext).length).toBeGreaterThan(20);
-    expect(String(row.secret_hash)).toMatch(/^[0-9a-f]{64}$/);
+    expect(String(row.secret_hash)).toMatch(/^[0-9a-f]{128}$/);
     expect(serialized).not.toContain(String(row.secret_ciphertext));
   });
 
