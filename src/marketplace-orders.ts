@@ -166,6 +166,17 @@ function orderView(row: Row, origin: string) {
     currency: String(row.currency),
     reference_cents: Number(row.reference_cents),
     split,
+    fee_snapshot: split ? {
+      gross_atomic: split.gross_atomic,
+      fee_atomic: split.fee_atomic,
+      net_atomic: split.seller_atomic,
+      fee_bps: Number(row.take_rate_bps),
+      seller_percent: split.seller_percent,
+      ownerz_percent: split.ownerz_percent,
+      currency: String(row.currency),
+      immutable: true,
+      snapshot_at: "order_creation",
+    } : null,
     split_note: split
       ? "97.9% seller / 2.1% Ownerz, enforced on-chain by Sepolia CheckoutV3 policy at execute_split."
       : "Exact atomic amount is quoted at payment intent time; the 97.9/2.1 split is bound into the CheckoutV3 order commitment before payment.",
