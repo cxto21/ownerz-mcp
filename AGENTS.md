@@ -114,6 +114,15 @@ dependency — not Ownerz — is the only thing left to upgrade.
 - Use original Ownerz branding assets. Do not reinvent the logo.
   Title: "Ownerz - Post Quantum Sovereign".
 
+**Criterion: network-view purity (owner, 2026-12-22).** When MAINNET
+is selected, nothing Sepolia/testnet-related is visible anywhere;
+when Sepolia is selected, nothing mainnet-related is visible. The
+only exceptions are the network selector control itself and
+object-bound pages (sign/channel/claim) that must name the object's
+network for signing safety. Legal pages are not exempt. Guarded by
+`tests/network-view-purity.test.ts`; the client filter lives in
+`src/network-view.ts`.
+
 ## Delivery standard
 
 - **Commit and push before deploying, never deploy direct.**
