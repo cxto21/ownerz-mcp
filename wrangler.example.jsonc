@@ -86,6 +86,17 @@
       "id": "replace-with-your-kv-namespace-id"
     }
   ],
+  // Blind Relay Durable Object (ciphertext-only job relay, one
+  // instance per account). SQLite-backed; tag v1 is the first DO
+  // migration, never edit a shipped tag.
+  "durable_objects": {
+    "bindings": [
+      { "name": "BLIND_RELAY", "class_name": "BlindRelayDO" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["BlindRelayDO"] }
+  ],
   "images": { "binding": "IMAGES" },
   "ai": { "binding": "AI" },
   "browser": { "binding": "BROWSER" },
