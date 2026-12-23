@@ -61,7 +61,19 @@ This is **key escrow, not end-to-end encryption against Ownerz**.
   `POST|GET /api/paid-file-unlocks`, `GET /api/unlock/<id>`,
   `POST /api/unlock/<id>/intent|verify|download`.
 - MCP: `create_paid_file_unlock` (agent encrypts client-side and sends
-  ciphertext chunks + `file_key_base64`), `list_paid_file_unlocks`.
+  ciphertext chunks + `file_key_base64`), `list_paid_file_unlocks`,
+  `list_marketplace`, `quote_extend_paid_file_unlock`,
+  `extend_paid_file_unlock`.
+- Extend before expiry: +1/+7/+30 days, added size x time plus
+  2 credits/day listed premium, no creation base fee, 90-day horizon
+  cap, idempotency-key exactly-once. HTTP
+  `POST /api/marketplace/listings/<id>/extend/quote|extend`; seller
+  buttons live in `/marketplace` under Your listings. Extensions
+  preserve original `listed_at`; marketplace cards/API show listed
+  since, age badge, sales, disputes and reputation score
+  (20 + age up to 40 + sales up to 40 - 20/dispute, 0-100), with
+  sort newest/oldest/reputation/sales/ending_soon and age/reputation
+  filters.
 
 
 ## Optional password protection
