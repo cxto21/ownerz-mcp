@@ -18,12 +18,12 @@ import { readPoolFee } from "./payments";
 import { OG_IMAGE_KV_KEY, SITE_TITLE, webManifest } from "./site-meta";
 import { AGENT_INSTALL_MD, AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
-import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, paymentLinksPage, verifyPaymentLink, releasePaymentLinkIntent } from "./payment-links";
+import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, quotePaymentLinkAsset, paymentLinksPage, verifyPaymentLink, releasePaymentLinkIntent } from "./payment-links";
 import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
 import { buyZorSession, extendZorSession, zorAsset, zorBrowse, zorFetch, zorSessionStatus, ZOR_PACKS } from "./zor-sessions";
 import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
 import { channelGateChallenge, channelIdentityChallenge, channelPage, cleanupPrivateChannels, clearChannelIdentity, createChannelPaymentLink, createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, tokenGateStatus, uploadChannelFile, verifyChannelGate, verifyChannelIdentity } from "./private-channels";
-import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock, releasePaidFileUnlockIntent, getPublicPaidFileUnlock, listPaidFileUnlocks, quotePaidFileUnlock, quotePaidFileUnlockExtension, extendPaidFileUnlock, unlockPage, verifyPaidFileUnlock } from "./paid-file-unlock";
+import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock, releasePaidFileUnlockIntent, getPublicPaidFileUnlock, listPaidFileUnlocks, quotePaidFileUnlock, quotePaidFileUnlockAsset, quotePaidFileUnlockExtension, extendPaidFileUnlock, unlockPage, verifyPaidFileUnlock } from "./paid-file-unlock";
 import { checkUsername, listUsernames, registerUsername, resolveUsername, usernameRegistrationChallenge, usernameChallenge, usernameProfilePage, verifyUsername } from "./usernames";
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./tool-revenue";
@@ -61,7 +61,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.92";
+const VERSION = "0.32.93";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -602,6 +602,10 @@ app.get("/api/pay/:id", async (c) => {
   try { return c.json(await getPublicPaymentLink(c.env, c.req.param("id"), new URL(c.req.url).origin)); }
   catch (error) { return jsonError(error); }
 });
+app.get("/api/pay/:id/quote", async (c) => {
+  try { return c.json(await quotePaymentLinkAsset(c.env, c.req.param("id"), { asset: c.req.query("asset") ?? c.req.query("currency") })); }
+  catch (error) { return jsonError(error); }
+});
 app.post("/api/pay/:id/intent", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "payment_link_per_ip", clientIp(c.req.raw), {});
@@ -702,6 +706,10 @@ app.get("/api/paid-file-unlocks", async (c) => {
 });
 app.get("/api/unlock/:id", async (c) => {
   try { return c.json(await getPublicPaidFileUnlock(c.env, c.req.param("id"), new URL(c.req.url).origin)); }
+  catch (error) { return jsonError(error); }
+});
+app.get("/api/unlock/:id/quote", async (c) => {
+  try { return c.json(await quotePaidFileUnlockAsset(c.env, c.req.param("id"), { asset: c.req.query("asset") ?? c.req.query("currency") })); }
   catch (error) { return jsonError(error); }
 });
 app.post("/api/unlock/:id/intent", async (c) => {
@@ -2408,11 +2416,12 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_payment_link",
     {
-      description: "Create a payment link on your credential network (Starknet Sepolia or mainnet) (payout request, not a credit top-up): amount in USD or exact amount_token (e.g. 6 STRK), currency USDC/STRK, mode public/private/both (both = payer chooses; pay page shows only allowed buttons and the server enforces it), note, expiry. Returns URL and QR SVG. Payer pays the Ownerz Checkout escrow; on verified payment the payout is owed to your address and released from escrow (operator-executed, not automatic yet). No Ownerz credits are issued. Mainnet open with low caps.",
+      description: "Create a payment link on your credential network (Starknet Sepolia or mainnet) (payout request, not a credit top-up): amount in USD with accepted_assets [USDC, STRK] (payer chooses, exact token quoted before signing) or exact amount_token (e.g. 6 STRK, single asset), mode public/private/both (both = payer chooses; pay page shows only allowed buttons and the server enforces it), note, expiry. Returns URL and QR SVG. Payer pays the Ownerz Checkout escrow; on verified payment the payout is owed to your address and released from escrow (operator-executed, not automatic yet). No Ownerz credits are issued. Mainnet open with low caps.",
       inputSchema: {
         amount_usd: z.number().min(0.01).max(100).optional(),
         amount_token: z.number().positive().optional(),
         currency: z.enum(["USDC", "STRK"]).default("USDC"),
+        accepted_assets: z.array(z.enum(["USDC", "STRK"])).min(1).max(2).optional().describe("Assets seller accepts for the USD price; buyer chooses one, exact token amount quoted before signing. Default: [currency]."),
         mode: z.enum(["public", "private", "both"]).default("both"),
         note: z.string().max(140).optional(),
         expires_in_seconds: z.number().int().min(3600).max(2_592_000).default(604_800),
@@ -2670,13 +2679,14 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_paid_file_unlock",
     {
-      description: "Sell a file download gated by payment: encrypt the file client-side (AES-256-GCM 256 KiB chunks, filename/type metadata encrypted too, random 32-byte file key), send ciphertext chunks + file_key_base64; Ownerz stores ciphertext and the key wrapped by its master key (key escrow, honestly not E2E against Ownerz) and releases key+download to the buyer only after verified payment (public, private STRK20, or both as you choose). Payout goes to your address via escrow; no credits issued for the sale. You pay a storage listing fee in credits (2 + 1 per started MiB per day listed), quote via HTTP /api/paid-file-unlocks/quote. Optional password gate: derive locally with PBKDF2-HMAC-SHA-512 (random 16-byte salt, 310000 iterations), send password_salt + password_verifier=SHA-512 hex of derived key + password_iterations, never the password; only password holders can pay or download, share link and password through different channels. Returns /unlock/<id> URL and QR. Runs on your credential network; mainnet open with low caps.",
+      description: "Sell a file download gated by payment: price in USD, accepted_assets [USDC, STRK] selectable (buyer chooses, exact token amount quoted before signing, public/private), encrypt the file client-side (AES-256-GCM 256 KiB chunks, filename/type metadata encrypted too, random 32-byte file key), send ciphertext chunks + file_key_base64; Ownerz stores ciphertext and the key wrapped by its master key (key escrow, honestly not E2E against Ownerz) and releases key+download to the buyer only after verified payment (public, private STRK20, or both as you choose). Payout goes to your address via escrow; no credits issued for the sale. You pay a storage listing fee in credits (2 + 1 per started MiB per day listed), quote via HTTP /api/paid-file-unlocks/quote. Optional password gate: derive locally with PBKDF2-HMAC-SHA-512 (random 16-byte salt, 310000 iterations), send password_salt + password_verifier=SHA-512 hex of derived key + password_iterations, never the password; only password holders can pay or download, share link and password through different channels. Returns /unlock/<id> URL and QR. Runs on your credential network; mainnet open with low caps.",
       inputSchema: {
         title: z.string().min(1).max(80),
         description: z.string().max(500).optional(),
         amount_usd: z.number().min(0.01).max(100).optional(),
         amount_token: z.number().positive().optional(),
         currency: z.enum(["USDC", "STRK"]).default("USDC"),
+        accepted_assets: z.array(z.enum(["USDC", "STRK"])).min(1).max(2).optional().describe("Assets seller accepts for the USD price (e.g. [USDC, STRK]); buyer chooses one, exact token amount quoted before signing, public or private STRK20."),
         mode: z.enum(["public", "private", "both"]).default("both"),
         expires_in_seconds: z.union([z.literal(86400), z.literal(604800), z.literal(2592000)]).default(604800),
         plaintext_size: z.number().int().min(1).max(5 * 1024 * 1024),
