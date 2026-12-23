@@ -1,1 +1,136 @@
-IyBPd25lcnogbWFpbm5ldCByYWlscyBjaGVja2xpc3QgKHByZXBhcmVkLCBkaXNhYmxlZCkKClN0YXR1czogKipSYWlsIDEgZXNjcm93IHYyIGRlcGxveWVkIG9uIG1haW5uZXQgMjAyNi0xMi0yMiwgcmFpbCBzdGlsbApESVNBQkxFRC4gTm8gbWFpbm5ldCByYWlsIGlzIGVuYWJsZWQgYW5kIG5vIHJlYWwgbW9uZXkgY2FuIG1vdmUKdGhyb3VnaCBPd25lcnogeWV0LioqIE1haW5uZXQgaXMKaGFyZC1kaXNhYmxlZCBpbiBgc3JjL25ldHdvcmsudHNgLCBldmVyeSByYWlsIHN0cnVjdHVyZSBpbgpgc3JjL21haW5uZXQtcmFpbHMudHNgIGlzIGBlbmFibGVkOiBmYWxzZWAgd2l0aCBlbXB0eSBjb25maWd1cmF0aW9uCnNsb3RzLCBtYWlubmV0IHZhbHVlIGNhcHMgZGVmYXVsdCB2ZXJ5IGxvdyAoMSwwMDAgY3JlZGl0cwphY2NvdW50L2RheSwgMTAsMDAwIGdsb2JhbC9kYXksIDEsMDAwIHBlciBpbnRlbnQ7IDEwMCBjcmVkaXRzID0KVVNEIDEpLCBhbmQgYC9oZWFsdGhgIHJlcG9ydHMgdGhlIHNhbWUgc3RydWN0dXJlIHVuZGVyCmBtYWlubmV0X3JhaWxzYCAoc2xvdCBuYW1lcyBhbmQgY29uZmlndXJlZCBjb3VudHMgb25seSwgbmV2ZXIKdmFsdWVzKS4gRmlsbGluZyBhIHNsb3QgZW5hYmxlcyBub3RoaW5nLgoKRWFjaCByYWlsIG9wZW5zIG9ubHkgd2l0aCBpdHMgb3duIGV4cGxpY2l0IEV0aGFuIGFwcHJvdmFsIG5hbWluZwp0aGF0IHJhaWwsIGFmdGVyIGxlZ2FsIHJldmlldy4gT25lIGFwcHJvdmFsIG5ldmVyIGNvdmVycyB0aGUgbmV4dApyYWlsLiBDYXBzIHJpc2Ugb25seSB3aXRoIGNsZWFuIG9wZXJhdGluZyBldmlkZW5jZSBvciBhbiBhdWRpdCwKbmV2ZXIgYnkgY29uZmlnIGFsb25lLgoKIyMgU2hhcmVkIGdhdGVzIGJlZm9yZSBhbnkgcmFpbAoKLSBbIF0gTGVnYWw6IHRlcm1zLCBwcml2YWN5LCByZWZ1bmQvZGlzcHV0ZSBwb2xpY3ksIHByZXBhaWQtYmFsYW5jZQogICAgICBjdXN0b2R5LCBlbnRpdHkgdGhhdCByZWNlaXZlcyBmdW5kcywgdGF4LCBhcHBsaWNhYmxlIGNvbXBsaWFuY2UuCiAgICAgIExlZ2FsIHJldmlldyBpcyBhIGhhcmQgZ2F0ZSwgbm90IGEgZm9sbG93LXVwLgotIFsgXSBBbGVydCBkZXN0aW5hdGlvbiBjaG9zZW4gYnkgRXRoYW4sIHdlYmhvb2sgY29uZmlndXJlZAogICAgICAoYE9XTkVSWl9BTEVSVFNfRU5BQkxFRGAgKyBgT1dORVJaX0FMRVJUX1dFQkhPT0tfVVJMYCArIHRva2VuKSwKICAgICAgdGVzdCBhbGVydCByZWNlaXZlZC4gVG9kYXkgYWxlcnRzIGFyZSBkcnktcnVuOiBub2JvZHkgaXMgcGFnZWQuCi0gWyBdIEJhY2t1cC9yZXN0b3JlIGRyaWxsIG9uIGEgcHJvZHVjdGlvbiBjb3B5IHJlY29yZGVkIChzZWUKICAgICAgYGRvY3Mvb3BlcmF0aW9ucy5tZGAsIGRyaWxsIGxvZykgYW5kIGEgcmVjdXJyaW5nIGJhY2t1cCBjYWRlbmNlCiAgICAgIHdpdGggYSBkZWFkIG1hbidzIHN3aXRjaCBkZWNpZGVkLgotIFsgXSBTZWNyZXQgcm90YXRpb24gdGFibGV0b3AgZG9uZTsgcmVhbCByb3RhdGlvbiBvbmx5IG9uIEV0aGFuJ3MKICAgICAgaW5zdHJ1Y3Rpb24gKGBkb2NzL3NlY3JldC1yb3RhdGlvbi5tZGApLgotIFsgXSBLaWxsIHN3aXRjaCBwZXIgcmFpbCArIG5ldHdvcmsgcHJvdmVuIChjb3JlLWVuZm9yY2VkLAogICAgICBgc3JjL29wcy1ndWFyZC50c2ApLCByZWNvbmNpbGlhdGlvbiBjbGVhbiwgcmVsZWFzZS1vd2VkIGxpc3QKICAgICAgZW1wdHkgb3IgZXhwbGFpbmVkLgotIFsgXSBJbml0aWFsIGNhcHMgYW5kIGFsbG93bGlzdCBuYW1lZCBieSBFdGhhbjsgY29weSB3YXJucyByZWFsCiAgICAgIG1vbmV5IGJlZm9yZSBhbnkgc2lnbmF0dXJlOyB0cnV0aCBzaGVldCB1cGRhdGVkIGluIHRoZSBzYW1lCiAgICAgIGNoYW5nZSBhcyBhbnkgZGVwbG95LgoKIyMgUmFpbCAxIOKAlCBQdWJsaWMgVVNEQy9TVFJLIHRvcC11cCArIHByb3ZpZGVyLW1ldGVyZWQgdG9vbHMKClNsb3RzIChjb25maWd1cmVkIDIwMjYtMTItMjIsIHJhaWwgZGlzYWJsZWQpOiBgU1RBUktORVRfTUFJTk5FVF9SUENfVVJMYCwKYE1BSU5ORVRfQ0hFQ0tPVVRfQ09OVFJBQ1RfQUREUkVTU2AsIGBNQUlOTkVUX0JFTkVGSUNJQVJZX0FERFJFU1NgCihzZWNyZXQsIHNlcnZlci1zaWRlIG9ubHkpLCBgTUFJTk5FVF9VU0RDX0FERFJFU1NgLApgTUFJTk5FVF9TVFJLX0FERFJFU1NgLCBgTUFJTk5FVF9FU0NST1dfT1dORVJfQUREUkVTU2AsCmBNQUlOTkVUX0VTQ1JPV19PUEVSQVRPUl9BRERSRVNTYC4KS2lsbCBzd2l0Y2hlczogYHRvcHVwX3B1YmxpY2AsIGBjcmVkaXRfc3BlbmRgLCBgdG9vbF9leGVjdXRpb25gLgoKRXNjcm93IGRlc2lnbjogYE93bmVyekNoZWNrb3V0VjJgCihgY29udHJhY3RzL293bmVyei1jaGVja291dC9zcmMvY2hlY2tvdXRfdjIuY2Fpcm9gKSBiaW5kcyB0aGUKYmVuZWZpY2lhcnkgb24tY2hhaW4gYXQgYHBheWAgdGltZSwgY2xvc2luZyB0aGUgdjEgZmluZGluZyB0aGF0IHRoZQpyZWxlYXNlIGJlbmVmaWNpYXJ5IHdhcyBhIGZyZWUgb3BlcmF0b3IgcGFyYW1ldGVyLiBSZWxlYXNlIGlzCnR3by1zdGVwOiB0aGUgb3BlcmF0b3IgYXV0aG9yaXplcyBhZnRlciBvZmYtY2hhaW4gdmVyaWZpY2F0aW9uCihgYXV0aG9yaXplX3JlbGVhc2VgKSwgdGhlbiBhbnlvbmUgZXhlY3V0ZXMgKGBleGVjdXRlX3JlbGVhc2VgKSBhbmQKZnVuZHMgY2FuIG9ubHkgcmVhY2ggdGhlIGJvdW5kIGJlbmVmaWNpYXJ5IGV4YWN0bHkgb25jZS4gU2lnbmVyCmJvdW5kYXJ5OiB0aGUgV29ya2VyIG5ldmVyIGhvbGRzIGEgZnVuZC1tb3Zpbmcga2V5OyB0aGUgb3BlcmF0b3IKa2V5IGxpdmVzIG91dHNpZGUgQ2xvdWRmbGFyZSwgYW5kIGV4ZWN1dGlvbiBjYW4gYmUgYXV0b21hdGVkIGJ5IHRoZQpiZW5lZmljaWFyeSwgYSBrZWVwZXIsIG9yIGEgY2FwcGVkIHJlbGF5ZXIgcGF5aW5nIGl0cyBvd24gZ2FzLgpSZWhlYXJzZWQgYnkgc25mb3JnZSB0ZXN0cyAoYmVuZWZpY2lhcnkgYm91bmQsIGV4ZWN1dGUtYmVmb3JlLQphdXRob3JpemUgcmVqZWN0ZWQsIHBlcm1pc3Npb25sZXNzIGV4ZWN1dGUgcGF5cyBvbmx5IHRoZSBib3VuZApiZW5lZmljaWFyeSwgZXhhY3RseS1vbmNlLCByZWZ1bmQgYWZ0ZXIgZXhwaXJ5IGV2ZW4gaWYgYXV0aG9yaXplZCwKemVybyBiZW5lZmljaWFyeSByZWplY3RlZCkgYW5kIGJ5CmBub2RlIHNjcmlwdHMvbWFpbm5ldC1lc2Nyb3ctZHJ5LXJ1bi5tanMgLS1uZXR3b3JrIG1haW5uZXQtcGxhbgotLW93bmVyIDB4Li4uIC0tb3BlcmF0b3IgMHguLi5gLCB3aGljaCBwcmludHMgdGhlIGRlcGxveSBzZXF1ZW5jZQphbmQgcmVmdXNlcyBtYWlubmV0IGV4ZWN1dGlvbi4gRGVwbG95ZWQgbWFpbm5ldCAyMDI2LTEyLTIyOiBlc2Nyb3cgYDB4MDE5YzVjODM4MTM2ZmI1MDg2MmIwNzcwZTIxZmEyMGRkMDU0OGUyMDMyNDlmMWNjOTcyMmJiOWFkMmI5ZTZhNmAsIGNsYXNzIGAweDU3MTY3MTliMzc1ODliNzFkNzRiNGQ3NGQ3MDMxZjU1MTliZDIwYjQwNTQ2Njg4ZDQ3ZTgwNTYyMGUyMTQyYWAsIG9wZXJhdG9yIGAweDAwNTkwNjE1ZmRmM2JkY2I5YWUzMThhNzBlYjc4MzNlMGY5OGNiNWJkNzNmMDc1ZjAxMmZlMGVkNzk3YWJhOGRgLCBvd25lciA9IEV0aGFuIGFjdGl2YXRlZCB3YWxsZXQgKHNlcnZlci1zaWRlIG9ubHkpLCBoZWxwZXIgdW5zZXQuIEdhcyA4LjI1MzY2NCBTVFJLIG9mIHRoZSBhcHByb3ZlZCAzMCBTVFJLIGNhcC4gVGhlIGxpdmUgU2Vwb2xpYSBlc2Nyb3cgcmVtYWlucyB2MS4KCi0gW3hdIEV0aGFuIGFwcHJvdmVkIGVzY3JvdyBtYWlubmV0IGRlcGxveSArIGJlbmVmaWNpYXJ5ICsgMzAgU1RSSyBnYXMgY2FwOyBkZXBsb3llZCBhbmQgdmVyaWZpZWQgb24tY2hhaW4gMjAyNi0xMi0yMi4KLSBbIF0gU2NvcGVkIHNlY3VyaXR5IHJldmlldyBvZiB0aGUgZXhhY3QgZXNjcm93IHYyIGNvbW1pdC4KLSBbIF0gT3duZXIgYW5kIG9wZXJhdG9yIG9uIHNlcGFyYXRlIGtleXMgKG11bHRpc2lnIHByZWZlcnJlZCk7CiAgICAgIGhlbHBlciB1bnNldCB1bnRpbCByYWlsIDIuCi0gWyBdIEZpcnN0IG1pbmltdW0gcmVhbCB0b3AtdXAgYnkgRXRoYW47IHJlY29uY2lsaWF0aW9uIHZlcmlmaWVkCiAgICAgIChsZWRnZXIsIGJhbGFuY2VzLCBvbi1jaGFpbikgYmVmb3JlIG9wZW5pbmcgdG8gdGhpcmQgcGFydGllcy4KLSBbIF0gUmVmdW5kIHJlaGVhcnNhbCBvbiBtYWlubmV0IGFtb3VudHMgYmVmb3JlIHB1YmxpYyBvcGVuaW5nLgoKIyMgUmFpbCAyIOKAlCBTVFJLMjAgcHJpdmF0ZSB0b3AtdXAKClNsb3RzOiBgTUFJTk5FVF9TVFJLMjBfUE9PTF9BRERSRVNTYCwKYE1BSU5ORVRfU1RSSzIwX0hFTFBFUl9BRERSRVNTYC4gS2lsbCBzd2l0Y2g6IGB0b3B1cF9wcml2YXRlYC4KTmVlZHMgYSBoZWxwZXIgdjIgdGhhdCBwYXNzZXMgdGhlIGJvdW5kIGJlbmVmaWNpYXJ5IGludG8gZXNjcm93IHYyCih0aGUgY3VycmVudCBoZWxwZXIgdGFyZ2V0cyB0aGUgdjEgQUJJKTsgcG9vbCBhZGRyZXNzIGNvbmZpcm1lZApmcm9tIG9mZmljaWFsIFNUUksyMCBzb3VyY2VzLCBgT3Blbk5vdGVEZXBvc2l0YCByZS12ZXJpZmllZAphZ2FpbnN0IHRoZSBwaW5uZWQgcG9vbCByZWxlYXNlLgoKLSBbIF0gUmFpbCAxIG9wZXJhdGluZyBjbGVhbjsgU2Vwb2xpYSBwcml2YXRlIEUyRSBldmlkZW5jZSBjbG9zZWQKICAgICAgKGluY2x1ZGluZyBtb2JpbGUgaWYgcHJvbWlzZWQpLgotIFsgXSBTY3JlZW5pbmcsIHBvb2wgZmVlLCBub3RlIHJlY29uY2lsaWF0aW9uLCBlbWVyZ2VuY3ktZXhpdCBjb3B5CiAgICAgIChhbW91bnQvdGltaW5nIGF0IHRoZSBlZGdlIGFyZSBwdWJsaWM7IGNsYXNzaWNhbCwgbm90IFBRQykuCi0gWyBdIEV0aGFuIGFwcHJvdmVzIGhlbHBlciBtYWlubmV0IGRlcGxveSArIGdhcy4KCiMjIFJhaWwgMyDigJQgUGF5bWVudCBsaW5rcyArIHBhaWQgZmlsZSB1bmxvY2sKClNsb3Q6IHNoYXJlZCBgTUFJTk5FVF9DSEVDS09VVF9DT05UUkFDVF9BRERSRVNTYC4gS2lsbCBzd2l0Y2hlczoKYHBheW1lbnRfbGlua2AsIGBwYWlkX2ZpbGVfdW5sb2NrYCwgYGNoYW5uZWxfcGF5bWVudGAuIEZ1bmRzIGdvIHRvCnRoZSBjcmVhdG9yL3NlbGxlciBiZW5lZmljaWFyeSBib3VuZCBpbiBlc2Nyb3cgdjIsIG5ldmVyIHRvIE93bmVyegpjcmVkaXRzLiBSZWxlYXNlIGF1dG9tYXRpb246IG9wZXJhdG9yL2tlZXBlciBwb2xscwpgR0VUIC9hcGkvb3BlcmF0b3IvcmVsZWFzZS1vd2VkYCwgdmVyaWZpZXMgYmVuZWZpY2lhcnkgYWdhaW5zdCBEMSwKYXV0aG9yaXplcywgYW5kIGV4ZWN1dGlvbiBpcyBwZXJtaXNzaW9ubGVzczsgdGhlIFdvcmtlciBob2xkcyBubwpmdW5kIGtleS4KCi0gWyBdIFJhaWwgMSBjbGVhbjsgcmVsZWFzZSBhdXRvbWF0aW9uIHByb3ZlbiB3aXRoIFNlcG9saWEgdm9sdW1lLgotIFsgXSBEaXNwdXRlL3JlZnVuZCBwb2xpY3kgd3JpdHRlbjsgbWFya2V0cGxhY2UgbGVnYWwgcmV2aWV3LgotIFsgXSBQZXItbGluayBhbmQgcGVyLWFjY291bnQgY2FwcyBuYW1lZC4KLSBbIF0gRXRoYW4gYXBwcm92ZXMgY29sbGVjdGluZyBmb3IgdGhpcmQgcGFydGllcyBvbiBtYWlubmV0LgoKIyMgUmFpbCA0IOKAlCBTb3VsYm91bmQgYmFkZ2VzICsgdG9rZW4tZ2F0ZWQgY2hhbm5lbHMKClNsb3RzOiBgTUFJTk5FVF9TT1VMQk9VTkRfQkFER0VfQ09OVFJBQ1RfQUREUkVTU2AsCmBNQUlOTkVUX1RPS0VOX0dBVEVfQU5PTllNSVpFUl9TVFJLX0FERFJFU1NgLApgTUFJTk5FVF9UT0tFTl9HQVRFX0FOT05ZTUlaRVJfVVNEQ19BRERSRVNTYCAoZ2F0ZSB0b2tlbiBpcyBhCnBhcmFtZXRlciwgbmV2ZXIgaGFyZGNvZGVkKS4gS2lsbCBzd2l0Y2hlczogYHNvdWxib3VuZF9iYWRnZWAsCmB0b2tlbl9nYXRlYCwgYHByaXZhdGVfY2hhbm5lbGAuCgotIFsgXSBTZXBvbGlhIHNoaWVsZGVkIGNsZWFyaW5nIEUyRSBjbG9zZWQgd2l0aCBldmlkZW5jZS4KLSBbIF0gQmVhcmVyLXByb29mIGxpbWl0IGRlY2xhcmVkIGluIGNvcHkgKGJvcnJvd2VkIGNhcGl0YWwgcGFzc2VzOwogICAgICB0aHJlc2hvbGQvdGltaW5nIHJldmVhbGVkLCBuZXZlciB0b3RhbCBiYWxhbmNlKS4KLSBbIF0gRXRoYW4gYXBwcm92ZXMgbWFpbm5ldCBkZXBsb3lzICsgZ2FzIHBlciBjb250cmFjdC90b2tlbi4KCiMjIFJhaWwgNSDigJQgUHJpdmFjeSBCcmlkZ2UgKGxhc3QsIHNlcGFyYXRlIGFwcHJvdmFsKQoKU2xvdHM6IGBNQUlOTkVUX1BSSVZBQ1lfQlJJREdFX0lOQk9VTkRfQU5PTllNSVpFUl9BRERSRVNTYCwKYE1BSU5ORVRfUFJJVkFDWV9CUklER0VfT1VUQk9VTkRfQU5PTllNSVpFUl9BRERSRVNTYCwKYFBSSVZBQ1lfQlJJREdFX01BSU5ORVRfQVBQUk9WRURgIChzdGF5cyBgZmFsc2VgKS4gS2lsbCBzd2l0Y2g6CmBwcml2YWN5X2JyaWRnZWAuIExlZ3MgYXJlIHB1YmxpY2x5IGxpbmtlZCBFVk0gPC0+IFN0YXJrbmV0OyBvbmx5CnRoZSBwb29sIG5vdGUgaXMgcHJpdmF0ZS4gTm8gdW5saW5rYWJpbGl0eSBjbGFpbS4KCi0gWyBdIFRlc3RuZXQgRTJFIGNsb3NlZCBpbiBib3RoIGRpcmVjdGlvbnMsIHJlY292ZXJ5IHdpdGhvdXQKICAgICAgcmUtcGF5aW5nIHByb3Zlbi4KLSBbIF0gQ3Jvc3MtY2hhaW4gbGVnYWwgcmV2aWV3OyB1cHN0cmVhbSBwaW4gcmUtdmVyaWZpZWQuCi0gWyBdIEV0aGFuIHNlcGFyYXRlbHkgYXBwcm92ZXMgY2hhaW5zLCB3YWxsZXRzLCBidWRnZXQsIGNhcHMuCiAgICAgIERyb3BwaW5nIHRoaXMgcmFpbCBkb2VzIG5vdCBhZmZlY3QgcmFpbHMgMS00LgoKIyMgRXhwbGljaXRseSBvdXQgb2Ygc2NvcGUgdW50aWwgc2VwYXJhdGUgZGVjaXNpb25zCgpFUkMtODI1NyBtYWlubmV0IHJlZ2lzdHJhdGlvbiwgeDQwMiBzZXR0bGVtZW50LCBjb250cmlidXRvcgpwYXlvdXRzIHdpdGggcmVhbCBtb25leSwgcGFpZCBDbG91ZGZsYXJlIHBsYW5zLCBhIGNlbnRyYWwgTHVtbyBrZXkKcGFpZCBieSBPd25lcnosIHdlbGNvbWUgY3JlZGl0cyBvbiBtYWlubmV0IChtYWlubmV0IGlzIGJvcm4gYXQgMDsKdHJpYWwgc3RheXMgU2Vwb2xpYSksIGFuZCBhbnkgdGVzdG5ldC9tYWlubmV0IGNyZWRpdCBjb252ZXJzaW9uLgo=
+# Ownerz mainnet rails checklist (prepared, disabled)
+
+Status: **Rail 1 escrow v2 deployed on mainnet 2026-12-22, rail still
+DISABLED. No mainnet rail is enabled and no real money can move
+through Ownerz yet.** Mainnet is
+hard-disabled in `src/network.ts`, every rail structure in
+`src/mainnet-rails.ts` is `enabled: false` with empty configuration
+slots, mainnet value caps default very low (1,000 credits
+account/day, 10,000 global/day, 1,000 per intent; 100 credits =
+USD 1), and `/health` reports the same structure under
+`mainnet_rails` (slot names and configured counts only, never
+values). Filling a slot enables nothing.
+
+Each rail opens only with its own explicit Ethan approval naming
+that rail, after legal review. One approval never covers the next
+rail. Caps rise only with clean operating evidence or an audit,
+never by config alone.
+
+## Shared gates before any rail
+
+- [ ] Legal: terms, privacy, refund/dispute policy, prepaid-balance
+      custody, entity that receives funds, tax, applicable compliance.
+      Legal review is a hard gate, not a follow-up.
+- [ ] Alert destination chosen by Ethan, webhook configured
+      (`OWNERZ_ALERTS_ENABLED` + `OWNERZ_ALERT_WEBHOOK_URL` + token),
+      test alert received. Today alerts are dry-run: nobody is paged.
+- [ ] Backup/restore drill on a production copy recorded (see
+      `docs/operations.md`, drill log) and a recurring backup cadence
+      with a dead man's switch decided.
+- [ ] Secret rotation tabletop done; real rotation only on Ethan's
+      instruction (`docs/secret-rotation.md`).
+- [ ] Kill switch per rail + network proven (core-enforced,
+      `src/ops-guard.ts`), reconciliation clean, release-owed list
+      empty or explained.
+- [ ] Initial caps and allowlist named by Ethan; copy warns real
+      money before any signature; truth sheet updated in the same
+      change as any deploy.
+
+## Rail 1 — Public USDC/STRK top-up + provider-metered tools
+
+Slots (configured 2026-12-22, rail disabled): `STARKNET_MAINNET_RPC_URL`,
+`MAINNET_CHECKOUT_CONTRACT_ADDRESS`, `MAINNET_BENEFICIARY_ADDRESS`
+(secret, server-side only), `MAINNET_USDC_ADDRESS`,
+`MAINNET_STRK_ADDRESS`, `MAINNET_ESCROW_OWNER_ADDRESS`,
+`MAINNET_ESCROW_OPERATOR_ADDRESS`.
+Kill switches: `topup_public`, `credit_spend`, `tool_execution`.
+
+Escrow design: `OwnerzCheckoutV2`
+(`contracts/ownerz-checkout/src/checkout_v2.cairo`) binds the
+beneficiary on-chain at `pay` time, closing the v1 finding that the
+release beneficiary was a free operator parameter. Release is
+two-step: the operator authorizes after off-chain verification
+(`authorize_release`), then anyone executes (`execute_release`) and
+funds can only reach the bound beneficiary exactly once. Signer
+boundary: the Worker never holds a fund-moving key; the operator
+key lives outside Cloudflare, and execution can be automated by the
+beneficiary, a keeper, or a capped relayer paying its own gas.
+Rehearsed by snforge tests (beneficiary bound, execute-before-
+authorize rejected, permissionless execute pays only the bound
+beneficiary, exactly-once, refund after expiry even if authorized,
+zero beneficiary rejected) and by
+`node scripts/mainnet-escrow-dry-run.mjs --network mainnet-plan
+--owner 0x... --operator 0x...`, which prints the deploy sequence
+and refuses mainnet execution. Deployed mainnet 2026-12-22: escrow `0x019c5c838136fb50862b0770e21fa20dd0548e203249f1cc9722bb9ad2b9e6a6`, class `0x5716719b37589b71d74b4d74d7031f5519bd20b40546688d47e805620e2142a`, operator `0x00590615fdf3bdcb9ae318a70eb7833e0f98cb5bd73f075f012fe0ed797aba8d`, owner = Ethan activated wallet (server-side only), helper unset. Gas 8.253664 STRK of the approved 30 STRK cap. The live Sepolia escrow remains v1.
+
+- [x] Ethan approved escrow mainnet deploy + beneficiary + 30 STRK gas cap; deployed and verified on-chain 2026-12-22.
+- [ ] Scoped security review of the exact escrow v2 commit.
+- [ ] Owner and operator on separate keys (multisig preferred);
+      helper unset until rail 2.
+- [ ] First minimum real top-up by Ethan; reconciliation verified
+      (ledger, balances, on-chain) before opening to third parties.
+- [ ] Refund rehearsal on mainnet amounts before public opening.
+
+## Rail 2 — STRK20 private top-up
+
+Slots: `MAINNET_STRK20_POOL_ADDRESS`,
+`MAINNET_STRK20_HELPER_ADDRESS`. Kill switch: `topup_private`.
+Needs a helper v2 that passes the bound beneficiary into escrow v2
+(the current helper targets the v1 ABI); pool address confirmed
+from official STRK20 sources, `OpenNoteDeposit` re-verified
+against the pinned pool release.
+
+- [ ] Rail 1 operating clean; Sepolia private E2E evidence closed
+      (including mobile if promised).
+- [ ] Screening, pool fee, note reconciliation, emergency-exit copy
+      (amount/timing at the edge are public; classical, not PQC).
+- [ ] Ethan approves helper mainnet deploy + gas.
+
+## Rail 3 — Payment links + paid file unlock
+
+Slot: shared `MAINNET_CHECKOUT_CONTRACT_ADDRESS`. Kill switches:
+`payment_link`, `paid_file_unlock`, `channel_payment`. Funds go to
+the creator/seller beneficiary bound in escrow v2, never to Ownerz
+credits. Release automation: operator/keeper polls
+`GET /api/operator/release-owed`, verifies beneficiary against D1,
+authorizes, and execution is permissionless; the Worker holds no
+fund key.
+
+- [ ] Rail 1 clean; release automation proven with Sepolia volume.
+- [ ] Dispute/refund policy written; marketplace legal review.
+- [ ] Per-link and per-account caps named.
+- [ ] Ethan approves collecting for third parties on mainnet.
+
+## Rail 4 — Soulbound badges + token-gated channels
+
+Slots: `MAINNET_SOULBOUND_BADGE_CONTRACT_ADDRESS`,
+`MAINNET_TOKEN_GATE_ANONYMIZER_STRK_ADDRESS`,
+`MAINNET_TOKEN_GATE_ANONYMIZER_USDC_ADDRESS` (gate token is a
+parameter, never hardcoded). Kill switches: `soulbound_badge`,
+`token_gate`, `private_channel`.
+
+- [ ] Sepolia shielded clearing E2E closed with evidence.
+- [ ] Bearer-proof limit declared in copy (borrowed capital passes;
+      threshold/timing revealed, never total balance).
+- [ ] Ethan approves mainnet deploys + gas per contract/token.
+
+## Rail 5 — Privacy Bridge (last, separate approval)
+
+Slots: `MAINNET_PRIVACY_BRIDGE_INBOUND_ANONYMIZER_ADDRESS`,
+`MAINNET_PRIVACY_BRIDGE_OUTBOUND_ANONYMIZER_ADDRESS`,
+`PRIVACY_BRIDGE_MAINNET_APPROVED` (stays `false`). Kill switch:
+`privacy_bridge`. Legs are publicly linked EVM <-> Starknet; only
+the pool note is private. No unlinkability claim.
+
+- [ ] Testnet E2E closed in both directions, recovery without
+      re-paying proven.
+- [ ] Cross-chain legal review; upstream pin re-verified.
+- [ ] Ethan separately approves chains, wallets, budget, caps.
+      Dropping this rail does not affect rails 1-4.
+
+## Explicitly out of scope until separate decisions
+
+ERC-8257 mainnet registration, x402 settlement, contributor
+payouts with real money, paid Cloudflare plans, a central Lumo key
+paid by Ownerz, welcome credits on mainnet (mainnet is born at 0;
+trial stays Sepolia), and any testnet/mainnet credit conversion.

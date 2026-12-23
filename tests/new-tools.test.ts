@@ -103,19 +103,19 @@ describe("/app modal workspace", () => {
 describe("shared navbar and long-address overflow", () => {
   it("renders identical navbar links on every route with only active state differing", async () => {
     const { navbarHtml, NAVBAR_LINKS } = await import("../src/navbar");
-    for (const path of ["/", "/app", "/pricing", "/developers", "/status", "/support", "/terms", "/privacy"]) {
+    for (const path of ["/", "/app", "/marketplace", "/pricing", "/developers", "/status", "/support", "/terms", "/privacy"]) {
       const html = navbarHtml(path);
       for (const [href, label] of NAVBAR_LINKS) expect(html).toContain(`href="${href}"`);
       expect(html).toContain("ownerz_logotype");
       // v3 shell: top nav + sidebar (+ mobile bottom nav on its routes)
       // each mark the active route once.
-      const expectedCurrent = ({ "/": 1, "/app": 3, "/pricing": 3, "/developers": 2, "/status": 2, "/support": 2 } as Record<string, number>)[path] ?? 0;
+      const expectedCurrent = ({ "/": 1, "/app": 3, "/marketplace": 2, "/pricing": 3, "/developers": 2, "/status": 2, "/support": 2 } as Record<string, number>)[path] ?? 0;
       expect(html.match(/aria-current="page"/g)?.length ?? 0).toBe(expectedCurrent);
     }
   });
   it("keeps navbar to product navigation; payment links and badges are catalog tools", async () => {
     const { NAVBAR_LINKS, navbarHtml } = await import("../src/navbar");
-    expect(NAVBAR_LINKS.map(([href]) => href)).toEqual(["/", "/app", "/pricing", "/developers", "/status", "/support"]);
+    expect(NAVBAR_LINKS.map(([href]) => href)).toEqual(["/", "/app", "/marketplace", "/pricing", "/developers", "/status", "/support"]);
     expect(navbarHtml("/links")).not.toContain("Pay links");
     expect(navbarHtml("/badges")).not.toContain(">Badges<");
     const { webCatalog } = await import("../src/app-catalog");

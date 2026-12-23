@@ -1,1 +1,93 @@
-IyEvdXNyL2Jpbi9lbnYgbm9kZQovKioKICogT3duZXJ6IG9wZXJhdG9yIENMSSAoaGFyZGVuaW5nIFAwKTogb3BlcmF0aW9uYWwgYmxvY2tzLCByZWNvbmNpbGlhdGlvbiwKICogYW5kIGVzY3Jvdy1yZWxlYXNlIHJlY29yZGluZyB0aHJvdWdoIHRoZSBvcGVyYXRvciBlbmRwb2ludHMg4oCUIG5vIHJhdyBTUUwuCiAqCiAqIFRoZSBvcGVyYXRvciB0b2tlbiBjb21lcyBmcm9tIE9XTkVSWl9PUEVSQVRPUl9UT0tFTiBpbiB0aGUgZW52aXJvbm1lbnQKICogKHNlY3JldCBzdG9yZSksIGlzIHNlbnQgYXMgYSBiZWFyZXIgaGVhZGVyLCBhbmQgaXMgbmV2ZXIgcHJpbnRlZC4KICogQmFzZSBVUkw6IE9XTkVSWl9BUElfQkFTRSAoZGVmYXVsdCBodHRwczovL293bmVyei5uYWlhbXN0dWRpby5jb20pLgogKgogKiBVc2FnZToKICogICBub2RlIHNjcmlwdHMvb3BlcmF0b3IubWpzIGJsb2NrIDxmbGFnX2tleT4gW3JlYXNvbl9jb2RlXQogKiAgIG5vZGUgc2NyaXB0cy9vcGVyYXRvci5tanMgdW5ibG9jayA8ZmxhZ19rZXk+IFtyZWFzb25fY29kZV0KICogICBub2RlIHNjcmlwdHMvb3BlcmF0b3IubWpzIGJsb2NrcwogKiAgIG5vZGUgc2NyaXB0cy9vcGVyYXRvci5tanMgcmVjb25jaWxpYXRpb24KICogICBub2RlIHNjcmlwdHMvb3BlcmF0b3IubWpzIHJlbGVhc2Utb3dlZAogKiAgIG5vZGUgc2NyaXB0cy9vcGVyYXRvci5tanMgcmVjb3JkLXJlbGVhc2UgLS1pbnRlbnQtaWQgPGlkPiAtLWJlbmVmaWNpYXJ5IDwweC4uLj4gLS10eC1oYXNoIDwweC4uLj4gWy0tZHJ5LXJ1bl0KICogICBub2RlIHNjcmlwdHMvb3BlcmF0b3IubWpzIHJlY29yZC1yZWxlYXNlIC0taW50ZW50LWhhc2ggPDB4Li4uPiAtLWJlbmVmaWNpYXJ5IDwweC4uLj4gLS10eC1oYXNoIDwweC4uLj4gWy0tZHJ5LXJ1bl0KICoKICogRmxhZyBrZXlzOiBnbG9iYWwsIGEgcmFpbCAodG9vbF9leGVjdXRpb24sIHRvcHVwX3B1YmxpYywgdG9wdXBfcHJpdmF0ZSwKICogcGF5bWVudF9saW5rLCBwYWlkX2ZpbGVfdW5sb2NrLCBzb3VsYm91bmRfYmFkZ2UsIGNoYW5uZWxfcGF5bWVudCwKICogcHJpdmF0ZV9jaGFubmVsLCB0b2tlbl9nYXRlLCBwcml2YWN5X2JyaWRnZSwgdHJpYWxfa2V5LCBjcmVkaXRfc3BlbmQpLAogKiA8cmFpbD46PG5ldHdvcms+LCBvciBuZXR3b3JrOjxuZXR3b3JrPi4gQ2xlYXJpbmcgYSBibG9jayBjYW4gbmV2ZXIKICogZW5hYmxlIG1haW5uZXQ7IG1haW5uZXQgaXMgaGFyZC1kaXNhYmxlZCBpbiBjb2RlLgogKi8KY29uc3QgYmFzZSA9IChwcm9jZXNzLmVudi5PV05FUlpfQVBJX0JBU0UgPz8gImh0dHBzOi8vb3duZXJ6Lm5haWFtc3R1ZGlvLmNvbSIpLnJlcGxhY2UoL1wvJC8sICIiKTsKY29uc3QgdG9rZW4gPSBwcm9jZXNzLmVudi5PV05FUlpfT1BFUkFUT1JfVE9LRU4gPz8gIiI7CgpmdW5jdGlvbiBmYWlsKG1lc3NhZ2UpIHsKICBjb25zb2xlLmVycm9yKEpTT04uc3RyaW5naWZ5KHsgb2s6IGZhbHNlLCBlcnJvcjogbWVzc2FnZSB9KSk7CiAgcHJvY2Vzcy5leGl0KDIpOwp9Cgphc3luYyBmdW5jdGlvbiBjYWxsKG1ldGhvZCwgcGF0aCwgYm9keSkgewogIGlmICghdG9rZW4pIGZhaWwoIk9XTkVSWl9PUEVSQVRPUl9UT0tFTiBpcyBub3Qgc2V0IGluIHRoZSBlbnZpcm9ubWVudCIpOwogIGlmICghL15odHRwczpcL1wvLy50ZXN0KGJhc2UpICYmICEvXmh0dHA6XC9cLyhsb2NhbGhvc3R8MTI3XC4wXC4wXC4xKSg6XGQrKT8kLy50ZXN0KGJhc2UpKSB7CiAgICBmYWlsKCJPV05FUlpfQVBJX0JBU0UgbXVzdCBiZSBodHRwcyAob3IgbG9jYWxob3N0IGZvciBsb2NhbCBkZXYpIik7CiAgfQogIGNvbnN0IHJlc3BvbnNlID0gYXdhaXQgZmV0Y2goYCR7YmFzZX0ke3BhdGh9YCwgewogICAgbWV0aG9kLAogICAgaGVhZGVyczogeyBhdXRob3JpemF0aW9uOiBgQmVhcmVyICR7dG9rZW59YCwgImNvbnRlbnQtdHlwZSI6ICJhcHBsaWNhdGlvbi9qc29uIiB9LAogICAgYm9keTogYm9keSA9PT0gdW5kZWZpbmVkID8gdW5kZWZpbmVkIDogSlNPTi5zdHJpbmdpZnkoYm9keSksCiAgICBzaWduYWw6IEFib3J0U2lnbmFsLnRpbWVvdXQoMTUwMDApLAogICAgcmVkaXJlY3Q6ICJlcnJvciIsCiAgfSk7CiAgY29uc3QgdGV4dCA9IGF3YWl0IHJlc3BvbnNlLnRleHQoKTsKICBsZXQgcGFyc2VkOwogIHRyeSB7IHBhcnNlZCA9IEpTT04ucGFyc2UodGV4dCk7IH0gY2F0Y2ggeyBwYXJzZWQgPSB7IHJhdzogdGV4dC5zbGljZSgwLCA1MDApIH07IH0KICBjb25zb2xlLmxvZyhKU09OLnN0cmluZ2lmeSh7IGh0dHBfc3RhdHVzOiByZXNwb25zZS5zdGF0dXMsIC4uLnBhcnNlZCB9LCBudWxsLCAyKSk7CiAgaWYgKCFyZXNwb25zZS5vaykgcHJvY2Vzcy5leGl0KDEpOwp9Cgpjb25zdCBbY29tbWFuZCwgLi4uYXJnc10gPSBwcm9jZXNzLmFyZ3Yuc2xpY2UoMik7CmlmIChhcmdzLmxlbmd0aCA+IDEwKSBmYWlsKCJ0b29fbWFueV9hcmd1bWVudHMiKTsKCmlmIChjb21tYW5kID09PSAiYmxvY2siIHx8IGNvbW1hbmQgPT09ICJ1bmJsb2NrIikgewogIGNvbnN0IFtmbGFnS2V5LCByZWFzb25Db2RlID0gIm9wZXJhdG9yX2Jsb2NrIl0gPSBhcmdzOwogIGlmICghZmxhZ0tleSB8fCBmbGFnS2V5Lmxlbmd0aCA+IDgwKSBmYWlsKCJ1c2FnZTogYmxvY2t8dW5ibG9jayA8ZmxhZ19rZXk+IFtyZWFzb25fY29kZV0iKTsKICBhd2FpdCBjYWxsKCJQT1NUIiwgIi9hcGkvb3BlcmF0b3Ivb3BlcmF0aW9uYWwtYmxvY2siLCB7CiAgICBmbGFnX2tleTogZmxhZ0tleSwgYmxvY2tlZDogY29tbWFuZCA9PT0gImJsb2NrIiwgcmVhc29uX2NvZGU6IHJlYXNvbkNvZGUsCiAgfSk7Cn0gZWxzZSBpZiAoY29tbWFuZCA9PT0gImJsb2NrcyIpIHsKICBjb25zdCByZXNwb25zZSA9IGF3YWl0IGZldGNoKGAke2Jhc2V9L2hlYWx0aGAsIHsgc2lnbmFsOiBBYm9ydFNpZ25hbC50aW1lb3V0KDE1MDAwKSB9KTsKICBjb25zdCBoZWFsdGggPSBhd2FpdCByZXNwb25zZS5qc29uKCk7CiAgY29uc29sZS5sb2coSlNPTi5zdHJpbmdpZnkoewogICAga2lsbF9zd2l0Y2g6IGhlYWx0aC5raWxsX3N3aXRjaCwKICAgIG9wZXJhdGlvbmFsX2Jsb2NrczogaGVhbHRoLm9wZXJhdGlvbmFsX2Jsb2NrcywKICAgIHJhaWxzOiBoZWFsdGgucmFpbHMsCiAgICBtYWlubmV0X2VuYWJsZWQ6IGhlYWx0aC5tYWlubmV0X2VuYWJsZWQsCiAgfSwgbnVsbCwgMikpOwp9IGVsc2UgaWYgKGNvbW1hbmQgPT09ICJyZWNvbmNpbGlhdGlvbiIpIHsKICBhd2FpdCBjYWxsKCJHRVQiLCAiL2FwaS9vcGVyYXRvci9yZWNvbmNpbGlhdGlvbiIpOwp9IGVsc2UgaWYgKGNvbW1hbmQgPT09ICJyZWxlYXNlLW93ZWQiKSB7CiAgYXdhaXQgY2FsbCgiR0VUIiwgIi9hcGkvb3BlcmF0b3IvcmVsZWFzZS1vd2VkIik7Cn0gZWxzZSBpZiAoY29tbWFuZCA9PT0gInJlY29yZC1yZWxlYXNlIikgewogIGNvbnN0IG9wdHMgPSB7fTsKICBmb3IgKGxldCBpID0gMDsgaSA8IGFyZ3MubGVuZ3RoOyBpICs9IDEpIHsKICAgIGNvbnN0IGZsYWcgPSBhcmdzW2ldOwogICAgaWYgKGZsYWcgPT09ICItLWRyeS1ydW4iKSBvcHRzLmRyeV9ydW4gPSB0cnVlOwogICAgZWxzZSBpZiAoWyItLWludGVudC1pZCIsICItLWludGVudC1oYXNoIiwgIi0tYmVuZWZpY2lhcnkiLCAiLS10eC1oYXNoIl0uaW5jbHVkZXMoZmxhZykpIHsKICAgICAgY29uc3QgdmFsdWUgPSBhcmdzWysraV07CiAgICAgIGlmICghdmFsdWUgfHwgdmFsdWUubGVuZ3RoID4gMTI4KSBmYWlsKGBtaXNzaW5nX3ZhbHVlOiR7ZmxhZ31gKTsKICAgICAgb3B0c1tmbGFnLnNsaWNlKDIpLnJlcGxhY2VBbGwoIi0iLCAiXyIpXSA9IHZhbHVlOwogICAgfSBlbHNlIGZhaWwoYHVua25vd25fYXJndW1lbnQ6JHtmbGFnfWApOwogIH0KICBpZiAoIW9wdHMuYmVuZWZpY2lhcnkgfHwgIW9wdHMudHhfaGFzaCB8fCAoIW9wdHMuaW50ZW50X2lkICYmICFvcHRzLmludGVudF9oYXNoKSkgewogICAgZmFpbCgidXNhZ2U6IHJlY29yZC1yZWxlYXNlICgtLWludGVudC1pZCA8aWQ+IHwgLS1pbnRlbnQtaGFzaCA8MHguLi4+KSAtLWJlbmVmaWNpYXJ5IDwweC4uLj4gLS10eC1oYXNoIDwweC4uLj4gWy0tZHJ5LXJ1bl0iKTsKICB9CiAgLy8gVGhlIHNlcnZlciByZWZ1c2VzIGEgYmVuZWZpY2lhcnkgdGhhdCBkb2VzIG5vdCBtYXRjaCB0aGUgaW50ZW50J3MKICAvLyByZWNvcmRlZCBiZW5lZmljaWFyeSAoYW5kLCBmb3IgdG9wLXVwcywgdGhlIGNvbmZpZ3VyZWQgYmVuZWZpY2lhcnkpLgogIGF3YWl0IGNhbGwoIlBPU1QiLCAiL2FwaS9vcGVyYXRvci9lc2Nyb3ctcmVsZWFzZSIsIG9wdHMpOwp9IGVsc2UgewogIGZhaWwoInVzYWdlOiBvcGVyYXRvci5tanMgYmxvY2t8dW5ibG9ja3xibG9ja3N8cmVjb25jaWxpYXRpb258cmVsZWFzZS1vd2VkfHJlY29yZC1yZWxlYXNlIC4uLiIpOwp9Cg==
+#!/usr/bin/env node
+/**
+ * Ownerz operator CLI (hardening P0): operational blocks, reconciliation,
+ * and escrow-release recording through the operator endpoints — no raw SQL.
+ *
+ * The operator token comes from OWNERZ_OPERATOR_TOKEN in the environment
+ * (secret store), is sent as a bearer header, and is never printed.
+ * Base URL: OWNERZ_API_BASE (default https://ownerz.naiamstudio.com).
+ *
+ * Usage:
+ *   node scripts/operator.mjs block <flag_key> [reason_code]
+ *   node scripts/operator.mjs unblock <flag_key> [reason_code]
+ *   node scripts/operator.mjs blocks
+ *   node scripts/operator.mjs reconciliation
+ *   node scripts/operator.mjs release-owed
+ *   node scripts/operator.mjs record-release --intent-id <id> --beneficiary <0x...> --tx-hash <0x...> [--dry-run]
+ *   node scripts/operator.mjs record-release --intent-hash <0x...> --beneficiary <0x...> --tx-hash <0x...> [--dry-run]
+ *
+ * Flag keys: global, a rail (tool_execution, topup_public, topup_private,
+ * payment_link, paid_file_unlock, soulbound_badge, channel_payment,
+ * private_channel, token_gate, privacy_bridge, trial_key, credit_spend),
+ * <rail>:<network>, or network:<network>. Clearing a block can never
+ * enable mainnet; mainnet is hard-disabled in code.
+ */
+const base = (process.env.OWNERZ_API_BASE ?? "https://ownerz.naiamstudio.com").replace(/\/$/, "");
+const token = process.env.OWNERZ_OPERATOR_TOKEN ?? "";
+
+function fail(message) {
+  console.error(JSON.stringify({ ok: false, error: message }));
+  process.exit(2);
+}
+
+async function call(method, path, body) {
+  if (!token) fail("OWNERZ_OPERATOR_TOKEN is not set in the environment");
+  if (!/^https:\/\//.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) {
+    fail("OWNERZ_API_BASE must be https (or localhost for local dev)");
+  }
+  const response = await fetch(`${base}${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(15000),
+    redirect: "error",
+  });
+  const text = await response.text();
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { parsed = { raw: text.slice(0, 500) }; }
+  console.log(JSON.stringify({ http_status: response.status, ...parsed }, null, 2));
+  if (!response.ok) process.exit(1);
+}
+
+const [command, ...args] = process.argv.slice(2);
+if (args.length > 10) fail("too_many_arguments");
+
+if (command === "block" || command === "unblock") {
+  const [flagKey, reasonCode = "operator_block"] = args;
+  if (!flagKey || flagKey.length > 80) fail("usage: block|unblock <flag_key> [reason_code]");
+  await call("POST", "/api/operator/operational-block", {
+    flag_key: flagKey, blocked: command === "block", reason_code: reasonCode,
+  });
+} else if (command === "blocks") {
+  const response = await fetch(`${base}/health`, { signal: AbortSignal.timeout(15000) });
+  const health = await response.json();
+  console.log(JSON.stringify({
+    kill_switch: health.kill_switch,
+    operational_blocks: health.operational_blocks,
+    rails: health.rails,
+    mainnet_enabled: health.mainnet_enabled,
+  }, null, 2));
+} else if (command === "reconciliation") {
+  await call("GET", "/api/operator/reconciliation");
+} else if (command === "release-owed") {
+  await call("GET", "/api/operator/release-owed");
+} else if (command === "record-release") {
+  const opts = {};
+  for (let i = 0; i < args.length; i += 1) {
+    const flag = args[i];
+    if (flag === "--dry-run") opts.dry_run = true;
+    else if (["--intent-id", "--intent-hash", "--beneficiary", "--tx-hash"].includes(flag)) {
+      const value = args[++i];
+      if (!value || value.length > 128) fail(`missing_value:${flag}`);
+      opts[flag.slice(2).replaceAll("-", "_")] = value;
+    } else fail(`unknown_argument:${flag}`);
+  }
+  if (!opts.beneficiary || !opts.tx_hash || (!opts.intent_id && !opts.intent_hash)) {
+    fail("usage: record-release (--intent-id <id> | --intent-hash <0x...>) --beneficiary <0x...> --tx-hash <0x...> [--dry-run]");
+  }
+  // The server refuses a beneficiary that does not match the intent's
+  // recorded beneficiary (and, for top-ups, the configured beneficiary).
+  await call("POST", "/api/operator/escrow-release", opts);
+} else {
+  fail("usage: operator.mjs block|unblock|blocks|reconciliation|release-owed|record-release ...");
+}

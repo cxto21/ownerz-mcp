@@ -110,6 +110,17 @@ node ./bin/ownerz-context.mjs export --vault /path/to/your/vault
   allow it, the supported route is the official Drive CLI or manual download
   under your own account, then this local agent over that folder.
 
+## Private Agent (gated, bring your own Lumo key)
+
+`bin/ownerz-agent.mjs` runs one precise, bounded task with your own Lumo
+API key, read from the local environment only (inject it with Proton Pass
+CLI if you use Pass) and sent only to Proton's Lumo API. Ownerz never
+receives or stores it. Local vault tools are free; hosted Ownerz tools are
+off unless you pass `--allow-paid-tools --max-credits <n>`, and each is
+quoted before it runs. Optional `--libfx` uses a locally installed libfx
+(Apache-2.0, experimental) instead of the built-in bounded loop. Design,
+bounds, tokenomics, and honest limits: `../docs/private-agent.md`.
+
 ## Tests
 
 ```sh

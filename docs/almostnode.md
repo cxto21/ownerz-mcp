@@ -1,1 +1,42 @@
-IyBhbG1vc3Rub2RlIGV2YWx1YXRpb24KClttYWNhbHkvYWxtb3N0bm9kZV0oaHR0cHM6Ly9naXRodWIuY29tL21hY2FseS9hbG1vc3Rub2RlKSBpcyBhbiBNSVQtbGljZW5zZWQsCmJyb3dzZXItbmF0aXZlIE5vZGUuanMgcnVudGltZTogdmlydHVhbCBmaWxlc3lzdGVtLCA0MCsgTm9kZSBBUEkgc2hpbXMsIG5wbQpwYWNrYWdlIGluc3RhbGxhdGlvbiBpbiB0aGUgYnJvd3Nlciwgc2hlbGwvQ0xJIGV4ZWN1dGlvbiwgYW5kIFZpdGUvTmV4dC5qcyBkZXYKc2VydmVycy4gT2JzZXJ2ZWQgMjAyNi0xMi0xOTogdmVyc2lvbiAwLjIuMTQsIGFib3V0IDE2IE1CIHVucGFja2VkIG9uIG5wbSwKZXhwZXJpbWVudGFsIHdhcm5pbmcgaW4gaXRzIG93biBSRUFETUUsIG5vIHJlbGVhc2VzIHlldC4KCiMjIFdoYXQgaXQgZW5hYmxlcyBmb3IgT3duZXJ6CgotICoqTG9jYWwgdG9vbHMgd2l0aG91dCB1cGxvYWQuKiogbnBtIHBhY2thZ2VzIGNhbiBydW4gaW4gdGhlIHVzZXIncyB0YWIsIHNvCiAgZmlsZSB0b29scyBrZWVwIHBsYWludGV4dCBvbiB0aGUgZGV2aWNlLiBUaGlzIG1hdGNoZXMgdGhlIGxvY2FsIHBhbGV0dGUgYW5kCiAgTVA0LXRvLU1QMyB0b29scyBhbHJlYWR5IGluIGAvYXBwYC4KLSAqKlByaXZhdGUgQnJhaW4gaW4gdGhlIGJyb3dzZXIuKiogQSBsb2NhbCBpbmRleC9zZWFyY2ggb3ZlciB1c2VyIGZpbGVzIGNvdWxkCiAgcnVuIGNsaWVudC1zaWRlIHdpdGggdGhlIHNhbWUgTm9kZS1zdHlsZSBjb2RlIGFzIHRoZSBsb2NhbCBhZ2VudCwgaW5zdGVhZCBvZgogIG9ubHkgYXMgYSBDTEkuIEZpbGVzIHN0aWxsIG5ldmVyIHJlYWNoIHRoZSBob3N0ZWQgV29ya2VyLgotICoqVXNlciB0b29scyBtYXJrZXRwbGFjZSwgbGF0ZXIuKiogQ3JlYXRvcnMgY291bGQgc2hpcCBzbWFsbCBOb2RlIHRvb2xzIHRoYXQKICBydW4gb24gdGhlIGJ1eWVyJ3MgZGV2aWNlLiBQYXltZW50IGFuZCByZWNlaXB0cyBzdGF5IGluIE93bmVyeiBjcmVkaXRzIGFuZAogIFNUUksyMDsgZXhlY3V0aW9uIHN0YXlzIGxvY2FsLCBzbyBPd25lcnogbmV2ZXIgY3VzdG9kaWVzIHVzZXIgZmlsZXMuCgojIyBTZWN1cml0eSBib3VuZGFyeQoKYGNyZWF0ZUNvbnRhaW5lcigpYCBleGVjdXRlcyBvbiB0aGUgbWFpbiB0aHJlYWQgd2l0aCBmdWxsIHBhZ2UgYWNjZXNzLiBJdCBpcwpvbmx5IHNhZmUgZm9yIHRoZSB1c2VyJ3Mgb3duIHRydXN0ZWQgY29kZS4gUnVubmluZyBvdGhlciBwZW9wbGUncyBjb2RlCnJlcXVpcmVzIGBjcmVhdGVSdW50aW1lKClgIHdpdGggYSAqKnNlcGFyYXRlIGNyb3NzLW9yaWdpbiBzYW5kYm94IG9yaWdpbioqCihnZW5lcmF0ZWQgc2FuZGJveCBmaWxlcywgaXRzIG93biBzZXJ2aWNlIHdvcmtlciwgZnJhbWluZyBoZWFkZXJzKS4gVW50aWwKT3duZXJ6IGhhcyB0aGF0IG9yaWdpbiwgdW50cnVzdGVkLWNvZGUgZXhlY3V0aW9uIGFuZCBhbnkgbWFya2V0cGxhY2UgcnVubmVyCnN0YXkgZ2F0ZWQuIE5ldmVyIHJ1biBtYXJrZXRwbGFjZSBjb2RlIHNhbWUtb3JpZ2luLgoKIyMgQnVuZGxlIGNvc3QKClRoZSBwYWNrYWdlIGlzIGZhciB0b28gbGFyZ2UgdG8gYnVuZGxlIGludG8gdGhlIFdvcmtlci4gVGhlIHByb3RvdHlwZSBsb2FkcyBhCnBpbm5lZCB2ZXJzaW9uIGxhemlseSBmcm9tIGEgcHVibGljIENETiAoZXNtLnNoKSBvbmx5IHdoZW4gdGhlIHVzZXIgY2xpY2tzClJ1biwgZXhhY3RseSBsaWtlIGZmbXBlZy53YXNtIGZvciBNUDQtdG8tTVAzLiBUaGUgV29ya2VyIGJ1bmRsZSBpcyB1bmNoYW5nZWQuClRyYWRlLW9mZiwgZGVjbGFyZWQgaW4gdGhlIFVJOiBjb252ZXJ0ZXIvcnVudGltZSBjb2RlIGRvd25sb2FkcyBmcm9tIGEgQ0ROLAp1c2VyIGZpbGVzIGFuZCBjb2RlIGRvIG5vdCB1cGxvYWQuCgojIyBQcm90b3R5cGUgc2hpcHBlZAoKYC9hcHBgIGluY2x1ZGVzIGFuIGV4cGVyaW1lbnRhbCBsb2NhbCBOb2RlIHJ1bm5lcjogZWRpdCBOb2RlLXN0eWxlIEphdmFTY3JpcHQsCnJ1biBpdCBpbiB0aGUgdGFiLCBzZWUgY29uc29sZSBvdXRwdXQgYW5kIGV4cG9ydHMuIEZyZWUsIG5vIGNyZWRpdHMsIG5vCnVwbG9hZCwgd2l0aCBhbiBleHBsaWNpdCB0cnVzdGVkLWNvZGUgd2FybmluZy4K
+# almostnode evaluation
+
+[macaly/almostnode](https://github.com/macaly/almostnode) is an MIT-licensed,
+browser-native Node.js runtime: virtual filesystem, 40+ Node API shims, npm
+package installation in the browser, shell/CLI execution, and Vite/Next.js dev
+servers. Observed 2026-12-19: version 0.2.14, about 16 MB unpacked on npm,
+experimental warning in its own README, no releases yet.
+
+## What it enables for Ownerz
+
+- **Local tools without upload.** npm packages can run in the user's tab, so
+  file tools keep plaintext on the device. This matches the local palette and
+  MP4-to-MP3 tools already in `/app`.
+- **Private Brain in the browser.** A local index/search over user files could
+  run client-side with the same Node-style code as the local agent, instead of
+  only as a CLI. Files still never reach the hosted Worker.
+- **User tools marketplace, later.** Creators could ship small Node tools that
+  run on the buyer's device. Payment and receipts stay in Ownerz credits and
+  STRK20; execution stays local, so Ownerz never custodies user files.
+
+## Security boundary
+
+`createContainer()` executes on the main thread with full page access. It is
+only safe for the user's own trusted code. Running other people's code
+requires `createRuntime()` with a **separate cross-origin sandbox origin**
+(generated sandbox files, its own service worker, framing headers). Until
+Ownerz has that origin, untrusted-code execution and any marketplace runner
+stay gated. Never run marketplace code same-origin.
+
+## Bundle cost
+
+The package is far too large to bundle into the Worker. The prototype loads a
+pinned version lazily from a public CDN (esm.sh) only when the user clicks
+Run, exactly like ffmpeg.wasm for MP4-to-MP3. The Worker bundle is unchanged.
+Trade-off, declared in the UI: converter/runtime code downloads from a CDN,
+user files and code do not upload.
+
+## Prototype shipped
+
+`/app` includes an experimental local Node runner: edit Node-style JavaScript,
+run it in the tab, see console output and exports. Free, no credits, no
+upload, with an explicit trusted-code warning.

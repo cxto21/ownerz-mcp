@@ -1,0 +1,22 @@
+[package]
+name = "ownerz_marketplace_trade"
+version = "0.1.0"
+edition = "2024_07"
+description = "Ownerz marketplace split/dispute escrow and conditional trade escrow with STRK20 helpers (Sepolia lab, unaudited)"
+
+[dependencies]
+starknet = "2.22.0"
+
+[dev-dependencies]
+snforge_std = "0.65.0"
+assert_macros = "2.22.0"
+
+[[target.starknet-contract]]
+sierra = true
+casm = true
+
+[scripts]
+test = "snforge test"
+
+[tool.scarb]
+allow-prebuilt-plugins = ["snforge_std"]

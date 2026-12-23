@@ -106,7 +106,7 @@ in the EVM registry.
 
 ## SEO tool landings
 
-Indexable pages at /free-tools and /<tool-intent> (for example
+Indexable pages at /<tool-intent>; free tools are the home catalog filtered at /?filter=free#catalog (/free-tools redirects there) (for example
 /convert-mp4-to-mp3), with sitemap.xml and robots.txt. Paid tools are
 indexable to read; execution requires wallet sign-in and quoted
 credits.

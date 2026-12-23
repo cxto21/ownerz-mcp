@@ -9,7 +9,7 @@
     "ownerz-context": "./bin/ownerz-context.mjs"
   },
   "scripts": {
-    "test": "node --test test/context.check.mjs"
+    "test": "node --test test/context.check.mjs test/private-agent.check.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -55,3 +55,45 @@ Brain is the family and product name.
    end-to-end encrypted. Premium pricing belongs to work with real marginal
    cost (OCR, external AI, retained storage, large files); near-zero-cost
    deterministic tools are free-tier candidates within limits.
+
+## Runtime infrastructure (what actually runs where)
+
+There are **no dynamic Workers and no per-tool Workers**. One Cloudflare
+Worker (`ownerz-mcp`, TypeScript, Hono + official MCP SDK) serves the home,
+HTTP API, MCP endpoint, catalog, and every hosted tool. A tool call is a
+function call inside that Worker: core authenticates the API key, quotes,
+reserves credits in D1, dispatches through `src/tools/registry.ts` to the
+tool module's `run`, encrypts the result, signs a receipt, and settles or
+refunds exactly once. Adding a tool adds a module to the same bundle; it
+does not spawn infrastructure.
+
+| Piece | Role |
+| --- | --- |
+| Cloudflare Worker | All hosted execution, in-request, deterministic code only |
+| D1 (`ownerz-mcp`) | Accounts, hashed API keys, append-only credit ledger, jobs, encrypted results, receipts, payment intents, rate limits |
+| KV (`ownerz-mcp`) | Bound and health-checked; not on the tool execution path |
+| `unpdf` | `pdf_to_text` extraction inside the Worker |
+| `pdf-lib` | `text_to_pdf` generation inside the Worker |
+| Regex/deterministic code | `redact_pii`, `secret_scan`, `detect_pii`, `clean_metadata`, `json_validate_repair` |
+| Extractive scoring | `summarize`: sentence frequency scoring, no external AI provider |
+
+Free hosted tools (`verify_receipt`, `clean_metadata`, `secret_scan`,
+`detect_pii`, `json_validate_repair`) are regular tool modules in the same
+registry with zero-credit quotes and smaller input limits.
+
+## Plaintext, retention, limits
+
+Hosted tools are **sandbox plaintext processing, not end-to-end
+encryption**: the Worker sees the input in memory for the duration of the
+request. Inputs are not stored; only hashes are kept on the job row.
+Results are stored AES-GCM encrypted in D1 and stop being returned after
+1 hour (`result_expires_at`). Receipts are Ed25519-signed over hashes,
+tool, credits, privacy level, and provider, never content, and job
+responses include the receipt public key JWK so `verify_receipt` can check
+them without extra lookup.
+
+Limits: PDF 5 MB / 100 pages; paid text tools 100,000 characters; free
+text tools 50,000 characters; free image metadata cleaning 2 MB. Credits
+are quoted before execution (base + variable per size unit), reserved
+conditionally, and refunded on tool failure; idempotency keys make retries
+return the original job instead of charging again.
