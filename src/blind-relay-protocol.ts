@@ -30,6 +30,29 @@ export const BLIND_RELAY_MIN_TTL_SECONDS = 60;
 export const BLIND_RELAY_MAX_TTL_SECONDS = 900;
 export const BLIND_RELAY_DEFAULT_TTL_SECONDS = 600;
 export const BLIND_RELAY_MAX_ACTIVE_JOBS = 4;
+// Pricing: 2 + 1 per started MiB of request plaintext, max 7 credits
+// per job (the 5,000,000-byte request cap reaches exactly 7). Hard
+// daily caps bound relay cost even when jobs are refunded.
+export const BLIND_RELAY_BASE_CREDITS = 2;
+export const BLIND_RELAY_CREDITS_PER_MIB = 1;
+export const BLIND_RELAY_MAX_CREDITS = 7;
+export const BLIND_RELAY_DAILY_JOBS_PER_ACCOUNT = 100;
+export const BLIND_RELAY_DAILY_JOBS_GLOBAL = 2_000;
+export const BLIND_RELAY_DAILY_REQUEST_BYTES_PER_ACCOUNT = 100_000_000;
+
+/** Credits for one job: 2 + ceil(request MiB), capped at 7. */
+export function blindRelayJobCredits(requestPlaintextBytes: number): number {
+  if (!Number.isInteger(requestPlaintextBytes)
+    || requestPlaintextBytes < 1
+    || requestPlaintextBytes > BLIND_RELAY_MAX_REQUEST_PLAINTEXT_BYTES) {
+    throw new Error("blind_relay_request_size_out_of_bounds");
+  }
+  return Math.min(
+    BLIND_RELAY_MAX_CREDITS,
+    BLIND_RELAY_BASE_CREDITS
+      + BLIND_RELAY_CREDITS_PER_MIB * Math.ceil(requestPlaintextBytes / (1024 * 1024)),
+  );
+}
 export const BLIND_RELAY_MAX_NODE_SOCKETS = 4;
 export const BLIND_RELAY_MAX_REQUESTER_SOCKETS = 4;
 
