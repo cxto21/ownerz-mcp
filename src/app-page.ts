@@ -17,6 +17,7 @@ import { INTRO_CSS, INTRO_JS, introHtml } from "./intro";
 import { AGENT_CHAT_CSS, AGENT_CHAT_HTML, AGENT_CHAT_JS } from "./private-agent-chat";
 import { SIGNING_SHEET_CSS, paymentModeConsequence, privatePreflightLadder, signingSheet, signingSheetHtml } from "./ux-p0";
 import { CHANNEL_LINK_STORE_JS } from "./channel-link-store";
+import { CHANNEL_RECOVERY_CLIENT_JS } from "./channel-recovery-client";
 
 export function appPage(origin: string): string { return ownerzAppPage(origin, false); }
 export function seasonPage(origin: string): string { return ownerzAppPage(origin, true); }
@@ -308,6 +309,7 @@ ${SIGNING_SHEET_CSS}
   </section>
 </main>
 <script>${CHANNEL_LINK_STORE_JS}</script>
+<script>${CHANNEL_RECOVERY_CLIENT_JS}</script>
 <script>${agentPromptJs("app")}
 const TOOLS = ${catalogJson};
 const SEASON_MODE = ${seasonMode ? "true" : "false"};
@@ -1130,7 +1132,9 @@ function refreshQuoteGateNote() {
 function panelQuote(tool) {
   if (tool.id === "private_channels") {
     const ttl = Number(paramValue("ttl", tool.id) || 86400);
-    return ttl <= 3600 ? 2 : ttl <= 86400 ? 5 : 15;
+    // Channel lifetime + wallet-recovery envelope storage (size x
+    // time, 1 credit/day for a ~1.8 KiB sealed key), exact total.
+    return (ttl <= 3600 ? 2 : ttl <= 86400 ? 5 : 15) + Math.max(1, Math.ceil(ttl / 86400));
   }
   if (tool.id === "hosted_memory") {
     const bytes = new TextEncoder().encode(paramValue("text", tool.id) || "").length;
@@ -1632,8 +1636,23 @@ async function runPanel(tool, scope) {
     const accessToken = await shaHex("ownerz-channel-access-v2:" + secret);
     const accessVerifier = await shaHex(accessToken);
     const channelName = paramValue("name", tool.id).trim();
+    // Wallet recovery by default: seal the secret to the account
+    // recovery key in this tab (setup signs once if needed) so the
+    // chat reopens with the wallet on any browser, not only from a
+    // link cached here. If the wallet cannot sign, say so plainly
+    // and let the user choose link-only instead of failing silently.
+    let recoveryEnvelope = null;
+    try {
+      setStatus("Sealing chat key to your wallet recovery key (check your wallet if it asks to sign)…", scope);
+      recoveryEnvelope = await window.OwnerzChannelRecovery.sealSecret(secret, null);
+    } catch (error) {
+      if (!confirm("Wallet recovery could not be set up: " + error.message + "\\n\\nCreate a link-only chat instead? It will open only from the full link, on any browser that has it.")) {
+        throw new Error("Chat not created. Set up wallet recovery in Private chats, then retry. Nothing was charged.");
+      }
+    }
     data = await fetchJson("/api/private-channels", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ access_verifier: accessVerifier, max_members: Number(paramValue("max_members", tool.id) || 10),
+      body: JSON.stringify({ access_verifier: accessVerifier,
+        recovery_envelope: recoveryEnvelope || undefined, max_members: Number(paramValue("max_members", tool.id) || 10),
         expires_in_seconds: Number(paramValue("ttl", tool.id) || 86400),
         allow_files: paramValue("allow_files", tool.id) === "true",
         allow_payments: paramValue("allow_payments", tool.id) === "true",
@@ -1649,7 +1668,10 @@ async function runPanel(tool, scope) {
     headline = "Private channel ready" + (channelName ? ": " + channelName : "") + " · up to " + data.max_members +
       " members · expires " + new Date(data.expires_at * 1000).toISOString() + "\\n" + url +
       "\\n\\nShare the full link only with invited people: the #k= fragment is the key and never reaches Ownerz. " +
-      (savedLink ? "Saved only in this browser for this account, so Private chats can open it; remove it there any time. " : "This browser could not save it locally; keep the full link somewhere safe. ") +
+      (data.recovery && data.recovery.saved
+        ? "Wallet recovery saved: reopen it in Private chats on any browser by signing with your wallet; Ownerz stores the sealed key as ciphertext only and deletes it with the chat. "
+        : "Link-only chat: no wallet recovery was sealed, so keep the full link somewhere safe. ") +
+      (savedLink ? "A copy is also cached in this browser; remove it any time. " : "") +
       "Files: " + (data.allow_files ? "on" : "off") + " · Payments: " + (data.allow_payments ? "on" : "off") +
       " · Ephemeral: " + (data.message_ttl_seconds ? (data.message_ttl_seconds >= 3600 ? "1 hour" : "5 minutes") : "off") +
       " (immutable, chosen at creation). Charged " + data.credits_charged + " credits. Balance: " + data.balance_credits + " credits.";
@@ -1851,8 +1873,9 @@ async function listPanel(tool, scope) {
       (item.allow_payments ? (item.payments_paid || 0) + "/" + (item.payments_total || 0) + " paid" : "off") +
       " · ephemeral " + (item.message_ttl_seconds ? (item.message_ttl_seconds >= 3600 ? "1h" : "5m") : "off") +
       " · expires " + new Date(item.expires_at * 1000).toISOString() + "\\n" +
-      (window.OwnerzChannelLinks.get(savedScope, item.channel_id)
-        || (item.channel_url + " (no full link saved in this browser for this account; Ownerz never stored the fragment key, paste the original full link in Private chats once)"))
+      ((item.recovery && item.recovery.saved ? "Wallet recovery saved: open in Private chats with your wallet on any browser. " : "No wallet recovery saved yet. ")
+        + (window.OwnerzChannelLinks.get(savedScope, item.channel_id)
+          || (item.channel_url + " (no link cached in this browser; wallet recovery or the original full link opens it)")))
     : tool.id === "paid_file_unlock"
     ? item.title + " · " + item.amount_display + " · " + item.allowed_modes + " · " + item.status +
       " · " + item.downloads + " downloads" + (item.paid_by ? " · paid by " + item.paid_by : "") +

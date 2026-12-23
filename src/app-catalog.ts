@@ -268,8 +268,10 @@ const ACCOUNT_TOOLS = [
     provider: "ownerz", retention: "account_record", runMode: "panel", runLabel: "Create payment link",
     params: [
       { name: "amount_usd", type: "number", label: "Amount (USD, 0.01 to 100)", defaultValue: "5" , min: 0.01, max: 100, step: 0.01 },
-      { name: "currency", type: "select", label: "Currency", defaultValue: "USDC", options: [
-        { value: "USDC", label: "USDC" }, { value: "STRK", label: "STRK" }] },
+      { name: "accepted_assets", type: "select", label: "Accepted assets (buyer chooses)", defaultValue: "USDC,STRK", options: [
+        { value: "USDC,STRK", label: "USDC and STRK" }, { value: "USDC", label: "USDC only" },
+        { value: "STRK", label: "STRK only" }],
+        hint: "Price stays in USD; exact token amount is quoted before the buyer signs. STRK quote includes a 1% rate buffer." },
       { name: "mode", type: "select", label: "Payment mode", defaultValue: "both", options: [
         { value: "both", label: "Both — payer chooses" }, { value: "public", label: "Public only" },
         { value: "private", label: "Private STRK20 only" }] },
@@ -293,8 +295,10 @@ const ACCOUNT_TOOLS = [
         hint: "Optional. Only password holders can pay or download. Derived locally with PBKDF2-HMAC-SHA-512; Ownerz stores only a SHA-512 verifier, never the password." },
       { name: "description", type: "input", label: "Description", optional: true },
       { name: "amount_usd", type: "number", label: "Price (USD, 0.01 to 100)", defaultValue: "5" , min: 0.01, max: 100, step: 0.01 },
-      { name: "currency", type: "select", label: "Currency", defaultValue: "USDC", options: [
-        { value: "USDC", label: "USDC" }, { value: "STRK", label: "STRK" }] },
+      { name: "accepted_assets", type: "select", label: "Accepted assets (buyer chooses)", defaultValue: "USDC,STRK", options: [
+        { value: "USDC,STRK", label: "USDC and STRK" }, { value: "USDC", label: "USDC only" },
+        { value: "STRK", label: "STRK only" }],
+        hint: "Price stays in USD; exact token amount is quoted before the buyer signs. STRK quote includes a 1% rate buffer." },
       { name: "mode", type: "select", label: "Payment mode", defaultValue: "both", options: [
         { value: "both", label: "Both — buyer chooses" }, { value: "public", label: "Public only" },
         { value: "private", label: "Private STRK20 only" }] },
@@ -365,7 +369,7 @@ const ACCOUNT_TOOLS = [
     id: "project_memory", family: "private-brain", title: "Project Memory",
     description: "Account-private project boards for agents and people: tasks in kanban columns, decisions, docs, milestones, and an ask/answer question inbox, with search and backlog-compatible markdown export. Small writes free, reads and export free; larger writes 1 credit per started 10 KB. Plaintext in Ownerz storage scoped to your account and network, not end-to-end encrypted; never store secrets here, use Secret Vault.",
     taskKeywords: ["project", "memory", "kanban", "tasks", "backlog", "decisions", "docs", "milestones", "board", "agent memory"],
-    baseCredits: 0, variableCredits: 1, variableUnit: "10 KB write over 2 KB", priceLabel: "Free small writes",
+    baseCredits: 0, variableCredits: 1, variableUnit: "365-day storage lot over 256 KB", priceLabel: "256 KB free",
     execution: "hosted", availability: "live", privacyLevel: "account",
     provider: "ownerz", retention: "until_deleted", runMode: "panel", runLabel: "Open Project Memory",
     params: [] as WebParam[],
@@ -381,18 +385,18 @@ const ACCOUNT_TOOLS = [
   },
   {
     id: "private_channels", family: "communications", title: "Private channels",
-    description: "Generate a private group-chat link only invited holders can enter. Messages and files (up to 5 MB, encrypted chunks, filename included) are end-to-end PQC-first in the browser above TLS (ML-KEM-768 envelope + AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. The creator enables encrypted files and in-chat payments (public, private STRK20, or both) at creation, default off and immutable afterwards. Hybrid X25519+ML-KEM explicit interop only, classical explicit labeled opt-in, legacy readable until expiry; bearer-link root of trust; Falcon signs, it does not encrypt. Reply threads keep side conversations tidy, payment cards show who paid (private STRK20 payers stay hidden), and the creator can set ephemeral messages that auto-delete after 5 minutes or 1 hour, immutable after creation. Meet voice/video is gated on Cloudflare Realtime SFU. Optional shielded token gate (creator chooses STRK or USDC and the threshold; read+write or public-read/cleared-write, periodic recheck): clearance mobilises exactly the threshold in the chosen token through that token's gate anonymizer on your selected network and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK; bearer proof (borrowed capital and sequential reuse satisfy it), threshold and timing public, no viewing key ever requested, live on Sepolia when the anonymizer is configured. Anonymous by default; a member may optionally prove a registered @username by signature (dual ML-DSA-44 names get the butterfly PQC-signed badge, no wallet shown).",
+    description: "Generate a private group-chat link only invited holders can enter, with wallet recovery so the creator reopens it on any browser after one wallet signature (chat key sealed client-side to the account ML-KEM-768 recovery key, ciphertext only on Ownerz, storage priced size x time and deleted with the channel; a browser-cached link is only an optional cache). Messages and files (up to 5 MB, encrypted chunks, filename included) are end-to-end PQC-first in the browser above TLS (ML-KEM-768 envelope + AES-256-GCM, key in the link fragment, never sent to Ownerz); the server relays ciphertext only until expiry. The creator enables encrypted files and in-chat payments (public, private STRK20, or both) at creation, default off and immutable afterwards. Hybrid X25519+ML-KEM explicit interop only, classical explicit labeled opt-in, legacy readable until expiry; bearer-link root of trust; Falcon signs, it does not encrypt. Reply threads keep side conversations tidy, payment cards show who paid (private STRK20 payers stay hidden), and the creator can set ephemeral messages that auto-delete after 5 minutes or 1 hour, immutable after creation. Meet voice/video is gated on Cloudflare Realtime SFU. Optional shielded token gate (creator chooses STRK or USDC and the threshold; read+write or public-read/cleared-write, periodic recheck): clearance mobilises exactly the threshold in the chosen token through that token's gate anonymizer on your selected network and returns it to a shielded note in the same transaction, plus the 2 STRK pool fee from shielded STRK; bearer proof (borrowed capital and sequential reuse satisfy it), threshold and timing public, no viewing key ever requested, live on Sepolia when the anonymizer is configured. Anonymous by default; a member may optionally prove a registered @username by signature (dual ML-DSA-44 names get the butterfly PQC-signed badge, no wallet shown).",
     taskKeywords: ["private", "channel", "chat", "group", "e2e", "encrypted", "meet", "message", "invite"],
-    baseCredits: 2, variableCredits: 0, variableUnit: "channel", priceLabel: "from 2 credits",
+    baseCredits: 3, variableCredits: 0, variableUnit: "channel", priceLabel: "from 3 credits",
     execution: "hosted", availability: "live", privacyLevel: "account",
     provider: "ownerz", retention: "ciphertext_until_expiry", runMode: "panel", runLabel: "Create private channel",
     params: [
       { name: "name", type: "input", label: "Channel name", optional: true, placeholder: "Launch room" },
       { name: "max_members", type: "number", label: "Max members (2-50)", defaultValue: "10" , min: 2, max: 50, step: 1 },
       { name: "ttl", type: "select", label: "Channel lifetime", defaultValue: "86400", options: [
-        { value: "3600", label: "1 hour · 2 credits" }, { value: "86400", label: "24 hours · 5 credits" },
-        { value: "604800", label: "7 days · 15 credits" }],
-        hint: "The secret key is generated in this tab and appended as #k=... locally. Anyone with the full link can read and post." },
+        { value: "3600", label: "1 hour · 3 credits" }, { value: "86400", label: "24 hours · 6 credits" },
+        { value: "604800", label: "7 days · 22 credits" }],
+        hint: "Includes wallet recovery: the chat key is sealed in this tab to your account recovery key (ciphertext only on Ownerz, size x time, deleted with the chat) so you reopen it with your wallet on any browser. The full #k= link invites guests; anyone with it can read and post." },
       { name: "allow_files", advanced: true, type: "select", label: "Encrypted files in chat", defaultValue: "false", options: [
         { value: "false", label: "Off (default)" }, { value: "true", label: "On" }],
         hint: "Chosen at creation and immutable afterwards; bound into the channel config hash." },
