@@ -446,4 +446,20 @@ header.brand .brand-logo{overflow:hidden}header.brand .brand-logo img{max-width:
  .gift-btn{width:40px;height:40px;min-width:40px}
 }
 `;
-export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS + OWNERZ_V8_CSS + OWNERZ_V9_CSS + OWNERZ_V10_CSS;
+export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS + OWNERZ_V8_CSS + OWNERZ_V9_CSS + OWNERZ_V10_CSS + `
+/* Connect + drawer close (v0.32.78) */
+.nav-connect{min-height:44px;font-family:var(--font-mono);font-size:12px;font-weight:800;letter-spacing:.06em;color:#050812;background:rgba(153,176,255,.95);border:1px solid rgba(112,145,255,.8);border-radius:2px;padding:9px 14px;cursor:pointer;white-space:nowrap}
+.nav-connect:hover{filter:brightness(1.1)}
+.side-close{display:none}
+.ownerz-backdrop{display:none}
+@media(max-width:1023px){
+ .side-close{display:flex;align-items:center;justify-content:center;position:absolute;top:10px;right:10px;width:44px;height:44px;font-size:26px;line-height:1;color:#fff;background:rgba(112,145,255,.14);border:1px solid rgba(112,145,255,.45);border-radius:2px;cursor:pointer;z-index:2}
+ .ownerz-backdrop{display:block;position:fixed;inset:0;background:rgba(2,4,10,.62);backdrop-filter:blur(3px);z-index:90}
+ .ownerz-backdrop[hidden]{display:none}
+ .ownerz-sidebar{z-index:95}
+}
+@media(max-width:640px){.nav-connect{padding:9px 10px;font-size:11px}}
+
+header.brand .wallet-cluster{grid-area:credits;display:flex;align-items:center;gap:8px;justify-self:end}
+`;
+
