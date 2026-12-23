@@ -684,13 +684,14 @@ export async function createPrivateChannel(
   const messageTtlSeconds = parseMessageTtl(input.message_ttl_seconds);
   const gate = parseChannelGate(input);
   const idempotencyKey = parseIdempotencyKey(input.idempotency_key);
-  const inputHash = await sha256Hex(JSON.stringify({ ttl, maxMembers, verifier, nameCiphertext, nameIv, allowFiles, allowPayments, messageTtlSeconds, gate }));
+  const inputHash = await sha512Hex(JSON.stringify({ ttl, maxMembers, verifier, nameCiphertext, nameIv, allowFiles, allowPayments, messageTtlSeconds, gate }));
   if (idempotencyKey) {
     const existing = await env.DB.prepare(
       "SELECT * FROM private_channels WHERE account_id = ? AND idempotency_key = ?",
     ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
     if (existing) {
-      if (existing.input_hash && !timingSafeEqual(String(existing.input_hash), inputHash)) {
+      const legacyInputHash = await sha256Hex(JSON.stringify({ ttl, maxMembers, verifier, nameCiphertext, nameIv, allowFiles, allowPayments, messageTtlSeconds, gate }));
+      if (existing.input_hash && !timingSafeEqual(String(existing.input_hash), inputHash) && !timingSafeEqual(String(existing.input_hash), legacyInputHash)) {
         throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
       }
       assertObjectNetwork(existing, auth);
@@ -1247,7 +1248,11 @@ export async function uploadChannelFile(
     || Number(totals?.bytes ?? 0) + size > PRIVATE_CHANNEL.maxFileBytesPerChannel) {
     throw new OwnerzError("channel_file_cap", "Channel file cap reached; create a new channel", 429);
   }
-  const inputHash = await sha256Hex(JSON.stringify({
+  const inputHash = await sha512Hex(JSON.stringify({
+    channelId, size, metadataCiphertext,
+    chunks: await Promise.all(cleanChunks.map((c) => sha512Hex(c.ciphertext))),
+  }));
+  const legacyInputHash = await sha256Hex(JSON.stringify({
     channelId, size, metadataCiphertext,
     chunks: await Promise.all(cleanChunks.map((c) => sha256Hex(c.ciphertext))),
   }));
@@ -1256,7 +1261,7 @@ export async function uploadChannelFile(
       "SELECT * FROM private_channel_files WHERE account_id = ? AND idempotency_key = ?",
     ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
     if (existing) {
-      if (!timingSafeEqual(String(existing.input_hash), inputHash)) {
+      if (!timingSafeEqual(String(existing.input_hash), inputHash) && !timingSafeEqual(String(existing.input_hash), legacyInputHash)) {
         throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
       }
       return { file_id: String(existing.id), channel_id: channelId, already_uploaded: true,
@@ -1314,7 +1319,7 @@ export async function uploadChannelFile(
         "SELECT * FROM private_channel_files WHERE account_id = ? AND idempotency_key = ?",
       ).bind(auth.accountId, idempotencyKey).first<Record<string, unknown>>();
       if (existing) {
-        if (!timingSafeEqual(String(existing.input_hash), inputHash)) {
+        if (!timingSafeEqual(String(existing.input_hash), inputHash) && !timingSafeEqual(String(existing.input_hash), legacyInputHash)) {
           throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
         }
         return { file_id: String(existing.id), channel_id: channelId, already_uploaded: true,
