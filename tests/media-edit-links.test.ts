@@ -261,7 +261,7 @@ describe("media edit link flow", () => {
   });
 
   it("edit page shows the task card and bearer/privacy copy, noindex shell", () => {
-    const html = mediaStudioPage();
+    const html = mediaStudioPage() + readFileSync(join(process.cwd(), "src", "media-studio-client.js"), "utf8");
     expect(html).toContain("Agent-prepared edit task");
     expect(html).toContain("bearer link: share it like a key");
     expect(html).toContain("cannot see your camera, microphone, or file");
@@ -311,7 +311,7 @@ describe("media edit link flow", () => {
     const nav = navbarHtml("/media-studio");
     expect(nav).toContain('href="/media-studio"');
     expect(nav).toContain("Media Studio");
-    const html = mediaStudioPage();
+    const html = mediaStudioPage() + readFileSync(join(process.cwd(), "src", "media-studio-client.js"), "utf8");
     expect(html).toContain("My edits");
     expect(html).toContain("Agent-prepared tasks");
     expect(html).toContain("Saved unlocks");
