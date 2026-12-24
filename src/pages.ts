@@ -328,6 +328,7 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
           <tr><td>USDC/STRK top-up (Sepolia + mainnet)</td><td>${resolved.paymentsEnabled ? "Checkout escrow configured" : "Intent carries checkout"}</td><td>${resolved.paymentsEnabled && resolved.checkoutContractAddress ? `Sepolia payments go to the Ownerz Checkout contract <span class="contract-address"><code>${escapeHtml(resolved.checkoutContractAddress)}</code><button type="button" class="copy-btn" data-copy="${escapeHtml(resolved.checkoutContractAddress)}">Copy</button></span> in escrow: release after verified credit, refund after expiry.` : "Each intent carries its network's checkout contract; no personal treasury address is published."} Mainnet public top-up is open, caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. 100 credits are priced at 1 USDC for top-ups, shown as ~USD 1 estimated reference.</td></tr>
           <tr><td>STRK20 private top-up</td><td>Sepolia live; mainnet open (helper authorized on-chain)</td><td>Payer inside the pool is hidden; amount, timing, helper, checkout and commitment are public. Credited exactly once after event verification. Never share a viewing key.</td></tr>
           <tr><td>ERC-8257 registry and x402</td><td>Registered; x402 not live</td><td>Ownerz tools registered in the Starknet Cairo registry on mainnet and Sepolia. x402 settlement is not live.</td></tr>
+          <tr><td>Platform console and Connect</td><td>Sepolia testnet demo, gated</td><td>Product registration, keys, hosted PKCE Connect, billing, storage, and webhooks at <a href="${href(resolved, "/platform")}">/platform</a> when <code>PLATFORM_ENABLED</code> is on. Testnet credits only; Platform never debits a mainnet balance in this phase, and a mainnet session is blocked in the console.</td></tr>
           <tr><td>Marketplace and Ownerz Pass</td><td>Deferred</td><td>Wait for repeat usage, payment proof, credential transfer/revocation tests.</td></tr>
         </tbody>
       </table></div>
@@ -402,25 +403,26 @@ export function developersPage(options: OwnerzPageOptions = {}): string {
   const origin = resolved.origin || "https://your-ownerz-origin.example";
   return layout(resolved, "/developers", "Developers", "Connect agents to Ownerz through MCP, HTTP, wallet-gated trial claims, discovery manifests, and signed receipts.", `
     <p class="eyebrow">// Developers and agents</p>
-    <h1>One registry. Thin clients.</h1>
-    <p class="lede">Discover by task, check price and privacy, quote, run, get encrypted results with signed receipts. MCP or HTTP.</p>
+    <h1>Private tools for agents.</h1>
+    <p class="lede">The PQC-ready Swiss army knife for humans and agents. Discover by task, check price and privacy, quote, run, get encrypted results with signed receipts. MCP or HTTP. PQC-ready by layer, not full PQC: classical layers (wallet signatures, PKCE, bearer keys) are named honestly, with no silent downgrade.</p>
     ${trialCta(resolved)}
     ${agentPromptHtml("developers")}
     <section class="grid two">
       <article class="card">
-        <h2>MCP endpoint</h2>
-        <pre>${escapeHtml(origin)}/mcp</pre>
-        <p>Verify a Starknet wallet first, store the issued key as a secret, claim the trial with <code>get_trial_key</code>.</p>
-        <details class="more"><summary>Client config</summary><pre>{
+        <h2>Connect an agent: OAuth first</h2>
+        <p><strong>Preferred: MCP OAuth 2.1, URL only.</strong> Add <code>${escapeHtml(origin)}/mcp</code> with no headers and no key. The client discovers OAuth, the human connects a Starknet wallet, and approves scopes plus a spending cap on the consent page. Access tokens last one hour; refresh rotates inside a grant of up to 90 days.</p>
+        <p><strong>Fallback: API key for scripts and CI.</strong> Create a key explicitly in the website panel, copy it from the one-time popup into a secret store, and reference only the environment variable in config:</p>
+        <pre>{
   "mcpServers": {
     "ownerz": {
       "url": "${escapeHtml(origin)}/mcp",
       "headers": {
-        "Authorization": "Bearer &lt;ownerz-api-key&gt;"
+        "Authorization": "Bearer \${OWNERZ_API_KEY}"
       }
     }
   }
-}</pre></details>
+}</pre>
+        <p>Never paste a key value into a committed config file, chat, or logs. Signing in alone mints no key.</p>
       </article>
       <article class="card">
         <h2>Safe call sequence</h2>
@@ -438,18 +440,26 @@ export function developersPage(options: OwnerzPageOptions = {}): string {
       <h2>HTTP quick start</h2>
       <details class="more"><summary>curl: trial, quote, run</summary><pre># First connect and verify a Starknet wallet on the home page.
 curl -X POST ${escapeHtml(origin)}/api/trial-key \\
-  -H 'authorization: Bearer <wallet-account-api-key>'
+  -H "authorization: Bearer $OWNERZ_API_KEY"
 
 curl -X POST ${escapeHtml(origin)}/api/quote \\
-  -H 'authorization: Bearer &lt;ownerz-api-key&gt;' \\
+  -H "authorization: Bearer $OWNERZ_API_KEY" \\
   -H 'content-type: application/json' \\
   -d '{"tool_id":"redact_pii","input":{"text":"Email ana@example.com"}}'
 
 curl -X POST ${escapeHtml(origin)}/api/tools/redact_pii \\
-  -H 'authorization: Bearer &lt;ownerz-api-key&gt;' \\
+  -H "authorization: Bearer $OWNERZ_API_KEY" \\
   -H 'idempotency-key: replace-with-unique-key' \\
   -H 'content-type: application/json' \\
   -d '{"input":{"text":"Email ana@example.com"}}'</pre></details>
+    </section>
+    <section class="section card">
+      <h2>Ownerz Platform: one wallet access, many products</h2>
+      <p>Build a mini-app inside Ownerz with the <code>@ownerz/miniapp</code> SDK (developer preview: manifest, host detection, wallet, payments, channels), or connect your own product through the Platform HTTP API and Ownerz Connect. Register products, allowlist exact origins and redirect URIs, issue publishable and secret keys (secret shown exactly once, stored as a SHA-512 hash plus prefix), and connect users with hosted PKCE authorization issuing one-hour scoped, spend-capped sessions with opaque per-product subjects.</p>
+      <p>Billing is developer-pays, user-pays, or hybrid split, always quoted first and capped per charge, per day, per key, and per session. <strong>Platform is a Starknet Sepolia testnet demo in this phase: it spends testnet credits and never debits a mainnet balance.</strong> A mainnet wallet session is explicitly blocked in the console until a mainnet phase is approved and tested.</p>
+      <div class="cta-row"><a class="button primary" href="${href(resolved, "/platform")}">Open the Platform console</a></div>
+      <details class="more"><summary>Platform API and SDK status, honestly</summary>
+      <p>Console: <code>/platform</code> · Health: <code>GET /api/platform/health</code> · Products and keys: <code>/api/platform/products</code> · Connect: <code>/connect/authorize</code> + <code>POST /api/platform/connect/token</code> · Billing, storage, channels, payment requests, unlocks, entitlements, and webhooks under <code>/api/platform/*</code>, gated by <code>PLATFORM_ENABLED</code>. The <code>@ownerz/miniapp</code> package is a developer preview; server and browser SDK packages in the repo are client contracts whose newer surfaces ship separately, so build against the documented <code>/api/platform/*</code> endpoints and reference secrets only as environment variables such as <code>OWNERZ_SECRET_KEY</code>.</p></details>
     </section>
     <section class="section grid">
       <article class="card"><h2>Discovery</h2><p><a href="${href(resolved, "/llms.txt")}">/llms.txt</a> · <a href="${href(resolved, "/auth.md")}">/auth.md</a> · <a href="${href(resolved, "/.well-known/ownerz.json")}">/.well-known/ownerz.json</a> · <a href="${href(resolved, "/api/openapi.json")}">OpenAPI 3.1</a> · <a href="${href(resolved, "/.well-known/agent-skills/index.json")}">agent skills</a></p></article>
@@ -459,7 +469,7 @@ curl -X POST ${escapeHtml(origin)}/api/tools/redact_pii \\
     <details class="more"><summary>Not the checkout</summary><p>ERC-8257 creator and x402 payTo are separate EVM addresses, not the Starknet checkout contract or its beneficiary. Marketplace revenue splits are not live.</p></details></section>
     <section class="section card warning">
       <h2>Privacy contract for integrators</h2>
-      <p>Declare the exact layer: hybrid post-quantum TLS where negotiated; sandbox tools see ephemeral plaintext, not end-to-end encrypted; results encrypted at rest for one hour; receipts content-free, Ed25519-signed. Never request or transmit a user's STRK20 viewing key.</p>
+      <p>Declare the exact layer: hybrid post-quantum TLS where negotiated; sandbox tools see ephemeral plaintext, not end-to-end encrypted; results encrypted at rest for one hour; receipts content-free and dual-signed (Ed25519 + ML-DSA-44). PQC-ready by layer, not full PQC. Never request or transmit a user's STRK20 viewing key.</p>
     </section>`);
 }
 
@@ -510,7 +520,8 @@ export function termsPage(options: OwnerzPageOptions = {}): string {
       <article class="card"><h2>8. Outputs and receipts</h2><p>Deterministic tools can still produce incomplete or incorrect output. Review results before relying on them. Signed receipts evidence job metadata and hashes; they do not certify legal ownership, authorship, or fitness for a particular purpose.</p></article>
       <article class="card"><h2>9. Suspension and changes</h2><p>Ownerz may suspend access, rotate keys, change prices, or retire tools to protect users and the service. Material production terms require a separate published version and approval path.</p></article>
       <article class="card"><h2>10. Hash checks and malware</h2><p>Ownerz Hashlookup and paid-unlock preflight are best-effort checks against known hashes only. Unknown does not mean safe: new or modified malware will not match, and no result is a guarantee. You and your agent remain responsible before opening, executing, buying, or selling any file. To the maximum extent permitted by applicable law, Ownerz is not liable for undetected or modified malware. Report a harmful file or listing via support with the hash and listing URL only, never the file or keys; Ownerz may block the hash or listing. Hash data attribution: CIRCL hashlookup (CC-BY), https://www.circl.lu/services/hashlookup/.</p></article>
-      <article class="card"><h2>11. Liability</h2><p>To the maximum extent permitted by law, the lab preview is provided as-is without warranties. Ownerz is not liable for lost expired results, test-credit loss, wallet mistakes, third-party wallet or Proton behavior, or decisions made from unverified output.</p></article>
+      <article class="card"><h2>11. Platform testnet demo</h2><p>Ownerz Platform (product registration, product keys, Connect sessions, platform billing, storage, and webhooks) is a Starknet Sepolia testnet demo in this phase, gated by the operator. It spends Sepolia testnet credits only and never debits a mainnet balance; a mainnet session cannot use the Platform console. Secret and webhook secrets are shown exactly once and stored only as hashes: you are responsible for storing them in a secret manager and rotating them if exposed. Per-charge, daily, key, and session caps bound platform debits, and every charge is quoted before it runs.</p></article>
+      <article class="card"><h2>12. Liability</h2><p>To the maximum extent permitted by law, the lab preview is provided as-is without warranties. Ownerz is not liable for lost expired results, test-credit loss, wallet mistakes, third-party wallet or Proton behavior, or decisions made from unverified output.</p></article>
     </section>
     <section class="section callout warning">
       <p>Operated by Exponencial INC SAS. Support: use the support page. These terms may be updated; the version published here at payment time applies to that top-up.</p>
@@ -534,6 +545,10 @@ export function privacyPage(options: OwnerzPageOptions = {}): string {
           <tr><td>API key hash and prefix</td><td>Authenticate scoped agent access without storing the secret.</td><td>Until expiry or revocation, plus security records as needed.</td></tr>
           <tr><td>Wallet address and challenge state</td><td>Prove wallet control and bind a full key to an account.</td><td>Challenge is short-lived and single-use; address remains account metadata.</td></tr>
           <tr><td>Linked Proton address</td><td>Prepare receipt and mail-order flows.</td><td>Stored encrypted and marked unverified until ownership verification is completed.</td></tr>
+          <tr><td>Platform products and keys (Sepolia testnet demo)</td><td>Register third-party products, allowlist origins and redirects, and authenticate product calls.</td><td>Publishable keys are public identifiers. Secret and webhook secrets are shown exactly once and stored only as a SHA-512 hash plus prefix until expiry or revocation. Platform spends testnet credits only and never debits a mainnet balance in this phase.</td></tr>
+          <tr><td>Connect sessions and subjects</td><td>Let a connected product act for a user within approved scopes and a spending cap.</td><td>One-hour sessions stored hash-only. The product receives an opaque per-product subject id, never the wallet, username, or email.</td></tr>
+          <tr><td>Platform storage objects</td><td>Store product or per-user data priced by size and retention time.</td><td>Envelope-encrypted at rest; the Worker sees plaintext on write and read, so this is not end-to-end encryption. Retention is chosen at write (7, 30, 90, or 365 days) inside the product storage quota, then the object expires.</td></tr>
+          <tr><td>Platform billing, entitlements, and webhook deliveries</td><td>Cap and evidence platform charges, check entitlements, and deliver signed product events.</td><td>Account- and product-scoped operational metadata (amounts, splits, status, event type, attempts); entitlement checks use the opaque subject. Webhook payloads carry ids and status, not user content.</td></tr>
           <tr><td>Trial claim signal</td><td>Prevent duplicate trial grants.</td><td>Wallet account identifier and ledger reference; trial requires prior wallet verification.</td></tr>
         </tbody>
       </table></div>
@@ -541,8 +556,8 @@ export function privacyPage(options: OwnerzPageOptions = {}): string {
     <section class="section grid two">
       <article class="card"><h2>What Ownerz never asks for</h2><ul><li>Seed phrases or private keys.</li><li>STRK20 viewing keys.</li><li>Proton passwords, 2FA codes, or recovery material.</li><li>Proton Drive session tokens or key password.</li><li>API keys in support messages or logs.</li></ul></article>
       <article class="card"><h2>Cryptography, by layer</h2><p><strong>Hybrid</strong> TLS 1.3 X25519MLKEM768 when negotiated; classical certificates. <strong>PQC</strong> Secret Vault and private chat: ML-KEM-768 + HKDF-SHA-512 + AES-256-GCM by default. <strong>Hybrid</strong> at rest: ML-KEM-768 + classical master wrap, AES-256-GCM. Receipts: Ed25519 + ML-DSA-44. Username: ECDSA P-256, plus ML-DSA-44 when dual. Wallet/Starknet/STRK20 and Proton Drive: classical upstream. No silent downgrade; not claimed as fully post-quantum. Full declaration: <a href="https://github.com/cxto21/ownerz-mcp/blob/main/SECURITY.md">SECURITY.md</a>.</p></article>
-      <article class="card"><h2>External processors</h2><p>Deterministic tools run in the Ownerz Worker. Metered tools use declared processors (for example Cloudflare Images / Workers AI) and run on mainnet with mainnet credits. Lumo inference runs with your own session key (you pay Proton) or, when configured, in Ownerz-key mode on mainnet; the catalog names the provider, privacy level, retention, and price before execution.</p></article>
-      <article class="card"><h2>Your controls</h2><p>Use capped expiring keys, retrieve results before expiry, export credential-free evidence, and stop using exposed keys. Account deletion, key-management UI, and verified Proton unlinking remain production-readiness work.</p></article>
+      <article class="card"><h2>External processors</h2><p>Deterministic tools run in the Ownerz Worker. Metered tools use declared external processors and run on mainnet with mainnet credits. Inference runs with your own session key (you pay the provider) or, when configured, in Ownerz-key mode on mainnet. Before execution the catalog declares the processor class, privacy level, retention, and price for each tool; provider brands are not named in the product interface, and the privacy label on the tool is the contract to read.</p></article>
+      <article class="card"><h2>Your controls</h2><p>Use capped expiring keys (managed in the developers panel; product keys in the Platform console), retrieve results before expiry, export credential-free evidence, and stop using exposed keys. Account deletion and verified Proton unlinking remain production-readiness work.</p></article>
     </section>
     <section class="section callout warning">
       <p>Do not submit production secrets or irreplaceable regulated records to the lab preview. Sandbox confidentiality is operational, not mathematical end-to-end encryption.</p>

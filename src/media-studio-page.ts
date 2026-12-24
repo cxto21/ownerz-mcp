@@ -13,10 +13,12 @@ export function mediaStudioPage(): string {
 <div class="studio-title">
 <p class="eyebrow">// Media Studio · LOCAL</p>
 <h1>Capture. Edit. Keep it yours.</h1>
-<p class="small">Camera and microphone start only when you tap. Nothing uploads while you capture or edit.
-Real type verified from bytes. Local work free; saving is encrypted storage priced
-size x retention, quoted first. Caps: photo 10 MiB/40 MP · video 50 MiB/5 min (record 60s) ·
-audio 25 MiB/5 min · save 5 MiB. Exports: PNG/JPEG/WebP · WebM video · WAV audio.</p>
+<p class="studio-lede">Local editing. Camera/mic only when you tap.</p>
+<details class="studio-details"><summary>Limits &amp; exports</summary>
+<p>Nothing uploads while you capture or edit. Real type verified from bytes.
+Local work free; saving is encrypted storage priced size x retention, quoted first.
+Caps: photo 10 MiB/40 MP · video 50 MiB/5 min (record 60s) · audio 25 MiB/5 min · save 5 MiB.
+Exports: PNG/JPEG/WebP · WebM video · WAV audio.</p></details>
 </div>
 <div class="studio-open">
 <div id="mediaDropzone" class="media-dropzone" role="button" tabindex="0"
@@ -61,10 +63,12 @@ only when you finish, plus the unlock link if you choose to save one. You can ch
 
 <div class="canvas-col">
 <div class="stage" id="stage">
+<div class="stage-empty" aria-hidden="true">&#9635;</div>
 <p id="fileInfo" class="status stage-status" role="status">No file yet. Open media, or enable camera/mic.</p>
 <video id="preview" playsinline muted hidden></video>
 <canvas id="photoCanvas" hidden></canvas>
 <video id="videoEl" controls playsinline hidden></video>
+<div id="subsOverlay" hidden aria-live="off"></div>
 <div id="audioStage" hidden>
 <canvas id="wave" width="880" height="140"></canvas>
 <audio id="audioEl" controls></audio>
@@ -92,6 +96,7 @@ only when you finish, plus the unlock link if you choose to save one. You can ch
 <button type="button" id="videoBtn" disabled>Record video</button>
 <button type="button" id="audioBtn" disabled>Record audio</button>
 <button type="button" id="stopRec" class="secondary" disabled>Stop recording</button>
+<button type="button" id="retakeCaptureBtn" class="secondary" hidden>Retake</button>
 </div>
 </section>
 
@@ -137,8 +142,36 @@ only when you finish, plus the unlock link if you choose to save one. You can ch
 <button type="button" id="posterBtn" class="secondary">Poster frame</button>
 <button type="button" id="vAudioBtn" class="secondary">Extract audio (WAV)</button>
 </div>
+<div class="subs-box">
+<h3>Subtitles</h3>
+<div class="grid2">
+<label>Language<select id="subsLang"><option value="">Auto-detect</option><option value="es">Spanish</option><option value="en">English</option><option value="pt">Portuguese</option></select></label>
+<label>Burn into export<select id="subsBurn"><option value="1" selected>Yes, burn captions</option><option value="">No, sidecar only</option></select></label>
+</div>
+<button type="button" id="subsBtn" class="secondary">Add subtitles</button>
+<p id="subsStatus" class="small" role="status">Hosted transcription (existing transcribe_video tool): audio is extracted locally, then leaves this device to the transcription provider via Ownerz. Mainnet credits only. Exact quote first; no charge on failure.</p>
+<div id="subsConfirm" hidden>
+<p id="subsQuote" class="status" role="status"></p>
+<div class="btn-row">
+<button type="button" id="subsConfirmBtn">Confirm &amp; transcribe</button>
+<button type="button" id="subsCancelBtn" class="secondary">Cancel</button>
+</div>
+</div>
+<div id="subsEditor" hidden>
+<label>Cues (SRT, editable)<textarea id="subsCues" rows="8" spellcheck="false"></textarea></label>
+<div class="grid2">
+<label>Size<select id="subsSize"><option value="0.85">Small</option><option value="1" selected>Medium</option><option value="1.3">Large</option></select></label>
+<label>Position<select id="subsPos"><option value="bottom" selected>Bottom</option><option value="top">Top</option></select></label>
+<label class="wide">Background<select id="subsBg"><option value="dark" selected>Dark box</option><option value="none">None (outline)</option></select></label>
+</div>
+<div class="btn-row">
+<button type="button" id="subsSrtBtn" class="secondary">Download SRT</button>
+<button type="button" id="subsVttBtn" class="secondary">Download VTT</button>
+</div>
+</div>
+</div>
 <button type="button" id="videoExport" class="export-btn">Export video (WebM)</button>
-<p class="small">Real-time re-encode with your browser codec (WebM). no fake MP4. Aspect ratio preserved.</p>
+<p class="small">Real-time re-encode with your browser codec (WebM). no fake MP4. Aspect ratio preserved. Subtitles burn in when enabled above.</p>
 </div>
 <div id="audioEd" hidden>
 <div class="timeline" aria-hidden="true"><div class="timeline-fill" id="aTimelineFill"></div></div>
@@ -222,54 +255,65 @@ Need metadata removal without re-encoding? <a href="/?tool=clean_metadata#catalo
 </main>
 <style>
 .ms [hidden]{display:none!important}
-.ms{max-width:1440px;width:100%;box-sizing:border-box;padding:18px}
-.ms h1{font-size:clamp(20px,2.6vw,30px);margin:4px 0 6px}
-.ms h2{font-family:Orbitron,Inter,sans-serif;font-size:14px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 10px;color:#dbe6ff}
-.ms h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a9b6d9;margin:16px 0 6px}
+.ms{max-width:none;width:100%;box-sizing:border-box;padding:14px 16px;margin-top:12px}
+.ms h1{font-size:clamp(18px,1.6vw,22px);line-height:1.14;margin:3px 0 4px;overflow-wrap:break-word}
+.ms h2{font-family:Orbitron,Inter,sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 9px;color:#dbe6ff}
+.ms h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a9b6d9;margin:14px 0 6px}
 .ms .small{font-size:13px}
-.studio-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,460px);gap:18px;align-items:start;margin-bottom:14px}
-.studio-title .small{max-width:72ch;margin:0}
-.media-dropzone{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed rgba(153,176,255,.65);border-radius:2px;background:linear-gradient(150deg,rgba(18,27,52,.75),rgba(5,8,18,.85));cursor:pointer}
+.studio-top{display:grid;grid-template-columns:minmax(250px,.85fr) minmax(430px,1.55fr);gap:12px 18px;align-items:center;margin-bottom:12px}
+.studio-title{min-width:0}.studio-title .eyebrow{margin:0}
+.studio-lede{margin:0;color:#c6d2f2;font-size:14px;line-height:1.4}
+.studio-details{margin-top:5px;color:#a9b6d9;font-size:12.5px;line-height:1.5}
+.studio-details summary{cursor:pointer;width:fit-content;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#99b0ff}
+.studio-details p{margin:6px 0 0;max-width:62ch}
+.studio-open{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-items:center;min-width:0}
+.media-dropzone{grid-column:1/-1;display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px dashed rgba(153,176,255,.65);border-radius:2px;background:linear-gradient(150deg,rgba(18,27,52,.75),rgba(5,8,18,.85));cursor:pointer;min-width:0}
 .media-dropzone:hover,.media-dropzone:focus-visible{border-color:#99b0ff;outline:1px solid rgba(153,176,255,.8);outline-offset:2px}
 .media-dropzone.dragging{border-style:solid;background:rgba(112,145,255,.2)}
-.dz-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid rgba(153,176,255,.6);border-radius:2px;color:#99b0ff;font-size:18px}
-.dz-text{display:grid;gap:2px;min-width:0;flex:1}.dz-text strong{font-size:16px}
-.dz-text small{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.08em;color:#a9b6d9}
-.file-meta{margin:6px 0 0;overflow-wrap:anywhere}.file-meta.error{color:#ffb4b4}
-.top-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.top-actions button{flex:1 1 auto;padding:10px 12px}
-.studio-grid{display:grid;grid-template-columns:76px minmax(0,1fr) 330px;gap:14px;align-items:start}
+.dz-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid rgba(153,176,255,.6);border-radius:2px;color:#99b0ff;font-size:17px}
+.dz-text{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1;white-space:nowrap}
+.dz-text strong{font-size:15px;flex:none}
+.dz-text small{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.06em;color:#a9b6d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chooseMedia{width:auto;flex:none;margin:0;padding:9px 18px;min-height:44px}
+.file-meta{margin:0;overflow-wrap:anywhere;min-width:0;font-size:12.5px}.file-meta.error{color:#ffb4b4}
+.top-actions{display:flex;gap:7px;flex-wrap:nowrap;justify-content:flex-end}
+.top-actions button{width:auto;flex:none;margin:0;padding:9px 13px;min-height:44px;font-size:13px;white-space:nowrap}
+.top-actions #stopTracks{padding-inline:11px}
+.studio-grid{display:grid;grid-template-columns:64px minmax(0,1fr) 320px;gap:12px;align-items:start}
 .rail{display:grid;gap:8px;position:sticky;top:84px}
-.rail-btn{display:grid;justify-items:center;gap:5px;padding:14px 4px;background:rgba(5,8,18,.72);color:#a9b6d9;border:1px solid rgba(112,145,255,.3);border-radius:2px;font-family:Inter,sans-serif;font-size:12px;letter-spacing:.06em;text-transform:none;cursor:pointer}
+.rail-btn{display:grid;justify-items:center;gap:5px;padding:13px 3px;background:rgba(5,8,18,.72);color:#a9b6d9;border:1px solid rgba(112,145,255,.3);border-radius:2px;font-family:Inter,sans-serif;font-size:12px;letter-spacing:.04em;text-transform:none;cursor:pointer;margin:0;width:100%;min-height:64px}
 .rail-btn span{font-size:19px;color:#99b0ff;line-height:1}
 .rail-btn:hover{border-color:rgba(153,176,255,.7);color:#eef3ff}
 .rail-btn.is-active{background:linear-gradient(160deg,rgba(112,145,255,.32),rgba(18,27,52,.9));border-color:#99b0ff;color:#fff;box-shadow:inset 3px 0 0 #99b0ff}
 .canvas-col{min-width:0}
-.stage{position:relative;display:grid;place-items:center;min-height:420px;padding:18px;border:1px solid rgba(112,145,255,.32);border-radius:2px;background:radial-gradient(720px 420px at 78% 12%,rgba(112,145,255,.14),transparent 60%),linear-gradient(160deg,rgba(10,15,30,.92),rgba(2,4,10,.96));overflow:hidden}
-.stage-status{position:absolute;top:10px;left:14px;right:14px;margin:0;font-size:13px;color:#a9b6d9;z-index:2}
-.ms .stage video,.ms .stage canvas{display:block;width:auto;max-width:100%;height:auto;max-height:62vh;object-fit:contain;background:#02040a;border:1px solid rgba(153,176,255,.45);margin:26px auto 4px}
+.stage{position:relative;display:grid;place-items:center;align-content:center;min-height:clamp(250px,42vh,430px);padding:16px;border:1px solid rgba(112,145,255,.32);border-radius:2px;background:radial-gradient(720px 420px at 78% 12%,rgba(112,145,255,.14),transparent 60%),linear-gradient(160deg,rgba(10,15,30,.92),rgba(2,4,10,.96));overflow:hidden}
+.stage-empty{font-size:34px;line-height:1;color:rgba(153,176,255,.55);margin-bottom:9px}
+.stage:has(>video:not([hidden]),>canvas:not([hidden]),>#audioStage:not([hidden])) .stage-empty{display:none}
+.stage-status{margin:0;font-size:13px;color:#a9b6d9;text-align:center;max-width:52ch}
+.stage:has(>video:not([hidden]),>canvas:not([hidden]),>#audioStage:not([hidden])) .stage-status{position:absolute;top:9px;left:12px;right:12px;text-align:left;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms .stage video,.ms .stage canvas{display:block;width:auto;max-width:100%;height:auto;max-height:min(64vh,760px);object-fit:contain;background:#02040a;border:1px solid rgba(153,176,255,.45);margin:24px auto 2px}
 .ms #audioStage{width:min(880px,100%)}.ms #wave{width:100%;max-height:none}
 .ms audio{display:block;width:100%;max-width:100%;margin:10px 0}
-.filmstrip-wrap{margin-top:12px;border:1px solid rgba(112,145,255,.28);border-radius:2px;padding:10px 12px;background:rgba(5,8,18,.66)}
-.strip-label{margin:0 0 8px;font-family:Orbitron,Inter,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#99b0ff}
-.filmstrip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:rgba(153,176,255,.55) rgba(5,8,18,.8)}
-.film-btn{flex:0 0 118px;display:grid;gap:6px;padding:6px;background:rgba(10,15,30,.85);border:1px solid rgba(112,145,255,.3);border-radius:2px;color:#dbe6ff;font-family:Inter,sans-serif;font-size:12px;letter-spacing:.04em;text-transform:none;cursor:pointer;text-align:center}
-.film-btn img{width:100%;height:66px;object-fit:cover;border-radius:2px;background:#02040a}
+.filmstrip-wrap{margin-top:10px;border:1px solid rgba(112,145,255,.28);border-radius:2px;padding:9px 11px;background:rgba(5,8,18,.66)}
+.strip-label{margin:0 0 7px;font-family:Orbitron,Inter,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#99b0ff}
+.filmstrip{display:flex;gap:9px;overflow-x:auto;padding-bottom:5px;scrollbar-width:thin;scrollbar-color:rgba(153,176,255,.55) rgba(5,8,18,.8)}
+.film-btn{flex:0 0 112px;display:grid;gap:6px;padding:6px;background:rgba(10,15,30,.85);border:1px solid rgba(112,145,255,.3);border-radius:2px;color:#dbe6ff;font-family:Inter,sans-serif;font-size:12px;letter-spacing:.04em;text-transform:none;cursor:pointer;text-align:center;margin:0;width:auto}
+.film-btn img{width:100%;height:62px;object-fit:cover;border-radius:2px;background:#02040a}
 .film-btn:hover{border-color:rgba(153,176,255,.75)}
 .film-btn.is-selected{border-color:#99b0ff;background:rgba(112,145,255,.22);color:#fff;box-shadow:0 0 0 1px rgba(153,176,255,.6)}
-.inspector{display:grid;gap:12px;min-width:0}
-.insp-card{border:1px solid rgba(112,145,255,.32);border-radius:2px;padding:14px;background:linear-gradient(155deg,rgba(14,20,40,.82),rgba(4,6,14,.9));backdrop-filter:blur(14px);box-shadow:0 16px 42px rgba(0,0,0,.34)}
-.insp-card:nth-child(2){margin-left:10px}.insp-card:nth-child(3){margin-left:20px}
-.ms label{display:grid;gap:6px;font-size:13px;color:#a9b6d9;margin:0 0 10px}
+.inspector{display:grid;gap:11px;min-width:0}
+.insp-card{border:1px solid rgba(112,145,255,.32);border-radius:2px;padding:13px;background:linear-gradient(155deg,rgba(14,20,40,.82),rgba(4,6,14,.9));backdrop-filter:blur(14px);box-shadow:0 16px 42px rgba(0,0,0,.34);min-width:0}
+.insp-card:nth-child(2){margin-left:8px}.insp-card:nth-child(3){margin-left:16px}
+.ms label{display:grid;gap:6px;font-size:13px;color:#a9b6d9;margin:0 0 9px}
 .ms input,.ms select{width:100%;box-sizing:border-box}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.grid2 .wide{grid-column:1/-1}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.btn-row button{flex:1 1 44%;padding:11px 10px}
-.export-btn{width:100%;padding:14px;margin-top:6px}
+.btn-row button{flex:1 1 44%;padding:10px;margin:0}
+.export-btn{width:100%;padding:13px;margin-top:6px}
 .timer{align-self:end;padding-bottom:12px;font-family:"IBM Plex Mono",monospace}
 .ms.recording #recState{color:#ffb4b4;font-weight:700}
 .sliders{grid-template-columns:1fr}
-.sliders label{grid-template-columns:86px 1fr 44px;align-items:center;gap:10px;text-transform:capitalize}
+.sliders label{grid-template-columns:82px 1fr 42px;align-items:center;gap:9px;text-transform:capitalize}
 .sliders output{font-family:"IBM Plex Mono",monospace;font-size:12px;color:#dbe6ff;text-align:right}
 .ms input[type=range]{-webkit-appearance:none;appearance:none;height:26px;background:transparent;border:0;padding:0;cursor:pointer}
 .ms input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,#99b0ff,rgba(112,145,255,.3));border-radius:2px}
@@ -277,36 +321,76 @@ Need metadata removal without re-encoding? <a href="/?tool=clean_metadata#catalo
 .ms input[type=range]::-moz-range-track{height:4px;background:rgba(112,145,255,.35);border-radius:2px}
 .ms input[type=range]::-moz-range-progress{height:4px;background:#99b0ff;border-radius:2px}
 .ms input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:2px;background:#dbe6ff;border:1px solid #99b0ff}
-.timeline{position:relative;height:34px;margin:4px 0 12px;border:1px solid rgba(112,145,255,.35);border-radius:2px;background:repeating-linear-gradient(90deg,rgba(112,145,255,.16) 0 1px,transparent 1px 44px),linear-gradient(180deg,rgba(18,27,52,.85),rgba(5,8,18,.9));overflow:hidden}
+.timeline{position:relative;height:32px;margin:4px 0 11px;border:1px solid rgba(112,145,255,.35);border-radius:2px;background:repeating-linear-gradient(90deg,rgba(112,145,255,.16) 0 1px,transparent 1px 44px),linear-gradient(180deg,rgba(18,27,52,.85),rgba(5,8,18,.9));overflow:hidden}
 .timeline-fill{position:absolute;top:0;bottom:0;left:0;width:100%;background:linear-gradient(90deg,rgba(153,176,255,.42),rgba(112,145,255,.18));border-left:2px solid #99b0ff;border-right:2px solid #99b0ff;box-sizing:border-box}
 .trim-bar{grid-template-columns:1fr auto;align-items:center}
 .trim-bar input{grid-column:1/-1}
 .trim-bar output{font-family:"IBM Plex Mono",monospace;color:#dbe6ff}
-.my-edits{margin-top:18px;border-top:1px solid rgba(112,145,255,.25);padding-top:14px}
+.subs-box{border-top:1px solid rgba(112,145,255,.25);margin-top:12px;padding-top:4px}
+.subs-box>button{width:100%;margin:2px 0 8px;padding:11px}
+.ms textarea{width:100%;box-sizing:border-box;min-height:150px;padding:10px;border-radius:2px;border:1px solid rgba(112,145,255,.35);background:rgba(2,4,10,.6);color:#eef3ff;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.5}
+#subsOverlay{position:absolute;left:50%;transform:translateX(-50%);bottom:7%;max-width:88%;z-index:3;pointer-events:none;text-align:center;font-family:Inter,sans-serif;font-weight:600;font-size:calc(clamp(15px,2.2vw,24px)*var(--subs-scale,1));line-height:1.3;color:#fff;background:rgba(0,0,0,.72);padding:6px 14px;border-radius:2px;white-space:pre-line}
+#subsOverlay.top{bottom:auto;top:9%}
+#subsOverlay.no-bg{background:transparent;text-shadow:0 1px 3px #000,0 0 8px #000}
+.my-edits{margin-top:16px;border-top:1px solid rgba(112,145,255,.25);padding-top:13px}
 .edit-strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
 .ms .editrow{flex:0 0 280px;display:grid;gap:8px;align-content:start;border:1px solid rgba(112,145,255,.3);border-radius:2px;padding:12px;background:rgba(8,12,24,.8);overflow-wrap:anywhere}
 .ms .pill{display:inline-block;border:1px solid rgba(153,176,255,.55);border-radius:2px;padding:2px 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-left:8px}
 .ms .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-#toolFocus,#editTask{border:1px solid rgba(153,176,255,.5);border-radius:2px;padding:14px;margin-bottom:14px;background:rgba(10,15,30,.8)}
-@media(max-width:1080px){
-.studio-grid{grid-template-columns:64px minmax(0,1fr)}
-.inspector{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
-.insp-card:nth-child(2),.insp-card:nth-child(3){margin-left:0}
+.ms .row button{width:auto;margin:0}
+#toolFocus,#editTask{border:1px solid rgba(153,176,255,.5);border-radius:2px;padding:14px;margin-bottom:12px;background:rgba(10,15,30,.8)}
+/* Intermediate: preview wins. Rail goes horizontal, inspector sits
+   beside the preview while it fits, then below as full-width cards. */
+@media(max-width:1179px){
+ .studio-top{grid-template-columns:minmax(0,1fr);gap:9px}
+ .studio-title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+ .studio-title .eyebrow{flex:none}.ms h1{margin:0}
+ .studio-lede{flex:1 1 240px}.studio-details{flex:1 1 100%;margin-top:0}
+ .studio-grid{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"rail rail" "canvas inspector"}
+ .rail{grid-area:rail;grid-template-columns:repeat(3,minmax(0,150px));position:static}
+ .rail-btn{min-height:46px;padding:8px 10px;grid-template-columns:auto auto;justify-content:center;align-items:center}
+ .canvas-col{grid-area:canvas}.inspector{grid-area:inspector}
+ .insp-card:nth-child(2),.insp-card:nth-child(3){margin-left:0}
+ .stage{min-height:clamp(240px,40vh,380px)}
 }
-@media(max-width:720px){
-.ms{padding:12px}
-.studio-top{grid-template-columns:1fr}
-.studio-grid{grid-template-columns:1fr}
-.rail{grid-template-columns:repeat(3,1fr);position:static;order:2}
-.canvas-col{order:1}
-.inspector{order:3;grid-template-columns:1fr}
-.stage{min-height:300px;padding:12px}
-.ms .stage video,.ms .stage canvas{max-height:52vh}
-.grid2{grid-template-columns:1fr 1fr}
-.btn-row button{flex:1 1 46%}
-.film-btn{flex-basis:104px}
+@media(max-width:1023px){
+ .ms{padding:12px}
+ .studio-top{grid-template-columns:minmax(0,1fr);gap:9px}
+ .studio-title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+ .studio-title .eyebrow{flex:none}.ms h1{margin:0}
+ .studio-lede{flex:1 1 240px}.studio-details{flex:1 1 100%;margin-top:0}
+ .studio-open{grid-template-columns:minmax(0,1fr) auto}
+}
+@media(max-width:859px){
+ .studio-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"canvas" "rail" "inspector"}
+ .rail{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .inspector{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+ .stage{min-height:260px}
+}
+@media(max-width:640px){
+ .ms{padding:10px;margin-top:8px}
+ .studio-title{gap:5px 10px}.ms h1{font-size:19px;white-space:normal}
+ .studio-lede{flex-basis:100%;font-size:13.5px}
+ .studio-open{grid-template-columns:minmax(0,1fr)}
+ .media-dropzone{padding:9px}
+ .dz-text{flex-wrap:wrap;gap:1px 8px;white-space:normal}
+ .dz-text small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+ #chooseMedia{padding-inline:13px}
+ .file-meta{order:2}.top-actions{order:3;justify-content:flex-start;flex-wrap:wrap}
+ .top-actions button{padding-inline:11px}
+ .stage{min-height:230px;padding:12px}
+ .ms .stage video,.ms .stage canvas{max-height:54vh}
+ .inspector{grid-template-columns:minmax(0,1fr)}
+ .grid2{grid-template-columns:1fr 1fr}
+ .btn-row button{flex:1 1 46%}
+ .film-btn{flex-basis:100px}
+}
+@media(max-width:420px){
+ .grid2{grid-template-columns:1fr 1fr;gap:0 8px}
+ .top-actions button{flex:1 1 42%}.top-actions #stopTracks{flex:0 1 auto}
+ .rail-btn{font-size:11.5px;padding-inline:5px}
 }
 </style>
-<script src="/assets/media-studio.js?v=0.33.3"></script>`;
-  return pageShell("Media Studio", "/media-studio", body);
+<script src="/assets/media-studio.js?v=0.33.5"></script>`;
+  return pageShell("Media Studio", "/media-studio", body, { wide: true });
 }

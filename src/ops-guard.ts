@@ -1,5 +1,5 @@
 import { normalizeStarknetAddressOrNull } from "./payments";
-import { recordAuditEvent } from "./security";
+import { rateLimitSubjectHash, recordAuditEvent } from "./security";
 import { OwnerzError, type Env } from "./types";
 import { NETWORKS_ENABLED, type Network } from "./network";
 import { mainnetRailsStatus } from "./mainnet-rails";
@@ -100,7 +100,18 @@ export async function assertRailEnabled(
       rows = await env.DB.prepare(
         `SELECT flag_key, reason_code FROM operational_flags WHERE blocked = 1 AND flag_key IN (${placeholders}) LIMIT 8`,
       ).bind(...keys).all<Record<string, unknown>>();
-    } catch { rows = { results: [] }; }
+    } catch (error) {
+      // Fail closed: if the kill-switch store cannot be read, value
+      // rails stop instead of assuming "not blocked". A pre-migration
+      // database missing the table entirely is the only exception
+      // (production has run migration 0005; mainnet never excepts).
+      const missingTable = /no such table: operational_flags/i
+        .test(String((error as Error)?.message ?? error));
+      if (!missingTable || network === "starknet-mainnet") {
+        reasonCode = "guard_unavailable";
+      }
+      rows = { results: [] };
+    }
     // Only rows for the exact keys asked about can block (a partial or
     // test-double DB must never invent a block for another rail).
     rows = { results: (rows.results ?? []).filter((row) => keys.includes(String(row.flag_key))) };
@@ -173,25 +184,66 @@ export function valueCapsFor(env: Env, network: Network): ValueCaps {
 const dayStart = (nowSeconds: number) => Math.floor(nowSeconds / 86_400) * 86_400;
 
 /**
- * Enforce value caps before a spend/intent. Daily usage is the sum of
- * today's negative ledger entries (spends) on that network, per account
- * and global; intent creation passes kind "intent" and is measured
- * against today's payment_intents credits instead. This is a bound,
- * not accounting: the ledger/balance invariants are reconciliation's job.
+ * Enforce value caps before a spend/intent, as conditional counter
+ * reservations (account/day and global/day) in rate_limit_buckets:
+ * the increment only lands while the counter stays within the cap, so
+ * concurrent requests cannot all pass a read-then-write sum check and
+ * overshoot. The counter is seeded from today's ledger/intent usage
+ * (MAX of counter and observed usage) so pre-existing usage today
+ * still counts. A failed downstream step gives the reservation back
+ * via releaseValueCapReservation; a completed spend/intent keeps it.
+ * Guard-store failures fail closed (a pre-migration database missing
+ * the bucket table gets it created, matching migration 0005).
  */
+export interface ValueCapInput {
+  accountId: string;
+  network: Network;
+  credits: number;
+  kind: "spend" | "intent";
+  now?: number;
+}
+
+function valueCapScope(input: ValueCapInput, scope: "account" | "global"): string {
+  return `valuecap:${input.kind}:${input.network}:${scope}`;
+}
+
+async function ensureCapBucketTable(env: Env): Promise<void> {
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+       scope TEXT NOT NULL, subject_hash TEXT NOT NULL,
+       window_start INTEGER NOT NULL, window_seconds INTEGER NOT NULL,
+       count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+       PRIMARY KEY (scope, subject_hash, window_start, window_seconds))`,
+  ).bind().run();
+}
+
+export async function releaseValueCapReservation(
+  env: Env,
+  input: ValueCapInput,
+): Promise<void> {
+  if (!Number.isInteger(input.credits) || input.credits <= 0) return;
+  const timestamp = input.now ?? Math.floor(Date.now() / 1000);
+  const since = dayStart(timestamp);
+  for (const scope of ["account", "global"] as const) {
+    const subject = scope === "account" ? input.accountId : "global";
+    const subjectHash = await rateLimitSubjectHash(valueCapScope(input, scope), subject, env)
+      .catch(() => null);
+    if (!subjectHash) continue;
+    await env.DB.prepare(
+      `UPDATE rate_limit_buckets SET count = MAX(0, count - ?), updated_at = ?
+        WHERE scope = ? AND subject_hash = ? AND window_start = ? AND window_seconds = 86400`,
+    ).bind(input.credits, timestamp, valueCapScope(input, scope), subjectHash, since)
+      .run().catch(() => undefined);
+  }
+}
+
 export async function assertValueCaps(
   env: Env,
-  input: {
-    accountId: string;
-    network: Network;
-    credits: number;
-    kind: "spend" | "intent";
-    now?: number;
-  },
+  input: ValueCapInput,
 ): Promise<void> {
   if (!Number.isInteger(input.credits) || input.credits <= 0) return;
   const caps = valueCapsFor(env, input.network);
-  const fail = (scope: string, limit: number) => {
+  const fail = (scope: string, limit: number): never => {
     throw new OwnerzError(
       "value_cap_exceeded",
       `Daily value cap reached for ${input.network} (${scope}). No credits were charged.`,
@@ -200,31 +252,98 @@ export async function assertValueCaps(
     );
   };
   if (input.credits > caps.perIntentCredits) fail("per_intent", caps.perIntentCredits);
-  const since = dayStart(input.now ?? Math.floor(Date.now() / 1000));
+  const timestamp = input.now ?? Math.floor(Date.now() / 1000);
+  const since = dayStart(timestamp);
   const usage = async (accountId: string | null): Promise<number> => {
-    try {
-      const row = input.kind === "intent"
-        ? await env.DB.prepare(
-          `SELECT COALESCE(SUM(credits), 0) AS total FROM payment_intents
-            WHERE network = ? AND created_at >= ? ${accountId ? "AND account_id = ?" : ""}`,
-        ).bind(...(accountId ? [input.network, since, accountId] : [input.network, since]))
-          .first<Record<string, unknown>>()
-        : await env.DB.prepare(
-          `SELECT COALESCE(SUM(-amount_credits), 0) AS total FROM ledger_entries
-            WHERE network = ? AND created_at >= ? AND amount_credits < 0 ${accountId ? "AND account_id = ?" : ""}`,
-        ).bind(...(accountId ? [input.network, since, accountId] : [input.network, since]))
-          .first<Record<string, unknown>>();
-      const total = Number(row?.total ?? 0);
-      return Number.isFinite(total) && total > 0 ? total : 0;
-    } catch {
-      return 0; // Missing table in a partial test DB: caps are a bound, not auth.
+    const row = input.kind === "intent"
+      ? await env.DB.prepare(
+        `SELECT COALESCE(SUM(credits), 0) AS total FROM payment_intents
+          WHERE network = ? AND created_at >= ?
+            AND status IN ('pending', 'credited', 'refund_required')
+            ${accountId ? "AND account_id = ?" : ""}`,
+      ).bind(...(accountId ? [input.network, since, accountId] : [input.network, since]))
+        .first<Record<string, unknown>>()
+      : await env.DB.prepare(
+        `SELECT COALESCE(SUM(-amount_credits), 0) AS total FROM ledger_entries
+          WHERE network = ? AND created_at >= ? AND amount_credits < 0 ${accountId ? "AND account_id = ?" : ""}`,
+      ).bind(...(accountId ? [input.network, since, accountId] : [input.network, since]))
+        .first<Record<string, unknown>>();
+    const total = Number(row?.total ?? 0);
+    if (!Number.isFinite(total) || total < 0) {
+      throw new OwnerzError("value_cap_unavailable",
+        "Value cap usage could not be verified. No credits were charged.", 503,
+        { network: input.network, retryable: true });
     }
+    return total;
   };
-  if ((await usage(input.accountId)) + input.credits > caps.accountDayCredits) {
-    fail("account_day", caps.accountDayCredits);
-  }
-  if ((await usage(null)) + input.credits > caps.globalDayCredits) {
-    fail("global_day", caps.globalDayCredits);
+  const reserve = async (
+    scope: "account" | "global", limit: number,
+  ): Promise<boolean> => {
+    const subject = scope === "account" ? input.accountId : "global";
+    const observed = await usage(scope === "account" ? input.accountId : null);
+    if (observed + input.credits > limit && observed >= limit) return false;
+    const subjectHash = await rateLimitSubjectHash(valueCapScope(input, scope), subject, env);
+    const attempt = () => env.DB.prepare(
+      `INSERT INTO rate_limit_buckets
+         (scope, subject_hash, window_start, window_seconds, count, updated_at)
+       VALUES (?, ?, ?, 86400, ?, ?)
+       ON CONFLICT(scope, subject_hash, window_start, window_seconds)
+       DO UPDATE SET count = MAX(rate_limit_buckets.count, ?) + ?,
+                     updated_at = excluded.updated_at
+       WHERE MAX(rate_limit_buckets.count, ?) + ? <= ?
+       RETURNING count`,
+    ).bind(valueCapScope(input, scope), subjectHash, since,
+      observed + input.credits, timestamp,
+      observed, input.credits, observed, input.credits, limit)
+      .first<Record<string, unknown>>();
+    let row: Record<string, unknown> | null;
+    try {
+      row = await attempt();
+    } catch (error) {
+      if (!/no such table: rate_limit_buckets/i.test(String((error as Error)?.message ?? error))) {
+        throw new OwnerzError("value_cap_unavailable",
+          "Value cap guard is unavailable. No credits were charged.", 503,
+          { network: input.network, retryable: true });
+      }
+      await ensureCapBucketTable(env);
+      row = await attempt();
+    }
+    // First reservation of the day seeds from observed usage; the
+    // INSERT arm must respect the cap too.
+    if (row && Number(row.count) > limit) {
+      await env.DB.prepare(
+        `UPDATE rate_limit_buckets SET count = MAX(0, count - ?), updated_at = ?
+          WHERE scope = ? AND subject_hash = ? AND window_start = ? AND window_seconds = 86400`,
+      ).bind(input.credits, timestamp, valueCapScope(input, scope), subjectHash, since)
+        .run().catch(() => undefined);
+      return false;
+    }
+    return Boolean(row);
+  };
+  let accountReserved = false;
+  try {
+    accountReserved = await reserve("account", caps.accountDayCredits);
+    if (!accountReserved) fail("account_day", caps.accountDayCredits);
+    if (!(await reserve("global", caps.globalDayCredits))) {
+      await releaseValueCapReservation(env, input).catch(() => undefined);
+      fail("global_day", caps.globalDayCredits);
+    }
+  } catch (error) {
+    if (accountReserved && !(error instanceof OwnerzError && error.code === "value_cap_exceeded")) {
+      await releaseValueCapReservation(env, input).catch(() => undefined);
+    }
+    // Usage-store failure: fail closed on mainnet; a pre-migration
+    // Sepolia database missing the usage table keeps the old bound.
+    if (!(error instanceof OwnerzError)
+        && /no such table: (payment_intents|ledger_entries)/i
+          .test(String((error as Error)?.message ?? error))
+        && input.network !== "starknet-mainnet") {
+      return;
+    }
+    if (error instanceof OwnerzError) throw error;
+    throw new OwnerzError("value_cap_unavailable",
+      "Value cap guard is unavailable. No credits were charged.", 503,
+      { network: input.network, retryable: true });
   }
 }
 
@@ -357,6 +476,21 @@ export async function reconciliationReport(env: Env) {
   add("intents_released_without_tx", num(await one(
     `SELECT COUNT(*) AS n FROM payment_intents
       WHERE released_at IS NOT NULL AND (release_tx_hash IS NULL OR release_tx_hash = '')`), "n"));
+  add("intents_refund_required", num(await one(
+    `SELECT COUNT(*) AS n FROM payment_intents WHERE status = 'refund_required'`), "n"));
+  add("intents_released_not_credited", num(await one(
+    `SELECT COUNT(*) AS n FROM payment_intents
+      WHERE released_at IS NOT NULL AND status <> 'credited'`), "n"));
+  add("jobs_delivered_without_spend_ledger", num(await one(
+    `SELECT COUNT(*) AS n FROM jobs j WHERE j.status = 'delivered'
+       AND j.quote_credits > 0 AND NOT EXISTS (
+         SELECT 1 FROM ledger_entries l WHERE l.kind = 'tool_spend'
+           AND l.reference_id = j.id AND l.network = j.network)`), "n"));
+  add("jobs_refunded_without_refund_ledger", num(await one(
+    `SELECT COUNT(*) AS n FROM jobs j WHERE j.status = 'refunded'
+       AND j.quote_credits > 0 AND NOT EXISTS (
+         SELECT 1 FROM ledger_entries l WHERE l.kind = 'tool_refund'
+           AND l.reference_id = j.id AND l.network = j.network)`), "n"));
   add("intents_release_tx_without_released_at", num(await one(
     `SELECT COUNT(*) AS n FROM payment_intents
       WHERE released_at IS NULL AND release_tx_hash IS NOT NULL AND release_tx_hash <> ''`), "n"));
@@ -445,6 +579,16 @@ export async function recordEscrowRelease(
         409, { intent_id: String(intent.id) },
       );
     }
+  }
+  if (String(intent.status) === "refund_required") {
+    throw new OwnerzError("refund_required",
+      "This intent is a duplicate payment marked refund-required: refund the payer from escrow, never release to the beneficiary. Nothing was written.",
+      409, { intent_id: String(intent.id) });
+  }
+  if (String(intent.status) !== "credited" && !input.dryRun) {
+    throw new OwnerzError("intent_not_credited",
+      "Escrow release can only be recorded for a credited intent. Verify the payment first; nothing was written.",
+      409, { intent_id: String(intent.id) });
   }
   if (intent.released_at) {
     if (String(intent.release_tx_hash ?? "").toLowerCase() === input.txHash.toLowerCase()) {

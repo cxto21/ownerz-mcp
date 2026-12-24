@@ -6,7 +6,7 @@
 var $=function(id){return document.getElementById(id)};
 var state={stream:null,recorder:null,chunks:[],recKind:null,recStart:0,timerInt:null,
   file:null,detected:null,result:null,resultName:"",photo:null,photoState:null,
-  audioBuffer:null,objectUrls:[],editTask:null,editToken:"",editDone:false,expectedKind:"",activePreset:"Original"};
+  audioBuffer:null,objectUrls:[],editTask:null,editToken:"",editDone:false,expectedKind:"",activePreset:"Original",liveKind:"",enableSeq:0};
 function status(m){$("fileInfo").textContent=m}
 function recStatus(m){$("recState").textContent=m}
 function objUrl(blob){var u=URL.createObjectURL(blob);state.objectUrls.push(u);return u}
@@ -108,26 +108,76 @@ async function listDevices(){
     fill($("camSel"),"videoinput");fill($("micSel"),"audioinput");
   }catch(e){}
 }
+function clearLivePreview(){
+  // Single preview surface: exactly one #preview element, ever.
+  document.querySelectorAll("#stage video[data-live-preview]").forEach(function(v){
+    if(v!==$("preview")){try{v.pause()}catch(e){}v.srcObject=null;v.remove()}});
+  var pv=$("preview");
+  try{pv.pause()}catch(e){}
+  pv.srcObject=null;pv.removeAttribute("src");pv.hidden=true;
+}
+function showLivePreview(){
+  // Live capture replaces the captured surface; never stacks below it.
+  ["photoCanvas","videoEl","audioStage"].forEach(function(id){$(id).hidden=true});
+  try{$("videoEl").pause()}catch(e){}
+  try{$("audioEl").pause()}catch(e){}
+  $("filmstripWrap").hidden=true;
+  ["photoEd","videoEd","audioEd"].forEach(function(id){$(id).hidden=true});
+  $("adjustEmpty").hidden=false;
+  $("retakeCaptureBtn").hidden=true;
+  $("preview").hidden=false;
+}
+function restoreCapturedView(){
+  clearLivePreview();
+  if(state.detected){
+    syncStage(state.detected.kind);
+    $(state.detected.kind==="image"?"photoEd":state.detected.kind==="video"?"videoEd":"audioEd").hidden=false;
+    updateRetakeButton();
+  }else{
+    syncStage(null);$("preview").hidden=true;$("retakeCaptureBtn").hidden=true;
+  }
+}
+function updateRetakeButton(){
+  var btn=$("retakeCaptureBtn");if(!btn)return;
+  if(!state.detected){btn.hidden=true;return}
+  btn.textContent=state.detected.kind==="image"?"Retake photo"
+    :state.detected.kind==="video"?"Record video again":"Record audio again";
+  btn.hidden=false;
+}
 function stopTracks(){
+  state.enableSeq++; // invalidate any in-flight enable()
   if(state.stream){state.stream.getTracks().forEach(function(t){t.stop()});state.stream=null}
-  $("preview").hidden=true;$("preview").srcObject=null;
+  state.liveKind="";
   ["photoBtn","videoBtn","audioBtn","stopTracks"].forEach(function(id){$(id).disabled=true});
+  restoreCapturedView();
   recStatus("Camera and microphone are off.");
 }
 async function enable(kind){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     recStatus("This browser does not expose camera/microphone capture. Use the file open buttons instead.");return}
-  stopTracks();
+  var seq=++state.enableSeq;
+  // Replace, never stack: stop the old stream and clear the one
+  // preview surface before requesting the new one.
+  if(state.stream){state.stream.getTracks().forEach(function(t){t.stop()});state.stream=null}
+  clearLivePreview();
   var constraints={};
   if(kind!=="audio")constraints.video=$("camSel").value?{deviceId:{exact:$("camSel").value}}
     :{facingMode:{ideal:$("facing").value},width:{ideal:1920},height:{ideal:1080}};
   if(kind!=="video")constraints.audio=$("micSel").value?{deviceId:{exact:$("micSel").value}}:true;
   if(kind==="camera")constraints.audio=true;
+  var stream;
   try{
-    state.stream=await navigator.mediaDevices.getUserMedia(constraints);
-  }catch(e){recStatus("Permission denied or device unavailable. Nothing was captured.");return}
-  var hasVideo=state.stream.getVideoTracks().length>0,hasAudio=state.stream.getAudioTracks().length>0;
-  if(hasVideo){$("preview").srcObject=state.stream;$("preview").hidden=false;$("preview").play().catch(function(){})}
+    stream=await navigator.mediaDevices.getUserMedia(constraints);
+  }catch(e){
+    if(seq===state.enableSeq){restoreCapturedView();
+      recStatus("Permission denied or device unavailable. Nothing was captured.")}
+    return}
+  if(seq!==state.enableSeq){stream.getTracks().forEach(function(t){t.stop()});return}
+  state.stream=stream;state.liveKind=kind;
+  var hasVideo=stream.getVideoTracks().length>0,hasAudio=stream.getAudioTracks().length>0;
+  if(hasVideo){showLivePreview();$("preview").dataset.livePreview="1";
+    $("preview").srcObject=stream;$("preview").play().catch(function(){})}
+  else{clearLivePreview();if(state.detected)restoreCapturedView()}
   $("photoBtn").disabled=!hasVideo;$("videoBtn").disabled=!hasVideo;
   $("audioBtn").disabled=!hasAudio;$("stopTracks").disabled=false;
   recStatus((hasVideo?"Camera on. ":"")+(hasAudio?"Microphone on. ":"")+"Nothing is recording yet.");
@@ -136,6 +186,20 @@ async function enable(kind){
 $("camBtn").onclick=function(){enable("camera")};
 $("micBtn").onclick=function(){enable("audio")};
 $("stopTracks").onclick=stopTracks;
+["camSel","micSel","facing"].forEach(function(id){
+  $(id).addEventListener("change",function(){
+    if(state.stream&&state.liveKind)enable(state.liveKind); // replace stream, same surface
+  });});
+$("retakeCaptureBtn").onclick=function(){
+  // One tap back to live capture; device/facing/editor settings stay.
+  var kind=state.detected&&state.detected.kind==="audio"?"audio":"camera";
+  if(state.stream&&state.liveKind===kind&&state.stream.getVideoTracks().length){showLivePreview();
+    $("preview").srcObject=state.stream;$("preview").play().catch(function(){});
+    recStatus("Camera on. Nothing is recording yet.");return}
+  if(state.stream&&kind==="audio"&&state.stream.getAudioTracks().length){
+    recStatus("Microphone on. Tap Record audio when ready.");return}
+  enable(kind);
+};
 window.addEventListener("pagehide",function(){stopTracks();cleanupUrls()});
 document.addEventListener("visibilitychange",function(){
   if(document.hidden&&state.recorder&&state.recorder.state==="recording")stopRecording()});
@@ -242,6 +306,7 @@ async function loadBlob(blob,name){
       buf.sampleRate+" Hz, "+buf.numberOfChannels+"ch. Local only.");
     setResult(blob,name);
   }
+  updateRetakeButton();
   applyEditPreset();
 }
 function setResult(blob,name){
@@ -668,6 +733,161 @@ $("vAudioBtn").onclick=async function(){
     status("Audio extracted as WAV, "+Math.round(blob.size/1024)+" KiB.");
   }catch(e){status(e.message)}
 };
+
+/* --- Subtitles: reuse hosted transcribe_video + SRT/VTT cue format
+   (same cue model as Everyday captions_editor / captions_burn).
+   Audio is extracted locally; only after the exact quote and an
+   explicit confirm does it leave the device. --- */
+state.subsCues=[];state.subsPending=null;
+function parseCues(text){
+  var cues=[];var normalized=String(text||"").replace(/\r/g,"").replace(/^WEBVTT.*\n/,"");
+  normalized.split(/\n\n+/).forEach(function(block){
+    var lines=block.trim().split("\n").filter(Boolean);
+    var ti=-1;for(var i=0;i<lines.length;i++)if(lines[i].indexOf("-->")>=0){ti=i;break}
+    if(ti<0)return;
+    var parts=lines[ti].split("-->").map(function(x){return x.trim().split(" ")[0]});
+    var parse=function(t){var q=t.replace(",",".").split(":").map(Number);
+      return q.length===3?q[0]*3600+q[1]*60+q[2]:q[0]*60+q[1]};
+    var body=lines.slice(ti+1).join("\n").trim();
+    if(body&&isFinite(parse(parts[0]))&&isFinite(parse(parts[1])))
+      cues.push({start:parse(parts[0]),end:Math.max(parse(parts[0])+0.1,parse(parts[1])),body:body});
+  });
+  return cues.slice(0,5000);
+}
+function cueTime(seconds,vtt){
+  var ms=Math.max(0,Math.round(seconds*1000));
+  var h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000),milli=ms%1000;
+  var pad=function(n,l){return String(n).padStart(l,"0")};
+  return pad(h,2)+":"+pad(m,2)+":"+pad(sec,2)+(vtt?".":",")+pad(milli,3);
+}
+function cuesToText(cues,vtt){
+  return (vtt?"WEBVTT\n\n":"")+cues.map(function(c,i){
+    return (vtt?"":(i+1)+"\n")+cueTime(c.start,vtt)+" --> "+cueTime(c.end,vtt)+"\n"+c.body;
+  }).join("\n\n")+"\n";
+}
+function syncSubsOverlay(){
+  var v=$("videoEl"),ov=$("subsOverlay");
+  var cue=(state.subsCues||[]).find(function(c){return v.currentTime>=c.start&&v.currentTime<=c.end});
+  ov.hidden=!cue||v.hidden;
+  if(cue)ov.textContent=cue.body.replace(/<[^>]+>/g,"");
+  ov.classList.toggle("top",$("subsPos").value==="top");
+  ov.classList.toggle("no-bg",$("subsBg").value==="none");
+  ov.style.setProperty("--subs-scale",$("subsSize").value);
+}
+function drawSubsCue(ctx,w,h,t){
+  var cue=state.subsCues.find(function(c){return t>=c.start&&t<=c.end});
+  if(!cue)return;
+  var scale=Number($("subsSize").value||1);
+  var fontPx=Math.max(18,Math.round(h*0.045*scale));
+  ctx.font="600 "+fontPx+"px sans-serif";ctx.textAlign="center";ctx.filter="none";
+  var lines=cue.body.replace(/<[^>]+>/g,"").split("\n");
+  lines.forEach(function(line,i){
+    var y=$("subsPos").value==="top"
+      ?Math.round(h*0.08)+fontPx+i*Math.round(fontPx*1.25)
+      :h-Math.round(h*0.06)-(lines.length-1-i)*Math.round(fontPx*1.25);
+    if($("subsBg").value!=="none"){
+      ctx.fillStyle="rgba(0,0,0,0.72)";var tw=ctx.measureText(line).width;
+      ctx.fillRect((w-tw)/2-14,y-fontPx,tw+28,Math.round(fontPx*1.35));
+    }else{ctx.strokeStyle="rgba(0,0,0,0.9)";ctx.lineWidth=4;ctx.strokeText(line,w/2,y)}
+    ctx.fillStyle="#fff";ctx.fillText(line,w/2,y);
+  });
+}
+async function extractAudioForTranscribe(){
+  var v=$("videoEl"),dur=v.duration||0;
+  if(!state.file||!dur)throw new Error("Open or capture a video first.");
+  if(dur>600)throw new Error("Subtitles cap is 10 minutes. Trim the video first; nothing was sent or charged.");
+  // Small files go as-is (provider accepts the container); larger
+  // videos are reduced locally to mono 16 kHz WAV.
+  if(state.file.size<=9500000)return {blob:state.file,duration:dur,extracted:false};
+  var buf=await decodeAudio(state.file);
+  var frames=Math.ceil(buf.duration*16000);
+  var off=new OfflineAudioContext(1,frames,16000);
+  var src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();
+  var rendered=await off.startRendering();
+  var wav=encodeWav(rendered);
+  if(wav.size>10000000)throw new Error("Extracted audio is still over the 10 MB transcription cap (about 5 minutes at mono 16 kHz). Trim the video and retry; nothing was sent or charged.");
+  return {blob:wav,duration:buf.duration,extracted:true};
+}
+function subsCredits(duration){return 5+2*Math.max(0,Math.ceil(duration/60)-1)}
+$("subsBtn").onclick=async function(){
+  try{
+    $("subsStatus").textContent="Extracting audio locally...";
+    var prep=await extractAudioForTranscribe();
+    var credits=subsCredits(prep.duration);
+    state.subsPending={blob:prep.blob,duration:prep.duration,credits:credits};
+    $("subsQuote").textContent="Exact quote: "+credits+" credits (~$"+(credits/100).toFixed(2)+
+      ") for "+prep.duration.toFixed(1)+"s ("+Math.ceil(prep.duration/60)+" started minute(s), 5 first + 2/extra). "+
+      (prep.extracted?"Audio extracted locally to mono 16 kHz WAV. ":"The video file itself will be sent. ")+
+      "Warning: on confirm, this audio leaves your device to the transcription provider (Cloudflare Workers AI Whisper) via Ownerz, in plaintext, not end-to-end encrypted. Mainnet credits only; trial credits cannot pay. No charge on failure.";
+    $("subsConfirm").hidden=false;
+    $("subsStatus").textContent="Review the quote, then confirm. Nothing has left this device yet.";
+  }catch(e){$("subsStatus").textContent=e.message}
+};
+$("subsCancelBtn").onclick=function(){
+  state.subsPending=null;$("subsConfirm").hidden=true;
+  $("subsStatus").textContent="Cancelled. Nothing was sent or charged.";
+};
+$("subsConfirmBtn").onclick=async function(){
+  var pending=state.subsPending;if(!pending)return;
+  var btn=$("subsConfirmBtn");btn.disabled=true;
+  try{
+    $("subsStatus").textContent="Transcribing... keep this tab open.";
+    var media64=b64(await pending.blob.arrayBuffer());
+    var input={media_base64:media64,duration_seconds:Math.ceil(pending.duration)};
+    if($("subsLang").value)input.language=$("subsLang").value;
+    // Server quote must match the shown quote before any run/charge.
+    var qr=await fetch("/api/quote",{method:"POST",credentials:"same-origin",
+      headers:{"content-type":"application/json","x-ownerz-csrf":"1"},
+      body:JSON.stringify({tool_id:"transcribe_video",input:input})});
+    var qd=await qr.json().catch(function(){return{}});
+    if(!qr.ok)throw new Error((qd.error&&qd.error.message)||qd.message||"Quote failed; nothing was charged. Subtitles need a mainnet session: switch network in the credits pill and sign in.");
+    if(qd.credits!==pending.credits)throw new Error("Server quote changed to "+qd.credits+" credits; stopped before charging. Review and retry.");
+    var rr=await fetch("/api/tools/transcribe_video",{method:"POST",credentials:"same-origin",
+      headers:{"content-type":"application/json","x-ownerz-csrf":"1"},
+      body:JSON.stringify({input:input,idempotency_key:"media-subs-"+crypto.randomUUID()})});
+    var rd=await rr.json().catch(function(){return{}});
+    if(!rr.ok||!rd.result)throw new Error((rd.error&&rd.error.message)||rd.message||"Transcription failed; no credits were charged.");
+    var result=rd.result,cues=[];
+    if(Array.isArray(result.segments)&&result.segments.length)
+      cues=result.segments.filter(function(sg){return sg.text}).map(function(sg){
+        return {start:Number(sg.start)||0,end:Math.max((Number(sg.start)||0)+0.1,Number(sg.end)||0),body:String(sg.text).trim()}});
+    else if(result.vtt)cues=parseCues(result.vtt);
+    var approximate=false;
+    if(!cues.length&&result.text){
+      // Provider gave no timestamps: split evenly and label it.
+      approximate=true;
+      var sentences=String(result.text).match(/[^.!?]+[.!?]+/g)||[String(result.text)];
+      var each=pending.duration/Math.max(1,sentences.length);
+      cues=sentences.map(function(t,i){return {start:i*each,end:(i+1)*each,body:t.trim()}});
+    }
+    if(!cues.length)throw new Error("Transcription returned no cues; check the receipt before retrying.");
+    state.subsCues=cues;
+    $("subsCues").value=cuesToText(cues,false);
+    $("subsEditor").hidden=false;$("subsConfirm").hidden=true;state.subsPending=null;
+    syncSubsOverlay();
+    $("subsStatus").textContent="Done: "+cues.length+" cues, "+(rd.credits_charged!=null?rd.credits_charged:pending.credits)+
+      " credits charged. Edit cues, preview with the video, download SRT/VTT, or burn them into the WebM export."+
+      (approximate?" Cue timing is approximate (provider returned no timestamps).":"");
+    window.dispatchEvent(new CustomEvent("ownerz:balance"));
+  }catch(e){$("subsStatus").textContent=e.message}
+  btn.disabled=false;
+};
+$("subsCues").addEventListener("input",function(){
+  state.subsCues=parseCues(this.value);syncSubsOverlay();
+});
+["subsSize","subsPos","subsBg"].forEach(function(id){$(id).addEventListener("change",syncSubsOverlay)});
+$("videoEl").addEventListener("timeupdate",syncSubsOverlay);
+function downloadSubs(vtt){
+  var cues=parseCues($("subsCues").value);
+  if(!cues.length){$("subsStatus").textContent="No valid cues to download.";return}
+  var blob=new Blob([cuesToText(cues,vtt)],{type:"text/plain"});
+  var a=document.createElement("a");a.href=objUrl(blob);
+  a.download="ownerz-subtitles."+(vtt?"vtt":"srt");a.textContent="Save "+a.download;
+  a.className="pill";$("subsStatus").appendChild(document.createTextNode(" "));$("subsStatus").appendChild(a);a.click();
+}
+$("subsSrtBtn").onclick=function(){downloadSubs(false)};
+$("subsVttBtn").onclick=function(){downloadSubs(true)};
+
 $("videoExport").onclick=async function(){
   var v=$("videoEl");
   var start=Math.max(0,Number($("vStart").value||0));
@@ -700,6 +920,7 @@ $("videoExport").onclick=async function(){
   var draw=function(){
     if(v.currentTime>=end||v.ended){v.pause();rec.stop();return}
     ctx.filter=$("vFilter").value;ctx.drawImage(v,0,0,c.width,c.height);
+    if($("subsBurn").value&&state.subsCues&&state.subsCues.length)drawSubsCue(ctx,c.width,c.height,v.currentTime);
     requestAnimationFrame(draw)};
   draw();await done;
   var blob=new Blob(chunks,{type:"video/webm"});
