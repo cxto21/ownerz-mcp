@@ -3,6 +3,11 @@ import { certSearchTool, normalizeDomain, shapeCertResults } from "../src/tools/
 import { findTool, quoteCredits } from "../src/tools/registry";
 import { dailyCapFor } from "../src/tokenomics";
 import { appPage } from "../src/app-page";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 const entries = [
   { id: 2, issuer_name: "C=US, O=Let's Encrypt, CN=R3", common_name: "example.com", name_value: "example.com\nwww.example.com", not_before: "2026-01-01T00:00:00", not_after: "2027-01-01T00:00:00", serial_number: "aa" },
@@ -55,7 +60,7 @@ describe("cert_search", () => {
 });
 
 describe("/app cert_search input mapping (regression: 'Paste text first.')", () => {
-  const html = appPage("https://ownerz.example");
+  const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
   it("builds { domain, limit } from the domain field, never the text fallback", () => {
     expect(html).toContain('tool.id === "cert_search"');
     expect(html).toContain('paramValue("domain", tool.id)');
