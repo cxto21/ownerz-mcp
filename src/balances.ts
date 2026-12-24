@@ -13,7 +13,7 @@ import { assertRailEnabled, assertValueCaps, type Rail } from "./ops-guard";
  * at zero.
  *
  * Trial spend-wall (migration 0047): mainnet trial credits live in
- * `credit_lots` rows with a 14-day expiry. The paid portion of a
+ * `credit_lots` rows with a 30-day expiry. The paid portion of a
  * balance is derived — available minus unexpired trial remainder — so
  * paid credits never expire and need no lot rows. Debits are paid-only
  * by default: metered tools, Ownerz-key Lumo/Translate, storage
@@ -368,7 +368,7 @@ function trialBlockedError(
 ): OwnerzError {
   return new OwnerzError(
     "trial_credits_not_spendable",
-    "Trial credits cannot pay for this. It needs topped-up (paid) credits; trial credits only cover non-metered tool runs and expire 14 days after the grant. No credits were charged.",
+    "Trial credits cannot pay for this. It needs topped-up (paid) credits; trial credits only cover non-metered tool runs and expire 30 days after the grant. No credits were charged.",
     402,
     {
       balance_credits: balance.available_credits,

@@ -138,7 +138,7 @@ export function erc8257Manifest(tool: ToolManifest, origin: string) {
         ? undefined
         : boundedField(tool.priceLabel, "priceLabel", CATALOG_MANIFEST_MAX_FIELD_CHARS),
     }],
-    access: tool.execution === "local" ? { type: "local", agent: "context-agent/bin/ownerz-context.mjs", protonDrive: "bring your own account via official Drive CLI or manual download" } : { type: "bearer", trial: "POST /api/trial-key after wallet verification", initial_grants: "100 welcome + 25 trial = 125 initial credits", trial_requires: "wallet-verified account", full: "Starknet wallet SNIP-12 challenge first" },
+    access: tool.execution === "local" ? { type: "local", agent: "context-agent/bin/ownerz-context.mjs", protonDrive: "bring your own account via official Drive CLI or manual download" } : { type: "bearer", trial: "POST /api/trial-key after wallet verification", initial_grants: "Sepolia 100 welcome + 25 trial = 125; mainnet 25 trial expiring 30 days after grant; purchased credits do not expire", trial_requires: "wallet-verified account", full: "Starknet wallet SNIP-12 challenge first" },
     verifiability: {
       privacyLevel: boundedField(tool.privacyLevel, "privacyLevel", 64),
       contentAccess: boundedField(tool.contentAccess, "contentAccess", 64),

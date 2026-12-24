@@ -309,7 +309,7 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
     // which never fund metered tools. Reject before reserve/provider.
     throw new OwnerzError(
       "trial_credits_not_spendable_on_metered_tool",
-      "Trial credits cannot pay for metered tools. Top up mainnet credits to run it; trial credits cover non-metered tool runs for 14 days after the grant. No credits were charged.",
+      "Trial credits cannot pay for metered tools. Top up mainnet credits to run it; trial credits cover non-metered tool runs for 30 days after the grant. No credits were charged.",
       402,
       {
         balance_credits: preBalance.available_credits,
@@ -1286,7 +1286,7 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null, requestI
     if (Number(grants?.n ?? 0) >= 200) throw new OwnerzError("trial_cap", "Daily mainnet trial cap reached. Try tomorrow; no credits were charged.", 429);
   }
   const existingTrial = await env.DB.prepare("SELECT id FROM ledger_entries WHERE account_id=? AND kind='trial_grant' AND network=? LIMIT 1").bind(auth.accountId, network).first();
-  const expiresAt = timestamp + (network === "starknet-mainnet" ? 14 : 7) * 24 * 3600;
+  const expiresAt = timestamp + (network === "starknet-mainnet" ? 30 : 7) * 24 * 3600;
   const token = `ownerz_trial_${randomToken(32)}`;
   const ledger = await env.DB.prepare(`INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network) VALUES (?, ?, 'trial_grant', 25, ?, ?, ?)`).bind(id("led"), auth.accountId, network === "starknet-mainnet" ? `${auth.accountId}:mainnet` : auth.accountId, timestamp, network).run();
   const claimed = !existingTrial && Boolean(ledger.meta.changes);
@@ -1301,7 +1301,7 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null, requestI
       // Spend-wall lot first in the batch: on a pre-0047 database the
       // batch fails before any balance/key mutation and the legacy
       // batch below runs instead. Deploy order is migration first;
-      // the lot is what makes the 14-day expiry and metered/object
+      // the lot is what makes the 30-day expiry and metered/object
       // exclusion real, so a missing lot must never be silent in prod.
       const lot = env.DB.prepare(
         `INSERT OR IGNORE INTO credit_lots
@@ -1318,5 +1318,5 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null, requestI
     }
   }
   const balance = await getBalance(env, auth);
-  return { network, status: claimed ? "trial_claimed" : "trial_already_claimed", already_claimed: !claimed, account_id: auth.accountId, wallet_address: auth.walletAddress, api_key: claimed ? token : null, credits_granted: claimed ? 25 : 0, balance_credits: balance.available_credits, spending_cap_credits: 25, expires_at: claimed ? expiresAt : null, welcome_grant_credits: network === "starknet-mainnet" ? 0 : 100, trial_grant_credits: 25, max_initial_grant_credits: network === "starknet-mainnet" ? 25 : 125, paid_credits: balance.paid_credits, trial_credits: balance.trial_credits, trial_expires_at: balance.trial_expires_at, guards: network === "starknet-mainnet" ? "25 once per wallet, 14-day expiry, max 200 grants/day, non-transferable, non-metered tool runs only (no metered tools, Ownerz-key Lumo/Translate, storage objects or payout), no Season 1 paid-use points" : undefined, warning: claimed ? "Shown once. Store it as a secret; never print it in chat, logs, or transcripts." : "Trial was already claimed for this wallet account; no duplicate credits were granted." };
+  return { network, status: claimed ? "trial_claimed" : "trial_already_claimed", already_claimed: !claimed, account_id: auth.accountId, wallet_address: auth.walletAddress, api_key: claimed ? token : null, credits_granted: claimed ? 25 : 0, balance_credits: balance.available_credits, spending_cap_credits: 25, expires_at: claimed ? expiresAt : null, welcome_grant_credits: network === "starknet-mainnet" ? 0 : 100, trial_grant_credits: 25, max_initial_grant_credits: network === "starknet-mainnet" ? 25 : 125, paid_credits: balance.paid_credits, trial_credits: balance.trial_credits, trial_expires_at: balance.trial_expires_at, guards: network === "starknet-mainnet" ? "25 once per wallet, 30-day expiry, max 200 grants/day, non-transferable, non-metered tool runs only (no metered tools, Ownerz-key Lumo/Translate, storage objects or payout), no Season 1 paid-use points" : undefined, warning: claimed ? "Shown once. Store it as a secret; never print it in chat, logs, or transcripts." : "Trial was already claimed for this wallet account; no duplicate credits were granted." };
 }
