@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertRailEnabled, assertValueCaps, operationalStatus, reconciliationReport,
-  recordEscrowRelease, releaseOwedReport, valueCapsFor,
+  recordEscrowRelease, releaseOwedReport, releaseValueCapReservation, valueCapsFor,
 } from "../src/ops-guard";
 import { runTool } from "../src/core";
 import { debitCredits } from "../src/balances";
@@ -90,7 +90,7 @@ describe("core kill switch (HTTP+MCP parity)", () => {
     });
     // runTool is exactly what the MCP run_tool handler calls: the old
     // HTTP-only guard bypass is closed.
-    await expect(runTool(env, auth, "hash_text", { text: "x" }, "idem-1"))
+    await expect(runTool(env, auth, "text_to_pdf", { text: "hello" }, "idem-1"))
       .rejects.toMatchObject({ code: "operation_disabled", status: 503 });
     await setOperationalBlock(env, {
       operation: "tool_execution", blocked: false,
@@ -321,5 +321,43 @@ describe("release owed automation list", () => {
     const reconciliation = await reconciliationReport(env);
     expect(reconciliation.release_owed_count).toBe(1);
     expect(reconciliation.release_owed_oldest_age_seconds).toBeGreaterThan(86_400);
+  });
+});
+
+describe("track D fail-closed guard and cap reservations", () => {
+  it("kill-switch store failure fails closed on mainnet and sepolia", async () => {
+    const broken = { DB: { prepare() { throw new Error("d1 unavailable"); } }, KV: {} } as unknown as Env;
+    await expect(assertRailEnabled(broken, "topup_public", "starknet-mainnet"))
+      .rejects.toMatchObject({ code: "operation_disabled", status: 503 });
+    await expect(assertRailEnabled(broken, "topup_public", "starknet-sepolia"))
+      .rejects.toMatchObject({ code: "operation_disabled", status: 503 });
+  });
+  it("conditional cap reservations cannot overshoot and release restores headroom", async () => {
+    const { env } = makeEnv({ OWNERZ_CAP_SEPOLIA_ACCOUNT_DAY_CREDITS: "100",
+      OWNERZ_CAP_SEPOLIA_GLOBAL_DAY_CREDITS: "1000",
+      OWNERZ_CAP_SEPOLIA_INTENT_CREDITS: "100" });
+    const input = { accountId: "acct_1", network: "starknet-sepolia" as const,
+      credits: 60, kind: "intent" as const };
+    const results = await Promise.allSettled([
+      assertValueCaps(env, input), assertValueCaps(env, input)]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+    await releaseValueCapReservation(env, input);
+    await expect(assertValueCaps(env, input)).resolves.toBeUndefined();
+  });
+  it("refund-required intent refuses escrow release and alerts reconciliation", async () => {
+    const { env, db } = makeEnv();
+    const now = Math.floor(Date.now() / 1000);
+    db.prepare(`INSERT INTO payment_intents
+      (id, account_id, credits, status, created_at, network, beneficiary_address,
+       intent_hash, payment_link_id, released_at, release_tx_hash, currency, amount_atomic, credited_at)
+      VALUES ('int_refund', 'acct_1', 500, 'refund_required', ?, 'starknet-sepolia',
+        '0xabc', '0xhashr', 'link_1', NULL, NULL, 'USDC', '5000000', NULL)`).run(now);
+    await expect(recordEscrowRelease(env, {
+      intentId: "int_refund", beneficiary: "0xabc", txHash: "0x9999",
+    })).rejects.toMatchObject({ code: "refund_required" });
+    const report = await reconciliationReport(env) as any;
+    expect(report.alert).toBe(true);
+    expect(JSON.stringify(report)).toContain("intents_refund_required");
   });
 });
