@@ -11,6 +11,17 @@ function status(m){$("fileInfo").textContent=m}
 function recStatus(m){$("recState").textContent=m}
 function objUrl(blob){var u=URL.createObjectURL(blob);state.objectUrls.push(u);return u}
 function cleanupUrls(){state.objectUrls.forEach(function(u){URL.revokeObjectURL(u)});state.objectUrls=[]}
+function downloadBlob(blob,name){
+  // Anchor must be in the DOM and the object URL must outlive the
+  // click: mobile Safari/Chrome drop downloads from detached anchors
+  // or URLs revoked in the same tick. Not tracked in state.objectUrls,
+  // so retake/pagehide cleanup cannot revoke a pending download.
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url;a.download=name;a.rel="noopener";a.style.display="none";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},60000);
+}
 function setRail(kind){
   document.querySelectorAll(".rail-btn").forEach(function(b){
     var on=b.dataset.kind===kind;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",on?"true":"false")});
@@ -438,7 +449,7 @@ $("editTaskCancel").onclick=async function(){
 function formatBytes(n){return n>=1048576?(n/1048576).toFixed(2)+" MiB":Math.max(1,Math.round(n/1024))+" KiB"}
 function setMediaMeta(message,isError){
   var el=$("mediaFileMeta");if(!el)return;
-  el.textContent=message;el.classList.toggle("error",Boolean(isError));
+  el.textContent=message;el.title=message;el.classList.toggle("error",Boolean(isError));
 }
 async function openMediaFile(file){
   if(!file)return;
@@ -492,7 +503,7 @@ $("retakeBtn").onclick=function(){
 };
 $("downloadBtn").onclick=async function(){
   if(!state.result)return;
-  var a=document.createElement("a");a.href=objUrl(state.result);a.download=state.resultName;a.click();
+  downloadBlob(state.result,state.resultName);
   try{var meta=await collectResultMeta();
     recordLocalRecent({at:Date.now(),kind:state.detected?state.detected.kind:"media",
       format:meta.export_format,size_bytes:meta.size_bytes,sha256:meta.sha256,
@@ -587,14 +598,40 @@ function drawPhoto(){
 $("cropPct").oninput=drawPhoto;$("resizeW").oninput=drawPhoto;
 ["watermarkText","blurX","blurY","blurW","blurH"].forEach(function(id){$(id).oninput=drawPhoto});
 $("photoExport").onclick=function(){
+  var btn=$("photoExport");
+  if(btn.disabled)return;
+  if(!state.photo||!state.photoState){status("Open or capture a photo first, then Export photo.");return}
   var fmt=$("photoFmt").value;
-  renderPhoto(0).toBlob(async function(blob){
-    if(!blob){status("Export failed in this browser.");return}
-    var ext=fmt==="image/jpeg"?"jpg":fmt.split("/")[1];
-    try{var checked=await inspectBlob(blob,"ownerz-photo-edited."+ext);
-      setResult(blob,"ownerz-photo-edited."+ext);
-      status("Exported "+ext.toUpperCase()+", "+Math.round(blob.size/1024)+" KiB, metadata stripped. Verified "+checked.detected.format.toUpperCase()+".");
-    }catch(e){status(e.message)}
+  btn.disabled=true;btn.textContent="Exporting...";
+  var restore=function(){btn.disabled=false;btn.textContent="Export photo"};
+  var canvas;
+  try{canvas=renderPhoto(0)}catch(e){restore();status("Export failed: "+e.message);return}
+  canvas.toBlob(async function(blob){
+    try{
+      if(!blob)throw new Error("this browser could not encode "+fmt+". Try PNG.");
+      // Some browsers (Safari WebP) silently encode a different type
+      // than requested; name and verify the file by its real bytes.
+      var realFmt=blob.type&&blob.type.indexOf("image/")===0?blob.type:fmt;
+      var ext=realFmt==="image/jpeg"?"jpg":realFmt.split("/")[1];
+      var name="ownerz-photo-edited."+ext;
+      var checked=await inspectBlob(blob,name);
+      setResult(blob,name);
+      var fallback=realFmt!==fmt?" ("+fmt.split("/")[1].toUpperCase()+" is not encodable in this browser, exported "+ext.toUpperCase()+" instead)":"";
+      // Save-unlock edit tasks must not complete as a download; every
+      // other export downloads immediately, which is what Export means.
+      if(state.editTask&&state.editTask.return_mode==="save_unlock"&&!state.editDone){
+        status("Exported "+ext.toUpperCase()+", "+Math.round(blob.size/1024)+" KiB, metadata stripped"+fallback+". Tap Save encrypted below to return it to your agent.");
+      }else{
+        downloadBlob(blob,name);
+        status("Downloaded "+name+", "+Math.round(blob.size/1024)+" KiB, metadata stripped"+fallback+". Verified "+checked.detected.format.toUpperCase()+".");
+        try{var meta=await collectResultMeta();
+          recordLocalRecent({at:Date.now(),kind:"image",format:meta.export_format,
+            size_bytes:meta.size_bytes,sha256:meta.sha256,filename:meta.filename});
+        }catch(e){}
+        completeEditTask("download",null);
+      }
+    }catch(e){status("Export failed: "+e.message)}
+    restore();
   },fmt,Math.min(100,Math.max(10,Number($("photoQuality").value||92)))/100);
 };
 

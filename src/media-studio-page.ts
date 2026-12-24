@@ -26,11 +26,11 @@ aria-label="Open media: drop one photo, video, or audio file, or press Enter to 
 <span class="dz-icon" aria-hidden="true">&#8593;</span>
 <span class="dz-text"><strong>Open media</strong>
 <small>JPG PNG WEBP GIF · MP4 MOV WEBM · MP3 WAV OGG FLAC</small></span>
+<span id="mediaFileMeta" class="small file-meta" role="status"></span>
 <button type="button" id="chooseMedia" class="secondary">Browse</button>
 <input id="openMedia" type="file" hidden
 accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/ogg,audio/flac,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.mp3,.wav,.ogg,.flac">
 </div>
-<p id="mediaFileMeta" class="small file-meta" role="status">No file selected.</p>
 <div class="top-actions">
 <button type="button" id="camBtn" class="secondary">Enable camera</button>
 <button type="button" id="micBtn" class="secondary">Enable microphone</button>
@@ -264,18 +264,18 @@ until verified payment; deleted at expiry.</p>
 .studio-details{margin-top:5px;color:#a9b6d9;font-size:12.5px;line-height:1.5}
 .studio-details summary{cursor:pointer;width:fit-content;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#99b0ff}
 .studio-details p{margin:6px 0 0;max-width:62ch}
-.studio-open{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-items:center;min-width:0}
-.media-dropzone{grid-column:1/-1;display:flex;align-items:center;gap:11px;padding:9px 11px;border:1px dashed rgba(153,176,255,.65);border-radius:2px;background:linear-gradient(150deg,rgba(18,27,52,.75),rgba(5,8,18,.85));cursor:pointer;min-width:0}
+.studio-open{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:0}
+.media-dropzone{flex:1 1 auto;display:flex;align-items:center;gap:9px;height:52px;min-height:52px;max-height:52px;box-sizing:border-box;padding:5px 6px 5px 9px;border:1px dashed rgba(153,176,255,.65);border-radius:2px;background:linear-gradient(150deg,rgba(18,27,52,.75),rgba(5,8,18,.85));cursor:pointer;min-width:0}
 .media-dropzone:hover,.media-dropzone:focus-visible{border-color:#99b0ff;outline:1px solid rgba(153,176,255,.8);outline-offset:2px}
 .media-dropzone.dragging{border-style:solid;background:rgba(112,145,255,.2)}
-.dz-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border:1px solid rgba(153,176,255,.6);border-radius:2px;color:#99b0ff;font-size:17px}
-.dz-text{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1;white-space:nowrap}
-.dz-text strong{font-size:15px;flex:none}
-.dz-text small{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.06em;color:#a9b6d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#chooseMedia{width:auto;flex:none;margin:0;padding:9px 18px;min-height:44px}
-.file-meta{margin:0;overflow-wrap:anywhere;min-width:0;font-size:12.5px}.file-meta.error{color:#ffb4b4}
-.top-actions{display:flex;gap:7px;flex-wrap:nowrap;justify-content:flex-end}
-.top-actions button{width:auto;flex:none;margin:0;padding:9px 13px;min-height:44px;font-size:13px;white-space:nowrap}
+.dz-icon{display:grid;place-items:center;width:32px;height:32px;box-sizing:border-box;flex:none;border:1px solid rgba(153,176,255,.6);border-radius:2px;color:#99b0ff;font-size:17px}
+.dz-text{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1;white-space:nowrap}
+.dz-text strong{font-size:14.5px;line-height:1;flex:none}
+.dz-text small{font-family:"IBM Plex Mono",monospace;font-size:9.5px;line-height:1;letter-spacing:.06em;color:#a9b6d9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chooseMedia{width:auto;flex:none;margin:0;padding:0 15px;height:40px;min-height:40px;box-sizing:border-box;line-height:1}
+.file-meta{margin:0;flex:0 1 auto;max-width:230px;min-width:0;padding-left:9px;border-left:1px solid rgba(153,176,255,.28);font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.file-meta:empty{display:none}.file-meta.error{color:#ffb4b4}
+.top-actions{display:flex;gap:7px;flex-wrap:nowrap;justify-content:flex-end;flex:none;align-self:flex-end}
+.top-actions button{width:auto;flex:none;margin:0;padding:0 12px;height:44px;min-height:44px;box-sizing:border-box;line-height:1;font-size:13px;white-space:nowrap}
 .top-actions #stopTracks{padding-inline:11px}
 .studio-grid{display:grid;grid-template-columns:64px minmax(0,1fr) 320px;gap:12px;align-items:start}
 .rail{display:grid;gap:8px;position:sticky;top:84px}
@@ -367,17 +367,21 @@ until verified payment; deleted at expiry.</p>
  /* Reserve the fixed bottom nav so no control hides behind it. */
  body:has(.ms)>.wrap-wide{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 }
+@media(min-width:1600px){
+ .studio-open{flex-direction:row;align-items:center;gap:8px}
+ .top-actions{align-self:center}
+}
 /* Intermediate: preview wins. Rail goes horizontal, inspector sits
    beside the preview while it fits, then below as full-width cards. */
 @media(max-width:1279px){
  .studio-top{grid-template-columns:minmax(215px,.72fr) minmax(0,1.28fr);gap:10px 14px}
  .ms h1{font-size:20px;margin:2px 0 3px}
  .studio-lede{font-size:13.5px}
- .studio-open{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"drop drop" "meta actions";gap:6px 8px}
- .media-dropzone{grid-area:drop;padding:7px 9px}
- .file-meta{grid-area:meta;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .top-actions{grid-area:actions}
- .top-actions button{padding:8px 10px;font-size:12.5px}
+ .studio-open{flex-direction:column;align-items:stretch;gap:6px}
+ .media-dropzone{flex:none;width:100%}
+ .file-meta{max-width:180px}
+ .top-actions{align-self:flex-end}
+ .top-actions button{padding-inline:10px;font-size:12.5px}
  .studio-grid{grid-template-columns:minmax(0,1fr) 292px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"rail rail" "canvas inspector"}
  .rail{grid-area:rail;grid-template-columns:repeat(3,minmax(0,150px));position:static}
  .rail-btn{min-height:46px;padding:8px 10px;grid-template-columns:auto auto;justify-content:center;align-items:center}
@@ -399,13 +403,13 @@ until verified payment; deleted at expiry.</p>
  .studio-top{grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:9px}
  .ms h1{font-size:19px;white-space:normal}
  .studio-lede{font-size:13.5px}
- .studio-open{grid-template-columns:minmax(0,1fr);grid-template-areas:"drop" "meta" "actions"}
- .media-dropzone{padding:8px}
+ .studio-open{gap:6px}
+ .media-dropzone{height:auto;min-height:56px;max-height:72px;padding:6px;gap:7px}
  .dz-icon{width:30px;height:30px}
- .dz-text{flex-wrap:nowrap;gap:8px;white-space:nowrap}
- .dz-text small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
- #chooseMedia{padding-inline:12px}
- .file-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .dz-text{flex-direction:column;align-items:flex-start;gap:3px;white-space:normal}
+ .dz-text small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;line-height:1.35}
+ #chooseMedia{padding-inline:11px}
+ .file-meta{max-width:82px;padding-left:7px}
  .top-actions{justify-content:stretch;flex-wrap:nowrap}
  .top-actions button{flex:1 1 auto;padding-inline:8px;font-size:12.5px}
  .top-actions #stopTracks{flex:0 1 auto}
@@ -422,6 +426,6 @@ until verified payment; deleted at expiry.</p>
  .rail-btn{font-size:11.5px;padding-inline:5px}
 }
 </style>
-<script src="/assets/media-studio.js?v=0.33.6"></script>`;
+<script src="/assets/media-studio.js?v=0.33.7"></script>`;
   return pageShell("Media Studio", "/media-studio", body, { wide: true });
 }

@@ -139,7 +139,7 @@ export async function marketplacePage(
   </section>
   <p class="small">Extend +1/+7/+30 days before expiry (90-day cap); listed since preserved. Reputation: ${esc(data.reputation_formula)} Commission: 2.1% only Sepolia CheckoutV3; otherwise seller 100%. Disputes: 48h, hash + URL.</p></main>
 
-  <script src="/assets/marketplace-extend.js?v=0.33.6" defer></script>`;
+  <script src="/assets/marketplace-extend.js?v=0.33.7" defer></script>`;
   return pageShell("Marketplace", "/marketplace", body);
 }
 

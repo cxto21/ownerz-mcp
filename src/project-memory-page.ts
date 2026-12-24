@@ -97,6 +97,6 @@ ${navbarHtml("/projects")}
 </div>
 ${footerHtml()}
 </main>
-<script src="/assets/project-memory.js?v=0.33.6"></script>
+<script src="/assets/project-memory.js?v=0.33.7"></script>
 </body></html>`;
 }

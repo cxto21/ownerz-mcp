@@ -317,7 +317,7 @@ const EVERYDAY_TOOL_IDS = ${JSON.stringify(EVERYDAY_TOOL_IDS)};
 const MEDIA_TOOL_IDS = ${JSON.stringify(MEDIA_TOOL_IDS)};
 const UX_COPY = ${JSON.stringify({ ladder: privatePreflightLadder(), consequences: { public: paymentModeConsequence("public"), private: paymentModeConsequence("private"), both: paymentModeConsequence("both") }, signing: { payment: signingSheet("payment"), gate: signingSheet("gate") } }).replaceAll("<", "\\u003c")};
 </script>
-<script src="/assets/app.js?v=0.33.6"></script>
+<script src="/assets/app.js?v=0.33.7"></script>
 ${introHtml()}
 <script>${INTRO_JS}</script>
 ${footerHtml()}

@@ -14,7 +14,7 @@ describe("shared Ownerz dropdown system", () => {
     expect(NAVBAR_CSS).toContain(".oz-dd-button");
     expect(NAVBAR_CSS).toContain(".oz-dd-menu");
     expect(NAVBAR_CSS).toContain(".gift-menu");
-    expect(navbarHtml("/")).toContain("/assets/dropdown.js?v=0.33.6");
+    expect(navbarHtml("/")).toContain("/assets/dropdown.js?v=0.33.7");
     expect(DROPDOWN_SCRIPT).toContain("defer");
     expect(DROPDOWN_CSS).toContain("border-radius:2px");
     expect(DROPDOWN_CSS).toContain("min-height:48px");

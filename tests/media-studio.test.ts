@@ -155,12 +155,17 @@ describe("Media Studio surface", () => {
     expect(html).toContain("Local editing. Camera/mic only when you tap.");
     expect(html).toContain('<details class="studio-details"><summary>Limits &amp; exports</summary>');
     expect(html).not.toContain('class="small">Camera and microphone start only when you tap. Nothing uploads');
-    // One clean Open media row: formats never wrap vertically/overlap.
+    // One compact Open media row: fixed 52px height, integrated file
+    // status, formats on one line and no extra status row.
     expect(html).toContain(".dz-text{display:flex;align-items:baseline");
-    expect(html).toContain("white-space:nowrap;overflow:hidden;text-overflow:ellipsis");
-    expect(html).toContain("#chooseMedia{width:auto;flex:none");
+    expect(html).toContain("height:52px;min-height:52px;max-height:52px;box-sizing:border-box");
+    expect(html).toContain("#chooseMedia{width:auto;flex:none;margin:0;padding:0 15px;height:40px;min-height:40px;box-sizing:border-box");
+    expect(html.indexOf('id="mediaFileMeta"')).toBeGreaterThan(html.indexOf('id="mediaDropzone"'));
+    expect(html.indexOf('id="mediaFileMeta"')).toBeLessThan(html.indexOf('id="chooseMedia"'));
+    expect(html).toContain("-webkit-line-clamp:2");
+    expect(html).toContain(".file-meta:empty{display:none}");
     // Capture actions are compact inline buttons, not giant rows.
-    expect(html).toContain(".top-actions{display:flex;gap:7px;flex-wrap:nowrap");
+    expect(html).toContain(".top-actions{display:flex;gap:7px;flex-wrap:nowrap;justify-content:flex-end;flex:none;align-self:flex-end}");
     expect(html).toContain(".top-actions button{width:auto;flex:none");
     // Breakpoints: three columns only when they fit, preview wins below.
     expect(html).toContain("@media(max-width:1279px)");
@@ -205,6 +210,27 @@ describe("Media Studio surface", () => {
     expect(html).toContain("if(seq!==state.enableSeq){stream.getTracks().forEach");
     expect(html).toContain('["camSel","micSel","facing"]');
     expect(html.match(/id="preview"/g)).toHaveLength(1);
+  });
+
+  it("Export photo downloads the file, not just an internal result", () => {
+    const js = mediaClientJs();
+    // Regression: Export photo used to only setResult() + status text,
+    // so clicking it produced no download and looked broken.
+    expect(js).toContain("function downloadBlob(blob,name)");
+    expect(js).toContain("document.body.appendChild(a);a.click();a.remove();");
+    expect(js).toContain("setTimeout(function(){URL.revokeObjectURL(url)},60000)");
+    const exportAt = js.indexOf('$("photoExport").onclick');
+    const exportBlock = js.slice(exportAt, js.indexOf("/* --- Audio helpers", exportAt));
+    expect(exportBlock).toContain("downloadBlob(blob,name)");
+    expect(exportBlock).toContain('btn.textContent="Exporting..."');
+    expect(exportBlock).toContain('status("Downloaded "+name');
+    // Safari may encode a different type than requested (WebP -> PNG);
+    // the filename follows the real blob type, never the request.
+    expect(exportBlock).toContain("var realFmt=blob.type");
+    // Save-unlock agent tasks must not complete as a download.
+    expect(exportBlock).toContain('state.editTask.return_mode==="save_unlock"');
+    // Download result shares the same DOM-anchor helper.
+    expect(js).toContain("downloadBlob(state.result,state.resultName)");
   });
 
   it("subtitles reuse transcribe_video with quote, confirm, editable cues and burn", () => {
