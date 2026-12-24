@@ -314,7 +314,7 @@ const EVERYDAY_TOOL_IDS = ["pdf_merge", "pdf_split", "pdf_compress", "pdf_rotate
 const MEDIA_TOOL_IDS = ["image_filter","image_crop","image_resize_compress","image_convert","image_watermark","image_blur_region","audio_effects","audio_trim","audio_normalize","audio_convert_wav","video_trim","video_mute","video_speed","video_poster","video_extract_audio","video_resize_compress"];
 const UX_COPY = ${JSON.stringify({ ladder: privatePreflightLadder(), consequences: { public: paymentModeConsequence("public"), private: paymentModeConsequence("private"), both: paymentModeConsequence("both") }, signing: { payment: signingSheet("payment"), gate: signingSheet("gate") } }).replaceAll("<", "\\u003c")};
 </script>
-<script src="/assets/app.js?v=0.32.98"></script>
+<script src="/assets/app.js?v=0.32.99"></script>
 ${introHtml()}
 <script>${INTRO_JS}</script>
 ${footerHtml()}

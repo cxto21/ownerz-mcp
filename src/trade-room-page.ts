@@ -247,7 +247,7 @@ export function tradeRoomPage(origin: string, roomId = ""): string {
   </section>
 </section>
 <script>window.__TRADE_ALG__=${JSON.stringify(TRADE_ROOM_CHAT_ALG)};window.__TRADE_ROOM_ID__=${JSON.stringify(id)};</script>
-<script src="/assets/trade.js?v=0.32.98"></script>`;
+<script src="/assets/trade.js?v=0.32.99"></script>`;
 
   return `<!doctype html>
 <html lang="en">
