@@ -10,7 +10,7 @@ Studio.
 1. Agent calls MCP `create_media_edit_link` (or HTTP
    `POST /api/media-edit-links`, authenticated, `tools:run` scope) with
    `media_kind` (`photo`, `video`, or `audio`), optional plain-text
-   `title`/`instructions`, allowlisted `preset` settings (filter, trim,
+   `title`/`instructions`, allowlisted `preset` settings (filter including `retro_tv`, `background_blur`, and `scene_studio`/`scene_neon_room`/`scene_beach`/`scene_forest`/`scene_space`/`scene_office`, bounded `effect_intensity`, `background_blur`, and subject ellipse percentages, trim,
    mute/volume, speed, export format, retention days, photo
    rotate/flip/resize/crop, audio gain/fades/reverse/normalize, video
    poster/audio extraction), `return_mode` (`download` or
