@@ -6,7 +6,7 @@ import {
   assetSelectorHtml, createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, modeAllowed, quotePaymentLinkAsset,
   normalizePaymentLinkMode, pageShell, parseDecimalToAtomic, parseUsdAmountToCents,
   PAYMENT_LINK_MAX_ACTIVE, PAYMENT_LINK_MAX_REFERENCE_CENTS, PRIVATE_PAY_JS, qrSvg,
-  releasePaymentLinkIntent, verifyPaymentLink,
+  paymentIntentClaimToken, releasePaymentLinkIntent, verifyPaymentLink,
 } from "./payment-links";
 import { normalizeStarknetAddressOrNull, normalizeTopupCurrency } from "./payments";
 import { normalizeAcceptedAssets, storedAcceptedAssets, type AcceptedAsset } from "./accepted-assets";
@@ -496,7 +496,13 @@ export async function createPaidFileUnlock(
   // v3 binds visibility/sale_mode (listed premium): replaying a key
   // with different visibility conflicts instead of silently returning
   // the cheaper listing. v2 rows still replay on identical input.
-  const inputHash = await sha512Hex(JSON.stringify({ v: 4, ...hashBase, saleMode, visibility, acceptedAssets }));
+  // v5 binds every remaining stored listing field (preview, license
+  // terms, file hash): replaying a key with different stored fields
+  // conflicts instead of silently returning the old listing.
+  const inputHash = await sha512Hex(JSON.stringify({
+    v: 5, ...hashBase, saleMode, visibility, acceptedAssets,
+    previewText, licenseTerms, fileSha256 }));
+  const v4InputHash = await sha512Hex(JSON.stringify({ v: 4, ...hashBase, saleMode, visibility, acceptedAssets }));
   const v3InputHash = await sha512Hex(JSON.stringify({ v: 3, ...hashBase, saleMode, visibility }));
   const v2InputHash = await sha512Hex(JSON.stringify({ v: 2, ...hashBase }));
   // Legacy v1 hash, accepted only when matching a pre-v2 stored row so
@@ -515,10 +521,16 @@ export async function createPaidFileUnlock(
   const hashMatches = (stored: unknown) => {
     const value = String(stored ?? "");
     const current = timingSafeEqual(value, inputHash);
-    const v3 = acceptedAssets.length === 1 && timingSafeEqual(value, v3InputHash);
-    const v2 = timingSafeEqual(value, v2InputHash);
-    const legacy = timingSafeEqual(value, legacyInputHash);
-    return current || v3 || v2 || legacy;
+    // Older hashes did not bind preview/license/file-hash (v4) or
+    // visibility/sale-mode/assets (v3 and earlier): accept them only
+    // when the unbound fields are at their defaults, so a replay
+    // that changes a stored field still conflicts.
+    const unboundDefaults = previewText === null && licenseTerms === null && fileSha256 === null;
+    const v4 = unboundDefaults && timingSafeEqual(value, v4InputHash);
+    const v3 = unboundDefaults && acceptedAssets.length === 1 && timingSafeEqual(value, v3InputHash);
+    const v2 = unboundDefaults && timingSafeEqual(value, v2InputHash);
+    const legacy = unboundDefaults && timingSafeEqual(value, legacyInputHash);
+    return current || v4 || v3 || v2 || legacy;
   };
   const existingReplay = async () => {
     if (!idempotencyKey) return null;
@@ -852,7 +864,8 @@ export async function quotePaidFileUnlockAsset(
 }
 
 export async function createPaidFileUnlockIntent(
-  env: Env, unlockId: string, input: { payer_address?: unknown; mode?: unknown; password_proof?: unknown; asset?: unknown; payment_asset?: unknown; currency?: unknown },
+  env: Env, unlockId: string, input: { payer_address?: unknown; mode?: unknown; password_proof?: unknown; asset?: unknown; payment_asset?: unknown; currency?: unknown;
+    client_ip?: unknown; previous_intent_claim_token?: unknown },
 ) {
   const row = await getUnlockRow(env, unlockId);
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
@@ -897,7 +910,8 @@ export async function createPaidFileUnlockIntent(
   ).bind(await tokenHashHex(claimToken), String(intent.intent_id), unlockId, previousClaimIntentId).run();
   if (!claimed.meta.changes) {
     await releasePaymentLinkIntent(env, String(row.payment_link_id),
-      { intent_id: intent.intent_id, payer_address: input.payer_address }).catch(() => undefined);
+      { intent_id: intent.intent_id, payer_address: input.payer_address,
+        intent_claim_token: intent.intent_claim_token }).catch(() => undefined);
     throw new OwnerzError("payment_in_progress",
       "Another payer already started paying this file unlock. Retry shortly; do not pay twice.", 409);
   }
@@ -912,7 +926,9 @@ export async function createPaidFileUnlockIntent(
 /** Release an unpaid unlock attempt (wallet rejection / insufficient
  * balance) so the buyer can retry immediately. See payment-links. */
 export async function releasePaidFileUnlockIntent(
-  env: Env, unlockId: string, input: { intent_id?: unknown; payer_address?: unknown },
+  env: Env, unlockId: string,
+  input: { intent_id?: unknown; payer_address?: unknown;
+    intent_claim_token?: unknown; claim_token?: unknown },
 ) {
   const row = await getUnlockRow(env, unlockId);
   if (!row) throw new OwnerzError("unlock_not_found", "Paid file unlock not found", 404);
@@ -920,7 +936,26 @@ export async function releasePaidFileUnlockIntent(
       || typeof input.payer_address !== "string" || input.payer_address.length > 128) {
     throw new OwnerzError("intent_not_found", "Payment intent not found for this unlock and payer", 404);
   }
-  const released = await releasePaymentLinkIntent(env, String(row.payment_link_id), input);
+  // Accept the unlock claim token issued with this intent as proof
+  // of ownership too: verify it against the stored hash bound to
+  // this exact intent, then derive the payment-intent claim token
+  // server-side. A stranger with only the payer address gets neither.
+  let intentClaimToken = input.intent_claim_token;
+  if (!intentClaimToken && typeof input.claim_token === "string"
+      && String(row.claim_intent_id ?? "") === input.intent_id
+      && typeof row.claim_token_hash === "string") {
+    const [current, legacy] = await tokenHashCandidates(input.claim_token);
+    const matches = Boolean(
+      (timingSafeEqual(current, String(row.claim_token_hash)) ? 1 : 0)
+      | (timingSafeEqual(legacy, String(row.claim_token_hash)) ? 1 : 0));
+    if (matches) {
+      intentClaimToken = await paymentIntentClaimToken(
+        env, String(row.payment_link_id), String(input.intent_id),
+        normalizeStarknetAddressOrNull(String(input.payer_address)) ?? "");
+    }
+  }
+  const released = await releasePaymentLinkIntent(env, String(row.payment_link_id),
+    { ...input, intent_claim_token: intentClaimToken });
   // Slot-clear guard: a released attempt must not leave a live claim
   // token behind, and a stale release must not clear a newer buyer's
   // claim. The CAS on claim_intent_id gives both.
@@ -1011,8 +1046,19 @@ export async function downloadPaidFileUnlock(
   // reused after the payer's intent slot expired) must not release a
   // file someone else paid for. Enforced when both ids are recorded;
   // legacy rows missing either fall back to the token alone.
-  const claimBoundToPaidIntent = !row.paid_intent_id || !row.claim_intent_id
-    || String(row.claim_intent_id) === String(row.paid_intent_id);
+  // Strict binding: the claim must belong to the exact paid intent.
+  // A missing claim slot on a paid listing releases nothing.
+  const claimBoundToPaidIntent = Boolean(row.paid_intent_id && row.claim_intent_id)
+    && String(row.claim_intent_id) === String(row.paid_intent_id);
+  // Escrow state check: the paid intent must be credited (held or
+  // released to the seller), never refund_required/cancelled.
+  const paidIntent = row.paid_intent_id
+    ? await env.DB.prepare(
+        "SELECT status FROM payment_intents WHERE id = ? AND payment_link_id = ?",
+      ).bind(String(row.paid_intent_id), String(row.payment_link_id))
+        .first<Record<string, unknown>>().catch(() => null)
+    : null;
+  const escrowCredited = String(paidIntent?.status ?? "") === "credited";
   let claimMatches = false;
   if (claimToken.length >= 16 && claimToken.length <= 128
       && (/^[a-f0-9]{128}$/.test(storedHash) || /^[a-f0-9]{64}$/.test(storedHash))) {
@@ -1022,7 +1068,7 @@ export async function downloadPaidFileUnlock(
       (timingSafeEqual(current, storedHash) ? 1 : 0)
       | (timingSafeEqual(legacy, storedHash) ? 1 : 0));
   }
-  if (!claimMatches || !claimBoundToPaidIntent) {
+  if (!claimMatches || !claimBoundToPaidIntent || !escrowCredited) {
     throw new OwnerzError("claim_token_required",
       "The buyer claim token from payment time is required to release the download. For private STRK20 payments there is no payer address to check instead.", 403);
   }
@@ -1053,15 +1099,17 @@ export async function verifyPaidFileUnlock(
   }
   return {
     unlock_id: unlockId,
-    status: fresh ? unlockStatus(fresh) : "paid",
+    status: verified.refund_required ? "refund_required"
+      : fresh ? unlockStatus(fresh) : "paid",
     amount_display: verified.amount_display,
     currency: verified.currency,
     payout_owed_to: verified.payout_owed_to,
     payout_status: verified.payout_status,
+    refund_required: Boolean(verified.refund_required),
     intent_id: verified.intent_id, tx_hash: verified.tx_hash,
     payment_mode: verified.payment_mode, receipt: verified.receipt,
     download, download_error: downloadError,
-    note: "Payment verified exactly once. Payout is owed to the seller address from escrow (operator release); no Ownerz credits were issued for the sale.",
+    note: verified.refund_required ? "This listing was already paid by another intent: this payment is marked refund-required to the payer from escrow, never a second payout, and no download is released for it." : "Payment verified exactly once. Payout is owed to the seller address from escrow (operator release); no Ownerz credits were issued for the sale.",
   };
 }
 
@@ -1266,7 +1314,7 @@ async function pay(mode){
     if(pending?.intent&&pending.mode===mode&&(!asset||pending.asset===asset)&&pending.intent.expires_at>Date.now()/1000+60){intent=pending.intent;say("Reusing your pending "+mode+" payment intent. Checking balances before paying...")}
     else{
       say("Creating "+mode+" payment intent...");
-      const {r,d}=await api("/api/unlock/"+UNLOCK_ID+"/intent",{payer_address:acct.address,mode,asset,password_proof:await passwordProof()});
+      const {r,d}=await api("/api/unlock/"+UNLOCK_ID+"/intent",{payer_address:acct.address,mode,asset,password_proof:await passwordProof(),previous_intent_claim_token:pending?.intent?.intent_claim_token||undefined});
       if(!r.ok)throw new Error(d.detail||"Could not create payment intent");
       intent=d;pending={intent_id:intent.intent_id,claim_token:intent.claim_token,mode,asset:intent.asset||asset,intent,payer_address:acct.address};save();showClaimToken();
     }
@@ -1293,7 +1341,7 @@ async function pay(mode){
 }
 async function releasePendingIntent(){
   if(!pending?.intent_id||pending.tx_hash)return;
-  try{await api("/api/unlock/"+UNLOCK_ID+"/intent/release",{intent_id:pending.intent_id,payer_address:pending.payer_address||account?.address||""})}catch{}
+  try{await api("/api/unlock/"+UNLOCK_ID+"/intent/release",{intent_id:pending.intent_id,payer_address:pending.payer_address||account?.address||"",intent_claim_token:pending.intent?.intent_claim_token||"",claim_token:pending.claim_token||""})}catch{}
   pending=null;save();
 }
 async function refreshAssetQuote(){

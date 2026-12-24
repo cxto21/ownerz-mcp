@@ -1,5 +1,5 @@
 import { base64Url, randomToken, sha512Hex, timingSafeEqual, tokenHashHex } from "../crypto";
-import { authenticateSession, sessionTokenFromRequest, STEP_UP_WINDOW_SECONDS } from "../session";
+import { authenticateSession, requireFreshSignature, sessionTokenFromRequest, STEP_UP_WINDOW_SECONDS } from "../session";
 import { OwnerzError, type AuthContext } from "../types";
 import {
   CONNECT_SCOPES,
@@ -9,14 +9,18 @@ import {
   PLATFORM_SESSION_TTL_SECONDS,
   assertOriginAllowed,
   assertProductActive,
+  auditPlatform,
   authenticatePlatformCredential,
   ensureBackingApiKey,
+  ensurePlatformAuxTables,
   escapeHtml,
-  getProduct,
+  expiryValid,
+  finiteInt,
   newId,
   now,
   parseScopes,
   productFromRow,
+  storedScopesStrict,
   type PlatformCredential,
   type PlatformEnv,
   type PlatformOptions,
@@ -44,64 +48,68 @@ import { DROPDOWN_CSS, DROPDOWN_SCRIPT } from "../dropdown";
 
 export interface ConnectAuthorizeParams {
   product: PlatformProduct;
+  publishableKeyId: string;
   redirectUri: string;
   scopes: string[];
   codeChallenge: string;
-  state: string | null;
+  state: string;
   requestedCapCredits: number;
 }
 
-async function productByPublishableKey(env: PlatformEnv, key: string): Promise<PlatformProduct | null> {
-  if (!key.startsWith("ow_pk_test_") || key.length > 256) return null;
+async function productByPublishableKey(
+  env: PlatformEnv, key: string,
+): Promise<{ product: PlatformProduct; keyId: string } | null> {
+  if (!/^ow_pk_test_[A-Za-z0-9_-]{16,200}$/.test(key)) return null;
   const row = await env.DB.prepare(
-    `SELECT p.* FROM platform_keys k JOIN platform_products p ON p.id = k.product_id
-      WHERE k.kind = 'publishable' AND k.key_value = ? AND k.revoked_at IS NULL`,
+    `SELECT k.id AS key_id, k.scopes AS key_scopes, k.expires_at AS key_expires_at,
+            k.revoked_at AS key_revoked_at, p.*, a.deleted_at AS owner_deleted_at, a.wallet_address AS owner_wallet_address
+       FROM platform_keys k JOIN platform_products p ON p.id = k.product_id
+       LEFT JOIN accounts a ON a.id = p.owner_account_id
+      WHERE k.kind = 'publishable' AND k.key_value = ?`,
   ).bind(key).first<Record<string, unknown>>();
-  return row ? productFromRow(row) : null;
+  if (!row || row.key_revoked_at || !expiryValid(row.key_expires_at, true)) return null;
+  const scopes = storedScopesStrict(row.key_scopes, ["platform:read", "connect:start"]);
+  if (!scopes || !scopes.includes("connect:start")) return null;
+  return { product: productFromRow(row), keyId: String(row.key_id) };
 }
 
 export async function validateConnectAuthorize(
   env: PlatformEnv,
   params: URLSearchParams,
 ): Promise<ConnectAuthorizeParams> {
-  const publishableKey = params.get("publishable_key") ?? params.get("client_id") ?? "";
-  const productId = params.get("product_id") ?? "";
-  const product = publishableKey
-    ? await productByPublishableKey(env, publishableKey)
-    : productId
-      ? await getProduct(env, productId)
-      : null;
-  if (!product) {
-    throw new OwnerzError("invalid_client", "Unknown publishable_key/product_id for Connect", 400);
+  if (params.get("product_id") !== null) {
+    throw new OwnerzError("invalid_client",
+      "product_id is not accepted for Connect; use the product publishable_key", 400);
   }
+  const publishableKey = params.get("publishable_key") ?? params.get("client_id") ?? "";
+  const resolved = publishableKey ? await productByPublishableKey(env, publishableKey) : null;
+  if (!resolved) {
+    throw new OwnerzError("invalid_client",
+      "A valid, unexpired publishable_key with the connect:start scope is required for Connect", 400);
+  }
+  const { product, keyId } = resolved;
   assertProductActive(product);
   const redirectUri = params.get("redirect_uri") ?? "";
   if (!redirectUri || redirectUri.length > 2048 || !product.redirectUris.includes(redirectUri)) {
-    throw new OwnerzError(
-      "invalid_redirect_uri",
-      "redirect_uri must exactly match a redirect URI registered for this product",
-      400,
-    );
+    throw new OwnerzError("invalid_redirect_uri",
+      "redirect_uri must exactly match a redirect URI registered for this product", 400);
   }
-  // Defense in depth: the redirect origin must also be allowlisted.
   const redirectOrigin = new URL(redirectUri).origin;
   if (!product.allowedOrigins.includes(redirectOrigin)) {
-    throw new OwnerzError(
-      "origin_not_allowed",
-      "The redirect_uri origin is not in this product's origin allowlist",
-      400,
-    );
+    throw new OwnerzError("origin_not_allowed",
+      "The redirect_uri origin is not in this product's origin allowlist", 400);
   }
-  if (params.get("response_type") !== null && params.get("response_type") !== "code") {
-    throw new OwnerzError("unsupported_response_type", "Only response_type=code is supported", 400);
+  if (params.get("response_type") !== "code") {
+    throw new OwnerzError("unsupported_response_type", "response_type=code is required", 400);
   }
   const codeChallenge = params.get("code_challenge") ?? "";
   if (params.get("code_challenge_method") !== "S256" || !/^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge)) {
     throw new OwnerzError("invalid_request", "PKCE with code_challenge_method=S256 is required", 400);
   }
-  const state = params.get("state");
-  if (state && state.length > 512) {
-    throw new OwnerzError("invalid_request", "state is too long", 400);
+  const state = params.get("state") ?? "";
+  if (!/^[A-Za-z0-9._~-]{8,512}$/.test(state)) {
+    throw new OwnerzError("invalid_request",
+      "state is required (8-512 URL-safe characters) and must be verified on callback", 400);
   }
   const scopes = parseScopes(params.get("scope") ?? "platform:read", CONNECT_SCOPES, "scope");
   if (!scopes.length) {
@@ -112,7 +120,7 @@ export async function validateConnectAuthorize(
   if (!Number.isInteger(requestedCapCredits) || requestedCapCredits < 0 || requestedCapCredits > 10000) {
     throw new OwnerzError("invalid_cap", "spending_cap_credits must be an integer between 0 and 10000", 400);
   }
-  return { product, redirectUri, scopes, codeChallenge, state, requestedCapCredits };
+  return { product, publishableKeyId: keyId, redirectUri, scopes, codeChallenge, state, requestedCapCredits };
 }
 
 async function sessionAuth(env: PlatformEnv, request: Request): Promise<AuthContext | null> {
@@ -123,7 +131,7 @@ async function sessionAuth(env: PlatformEnv, request: Request): Promise<AuthCont
 async function consentCsrf(request: Request, params: ConnectAuthorizeParams): Promise<string> {
   const token = sessionTokenFromRequest(request);
   return (await sha512Hex(
-    `ownerz-connect-consent:${token}:${params.product.id}:${params.redirectUri}:${params.codeChallenge}`,
+    `ownerz-connect-consent:${token}:${params.product.id}:${params.publishableKeyId}:${params.redirectUri}:${params.codeChallenge}:${params.scopes.join(" ")}:${params.requestedCapCredits}:${params.state}`,
   )).slice(0, 64);
 }
 
@@ -175,7 +183,10 @@ export async function connectAuthorizePage(
       <p>Ownerz Connect is testnet/demo only in this phase. Sign in with a Starknet
       Sepolia session, then reload. Nothing is approved yet.</p>`);
   }
-  if (now() - Number(auth.sessionAuthenticatedAt ?? 0) > STEP_UP_WINDOW_SECONDS) {
+  const authenticatedAt = Number(auth.sessionAuthenticatedAt ?? 0);
+  if (!Number.isFinite(authenticatedAt) || authenticatedAt <= 0
+      || authenticatedAt > now() + 60
+      || now() - authenticatedAt > STEP_UP_WINDOW_SECONDS) {
     return connectPage("Connect", `
       <p class="tag">// Ownerz Connect · Starknet Sepolia testnet</p>
       <h1>Connect ${productName}</h1>
@@ -187,18 +198,27 @@ export async function connectAuthorizePage(
         <button type="button" class="secondary" onclick="location.reload()">I signed - continue</button>
       </div>`);
   }
-  const hidden = ["publishable_key", "product_id", "redirect_uri", "code_challenge",
-    "code_challenge_method", "scope", "state", "spending_cap_credits", "response_type"]
+  // The requested cap travels under its own field name; the granted cap
+  // select is a different field. (They used to share one name, so the
+  // hidden requested value shadowed the user's chosen cap.)
+  const hidden = ["publishable_key", "client_id", "redirect_uri", "code_challenge",
+    "code_challenge_method", "scope", "state", "response_type"]
     .filter((name) => raw.get(name) !== null)
     .map((name) => `<input type="hidden" name="${name}" value="${escapeHtml(raw.get(name)!)}">`)
-    .join("");
+    .join("")
+    + `<input type="hidden" name="requested_spending_cap_credits" value="${params.requestedCapCredits}">`;
+  const READ_SCOPES = new Set(["platform:read", "storage:read", "entitlements:read"]);
   const scopeBoxes = params.scopes.map((scope) => `
-    <label class="scope"><input type="checkbox" name="granted_scope" value="${escapeHtml(scope)}" checked>
+    <label class="scope"><input type="checkbox" name="granted_scope" value="${escapeHtml(scope)}"${READ_SCOPES.has(scope) ? " checked" : ""}>
     <span>${escapeHtml(PLATFORM_SCOPE_LABELS[scope] ?? scope)} <code>${escapeHtml(scope)}</code></span></label>`).join("");
   const capOptions = PLATFORM_CAP_CHOICES
     .filter((cap) => cap <= params.requestedCapCredits)
-    .map((cap) => `<option value="${cap}"${cap === params.requestedCapCredits ? " selected" : ""}>${cap} credits</option>`)
+    .map((cap) => `<option value="${cap}"${cap === 0 ? " selected" : ""}>${cap} credits</option>`)
     .join("");
+  const redirectOrigin = escapeHtml(new URL(params.redirectUri).origin);
+  const developer = params.product.ownerWalletAddress
+    ? `${params.product.ownerWalletAddress.slice(0, 10)}…${params.product.ownerWalletAddress.slice(-6)}`
+    : params.product.ownerAccountId;
   return connectPage("Connect", `
     <p class="tag">// Ownerz Connect · Starknet Sepolia testnet</p>
     <h1>Connect ${productName}</h1>
@@ -206,12 +226,19 @@ export async function connectAuthorizePage(
     wallet, username or email. The session lasts 1 hour, carries only the scopes you
     approve, and cannot spend past the cap below. Billing mode for this product:
     <code>${escapeHtml(params.product.billingMode)}</code>.</p>
+    <p>Product slug: <code>${escapeHtml(params.product.slug)}</code><br>
+    Developer: <code>${escapeHtml(developer)}</code><br>
+    You will be redirected to: <code>${redirectOrigin}</code></p>
+    <p><strong>Check the slug and redirect origin.</strong> Product names can be
+    imitated by another developer; the slug and redirect origin above are what you
+    are actually approving. Write and spending scopes start unchecked, and the
+    spending cap starts at 0.</p>
     <form method="POST" action="/connect/authorize">
       ${hidden}
       <input type="hidden" name="csrf" value="${await consentCsrf(request, params)}">
       ${scopeBoxes}
       <p><label>Spending cap for this session
-      <select name="spending_cap_credits">${capOptions || '<option value="0">0 credits</option>'}</select></label></p>
+      <select name="granted_spending_cap_credits">${capOptions || '<option value="0" selected>0 credits</option>'}</select></label></p>
       <div class="actions">
         <button type="submit" name="decision" value="approve">Approve</button>
         <button type="submit" name="decision" value="deny" class="secondary">Deny</button>
@@ -224,13 +251,22 @@ export async function approveConnectAuthorize(
   request: Request,
   form: URLSearchParams,
 ): Promise<string> {
-  const params = await validateConnectAuthorize(env, form);
+  const authorizeParams = new URLSearchParams(form);
+  authorizeParams.delete("granted_spending_cap_credits");
+  authorizeParams.delete("granted_scope");
+  authorizeParams.delete("decision");
+  authorizeParams.delete("csrf");
+  const requestedRaw = form.get("requested_spending_cap_credits");
+  if (requestedRaw !== null) authorizeParams.set("spending_cap_credits", requestedRaw);
+  const params = await validateConnectAuthorize(env, authorizeParams);
   const auth = await sessionAuth(env, request);
   if (!auth) throw new OwnerzError("unauthorized", "Sign in with your Ownerz wallet session first", 401);
   if (auth.network && auth.network !== "starknet-sepolia") {
     throw new OwnerzError("platform_testnet_only", "Ownerz Connect is testnet/demo only in this phase", 403);
   }
-  if (now() - Number(auth.sessionAuthenticatedAt ?? 0) > STEP_UP_WINDOW_SECONDS) {
+  try {
+    requireFreshSignature(auth);
+  } catch {
     throw new OwnerzError("step_up_required", "Connecting a product needs a fresh wallet signature", 403);
   }
   const csrf = form.get("csrf") ?? "";
@@ -238,18 +274,28 @@ export async function approveConnectAuthorize(
     throw new OwnerzError("invalid_csrf", "Consent form token mismatch; reload the Connect page", 403);
   }
   const redirect = new URL(params.redirectUri);
-  if (params.state) redirect.searchParams.set("state", params.state);
+  redirect.searchParams.set("state", params.state);
   if (form.get("decision") !== "approve") {
     redirect.searchParams.set("error", "access_denied");
+    await auditPlatform(env, "platform.connect.denied", auth.accountId, params.product.id,
+      { status: "denied" });
     return redirect.toString();
   }
   const granted = form.getAll("granted_scope").filter((scope) => params.scopes.includes(scope));
   if (!granted.length) {
     throw new OwnerzError("invalid_scope", "Approve at least one scope, or deny the request", 400);
   }
-  const cap = Number(form.get("spending_cap_credits") ?? params.requestedCapCredits);
-  if (!Number.isInteger(cap) || cap < 0 || cap > params.requestedCapCredits) {
-    throw new OwnerzError("invalid_cap", "Spending cap exceeds the requested maximum", 400);
+  const cap = Number(form.get("granted_spending_cap_credits") ?? 0);
+  if (!PLATFORM_CAP_CHOICES.includes(cap as typeof PLATFORM_CAP_CHOICES[number])
+      || cap > params.requestedCapCredits) {
+    throw new OwnerzError("invalid_cap",
+      "Granted spending cap must be one of the offered choices and not exceed the requested maximum", 400);
+  }
+  const account = await env.DB.prepare(
+    "SELECT deleted_at FROM accounts WHERE id = ?",
+  ).bind(auth.accountId).first<Record<string, unknown>>();
+  if (!account || account.deleted_at) {
+    throw new OwnerzError("account_deleted", "This account is deleted", 403);
   }
   const code = `ow_code_${randomToken(32)}`;
   const ts = now();
@@ -263,6 +309,13 @@ export async function approveConnectAuthorize(
     params.codeChallenge, JSON.stringify(granted), cap,
     ts + PLATFORM_CODE_TTL_SECONDS, ts,
   ).run();
+  await ensurePlatformAuxTables(env);
+  await env.DB.prepare(
+    `INSERT INTO platform_auth_code_bindings (code_hash, publishable_key_id, created_at)
+     VALUES (?, ?, ?) ON CONFLICT(code_hash) DO NOTHING`,
+  ).bind(await tokenHashHex(code), params.publishableKeyId, ts).run();
+  await auditPlatform(env, "platform.connect.approved", auth.accountId, params.product.id,
+    { count: cap, status: "approved" });
   redirect.searchParams.set("code", code);
   return redirect.toString();
 }
@@ -310,13 +363,48 @@ export async function accountForSubject(
 ): Promise<{ accountId: string; backingApiKeyId: string | null } | null> {
   if (!/^sub_[A-Za-z0-9_-]{10,80}$/.test(subject)) return null;
   const row = await env.DB.prepare(
-    "SELECT account_id, backing_api_key_id FROM platform_connect_users WHERE product_id = ? AND subject = ?",
+    `SELECT u.account_id, u.backing_api_key_id, a.deleted_at AS account_deleted_at
+       FROM platform_connect_users u LEFT JOIN accounts a ON a.id = u.account_id
+      WHERE u.product_id = ? AND u.subject = ?`,
   ).bind(productId, subject).first<Record<string, unknown>>();
-  if (!row) return null;
+  if (!row || row.account_deleted_at) return null;
   return {
     accountId: String(row.account_id),
     backingApiKeyId: row.backing_api_key_id ? String(row.backing_api_key_id) : null,
   };
+}
+
+/**
+ * Find a live Connect grant authorizing a user-funded operation for
+ * this account. A subject id alone is identification, never continuing
+ * authorization: the grant must be unexpired, unrevoked, carry
+ * billing:charge plus the operation scope, and have cap headroom.
+ */
+export async function findActiveGrant(
+  env: PlatformEnv,
+  productId: string,
+  accountId: string,
+  requiredScope: string,
+  userCredits: number,
+): Promise<string | null> {
+  const rows = await env.DB.prepare(
+    `SELECT id, scopes, spending_cap_credits, spent_credits, expires_at
+       FROM platform_sessions
+      WHERE product_id = ? AND account_id = ? AND revoked_at IS NULL
+        AND expires_at > ?
+      ORDER BY expires_at ASC LIMIT 20`,
+  ).bind(productId, accountId, now()).all<Record<string, unknown>>();
+  for (const row of rows.results) {
+    const scopes = storedScopesStrict(row.scopes, CONNECT_SCOPES);
+    const cap = finiteInt(row.spending_cap_credits);
+    const spent = finiteInt(row.spent_credits);
+    if (!scopes || cap === null || spent === null || spent > cap) continue;
+    if (!scopes.includes("billing:charge")) continue;
+    if (requiredScope && !scopes.includes(requiredScope)) continue;
+    if (cap - spent < userCredits) continue;
+    return String(row.id);
+  }
+  return null;
 }
 
 async function pkceMatches(verifier: string, challenge: string): Promise<boolean> {
@@ -341,20 +429,40 @@ export async function exchangeConnectCode(
   if (credential.kind === "session") {
     throw new OwnerzError("invalid_client", "Exchange a code with the product publishable or secret key", 401);
   }
+  if (credential.kind === "secret" && !credential.scopes.includes("connect:exchange")) {
+    throw new OwnerzError("insufficient_scope",
+      "Secret-key code exchange requires the connect:exchange scope", 403);
+  }
+  if (credential.kind === "publishable" && !credential.scopes.includes("connect:start")) {
+    throw new OwnerzError("insufficient_scope",
+      "Publishable-key code exchange requires the connect:start scope", 403);
+  }
+  assertProductActive(credential.product);
   const code = typeof input.code === "string" ? input.code : "";
   const verifier = typeof input.code_verifier === "string" ? input.code_verifier : "";
   const redirectUri = typeof input.redirect_uri === "string" ? input.redirect_uri : "";
   if (!code.startsWith("ow_code_") || code.length > 256) {
     throw new OwnerzError("invalid_grant", "Unknown authorization code", 400);
   }
+  await ensurePlatformAuxTables(env);
   const row = await env.DB.prepare(
-    "SELECT * FROM platform_auth_codes WHERE code_hash = ?",
+    `SELECT c.*, b.publishable_key_id AS bound_publishable_key_id,
+            a.deleted_at AS account_deleted_at
+       FROM platform_auth_codes c
+       LEFT JOIN platform_auth_code_bindings b ON b.code_hash = c.code_hash
+       LEFT JOIN accounts a ON a.id = c.account_id
+      WHERE c.code_hash = ?`,
   ).bind(await tokenHashHex(code)).first<Record<string, unknown>>();
-  if (!row || row.used_at || Number(row.expires_at) <= now()) {
+  if (!row || row.used_at || !expiryValid(row.expires_at, false) || row.account_deleted_at) {
     throw new OwnerzError("invalid_grant", "Authorization code is invalid, expired or already used", 400);
   }
   if (String(row.product_id) !== credential.product.id) {
     throw new OwnerzError("invalid_grant", "Authorization code was issued to a different product", 400);
+  }
+  if (credential.kind === "publishable"
+      && String(row.bound_publishable_key_id ?? "") !== credential.keyId) {
+    throw new OwnerzError("invalid_grant",
+      "Authorization code was issued to a different publishable key", 400);
   }
   if (redirectUri !== String(row.redirect_uri)) {
     throw new OwnerzError("invalid_grant", "redirect_uri does not match the authorization request", 400);
@@ -373,7 +481,11 @@ export async function exchangeConnectCode(
   const token = `ow_sess_${randomToken(32)}`;
   const sessionId = newId("psess");
   const ts = now();
-  const scopes = JSON.parse(String(row.scopes)) as string[];
+  const scopes = storedScopesStrict(row.scopes, CONNECT_SCOPES);
+  const capCredits = finiteInt(row.spending_cap_credits);
+  if (!scopes || !scopes.length || capCredits === null || capCredits > 10000) {
+    throw new OwnerzError("invalid_grant", "Authorization code grant is corrupt", 400);
+  }
   await env.DB.prepare(
     `INSERT INTO platform_sessions
        (id, token_hash, product_id, account_id, scopes, spending_cap_credits,
@@ -381,21 +493,28 @@ export async function exchangeConnectCode(
      VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
   ).bind(
     sessionId, await tokenHashHex(token), credential.product.id, accountId,
-    JSON.stringify(scopes), Number(row.spending_cap_credits),
+    JSON.stringify(scopes), capCredits,
     ts + PLATFORM_SESSION_TTL_SECONDS, ts,
   ).run();
+  await env.DB.prepare(
+    `INSERT INTO platform_session_bindings (session_id, key_id, created_at)
+     VALUES (?, ?, ?) ON CONFLICT(session_id) DO NOTHING`,
+  ).bind(sessionId, credential.keyId, ts).run();
+  await auditPlatform(env, "platform.connect.session_created", accountId,
+    credential.product.id, { count: capCredits, status: "active" });
   await deliverWebhook(env, credential.product, "connect.session_created", {
-    subject, scopes, spending_cap_credits: Number(row.spending_cap_credits),
-  }, options).catch(() => undefined);
+    subject, session_id: sessionId, scopes, spending_cap_credits: capCredits,
+  }, options, `connect-session:${sessionId}`).catch(() => undefined);
   return {
     access_token: token,
     token_type: "Bearer",
     expires_in: PLATFORM_SESSION_TTL_SECONDS,
     scope: scopes.join(" "),
     subject,
+    session_id: sessionId,
     product_id: credential.product.id,
     network: "starknet-sepolia",
-    spending_cap_credits: Number(row.spending_cap_credits),
+    spending_cap_credits: capCredits,
   };
 }
 
@@ -406,6 +525,7 @@ export async function connectSessionInfo(
   const subject = await subjectForAccount(env, credential.product.id, credential.accountId);
   return {
     subject,
+    session_id: credential.sessionId,
     product_id: credential.product.id,
     network: "starknet-sepolia",
     scopes: credential.scopes,
@@ -424,15 +544,38 @@ export async function revokeConnectSession(
     await env.DB.prepare(
       "UPDATE platform_sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
     ).bind(now(), credential.sessionId).run();
-    return { status: "revoked" };
+    return { session_id: credential.sessionId, status: "revoked" };
   }
   if (credential.kind === "secret" && sessionId) {
+    if (!credential.scopes.includes("connect:exchange")) {
+      throw new OwnerzError("insufficient_scope",
+        "Revoking a Connect session with a secret key requires the connect:exchange scope", 403);
+    }
     const result = await env.DB.prepare(
       "UPDATE platform_sessions SET revoked_at = ? WHERE id = ? AND product_id = ? AND revoked_at IS NULL",
     ).bind(now(), sessionId, credential.product.id).run();
-    return { status: result.meta.changes ? "revoked" : "not_found" };
+    return { session_id: sessionId, status: result.meta.changes ? "revoked" : "not_found" };
   }
   throw new OwnerzError("invalid_client", "Revoke with the session token itself or the product secret key + session_id", 401);
 }
 
 export { assertOriginAllowed, authenticatePlatformCredential };
+
+/** Cron hook: purge expired codes and long-dead sessions/bindings. */
+export async function cleanupPlatformConnect(env: PlatformEnv): Promise<{ codes: number; sessions: number }> {
+  await ensurePlatformAuxTables(env);
+  const ts = now();
+  const codes = await env.DB.prepare(
+    "DELETE FROM platform_auth_codes WHERE expires_at <= ?",
+  ).bind(ts).run();
+  const sessions = await env.DB.prepare(
+    "DELETE FROM platform_sessions WHERE expires_at <= ? OR (revoked_at IS NOT NULL AND revoked_at < ?)",
+  ).bind(ts - 86400, ts - 86400).run();
+  await env.DB.prepare(
+    "DELETE FROM platform_auth_code_bindings WHERE code_hash NOT IN (SELECT code_hash FROM platform_auth_codes)",
+  ).run();
+  await env.DB.prepare(
+    "DELETE FROM platform_session_bindings WHERE session_id NOT IN (SELECT id FROM platform_sessions)",
+  ).run();
+  return { codes: codes.meta.changes, sessions: sessions.meta.changes };
+}

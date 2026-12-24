@@ -8,7 +8,9 @@ import { siteHeadHtml } from "./site-meta";
 import { BRAMBLE_CLIENT_JS } from "./bramble-client";
 import { SIGNING_SHEET_CSS, paymentSigningHtml } from "./ux-p0";
 import { OwnerzError, type AuthContext, type Env } from "./types";
-import { assertRailEnabled } from "./ops-guard";
+import { assertRailEnabled, releaseValueCapReservation } from "./ops-guard";
+import { consumeRateLimit, privacyHashHex } from "./security";
+import { timingSafeEqual } from "./crypto";
 import {
   assertObjectNetwork, assertSameObjectNetwork, creationNetwork, objectNetwork,
 } from "./network";
@@ -35,11 +37,34 @@ export const PAYMENT_LINK_MAX_REFERENCE_CENTS = 10_000; // USD 100, anti-abuse c
 export const PAYMENT_LINK_MAX_ACTIVE = 20;
 export const PAYMENT_LINK_MIN_TTL_SECONDS = 3600;
 export const PAYMENT_LINK_MAX_TTL_SECONDS = 30 * 24 * 3600;
-// How long one payer's unpaid attempt blocks other payers. Short on
-// purpose: a failed, rejected, or insufficient-balance attempt must not
-// lock the link. The intent itself keeps its own (longer) expiry for
-// verification; the same payer can always replace an unpaid intent.
-export const PAYMENT_LINK_INTENT_SLOT_SECONDS = 900;
+// The single-intent slot covers the intent's whole payment window
+// plus a verification grace: a payer who submitted on-chain but has
+// not verified yet is invisible to the server, so freeing the slot
+// earlier would let a second payer pay the same link (double pay,
+// second buyer with no entitlement). The payer who created the
+// intent can release/replace it immediately with their claim token
+// (wallet rejection / insufficient balance); anyone else waits.
+export const PAYMENT_LINK_VERIFICATION_GRACE_SECONDS = 24 * 3600;
+export const PAYMENT_LINK_INTENT_SLOT_SECONDS = PAYMENT_LINK_VERIFICATION_GRACE_SECONDS;
+
+/** Deterministic claim token for one intent: keyed HMAC, no storage.
+ *  Only the browser that created the intent receives it; releasing or
+ *  replacing the intent requires it, so knowing the (public) payer
+ *  address is never enough to cancel someone else's attempt. */
+export async function paymentIntentClaimToken(
+  env: Env, linkId: string, intentId: string, payerAddress: string,
+): Promise<string> {
+  return privacyHashHex(env, "payment-intent-claim",
+    `${linkId}:${intentId}:${payerAddress.toLowerCase()}`);
+}
+async function claimTokenMatches(
+  env: Env, linkId: string, intentId: string, payerAddress: string,
+  presented: unknown,
+): Promise<boolean> {
+  if (typeof presented !== "string" || presented.length > 256) return false;
+  const expected = await paymentIntentClaimToken(env, linkId, intentId, payerAddress);
+  return timingSafeEqual(presented, expected);
+}
 
 
 /**
@@ -133,7 +158,6 @@ export async function createPaymentLink(
   // The link binds the creator credential's network (Sepolia or
   // mainnet); the pay page switches the wallet to that network.
   const network = creationNetwork(auth);
-  await assertRailEnabled(env, "payment_link", network, { accountId: auth.accountId });
   let currency: string;
   try { currency = normalizeTopupCurrency(input.currency ?? "USDC"); }
   catch { throw new OwnerzError("invalid_currency", "currency must be USDC or STRK"); }
@@ -180,6 +204,8 @@ export async function createPaymentLink(
   }
   const beneficiary = normalizeStarknetAddressOrNull(auth.walletAddress);
   if (!beneficiary) throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to create a payment link", 403);
+  // Kill switch after input validation, before any DB work.
+  await assertRailEnabled(env, "payment_link", network, { accountId: auth.accountId });
   const active = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM payment_links WHERE creator_account_id = ? AND status = 'active' AND expires_at > ?",
   ).bind(auth.accountId, now()).first<Record<string, number>>();
@@ -303,7 +329,8 @@ async function assertNotMarketplaceOrderLink(env: Env, linkId: string) {
 export async function createPaymentLinkIntent(
   env: Env,
   linkId: string,
-  input: { payer_address?: unknown; mode?: unknown; asset?: unknown; payment_asset?: unknown; currency?: unknown },
+  input: { payer_address?: unknown; mode?: unknown; asset?: unknown; payment_asset?: unknown; currency?: unknown;
+    client_ip?: unknown; previous_intent_claim_token?: unknown },
 ) {
   const row = await getLinkRow(env, linkId);
   if (!row) throw new OwnerzError("payment_link_not_found", "Payment link not found", 404);
@@ -324,6 +351,24 @@ export async function createPaymentLinkIntent(
   }
   const payerAddress = normalizeStarknetAddressOrNull(String(input.payer_address ?? ""));
   if (!payerAddress) throw new OwnerzError("invalid_payer", "A valid Starknet payer address is required");
+  // Unpaid-intent abuse throttles, separate from the value caps a
+  // created intent reserves: per link, per payer, and per client IP
+  // when the route supplies one (cf-connecting-ip only, never XFF).
+  const throttle = async (scope: string, subject: string, limit: number) => {
+    const result = await consumeRateLimit(env, { scope, subject, limit, windowSeconds: 3600 })
+      .catch(() => null);
+    if (result && !result.allowed) {
+      throw new OwnerzError("rate_limited",
+        "Too many payment attempts for this link; wait and retry. No funds moved.", 429,
+        { retry_after_seconds: result.retry_after_seconds });
+    }
+  };
+  await throttle("payment_intent:link", linkId, 30);
+  await throttle("payment_intent:payer", payerAddress, 30);
+  if (typeof input.client_ip === "string" && input.client_ip
+      && input.client_ip.length <= 64 && /^[0-9A-Fa-f:.]+$/.test(input.client_ip)) {
+    await throttle("payment_intent:ip", input.client_ip, 30);
+  }
   const acceptedAssets = storedAcceptedAssets(row.accepted_assets, row.currency);
   const asset = chooseAcceptedAsset(acceptedAssets, input as Record<string, unknown>);
   if (row.amount_atomic && asset !== row.currency) {
@@ -356,26 +401,33 @@ export async function createPaymentLinkIntent(
     ).bind(activeIntentId, linkId).first<Record<string, unknown>>();
     const samePayer = active
       && normalizeStarknetAddressOrNull(String(active.payer_address ?? "")) === payerAddress;
-    if (samePayer && active.status === "pending" && !active.tx_hash) {
+    const ownsActive = samePayer && await claimTokenMatches(
+      env, linkId, activeIntentId, payerAddress, input.previous_intent_claim_token);
+    if (ownsActive && active.status === "pending" && !active.tx_hash) {
       await env.DB.batch([
         env.DB.prepare("UPDATE payment_intents SET status = 'cancelled' WHERE id = ? AND status = 'pending' AND tx_hash IS NULL")
           .bind(activeIntentId),
         env.DB.prepare("UPDATE payment_links SET active_intent_id = NULL, active_intent_expires_at = NULL WHERE id = ? AND active_intent_id = ?")
           .bind(linkId, activeIntentId),
       ]);
+      await releaseValueCapReservation(env, {
+        accountId: String(row.creator_account_id), network: linkNetwork,
+        credits: Number(row.credits), kind: "intent",
+      }).catch(() => undefined);
     } else if (samePayer && active.tx_hash) {
       throw new OwnerzError("payment_in_progress",
         "Your payment for this link is already submitted. Verify it with the transaction hash; do not pay again.", 409);
     }
   }
+  const slotExpiresAt = intentExpiresAt + PAYMENT_LINK_VERIFICATION_GRACE_SECONDS;
   const claim = await env.DB.prepare(
     `UPDATE payment_links SET active_intent_id = 'claiming', active_intent_expires_at = ?
       WHERE id = ? AND status = 'active' AND expires_at > ?
         AND (active_intent_id IS NULL OR active_intent_expires_at IS NULL OR active_intent_expires_at < ?)`,
-  ).bind(now() + PAYMENT_LINK_INTENT_SLOT_SECONDS, linkId, now(), now()).run();
+  ).bind(slotExpiresAt, linkId, now(), now()).run();
   if (!claim.meta.changes) {
     throw new OwnerzError("payment_in_progress",
-      "Another payer already started paying this link. Their unpaid attempt frees the link within 15 minutes; retry then, and do not pay twice.", 409);
+      "Another payer already started paying this link. Their attempt holds the link through its payment window plus verification grace so nobody pays twice; retry later, and do not pay twice.", 409);
   }
   try {
     const opts = {
@@ -388,9 +440,14 @@ export async function createPaymentLinkIntent(
     const intent = requested === "private"
       ? await createPrivateTopup(env, creatorAuth, Number(row.credits), asset, opts)
       : await createTopup(env, creatorAuth, Number(row.credits), asset, opts);
-    await env.DB.prepare("UPDATE payment_links SET active_intent_id = ? WHERE id = ?")
-      .bind(String((intent as Record<string, unknown>).intent_id), linkId).run();
-    return { payment_link_id: linkId, mode: requested, asset, accepted_assets: acceptedAssets, price_usd: Number(row.credits) / 100, ...intent };
+    const newIntentId = String((intent as Record<string, unknown>).intent_id);
+    await env.DB.prepare(
+      "UPDATE payment_links SET active_intent_id = ?, active_intent_expires_at = ? WHERE id = ? AND active_intent_id = 'claiming'",
+    ).bind(newIntentId, slotExpiresAt, linkId).run();
+    return { payment_link_id: linkId, mode: requested, asset, accepted_assets: acceptedAssets,
+      price_usd: Number(row.credits) / 100, ...intent,
+      intent_claim_token: await paymentIntentClaimToken(env, linkId, newIntentId, payerAddress),
+      intent_claim_note: "Keep this token in this browser: releasing or replacing this unpaid attempt requires it. Knowing the payer address alone cannot cancel it." };
   } catch (error) {
     await env.DB.prepare(
       "UPDATE payment_links SET active_intent_id = NULL, active_intent_expires_at = NULL WHERE id = ? AND active_intent_id = 'claiming'",
@@ -410,7 +467,8 @@ export async function createPaymentLinkIntent(
 export async function releasePaymentLinkIntent(
   env: Env,
   linkId: string,
-  input: { intent_id?: unknown; payer_address?: unknown },
+  input: { intent_id?: unknown; payer_address?: unknown;
+    intent_claim_token?: unknown; claim_token?: unknown },
 ) {
   const row = await getLinkRow(env, linkId);
   if (!row) throw new OwnerzError("payment_link_not_found", "Payment link not found", 404);
@@ -418,10 +476,15 @@ export async function releasePaymentLinkIntent(
   const intentId = String(input.intent_id ?? "");
   const payerAddress = normalizeStarknetAddressOrNull(String(input.payer_address ?? ""));
   const intent = await env.DB.prepare(
-    "SELECT id, payer_address, status, tx_hash FROM payment_intents WHERE id = ? AND payment_link_id = ?",
+    "SELECT id, payer_address, status, tx_hash, created_at FROM payment_intents WHERE id = ? AND payment_link_id = ?",
   ).bind(intentId, linkId).first<Record<string, unknown>>();
   if (!intent || !payerAddress
-      || normalizeStarknetAddressOrNull(String(intent.payer_address ?? "")) !== payerAddress) {
+      || normalizeStarknetAddressOrNull(String(intent.payer_address ?? "")) !== payerAddress
+      || !(await claimTokenMatches(env, linkId, intentId, payerAddress,
+        input.intent_claim_token ?? input.claim_token))) {
+    // Payer address is public information; without the claim token
+    // issued at intent creation this is indistinguishable from a
+    // stranger trying to cancel someone else's attempt.
     throw new OwnerzError("intent_not_found", "Payment intent not found for this link and payer", 404);
   }
   if (intent.status === "cancelled") return { payment_link_id: linkId, intent_id: intentId, released: true };
@@ -429,12 +492,22 @@ export async function releasePaymentLinkIntent(
     throw new OwnerzError("payment_in_progress",
       "This payment is already submitted or settled and cannot be released. Verify it; do not pay again.", 409);
   }
-  await env.DB.batch([
+  const cancelled = await env.DB.batch([
     env.DB.prepare("UPDATE payment_intents SET status = 'cancelled' WHERE id = ? AND status = 'pending' AND tx_hash IS NULL")
       .bind(intentId),
     env.DB.prepare("UPDATE payment_links SET active_intent_id = NULL, active_intent_expires_at = NULL WHERE id = ? AND active_intent_id = ?")
       .bind(linkId, intentId),
   ]);
+  if (cancelled[0]?.meta?.changes) {
+    // Unpaid attempt cancelled: its value-cap reservation returns, so
+    // released attempts cannot burn the creator's daily cap.
+    await releaseValueCapReservation(env, {
+      accountId: String(row.creator_account_id),
+      network: assertObjectNetwork(row),
+      credits: Number(row.credits), kind: "intent",
+      now: Number(intent.created_at ?? now()),
+    }).catch(() => undefined);
+  }
   return { payment_link_id: linkId, intent_id: intentId, released: true };
 }
 
@@ -461,27 +534,54 @@ export async function verifyPaymentLink(
   if (!intent) throw new OwnerzError("intent_not_found", "Payment intent not found for this link", 404);
   assertObjectNetwork(row);
   assertSameObjectNetwork(row, intent);
-  const result = await verifyTopup(
-    env,
-    String(row.creator_account_id),
-    String(intent.payer_address ?? ""),
-    intentId,
-    String(input.tx_hash ?? ""),
-    deps,
-  );
+  let result;
+  try {
+    result = await verifyTopup(
+      env,
+      String(row.creator_account_id),
+      String(intent.payer_address ?? ""),
+      intentId,
+      String(input.tx_hash ?? ""),
+      deps,
+    );
+  } catch (error) {
+    // Escrow already released (operator released before the payer
+    // verified): the payment is still creditable. The receipt event
+    // is re-verified in full; only the wall-clock expiry gate is
+    // satisfied by the on-chain escrow state (HELD or RELEASED).
+    const code = error instanceof OwnerzError ? error.code : "";
+    const isPrivate = String(intent.payment_mode ?? "public") === "private_strk20";
+    if (code !== "intent_expired" || isPrivate || !deps.fetchEscrowStatus) throw error;
+    const escrowStatus = await deps.fetchEscrowStatus(
+      String(intent.checkout_contract_address ?? ""), String(intent.intent_hash ?? ""),
+    ).catch(() => -1);
+    if (escrowStatus !== 1 && escrowStatus !== 2) throw error;
+    result = await verifyTopup(
+      env,
+      String(row.creator_account_id),
+      String(intent.payer_address ?? ""),
+      intentId,
+      String(input.tx_hash ?? ""),
+      { ...deps, nowSeconds: Math.max(0, Number(intent.expires_at) - 1) },
+    );
+  }
   const updated = await getLinkRow(env, linkId);
   const paidIntent = await env.DB.prepare(
     "SELECT released_at, release_tx_hash FROM payment_intents WHERE id = ?",
   ).bind(intentId).first<Record<string, unknown>>();
+  const refundRequired = (result as Record<string, unknown>).status === "refund_required";
   return {
     payment_link_id: linkId,
     link_status: updated ? linkStatus(updated) : "paid",
     amount_display: publicLink(row, "").amount_display,
     currency: row.currency,
-    payout_owed_to: String(row.beneficiary_address),
-    payout_status: paidIntent?.released_at ? "released_to_creator" : "payout_owed_to_creator",
-    release_owed_to: String(row.beneficiary_address),
-    release_status: paidIntent?.released_at ? "released" : "release_owed_to_creator",
+    payout_owed_to: refundRequired ? null : String(row.beneficiary_address),
+    payout_status: refundRequired ? "refund_required_to_payer"
+      : paidIntent?.released_at ? "released_to_creator" : "payout_owed_to_creator",
+    refund_required: refundRequired,
+    release_owed_to: refundRequired ? null : String(row.beneficiary_address),
+    release_status: refundRequired ? "refund_required_to_payer"
+      : paidIntent?.released_at ? "released" : "release_owed_to_creator",
     release_tx_hash: paidIntent?.release_tx_hash ?? null,
     intent_id: result.intent_id,
     tx_hash: result.tx_hash,
@@ -513,6 +613,8 @@ export const PAGE_CSS = `
 *{box-sizing:border-box}html,body{overflow-x:clip}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef3ff;background:#05081f url("/assets/ownerz_cosmic_background.png?v=0.32.25") center/cover fixed;min-height:100vh}
 .wrap{max-width:880px;margin:0 auto;padding:18px 16px 64px}
+.wrap-wide{max-width:none;width:100%;padding:10px 12px 56px}
+@media(max-width:640px){.wrap-wide{padding:6px 8px 52px}}
 .card{margin-top:22px;border:1px solid rgba(112,145,255,.35);border-radius:2px;padding:26px;background:linear-gradient(145deg,rgba(5,8,18,.52),rgba(2,4,10,.42));backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 18px 50px rgba(0,0,0,.35)}
 h1{font-family:Orbitron,Inter,sans-serif;letter-spacing:.04em;margin:6px 0 10px;font-size:clamp(24px,5vw,38px)}
 .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#99b0ff}
@@ -531,10 +633,15 @@ label{display:block;margin-top:14px;font-size:13px;color:#a9b6d9}
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Orbitron:wght@600;800&family=IBM+Plex+Mono:wght@500;600&display=swap");
 `;
 
-export function pageShell(title: string, active: string, body: string): string {
+export function pageShell(
+  title: string,
+  active: string,
+  body: string,
+  options: { wide?: boolean } = {},
+): string {
   return `<!doctype html><html lang="en"><head>
 ${siteHeadHtml({ page: title, noindex: true })}<style>${NAVBAR_CSS}${PAGE_CSS}${SIGNING_SHEET_CSS}</style></head>
-<body>${navbarHtml(active)}<div class="wrap">${body}${footerHtml()}</div>${COPY_SCRIPT}</body></html>`;
+<body>${navbarHtml(active)}<div class="wrap${options.wide ? " wrap-wide" : ""}">${body}${footerHtml()}</div>${COPY_SCRIPT}</body></html>`;
 }
 
 
@@ -765,7 +872,7 @@ async function pay(mode){
     if(pending?.intent&&pending.mode===mode&&(!asset||pending.asset===asset)&&pending.intent.expires_at>Date.now()/1000+60){intent=pending.intent;say("Reusing your pending "+mode+" payment intent. Checking balances before paying...")}
     else{
       say("Creating "+mode+" payment intent...");
-      const {r,d}=await api("/api/pay/"+LINK_ID+"/intent",{payer_address:acct.address,mode,asset});
+      const {r,d}=await api("/api/pay/"+LINK_ID+"/intent",{payer_address:acct.address,mode,asset,previous_intent_claim_token:pending?.intent?.intent_claim_token||undefined});
       if(!r.ok)throw new Error(d.detail||"Could not create payment intent");
       intent=d;pending={intent_id:intent.intent_id,mode,asset:intent.asset||asset,intent,payer_address:acct.address};try{sessionStorage.setItem("ownerz_pay_"+LINK_ID,JSON.stringify(pending))}catch{}
     }
@@ -792,7 +899,7 @@ async function pay(mode){
 }
 async function releasePendingIntent(){
   if(!pending?.intent_id||pending.tx_hash)return;
-  try{await api("/api/pay/"+LINK_ID+"/intent/release",{intent_id:pending.intent_id,payer_address:pending.payer_address||account?.address||""})}catch{}
+  try{await api("/api/pay/"+LINK_ID+"/intent/release",{intent_id:pending.intent_id,payer_address:pending.payer_address||account?.address||"",intent_claim_token:pending.intent?.intent_claim_token||""})}catch{}
   pending=null;try{sessionStorage.removeItem("ownerz_pay_"+LINK_ID)}catch{}
 }
 async function refreshAssetQuote(){
