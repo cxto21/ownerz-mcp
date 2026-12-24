@@ -98,7 +98,7 @@ describe("original Ownerz design system", () => {
     // Network purity: in mainnet view the Sepolia trial and Season 1
     // hide entirely instead of naming the other network.
     expect(html).not.toContain("Trial lives on Sepolia");
-    expect(html).toContain("claim.style.display=main?'none':''");
+    expect(html).toContain("25 credits · mainnet · 30 days · once per wallet");
     expect(html).toContain('data-net-only="sepolia" href="/season-1"');
     expect(html).toContain("ownerz:network");
     expect(html).toContain("d.trial_claimed");
