@@ -188,9 +188,11 @@ to the room). No new smart contract.
 - Identity modes: anonymous alias (explicitly unverified), wallet
   pseudonym (stable member fingerprint/short ID), verified @username
   (registered proof; ML-DSA-44 required for dual credentials). Display
-  names are unique per room with confusable-name blocking
-  (Alice/A1ice collide), similar-name warnings in the queue, and the
-  owner can assign/lock a name at approval. Every member-mode message
+  names may repeat: identity is the credential, fingerprint, or
+  verified @username shown beside the name. Only impersonating a
+  verified @username or owner/admin reserved labels is blocked;
+  similar/confusable names warn in the approval queue. The owner can
+  assign/lock a name optionally. Every member-mode message
   is server-stamped with display name, identity mode/label, and member
   short ID from the ACL credential; client alias fields are ignored,
   so an alias cannot be spoofed or changed mid-room.
