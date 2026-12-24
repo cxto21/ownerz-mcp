@@ -52,6 +52,8 @@ import { tradeRoomPage } from "./trade-room-page";
 import { listMarketplace, marketplacePage, reportMarketplaceDispute } from "./marketplace";
 import { cancelMarketplaceOrder, confirmMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent, disputeMarketplaceOrder, downloadMarketplaceOrder, getMarketplaceOrder, listMarketplaceSales, releaseMarketplaceOrder, releaseMarketplaceOrderIntent, resolveMarketplaceDispute, updateMarketplaceListingTerms, verifyMarketplaceOrder } from "./marketplace-orders";
 import { mediaStudioPage } from "./media-studio-page";
+import { expiryCenterPage } from "./expiry-page";
+import { bulkExtendItems, bulkQuoteExtend, cleanupExpiryExtensions, EXPIRY_ITEM_TYPES, extendExpiringItem, expiringSoonCount, listExpiringItems, quoteExtendItem } from "./expiry-center";
 import { cancelMediaEditLink, cancelMediaEditLinkByBearer, cleanupMediaEditLinks, completeMediaEditLink, createMediaEditLink, getMediaEditLinkStatus, listMyMediaEdits, openMediaEditLink } from "./media-edit-links";
 import { blindRelayPage, blindRelayUpgrade, listBlindNodes, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
 export { BlindRelayDO } from "./blind-relay-do";
@@ -417,6 +419,73 @@ app.post("/api/media-edit-links/:id/complete", async (c) => {
     return c.json(await completeMediaEditLink(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
+app.get("/expiring", (c) => c.html(expiryCenterPage()));
+app.get("/renewals", (c) => c.redirect("/expiring", 302));
+// Expiry Center: account/network-scoped deadlines, metadata only.
+// List/quote free; extend reuses each object's exact quote/extend path.
+app.get("/api/expiring", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await enforceRateLimitPolicy(c.env, "expiry_list_per_account", auth.accountId, { accountId: auth.accountId });
+    return c.json(await listExpiringItems(c.env, auth, {
+      window: c.req.query("window"), type: c.req.query("type"),
+      extendable_only: c.req.query("extendable_only"), status: c.req.query("status"),
+      search: c.req.query("search"), sort: c.req.query("sort"),
+      limit: c.req.query("limit"), offset: c.req.query("offset"),
+    }, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/expiring/count", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await enforceRateLimitPolicy(c.env, "expiry_list_per_account", auth.accountId, { accountId: auth.accountId });
+    return c.json({ expiring_soon_count: await expiringSoonCount(c.env, auth),
+      network: authNetwork(auth), window_days: 7 });
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/expiring/quote", async (c) => {
+  try {
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await enforceRateLimitPolicy(c.env, "expiry_list_per_account", auth.accountId, { accountId: auth.accountId });
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await quoteExtendItem(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/expiring/extend", async (c) => {
+  try {
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    await enforceRateLimitPolicy(c.env, "expiry_extend_per_account", auth.accountId, { accountId: auth.accountId });
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await extendExpiringItem(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/expiring/bulk-quote", async (c) => {
+  try {
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await enforceRateLimitPolicy(c.env, "expiry_list_per_account", auth.accountId, { accountId: auth.accountId });
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await bulkQuoteExtend(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/expiring/bulk-extend", async (c) => {
+  try {
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    await enforceRateLimitPolicy(c.env, "expiry_extend_per_account", auth.accountId, { accountId: auth.accountId });
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await bulkExtendItems(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/assets/media-studio.js", async (c) => { const js = await c.env.KV.get("ownerz-media-studio-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.get("/assets/blind-relay.js", async (c) => { const b64 = await c.env.KV.get("ownerz-blind-relay-v1.js.gz.b64").catch(() => null); if (!b64) return c.text("Not found", 404); return new Response(new Blob([fromBase64(b64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }); });
 app.get("/assets/marketplace-extend.js", async (c) => { const js = await c.env.KV.get("ownerz-marketplace-extend-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.post("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await registerBlindNode(c.env, auth, await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES))); } catch (error) { return jsonError(error); } });
@@ -426,6 +495,10 @@ app.post("/api/blind-relay/messages", async (c) => { try { const auth = requireA
 app.get("/api/blind-relay/nodes/:id/messages", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await pollBlindMessages(c.env, auth, c.req.param("id"))); } catch (error) { return jsonError(error); } });
 app.get("/vault", (c) => c.html(secretVaultPage(new URL(c.req.url).origin)));
 app.get("/projects", (c) => c.html(projectMemoryPage(new URL(c.req.url).origin)));
+// Focused project view. The id in the path is an identifier, not a
+// credential: the page shell carries no project data and every API
+// read still requires the owning account on the same network.
+app.get("/projects/:id", (c) => c.html(projectMemoryPage(new URL(c.req.url).origin, c.req.param("id"))));
 app.get("/trade", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin)));
 app.get("/trade/:id", (c) => c.html(tradeRoomPage(new URL(c.req.url).origin, c.req.param("id"))));
 app.get("/secret-vault", (c) => c.redirect("/vault", 302));
@@ -1232,6 +1305,7 @@ app.get("/api/project-memory/projects", async (c) => {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
     const url = new URL(c.req.url);
     return c.json(await listProjects(c.env, auth, {
+      query: url.searchParams.get("q") ?? url.searchParams.get("query") ?? undefined,
       status: url.searchParams.get("status") ?? undefined,
       limit: url.searchParams.get("limit") ?? undefined,
       offset: url.searchParams.get("offset") ?? undefined,
@@ -2205,6 +2279,12 @@ function openApi(origin: string) {
       "/api/media-edits": { get: { summary: "My edits: this account and network agent edit links plus saved Media Studio unlock listings, paginated; local recent exports stay in the browser", security: bearer, responses: { "200": { description: "My edits" }, "401": problem } } },
       "/api/media-edit-links": { post: { summary: "Create an agent-prepared Media Studio edit link (unique bearer URL, allowlisted presets, metadata-only completion; agents have no camera access)", security: bearer, responses: { "200": { description: "Edit link" }, "400": problem, "401": problem, "429": problem } } },
       "/api/media-edit-links/{id}": { get: { summary: "Poll a media edit link: pending, opened, completed, expired, or cancelled; metadata only", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Edit link status" }, "401": problem, "404": problem } } },
+      "/api/expiring": { get: { summary: "Expiry Center: account deadlines on the credential network, soonest first, metadata only; filters window/type/extendable_only/status/search/sort, paginated", security: bearer, responses: { "200": { description: "Expiring items" }, "401": problem } } },
+      "/api/expiring/count": { get: { summary: "Count expired, grace, or expiring within 7 days for the in-app badge", security: bearer, responses: { "200": { description: "Expiring soon count" }, "401": problem } } },
+      "/api/expiring/quote": { post: { summary: "Exact quote to extend one expiring item, or the honest action when it cannot be extended; includes human renewal URL", security: bearer, responses: { "200": { description: "Extend quote" }, "401": problem, "404": problem } } },
+      "/api/expiring/extend": { post: { summary: "Extend one item in place at the quoted credits, idempotent; agents without spend scope/cap room get human_approval_required plus renewal URL, no charge", security: bearer, responses: { "200": { description: "Extension result" }, "401": problem, "402": problem, "404": problem, "409": problem } } },
+      "/api/expiring/bulk-quote": { post: { summary: "Quote up to 20 extensions with a total; bulk extend is sequential after one confirmation with partial results reported", security: bearer, responses: { "200": { description: "Bulk quote" }, "401": problem } } },
+      "/api/expiring/bulk-extend": { post: { summary: "Sequential confirmed bulk extend (max 20), each item requoted before its charge, partial results explicit", security: bearer, responses: { "200": { description: "Bulk extension results" }, "401": problem, "409": problem } } },
       "/api/jobs": { get: { summary: "Private job history without content", security: bearer, responses: { "200": { description: "Jobs" }, "401": problem } } },
       "/api/jobs/{id}": { get: { summary: "Reopen a job result and receipt without repaying", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Job" }, "401": problem, "404": problem } } },
       "/api/export": { get: { summary: "Credential-free evidence export", security: bearer, responses: { "200": { description: "Evidence export" }, "401": problem } } },
@@ -2555,6 +2635,63 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     },
   );
 
+  const expiryItemTypeSchema = z.enum(EXPIRY_ITEM_TYPES);
+  const expiryRefSchema = {
+    item_type: expiryItemTypeSchema,
+    item_id: z.string().min(1).max(160),
+    days: z.number().int().min(1).max(365),
+    network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional(),
+  };
+  server.registerTool(
+    "list_expiring_items",
+    {
+      description: "Expiry Center: list this account's deadlines on the credential network, soonest first, metadata only (no content, ciphertext, secrets, key hashes, or bearer <redacted> Covers listings, channels and recovery envelopes/files, Secret Vault items/grants, hosted and Project Memory storage, payment/sign/media links, trial credit lots, API keys and agent grants, Blind Relay, trade/dispute/download windows, badges, ZOR, Season share link, external tool access, and stored job results. Each item is extendable, action_required, or informational with consequence and quote options. Purchased credits do not expire; mainnet trial credits expire 30 days after the grant and cannot be extended. Free.",
+      inputSchema: {
+        window: z.enum(["24h", "7d", "30d", "all", "expired"]).optional(),
+        type: expiryItemTypeSchema.optional(),
+        extendable_only: z.boolean().optional(),
+        status: z.string().max(64).optional(),
+        search: z.string().max(128).optional(),
+        sort: z.enum(["soonest", "latest", "size", "quote"]).optional(),
+        limit: z.number().int().min(1).max(100).optional(),
+        offset: z.number().int().min(0).max(10000).optional(),
+        network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional(),
+      },
+    },
+    async (input) => {
+      const a = requireAuth(auth);
+      assertBodyNetworkMatchesAuth(a, input as Record<string, unknown>);
+      await enforceRateLimitPolicy(env, "expiry_list_per_account", a.accountId, { accountId: a.accountId });
+      return textResult(await listExpiringItems(env, a, input, "https://ownerz.naiamstudio.com"));
+    },
+  );
+  server.registerTool(
+    "quote_extend_item",
+    {
+      description: "Quote extending one Expiry Center item by its native increment (for example listing +1/+7/+30 days, channel +1/+7, vault/hosted memory +30/+90/+365, payment link free +1/+7/+30 within 30 days of creation, Project Memory lot +365). Exact credits before charge, listed_at/reputation preserved. Non-extendable deadlines return the action and a human renewal URL; security windows and hashed terms are never silently extended. Free.",
+      inputSchema: expiryRefSchema,
+    },
+    async (input) => {
+      const a = requireAuth(auth);
+      assertBodyNetworkMatchesAuth(a, input as Record<string, unknown>);
+      await enforceRateLimitPolicy(env, "expiry_list_per_account", a.accountId, { accountId: a.accountId });
+      return textResult(await quoteExtendItem(env, a, input as Record<string, unknown>, "https://ownerz.naiamstudio.com"));
+    },
+  );
+  server.registerTool(
+    "extend_item",
+    {
+      description: "Extend one Expiry Center item in place at the exact quoted credits, idempotent, owner-only, horizon-capped, refunded on race. Paid extends need tools:run or topup:create scope plus spend-cap room; without it this returns human_approval_required with a human renewal URL and charges nothing, so send that link to the human. Trial credits cannot pay for storage objects. Bulk: quote with quote_extend_item per item, then extend sequentially and report partial results.",
+      inputSchema: { ...expiryRefSchema, idempotency_key: z.string().min(1).max(128) },
+    },
+    async (input) => {
+      const a = requireAuth(auth);
+      assertBodyNetworkMatchesAuth(a, input as Record<string, unknown>);
+      await enforceRateLimitPolicy(env, "expiry_extend_per_account", a.accountId, { accountId: a.accountId });
+      return textResult(await extendExpiringItem(env, a, input as Record<string, unknown>, "https://ownerz.naiamstudio.com"));
+    },
+  );
+
   const vaultEnvelopeSchema = z.object({
     v: z.literal(1), alg: z.string().max(128), alg_version: z.literal(1),
     layer: z.enum(["pqc", "hybrid", "classical"]),
@@ -2788,11 +2925,14 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     { description: "Exact quote for a Project Memory write by payload size, before any charge. First 256 KB free per account on each network; excess is quoted as a 365-day size×time storage lot. Reads, search, export, moves, answers and deletes are free.", inputSchema: { byte_size: z.number().int().min(0).optional(), current_total_bytes: z.number().int().min(0).optional(), kind: z.enum(["task", "decision", "doc", "milestone", "question"]).optional(), title: z.string().max(200).optional(), body: z.string().max(50_000).optional(), name: z.string().max(120).optional(), description: z.string().max(2_000).optional() } },
     async (input) => textResult(quoteProjectMemory(input)));
   server.registerTool("create_project",
-    { description: "Create an account-private Project Memory board on your credential network. 256 KB free, then size×time. Content is plaintext in Ownerz storage, not end-to-end encrypted; never store secrets here (use Secret Vault).", inputSchema: { name: z.string().min(1).max(120), description: z.string().max(2_000).optional(), status: z.enum(["active", "archived"]).default("active"), idempotency_key: z.string().max(128).optional() } },
+    { description: "Create an account-private Project Memory board on your credential network. Returns display_id (PROJECT-n), opaque project_id, and direct_url to hand the human owner; the link is an identifier, not a credential, and opening it still requires the owner sign-in. 256 KB free, then size×time. Content is plaintext in Ownerz storage, not end-to-end encrypted; never store secrets here (use Secret Vault).", inputSchema: { name: z.string().min(1).max(120), description: z.string().max(2_000).optional(), status: z.enum(["active", "archived"]).default("active"), idempotency_key: z.string().max(128).optional() } },
     async (input) => textResult(await createProject(env, requireAuth(auth), input)));
   server.registerTool("list_projects",
-    { description: "List your Project Memory projects on this network with item and open-question counts. Paginated, free.", inputSchema: { status: z.enum(["active", "archived"]).optional(), limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(2_000).default(0) } },
+    { description: "List your Project Memory projects on this network with display_id (PROJECT-n), direct_url, item and open-question counts. Optional query matches name, PROJECT-n, or opaque id. Paginated, free.", inputSchema: { query: z.string().max(200).optional(), status: z.enum(["active", "archived"]).optional(), limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(2_000).default(0) } },
     async (input) => textResult(await listProjects(env, requireAuth(auth), input)));
+  server.registerTool("get_project",
+    { description: "Get one of your projects by opaque project_id or PROJECT-n display id, with direct_url for the human owner. Other accounts and the other network get not-found with no metadata. Free.", inputSchema: { project_id: z.string().max(128) } },
+    async ({ project_id }) => textResult(await getProject(env, requireAuth(auth), project_id)));
   server.registerTool("get_project_board",
     { description: "Project board: task kanban columns (backlog, todo, in_progress, review, done) plus decisions, docs, milestones, questions, each bounded. Free.", inputSchema: { project_id: z.string().max(128), limit: z.number().int().min(1).max(100).default(50) } },
     async ({ project_id, limit }) => textResult(await getProjectBoard(env, requireAuth(auth), project_id, { limit })));
@@ -3062,7 +3202,7 @@ export default {
   fetch: app.fetch,
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil((async () => {
-      await Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env), cleanupSecretVault(env), cleanupPrivateChannels(env), cleanupPaidFileUnlocks(env), cleanupOAuth(env), cleanupMediaEditLinks(env)]);
+      await Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env), cleanupSecretVault(env), cleanupPrivateChannels(env), cleanupPaidFileUnlocks(env), cleanupOAuth(env), cleanupMediaEditLinks(env), cleanupExpiryExtensions(env)]);
       // Hardening P0 cron check: read-only reconciliation + alert hook.
       // Alerts are env-gated dry-run until a webhook is configured by
       // the operator; nothing external is sent by default.
