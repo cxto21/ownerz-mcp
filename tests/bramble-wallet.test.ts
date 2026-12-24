@@ -3,6 +3,11 @@ import { homePage } from "../src/web";
 import { appPage } from "../src/app-page";
 import { BRAMBLE_CLIENT_JS, BRAMBLE_DESKTOP_LABEL } from "../src/bramble-client";
 import { normalizeSignature } from "../src/wallet";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 function loadBramble(fakeWindow: any) {
   const factory = new Function(
@@ -34,7 +39,7 @@ describe("Bramble wallet compatibility (desktop, Ready stays primary)", () => {
     expect(home).toContain("Bramble (desktop)");
     expect(home).toContain("starknet#initialized");
     expect(home).toContain("Desktop: Ready/Xverse extension (proven) or Bramble (desktop)");
-    const app = appPage("https://ownerz.example");
+    const app = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(app).toContain("Bramble (desktop)");
     expect(app).toContain("starknet#initialized");
   });
