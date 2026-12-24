@@ -43,6 +43,13 @@ export interface MediaEditPreset {
   blur_height_percent?: number;
   video_width?: number;
   video_bitrate_kbps?: number;
+  effect_intensity?: number;
+  background_blur?: number;
+  subject_x_percent?: number;
+  subject_y_percent?: number;
+  subject_width_percent?: number;
+  subject_height_percent?: number;
+  subject_feather_percent?: number;
   filter?: string;
   trim_start_seconds?: number;
   trim_end_seconds?: number;
@@ -83,12 +90,18 @@ const PRESET_KEYS = new Set([
   "fade_in_seconds", "fade_out_seconds", "reverse", "normalize",
   "quality", "watermark_text", "blur_x_percent", "blur_y_percent",
   "blur_width_percent", "blur_height_percent", "video_width",
-  "video_bitrate_kbps",
+  "video_bitrate_kbps", "effect_intensity", "background_blur",
+  "subject_x_percent", "subject_y_percent", "subject_width_percent",
+  "subject_height_percent", "subject_feather_percent",
 ]);
 
+const EFFECT_FILTERS = [
+  "retro_tv", "background_blur", "scene_studio", "scene_neon_room",
+  "scene_beach", "scene_forest", "scene_space", "scene_office",
+];
 const FILTERS: Record<MediaKind, string[]> = {
-  photo: ["original", "vivid", "mono", "warm", "cool", "soft"],
-  video: ["none", "mono", "sepia", "vivid", "contrast"],
+  photo: ["original", "vivid", "mono", "warm", "cool", "soft", ...EFFECT_FILTERS],
+  video: ["none", "mono", "sepia", "vivid", "contrast", ...EFFECT_FILTERS],
   audio: [],
 };
 const EXPORT_FORMATS: Record<MediaKind, string[]> = {
@@ -307,6 +320,26 @@ export function validateMediaEditLinkInput(
   }
   if (videoWidth !== undefined) preset.video_width = Math.round(videoWidth);
   if (videoBitrate !== undefined) preset.video_bitrate_kbps = Math.round(videoBitrate);
+  const effectIntensity = boundedNumber(p.effect_intensity, "preset.effect_intensity", 0, 100);
+  const backgroundBlur = boundedNumber(p.background_blur, "preset.background_blur", 0, 40);
+  const subjectX = boundedNumber(p.subject_x_percent, "preset.subject_x_percent", 0, 100);
+  const subjectY = boundedNumber(p.subject_y_percent, "preset.subject_y_percent", 0, 100);
+  const subjectW = boundedNumber(p.subject_width_percent, "preset.subject_width_percent", 10, 100);
+  const subjectH = boundedNumber(p.subject_height_percent, "preset.subject_height_percent", 10, 100);
+  const subjectFeather = boundedNumber(
+    p.subject_feather_percent, "preset.subject_feather_percent", 0, 50);
+  if ((effectIntensity !== undefined || backgroundBlur !== undefined
+    || subjectX !== undefined || subjectY !== undefined || subjectW !== undefined
+    || subjectH !== undefined || subjectFeather !== undefined) && kind === "audio") {
+    fail("Effect settings are only for photo or video.");
+  }
+  if (effectIntensity !== undefined) preset.effect_intensity = Math.round(effectIntensity);
+  if (backgroundBlur !== undefined) preset.background_blur = Math.round(backgroundBlur);
+  if (subjectX !== undefined) preset.subject_x_percent = Math.round(subjectX);
+  if (subjectY !== undefined) preset.subject_y_percent = Math.round(subjectY);
+  if (subjectW !== undefined) preset.subject_width_percent = Math.round(subjectW);
+  if (subjectH !== undefined) preset.subject_height_percent = Math.round(subjectH);
+  if (subjectFeather !== undefined) preset.subject_feather_percent = Math.round(subjectFeather);
 
   if (gain !== undefined) preset.gain = gain;
   if (fadeIn !== undefined) preset.fade_in_seconds = fadeIn;
