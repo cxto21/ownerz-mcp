@@ -329,6 +329,14 @@ async function loadBlob(blob,name){
   }else if(det.kind==="video"){
     var url=objUrl(blob);var v=$("videoEl");v.src=url;
     await new Promise(function(res,rej){v.onloadedmetadata=res;v.onerror=function(){rej(new Error("Rejected: video does not decode in this browser (corrupt, truncated, or unsupported codec)."))}});
+    if(!isFinite(v.duration)){
+      // MediaRecorder WebM often reports Infinity until a seek forces
+      // the browser to compute the real duration.
+      await new Promise(function(res){var to=setTimeout(res,3000);
+        v.ondurationchange=function(){if(isFinite(v.duration)){clearTimeout(to);res()}};
+        try{v.currentTime=1e7}catch(e){clearTimeout(to);res()}});
+      try{v.currentTime=0}catch(e){}
+    }
     checkFile(checked.file,det,{width:v.videoWidth,height:v.videoHeight,duration:v.duration});
     $("vEnd").value=v.duration.toFixed(1);$("videoEd").hidden=false;
     status("Verified "+det.format.toUpperCase()+" video, "+v.videoWidth+"x"+v.videoHeight+", "+
