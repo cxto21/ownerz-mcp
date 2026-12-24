@@ -162,8 +162,15 @@ describe("payment link lifecycle", () => {
     await expect(createPaymentLinkIntent(
       env, String(link.payment_link_id), { payer_address: otherPayer, mode: "public" },
     )).rejects.toMatchObject({ code: "payment_in_progress" });
-    const replaced = await createPaymentLinkIntent(
+    // Same payer without the claim token cannot replace either:
+    // the payer address is public information.
+    await expect(createPaymentLinkIntent(
       env, String(link.payment_link_id), { payer_address: PAYER, mode: "public" },
+    )).rejects.toMatchObject({ code: "payment_in_progress" });
+    const replaced = await createPaymentLinkIntent(
+      env, String(link.payment_link_id),
+      { payer_address: PAYER, mode: "public",
+        previous_intent_claim_token: intent.intent_claim_token },
     ) as Record<string, any>;
     expect(replaced.intent_id).not.toBe(intent.intent_id);
     expect(db.prepare("SELECT status FROM payment_intents WHERE id = ?").get(intent.intent_id).status)
@@ -173,10 +180,13 @@ describe("payment link lifecycle", () => {
       env, String(link.payment_link_id), { intent_id: intent.intent_id, tx_hash: TX_HASH },
       { fetchReceipt: async () => receiptFor(intent) },
     )).rejects.toMatchObject({ code: "intent_not_creditable" });
-    // Slot expiry is short (15 minutes), not the intent expiry.
+    // Slot covers the intent payment window plus verification grace,
+    // so a paid-but-unverified payer cannot be double-paid over.
     const slot = db.prepare("SELECT active_intent_expires_at FROM payment_links WHERE id = ?")
       .get(link.payment_link_id);
-    expect(slot.active_intent_expires_at - Math.floor(Date.now() / 1000)).toBeLessThanOrEqual(900);
+    const slotSeconds = slot.active_intent_expires_at - Math.floor(Date.now() / 1000);
+    expect(slotSeconds).toBeGreaterThan(900);
+    expect(slotSeconds).toBeLessThanOrEqual(1800 + 24 * 3600);
     // Continue the lifecycle with the replacement intent.
     Object.assign(intent, replaced);
 
@@ -217,12 +227,18 @@ describe("payment link lifecycle", () => {
     await expect(releasePaymentLinkIntent(env, String(link.payment_link_id),
       { intent_id: intent.intent_id, payer_address: otherPayer }))
       .rejects.toMatchObject({ code: "intent_not_found" });
+    // Correct payer without the claim token cannot release.
+    await expect(releasePaymentLinkIntent(env, String(link.payment_link_id),
+      { intent_id: intent.intent_id, payer_address: PAYER }))
+      .rejects.toMatchObject({ code: "intent_not_found" });
     const released = await releasePaymentLinkIntent(env, String(link.payment_link_id),
-      { intent_id: intent.intent_id, payer_address: PAYER });
+      { intent_id: intent.intent_id, payer_address: PAYER,
+        intent_claim_token: intent.intent_claim_token });
     expect(released.released).toBe(true);
     // Idempotent, and the other payer can now start.
     await releasePaymentLinkIntent(env, String(link.payment_link_id),
-      { intent_id: intent.intent_id, payer_address: PAYER });
+      { intent_id: intent.intent_id, payer_address: PAYER,
+        intent_claim_token: intent.intent_claim_token });
     const next = await createPaymentLinkIntent(
       env, String(link.payment_link_id), { payer_address: otherPayer, mode: "public" },
     ) as Record<string, any>;
@@ -266,5 +282,50 @@ describe("payment link lifecycle", () => {
     await expect(createPaymentLinkIntent(
       env, String(link.payment_link_id), { payer_address: PAYER, mode: "public" },
     )).rejects.toMatchObject({ code: "payment_link_not_active" });
+  });
+});
+
+describe("track D double-pay protection", () => {
+  it("second verified intent for a paid link is refund-required, never payout-owed", async () => {
+    const { env, db, auth } = makeEnv();
+    const link = await createPaymentLink(env, auth, { amount_usd: 5, mode: "public" }, ORIGIN);
+    const first = await createPaymentLinkIntent(env, String(link.payment_link_id),
+      { payer_address: PAYER, mode: "public" }) as any;
+    // Second payer started after the slot was force-expired in DB
+    // (simulating a paid-but-unverified first attempt racing): both
+    // intents are real, both payments verify on-chain.
+    db.prepare("UPDATE payment_links SET active_intent_expires_at = ? WHERE id = ?")
+      .run(Math.floor(Date.now() / 1000) - 10, link.payment_link_id);
+    const second = await createPaymentLinkIntent(env, String(link.payment_link_id),
+      { payer_address: PAYER, mode: "public" }) as any;
+    const deps = { fetchReceipt: async () => receiptFor(first) };
+    const verified = await verifyPaymentLink(env, String(link.payment_link_id),
+      { intent_id: first.intent_id, tx_hash: TX_HASH }, deps) as any;
+    expect(verified.payout_status).toBe("payout_owed_to_creator");
+    const tx2 = `0x${"cd".repeat(32)}`;
+    const result = await verifyPaymentLink(env, String(link.payment_link_id),
+      { intent_id: second.intent_id, tx_hash: tx2 },
+      { fetchReceipt: async () => ({ ...receiptFor(second), transaction_hash: tx2 }) }) as any;
+    expect(result.refund_required).toBe(true);
+    expect(result.payout_owed_to).toBeNull();
+    expect(result.payout_status).toBe("refund_required_to_payer");
+    expect(db.prepare("SELECT status FROM payment_intents WHERE id = ?").get(second.intent_id).status)
+      .toBe("refund_required");
+    expect(db.prepare("SELECT paid_intent_id FROM payment_links WHERE id = ?")
+      .get(link.payment_link_id).paid_intent_id).toBe(first.intent_id);
+  });
+  it("per-link unpaid intent throttle trips", async () => {
+    const { env, auth } = makeEnv();
+    const link = await createPaymentLink(env, auth, { amount_usd: 1, mode: "public" }, ORIGIN);
+    let last: any = null;
+    for (let i = 0; i < 30; i++) {
+      last = await createPaymentLinkIntent(env, String(link.payment_link_id),
+        { payer_address: PAYER, mode: "public",
+          previous_intent_claim_token: last?.intent_claim_token }) as any;
+    }
+    await expect(createPaymentLinkIntent(env, String(link.payment_link_id),
+      { payer_address: PAYER, mode: "public",
+        previous_intent_claim_token: last.intent_claim_token }))
+      .rejects.toMatchObject({ code: "rate_limited" });
   });
 });
