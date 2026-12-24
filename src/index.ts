@@ -69,7 +69,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.97";
+const VERSION = "0.32.98";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -543,6 +543,10 @@ app.post("/api/expiring/bulk-extend", async (c) => {
 });
 app.get("/assets/everyday.js", async (c) => { const js = await c.env.KV.get("ownerz-everyday-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.get("/assets/media-studio.js", async (c) => { const js = await c.env.KV.get("ownerz-media-studio-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
+app.get("/assets/app.js", async (c) => { const js = await c.env.KV.get("ownerz-app-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
+app.get("/assets/channel.js", async (c) => { const js = await c.env.KV.get("ownerz-channel-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
+app.get("/assets/expiry.js", async (c) => { const js = await c.env.KV.get("ownerz-expiry-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
+app.get("/assets/project-memory.js", async (c) => { const js = await c.env.KV.get("ownerz-project-memory-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.get("/assets/blind-relay.js", async (c) => { const b64 = await c.env.KV.get("ownerz-blind-relay-v1.js.gz.b64").catch(() => null); if (!b64) return c.text("Not found", 404); return new Response(new Blob([fromBase64(b64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }); });
 app.get("/assets/marketplace-extend.js", async (c) => { const js = await c.env.KV.get("ownerz-marketplace-extend-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.post("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await registerBlindNode(c.env, auth, await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES))); } catch (error) { return jsonError(error); } });
@@ -1770,7 +1774,7 @@ app.get("/.well-known/ownerz.json", (c) => {
     catalog: `${origin}/api/catalog`,
     llms_txt: `${origin}/llms.txt`,
     agent_install: `${origin}/agent-install.md`,
-    auth: { type: "oauth2", preferred: "MCP OAuth 2.1 authorization-code + PKCE, URL-only client setup", protected_resource_metadata: `${origin}/.well-known/oauth-protected-resource`, authorization_server_metadata: `${origin}/.well-known/oauth-authorization-server`, fallback: "legacy Bearer API key via OWNERZ_API_KEY env var / secret store, never in repo config", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", initial_grants: "100 welcome + 25 trial = 125 initial credits", auth_md: `${origin}/auth.md` },
+    auth: { type: "oauth2", preferred: "MCP OAuth 2.1 authorization-code + PKCE, URL-only client setup", protected_resource_metadata: `${origin}/.well-known/oauth-protected-resource`, authorization_server_metadata: `${origin}/.well-known/oauth-authorization-server`, fallback: "legacy Bearer API key via OWNERZ_API_KEY env var / secret store, never in repo config", trial: `${origin}/api/trial-key`, trial_requires: "wallet-verified account", issuance: "Starknet wallet SNIP-12 challenge first, then trial claim", initial_grants: "Sepolia 100 welcome + 25 trial = 125; mainnet 25 trial expiring 30 days after grant; purchased credits do not expire", auth_md: `${origin}/auth.md` },
     agent_skills: `${origin}/.well-known/agent-skills/index.json`,
     tool_discovery: { explorer: `${origin}/tools`, api: `${origin}/api/tools`, external_api: `${origin}/api/tools?source=external&chain=base`, standard: "ERC-8257-style Ownerz manifests plus external ERC-8257 EVM registry (Ethereum/Base) listed unverified; no Starknet ERC-8257 registry found as of 2026-12-21", registration_status: "ownerz_registered_starknet_mainnet_and_sepolia_cairo_registry_external_not_verified_by_ownerz", starknet_tool_registry: starknetToolRegistryLinks() },
     tool_manifests: TOOLS.map((tool) => `${origin}/.well-known/ai-tool/${tool.id.replaceAll("_", "-")}.json`),
@@ -1967,9 +1971,13 @@ app.get("/api/session", async (c) => {
       getNetworkBalance(c.env, auth.accountId, "starknet-sepolia"),
       getNetworkBalance(c.env, auth.accountId, "starknet-mainnet"),
     ]);
-    const trial = await c.env.DB.prepare(
-      "SELECT id FROM ledger_entries WHERE account_id = ? AND kind = 'trial_grant' LIMIT 1",
-    ).bind(auth.accountId).first().catch(() => null);
+    const trialRows = await c.env.DB.prepare(
+      "SELECT network FROM ledger_entries WHERE account_id = ? AND kind = 'trial_grant'",
+    ).bind(auth.accountId).all().catch(() => ({ results: [] }));
+    const trialClaimedByNetwork = {
+      "starknet-sepolia": (trialRows.results ?? []).some((row: any) => row.network === "starknet-sepolia"),
+      "starknet-mainnet": (trialRows.results ?? []).some((row: any) => row.network === "starknet-mainnet"),
+    };
     return c.json({
       authenticated: true,
       network: authNetwork(auth),
@@ -1989,7 +1997,8 @@ app.get("/api/session", async (c) => {
         "starknet-mainnet": { label: "Starknet Mainnet", testnet: false, enabled: false, read_only: true, status: "mainnet_not_open_yet" },
       },
       mainnet_enabled: false,
-      trial_claimed: Boolean(trial),
+      trial_claimed: trialClaimedByNetwork[authNetwork(auth) as keyof typeof trialClaimedByNetwork] ?? false,
+      trial_claimed_by_network: trialClaimedByNetwork,
       session_expires_at: auth.sessionExpiresAt ?? null,
       step_up_fresh: auth.authMethod === "session" &&
         Math.floor(Date.now() / 1000) - Number(auth.sessionAuthenticatedAt ?? 0) <= STEP_UP_WINDOW_SECONDS,
@@ -2388,7 +2397,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
 
   server.registerTool(
     "get_trial_key",
-    { description: "Claim the one-time 25-credit trial for an already wallet-verified Ownerz account (100 welcome + 25 trial = 125 initial credits). Connect and verify a Starknet wallet first; unauthenticated and non-wallet accounts cannot claim." },
+    { description: "Claim the one-time 25-credit trial for an already wallet-verified Ownerz account on its network (Sepolia 100 welcome + 25 trial = 125; mainnet trial expires 30 days after the grant; purchased credits do not expire). Connect and verify a Starknet wallet first; unauthenticated and non-wallet accounts cannot claim." },
     async () => textResult(await claimTrialKey(env, auth, crypto.randomUUID())),
   );
 
