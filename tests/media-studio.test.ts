@@ -4,6 +4,10 @@ import { inspectMediaHeader } from "../src/tools/media-inspect";
 import { mediaStudioPage } from "../src/media-studio-page";
 import { webCatalog } from "../src/app-catalog";
 import { TOOLS } from "../src/tools/registry";
+const { readFileSync } = (await import("node:fs" as any)) as any;
+const { join } = (await import("node:path" as any)) as any;
+declare const process: { cwd(): string };
+const mediaClientJs = () => readFileSync(join(process.cwd(), "src", "media-studio-client.js"), "utf8");
 
 const bytes = (...parts: (number[] | string)[]) => {
   const out: number[] = [];
@@ -130,7 +134,7 @@ describe("Media Studio surface", () => {
   });
 
   it("page is local-first, permission-gated, and honest about codecs", () => {
-    const html = mediaStudioPage();
+    const html = mediaStudioPage() + mediaClientJs();
     expect(html).toContain("Media Studio");
     expect(html).toContain("getUserMedia");
     expect(html).toContain("Camera and microphone start only when you tap");
@@ -157,7 +161,7 @@ describe("Media Studio surface", () => {
     // Metadata cleaning already exists as clean_metadata; no duplicate card.
     expect(catalog.find((t: any) => t.id === "image_metadata_strip")).toBeUndefined();
     expect(catalog.find((t: any) => t.id === "clean_metadata")).toBeTruthy();
-    const html = mediaStudioPage();
+    const html = mediaStudioPage() + mediaClientJs();
     expect(html).toContain("toolFocus");
     expect(html).toContain("image_filter");
     expect(html).toContain("audio_effects");
