@@ -17,10 +17,11 @@ See `THIRD_PARTY_NOTICES.md`.
 
 ## Surfaces
 
-- Web: `/projects` (sidebar and catalog card open it; tools never
-  become navbar items). Thin client over the HTTP API.
+- Web: `/projects` list (sidebar and catalog card open it; tools never
+  become navbar items) and the focused `/projects/<project_id>` view.
+  Thin client over the HTTP API.
 - MCP: `quote_project_memory`, `create_project`, `list_projects`,
-  `get_project_board`, `update_project`, `delete_project`,
+  `get_project`, `get_project_board`, `update_project`, `delete_project`,
   `create_project_item`, `list_project_items`, `get_project_item`,
   `update_project_item`, `move_project_task`, `delete_project_item`,
   `list_project_inbox`, `answer_project_question`,
@@ -36,6 +37,27 @@ See `THIRD_PARTY_NOTICES.md`.
   `POST /api/project-memory/items/:id/move`,
   `POST /api/project-memory/items/:id/answer`,
   `GET /api/project-memory/inbox`, `GET /api/project-memory/search?q=`.
+
+## Project ids and direct links
+
+Each project has a stable human display id (`PROJECT-1`, `PROJECT-2`,
+...) assigned once per account and network and never reused after a
+delete, plus the opaque `project_id`. Create/list/get/board/search and
+export return `display_id`, `direct_path`, and `direct_url`
+(`https://ownerz.naiamstudio.com/projects/<project_id>`), so an agent
+can hand the human owner a direct link; item results link to
+`/projects/<project_id>?item=TASK-1` and the focused view highlights
+that item. List and search match name, `PROJECT-n`, or opaque id, and
+API/MCP project arguments accept either id.
+
+The id and link are identifiers, **not credentials**: the focused page
+shell carries no project data, and every read/write still requires the
+owning account on the same network. Another account, or the same
+account on the other network, gets the same not-found as a missing id
+with no metadata. Signed-out visitors are sent to wallet sign-in with
+`returnTo` preserved. Sharing a project with another person is a
+separate future explicit share token (permission, expiry, revoke);
+the owner direct link never grants access by itself.
 
 ## Scope, privacy, retention
 
