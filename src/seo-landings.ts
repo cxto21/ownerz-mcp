@@ -72,7 +72,7 @@ export const RESERVED_SEO_SLUGS = new Set([
   "oauth", "mcp", "a2a", "assets", "public", "favicon.ico", "s",
   "manifest.webmanifest", "preview-flap", "preview-butterfly",
   "preview-orbital", "preview-scroll", "season-1", "season", "ownerz-season-1",
-  "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats",
+  "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats", "media-studio",
 ]);
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "tool";
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");

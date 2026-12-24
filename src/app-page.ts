@@ -590,6 +590,7 @@ function selectTool(id, open, push) {
   if (open && !SEASON_MODE && id === "secret_vault") { window.location.href = "/vault"; return; }
   if (open && !SEASON_MODE && id === "project_memory") { window.location.href = "/projects"; return; }
   if (open && !SEASON_MODE && id === "trade_room") { window.location.href = "/trade"; return; }
+  if (open && !SEASON_MODE && id === "media_studio") { window.location.href = "/media-studio"; return; }
   if (open && !SEASON_MODE && id === "private_channels"
       && new URLSearchParams(window.location.search).get("create") !== "1") {
     window.location.href = "/chats";
@@ -769,6 +770,13 @@ async function buildInput(tool) {
     const lang = paramValue("language", tool.id).trim();
     if (lang) out.language = lang;
     return out;
+  }
+  if (tool.id === "media_inspect") {
+    if (!file) throw new Error("Choose a media file first.");
+    if (file.size > 50 * 1024 * 1024) throw new Error("File exceeds the 50 MiB cap.");
+    return { header_base64: await fileToBase64(file.slice(0, 256 * 1024)), filename: file.name,
+      declared_mime: file.type || "", size_bytes: file.size,
+      retention_days: Number(paramValue("retention_days", tool.id) || 7) };
   }
   if (tool.id === "zor_proxy") {
     if (!paramValue("url", tool.id).trim()) throw new Error("Enter a URL first.");
