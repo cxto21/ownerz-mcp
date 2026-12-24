@@ -1,6 +1,6 @@
 import { authNetwork, credentialNetwork, requireNetworkEnabled, type Network } from "./network";
 import { OwnerzError, type AuthContext, type Env } from "./types";
-import { assertRailEnabled, assertValueCaps, type Rail } from "./ops-guard";
+import { assertRailEnabled, assertValueCaps, releaseValueCapReservation, type Rail } from "./ops-guard";
 
 /**
  * Per-network balances (Phase 0 slices 0.2/0.3) — the single debit path.
@@ -434,7 +434,9 @@ export interface DebitCreditsOptions {
   timestamp?: number;
   /** Ledger entry written after a successful debit. */
   ledger?: { kind: string; reference: string; timestamp?: number; id?: string };
-  /** Reverse the debit if the ledger insert fails (proton-translate). */
+  /** Reverse the debit if the ledger insert fails. Default true: a
+   *  debit without its ledger row must never stand. Only a caller
+   *  that records the charge elsewhere may opt out explicitly. */
   reverseOnLedgerFailure?: boolean;
   insufficientMessage?: string;
   /** Include balance/estimate/topup details in the 402 (default true). */
@@ -524,6 +526,7 @@ export async function debitCredits(
     env, accountId, network, credits, Boolean(options.trialEligible), timestamp,
   );
   if (split.paid_credits_used > balance.paid_credits) {
+    await releaseValueCapReservation(env, { accountId, network, credits, kind: "spend" });
     if (balance.available_credits >= credits && balance.trial_credits > 0) {
       throw trialBlockedError(credits, balance, split);
     }
@@ -549,6 +552,7 @@ export async function debitCredits(
     );
     if (taken !== split.trial_credits_used) {
       await restoreTrialLots(env, accountId, network, taken, timestamp);
+      await releaseValueCapReservation(env, { accountId, network, credits, kind: "spend" });
       throw new OwnerzError(
         "insufficient_balance",
         options.insufficientMessage ?? "Insufficient Ownerz credits",
@@ -566,6 +570,7 @@ export async function debitCredits(
   const moved = await moveAvailable(env, accountId, network, credits, timestamp, "spend");
   if (!moved) {
     await restoreTrialLots(env, accountId, network, split.trial_credits_used, timestamp);
+    await releaseValueCapReservation(env, { accountId, network, credits, kind: "spend" });
     const fresh = await getNetworkBalance(env, accountId, network).catch(() => null);
     if (fresh && fresh.available_credits >= credits && fresh.trial_credits > 0
         && split.paid_credits_used > fresh.paid_credits) {
@@ -584,6 +589,8 @@ export async function debitCredits(
       },
     );
   }
+  let debitReversed = false;
+  try {
   await syncMirror(env, accountId, network);
   if (options.apiKeyId) {
     const spendKey = await env.DB.prepare(
@@ -592,6 +599,8 @@ export async function debitCredits(
     ).bind(credits, options.apiKeyId, timestamp, credits).run();
     if (!spendKey.meta.changes) {
       await reverseDebit(env, accountId, network, credits, undefined, split.trial_credits_used);
+      debitReversed = true;
+      await releaseValueCapReservation(env, { accountId, network, credits, kind: "spend" });
       throw new OwnerzError(
         "spending_cap_exceeded",
         options.spendingCapMessage ?? "API key spending cap exceeded",
@@ -613,13 +622,29 @@ export async function debitCredits(
         network,
       ).run();
     } catch (error) {
-      if (options.reverseOnLedgerFailure) {
+      if (options.reverseOnLedgerFailure !== false) {
         await reverseDebit(
           env, accountId, network, credits, options.apiKeyId, split.trial_credits_used,
         ).catch(() => undefined);
+        debitReversed = true;
+        await releaseValueCapReservation(env, { accountId, network, credits, kind: "spend" });
+      } else {
+        debitReversed = true; // caller opted out of reversal explicitly
       }
       throw error;
     }
+  }
+  } catch (error) {
+    // Mirror/key failures after the balance move: the spending-cap
+    // and ledger paths above already reversed (and rethrow their own
+    // error); anything else here must not leave a bare debit behind.
+    if (!debitReversed) {
+      await reverseDebit(
+        env, accountId, network, credits, options.apiKeyId, split.trial_credits_used,
+      ).catch(() => undefined);
+      await releaseValueCapReservation(env, { accountId, network, credits, kind: "spend" });
+    }
+    throw error;
   }
   return { ...(await getNetworkBalance(env, accountId, network)), ...split };
 }
@@ -644,17 +669,60 @@ export async function reverseDebit(
     ? await restoreTrialLots(env, accountId, network, trial, now())
     : 0;
   const availableBack = credits - trial + restored;
-  await env.DB.prepare(
-    `UPDATE account_balances
-        SET available_credits = available_credits + ?,
-            spent_credits = MAX(0, spent_credits - ?)
-      WHERE account_id = ? AND network = ?`,
-  ).bind(availableBack, credits, accountId, network).run();
-  await syncMirror(env, accountId, network);
+  const statements = [
+    env.DB.prepare(
+      `UPDATE account_balances
+          SET available_credits = available_credits + ?,
+              spent_credits = MAX(0, spent_credits - ?)
+        WHERE account_id = ? AND network = ?`,
+    ).bind(availableBack, credits, accountId, network),
+  ];
+  if (network === "starknet-sepolia") statements.push(syncMirrorStatement(env, accountId));
   if (apiKeyId) {
-    await env.DB.prepare("UPDATE api_keys SET spent_credits = MAX(0, spent_credits - ?) WHERE id = ?")
-      .bind(credits, apiKeyId).run();
+    statements.push(env.DB.prepare(
+      "UPDATE api_keys SET spent_credits = MAX(0, spent_credits - ?) WHERE id = ?",
+    ).bind(credits, apiKeyId));
   }
+  await env.DB.batch(statements);
+}
+
+/**
+ * Trial-lot restore as a batchable statement for atomic terminal
+ * transitions (core billing settle/refund). Returns the statement
+ * plus how many credits it will restore, computed from the earliest
+ * live lot's headroom; the statement itself is CAS-guarded on that
+ * lot still having the headroom, so a raced restore cannot overshoot
+ * the lot amount. Null statement when no live lot can take credits.
+ */
+export async function trialRestoreStatement(
+  env: Env,
+  accountId: string,
+  network: Network,
+  trialCredits: number,
+  timestamp: number = now(),
+): Promise<{ statement: ReturnType<Env["DB"]["prepare"]> | null; restored: number }> {
+  const trial = Math.max(0, Math.floor(trialCredits) || 0);
+  if (trial <= 0) return { statement: null, restored: 0 };
+  let lot: Record<string, unknown> | null;
+  try {
+    lot = await env.DB.prepare(
+      `SELECT id, amount, remaining FROM credit_lots
+        WHERE account_id = ? AND network = ? AND kind LIKE 'trial%' AND remaining < amount
+          AND (expires_at IS NULL OR expires_at > ?)
+        ORDER BY expires_at ASC, created_at ASC LIMIT 1`,
+    ).bind(accountId, network, timestamp).first<Record<string, unknown>>();
+  } catch {
+    return { statement: null, restored: 0 };
+  }
+  if (!lot) return { statement: null, restored: 0 };
+  const restored = Math.min(trial, Math.max(0, Number(lot.amount) - Number(lot.remaining)));
+  if (restored <= 0) return { statement: null, restored: 0 };
+  return {
+    restored,
+    statement: env.DB.prepare(
+      "UPDATE credit_lots SET remaining = remaining + ? WHERE id = ? AND remaining + ? <= amount",
+    ).bind(restored, String(lot.id), restored),
+  };
 }
 
 export interface RefundCreditsOptions {
@@ -688,26 +756,17 @@ export async function refundCredits(
     : 0;
   const availableBack = credits - trial + restored;
   const guard = options.guardSpent ? " AND spent_credits >= ?" : "";
-  const statements = [
-    env.DB.prepare(
-      `UPDATE account_balances
-          SET available_credits = available_credits + ?, spent_credits = spent_credits - ?
-        WHERE account_id = ? AND network = ?${guard}`,
-    ).bind(...(options.guardSpent
-      ? [availableBack, credits, accountId, network, credits]
-      : [availableBack, credits, accountId, network])),
-  ];
-  if (network === "starknet-sepolia") statements.push(syncMirrorStatement(env, accountId));
-  if (options.apiKeyId) {
-    statements.push(env.DB.prepare(
-      `UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?${options.guardSpent ? " AND spent_credits >= ?" : ""}`,
-    ).bind(...(options.guardSpent
-      ? [credits, options.apiKeyId, credits]
-      : [credits, options.apiKeyId])));
-  }
+  const statements = [];
   if (options.ledger) {
+    // Ledger first, conditional on the same spent guard the balance
+    // update uses: a replayed/guarded-out refund writes no ledger
+    // row claiming money moved when it did not. Same batch, so the
+    // balance/key/mirror updates below are atomic with it.
     statements.push(env.DB.prepare(
-      "INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      `INSERT INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+       SELECT ?, ?, ?, ?, ?, ?, ?
+        WHERE EXISTS (SELECT 1 FROM account_balances
+                       WHERE account_id = ? AND network = ?${guard})`,
     ).bind(
       options.ledger.id ?? id("led"),
       accountId,
@@ -716,7 +775,25 @@ export async function refundCredits(
       options.ledger.reference,
       options.ledger.timestamp ?? now(),
       network,
+      ...(options.guardSpent
+        ? [accountId, network, credits]
+        : [accountId, network]),
     ));
+  }
+  statements.push(env.DB.prepare(
+    `UPDATE account_balances
+        SET available_credits = available_credits + ?, spent_credits = spent_credits - ?
+      WHERE account_id = ? AND network = ?${guard}`,
+  ).bind(...(options.guardSpent
+    ? [availableBack, credits, accountId, network, credits]
+    : [availableBack, credits, accountId, network])));
+  if (network === "starknet-sepolia") statements.push(syncMirrorStatement(env, accountId));
+  if (options.apiKeyId) {
+    statements.push(env.DB.prepare(
+      `UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?${options.guardSpent ? " AND spent_credits >= ?" : ""}`,
+    ).bind(...(options.guardSpent
+      ? [credits, options.apiKeyId, credits]
+      : [credits, options.apiKeyId])));
   }
   await env.DB.batch(statements);
 }
@@ -750,6 +827,7 @@ export async function reserveCredits(
   );
   if (split.paid_credits_used > balance.paid_credits
       || balance.available_credits < credits) {
+    await releaseValueCapReservation(env, { accountId, network, credits, kind: "spend" });
     return null;
   }
   if (split.trial_credits_used > 0) {
@@ -758,12 +836,14 @@ export async function reserveCredits(
     );
     if (taken !== split.trial_credits_used) {
       await restoreTrialLots(env, accountId, network, taken, timestamp);
+      await releaseValueCapReservation(env, { accountId, network, credits, kind: "spend" });
       return null;
     }
   }
   const moved = await moveAvailable(env, accountId, network, credits, timestamp, "reserve");
   if (!moved) {
     await restoreTrialLots(env, accountId, network, split.trial_credits_used, timestamp);
+    await releaseValueCapReservation(env, { accountId, network, credits, kind: "spend" });
     return null;
   }
   await syncMirror(env, accountId, network);
