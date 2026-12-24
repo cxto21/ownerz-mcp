@@ -137,12 +137,85 @@ describe("Media Studio surface", () => {
     const html = mediaStudioPage() + mediaClientJs();
     expect(html).toContain("Media Studio");
     expect(html).toContain("getUserMedia");
-    expect(html).toContain("Camera and microphone start only when you tap");
+    expect(html).toContain("Camera/mic only when you tap");
     expect(html).toContain("no fake MP4");
     expect(html).toContain("no fake MP3");
     expect(html).toContain("size x retention");
     // Network names come only from the shared navbar selector; the
     // network-view purity suite guards visibility per selected network.
+  });
+
+  it("uses the full workspace width with compact responsive chrome", () => {
+    const html = mediaStudioPage();
+    // Wide shell: no 880px centered column wasting the workspace.
+    expect(html).toContain('class="wrap wrap-wide"');
+    expect(html).toContain(".wrap-wide{max-width:none;width:100%");
+    expect(html).toContain(".ms{max-width:none;width:100%");
+    // Minimal copy up front; caps/exports behind a details disclosure.
+    expect(html).toContain("Local editing. Camera/mic only when you tap.");
+    expect(html).toContain('<details class="studio-details"><summary>Limits &amp; exports</summary>');
+    expect(html).not.toContain('class="small">Camera and microphone start only when you tap. Nothing uploads');
+    // One clean Open media row: formats never wrap vertically/overlap.
+    expect(html).toContain(".dz-text{display:flex;align-items:baseline");
+    expect(html).toContain("white-space:nowrap;overflow:hidden;text-overflow:ellipsis");
+    expect(html).toContain("#chooseMedia{width:auto;flex:none");
+    // Capture actions are compact inline buttons, not giant rows.
+    expect(html).toContain(".top-actions{display:flex;gap:7px;flex-wrap:nowrap");
+    expect(html).toContain(".top-actions button{width:auto;flex:none");
+    // Breakpoints: three columns only when they fit, preview wins below.
+    expect(html).toContain("@media(max-width:1179px)");
+    expect(html).toContain('grid-template-areas:"rail rail" "canvas inspector"');
+    expect(html).toContain("@media(max-width:859px)");
+    expect(html).toContain('grid-template-areas:"canvas" "rail" "inspector"');
+    // Empty stage is a compact centered state, not a tall void.
+    expect(html).toContain('class="stage-empty"');
+    expect(html).toContain("min-height:clamp(250px,42vh,430px)");
+    expect(html).not.toContain("min-height:420px");
+  });
+
+  it("camera cycles reuse one preview surface and retake is one tap", () => {
+    const html = mediaStudioPage() + mediaClientJs();
+    expect(html).toContain('id="retakeCaptureBtn"');
+    expect(html).toContain("Retake photo");
+    expect(html).toContain("Record video again");
+    expect(html).toContain("Record audio again");
+    // Single surface: live replaces captured, old tracks stopped,
+    // srcObject cleared, stale enable() results stopped, device or
+    // facing switch replaces the stream on the same element.
+    expect(html).toContain("function showLivePreview()");
+    expect(html).toContain("function clearLivePreview()");
+    expect(html).toContain("pv.srcObject=null");
+    expect(html).toContain("if(seq!==state.enableSeq){stream.getTracks().forEach");
+    expect(html).toContain('["camSel","micSel","facing"]');
+    expect(html.match(/id="preview"/g)).toHaveLength(1);
+  });
+
+  it("subtitles reuse transcribe_video with quote, confirm, editable cues and burn", () => {
+    const html = mediaStudioPage() + mediaClientJs();
+    expect(html).toContain('id="subsBtn"');
+    expect(html).toContain("Add subtitles");
+    expect(html).toContain('id="subsOverlay"');
+    expect(html).toContain('id="subsCues"');
+    // Existing hosted tool + endpoints, exact quote verified before run.
+    expect(html).toContain('"/api/tools/transcribe_video"');
+    expect(html).toContain('tool_id:"transcribe_video"');
+    expect(html).toContain("Server quote changed");
+    expect(html).toContain("function subsCredits(duration){return 5+2*");
+    // Privacy warning before anything leaves the device.
+    expect(html).toContain("audio leaves your device to the transcription provider");
+    expect(html).toContain("Nothing has left this device yet");
+    expect(html).toContain("No charge on failure");
+    expect(html).toContain("Mainnet credits only");
+    // Local extraction, caps, editable cues, SRT/VTT, burn + style.
+    expect(html).toContain("mono 16 kHz");
+    expect(html).toContain("Subtitles cap is 10 minutes");
+    expect(html).toContain("Download SRT");
+    expect(html).toContain("Download VTT");
+    expect(html).toContain("drawSubsCue");
+    expect(html).toContain('id="subsSize"');
+    expect(html).toContain('id="subsPos"');
+    expect(html).toContain('id="subsBg"');
+    expect(html).toContain("Cue timing is approximate");
   });
 
   it("individual media tools are local catalog cards on the shared engine", () => {
