@@ -1,4 +1,5 @@
 import { deflateSync } from "node:zlib";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SECURITY_HEADERS } from "../src/security";
 import { appPage } from "../src/app-page";
@@ -93,7 +94,7 @@ describe("remove_background", () => {
 });
 
 describe("/app web runner", () => {
-  const html = appPage("https://ownerz.example");
+  const html = appPage("https://ownerz.example") + readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
   it("offers manual upload, quote, run, download, balance, and receipt", () => {
     for (const marker of ["toolGrid", "toolSearch", "toolFilters", "workspace", "paramFields", "metaQuote", "metaPrivacy", "metaProvider", "quoteButton", "runButton", "downloadButton", "receiptJson", "refreshBalance"]) {
       expect(html).toContain(marker);
@@ -130,7 +131,7 @@ describe("/app web runner", () => {
 });
 
 describe("/app unified catalog", () => {
-  const html = appPage("https://ownerz.example");
+  const html = appPage("https://ownerz.example") + readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
   it("has one central grid with search and All/Free/Paid/Local/Hosted filters", () => {
     for (const marker of ["toolGrid", "toolSearch", 'data-filter="all"', 'data-filter="free"', 'data-filter="paid"', 'data-filter="local"', 'data-filter="hosted"']) {
       expect(html).toContain(marker);
