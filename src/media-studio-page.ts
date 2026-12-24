@@ -127,6 +127,25 @@ end-to-end encryption against Ownerz. The server cannot verify the encrypted pla
 your tab binds the detected type, duration, and SHA-256 before encryption. Deleted at expiry.</p>
 <p id="saveResult" class="status" role="status"></p>
 </section>
+<section aria-label="My edits" id="myEdits">
+<h2>4. My edits</h2>
+<p class="small">Agent-prepared tasks and saved Media Studio unlocks for your signed-in
+account on the selected network, plus recent exports from this browser only.
+Local recents are metadata (name, type, size, hash): no media, no thumbnails,
+nothing uploaded. Remove them any time.</p>
+<p id="myEditsStatus" class="status" role="status">Loading your edits...</p>
+<h3>Agent-prepared tasks</h3>
+<div id="myEditLinks"></div>
+<h3>Saved unlocks</h3>
+<div id="mySavedUnlocks"></div>
+<h3>Recent on this device</h3>
+<div id="myLocalRecent"></div>
+<div class="row">
+<button type="button" id="myEditsRefresh" class="secondary">Refresh my edits</button>
+<button type="button" id="myEditsMore" class="secondary" hidden>Show more</button>
+<button type="button" id="myLocalClear" class="secondary">Clear local recents</button>
+</div>
+</section>
 </main>
 <style>
 .ms{max-width:960px}.ms section{border-top:1px solid rgba(112,145,255,.25);margin-top:26px;padding-top:8px}
@@ -136,6 +155,11 @@ your tab binds the detected type, duration, and SHA-256 before encryption. Delet
 .ms button{width:auto}.ms video,.ms canvas,.ms audio{width:100%;max-height:52vh;background:#02040a;border:1px solid rgba(112,145,255,.35);margin:12px 0}
 .ms .caps{border:1px solid rgba(112,145,255,.3);padding:10px 12px}
 .ms.recording #recState{color:#ffb4b4;font-weight:700}
+.ms h3{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#a9b6d9;margin:18px 0 6px}
+.ms .editrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:1px solid rgba(91,112,168,.25);padding:10px 0;overflow-wrap:anywhere}
+.ms .editrow .meta{flex:1 1 220px;min-width:0}
+.ms .editrow button{flex:none}
+.ms .pill{display:inline-block;border:1px solid rgba(153,176,255,.55);border-radius:2px;padding:2px 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-left:8px}
 @media(max-width:640px){.ms .row>*{flex:1 1 100%}.ms button{width:100%}}
 </style>
 <script>${MEDIA_STUDIO_JS}</script>`;
@@ -497,9 +521,14 @@ $("retakeBtn").onclick=function(){
   $("downloadBtn").disabled=true;$("saveBtn").disabled=true;$("retakeBtn").disabled=true;
   cleanupUrls();status("Deleted locally. Capture or open another file.");updateQuote();
 };
-$("downloadBtn").onclick=function(){
+$("downloadBtn").onclick=async function(){
   if(!state.result)return;
   var a=document.createElement("a");a.href=objUrl(state.result);a.download=state.resultName;a.click();
+  try{var meta=await collectResultMeta();
+    recordLocalRecent({at:Date.now(),kind:state.detected?state.detected.kind:"media",
+      format:meta.export_format,size_bytes:meta.size_bytes,sha256:meta.sha256,
+      filename:meta.filename});
+  }catch(e){}
   completeEditTask("download",null);
 };
 
@@ -738,7 +767,7 @@ $("saveBtn").onclick=async function(){
     var days=Number($("saveDays").value);
     var res=await fetch("/api/paid-file-unlocks",{method:"POST",credentials:"same-origin",
       headers:{"content-type":"application/json","x-ownerz-csrf":"1"},
-      body:JSON.stringify({title:title,amount_usd:$("savePrice").value,
+      body:JSON.stringify({title:title,description:"Created in Ownerz Media Studio",amount_usd:$("savePrice").value,
         accepted_assets:["USDC","STRK"],mode:"both",visibility:$("saveVis").value,
         expires_in_seconds:days*86400,plaintext_size:blob.size,
         metadata_ciphertext:meta.ciphertext,metadata_iv:meta.iv,
@@ -748,9 +777,115 @@ $("saveBtn").onclick=async function(){
     if(!res.ok)throw new Error(data.error||data.message||("Save failed ("+res.status+"). Sign in with your wallet first if needed."));
     $("saveResult").innerHTML="Saved encrypted. Storage charged: "+data.credits_charged+
       " credits. Unlock link: <a href=\""+data.url+"\">"+data.url+"</a>";
+    recordLocalRecent({at:Date.now(),title:title,
+      kind:checked.detected.kind,format:checked.detected.format,
+      size_bytes:blob.size,sha256:digest,filename:state.resultName,
+      unlock_url:data.url});
     await completeEditTask("save_unlock",data);
+    loadMyEdits(false);
   }catch(e){$("saveResult").textContent=e.message}
   updateQuote();
 };
-listDevices();initEditTask();
+
+/* --- My edits: account lists + local recent metadata only --- */
+var LOCAL_RECENT_KEY="ownerz_media_recent_v1";
+var myEditsOffset=0,myEditsHasMore=false;
+function localRecent(){
+  try{var v=JSON.parse(localStorage.getItem(LOCAL_RECENT_KEY)||"[]");
+    return Array.isArray(v)?v.slice(0,20):[]}catch(e){return[]}
+}
+function saveLocalRecent(list){
+  try{localStorage.setItem(LOCAL_RECENT_KEY,JSON.stringify(list.slice(0,20)))}catch(e){}
+}
+function recordLocalRecent(entry){
+  var list=localRecent().filter(function(x){
+    return !(entry.unlock_url&&x.unlock_url===entry.unlock_url)});
+  list.unshift(entry);saveLocalRecent(list);renderLocalRecent();
+}
+function fmtBytes(n){n=Number(n||0);
+  return n>=1048576?(n/1048576).toFixed(1)+" MiB":Math.max(1,Math.round(n/1024))+" KiB"}
+function editRow(title,pill,meta,href,hrefLabel,onRemove){
+  var row=document.createElement("div");row.className="editrow";
+  var box=document.createElement("div");box.className="meta";
+  var head=document.createElement("div");head.textContent=title;
+  if(pill){var p=document.createElement("span");p.className="pill";p.textContent=pill;head.appendChild(p)}
+  var sub=document.createElement("div");sub.className="small";sub.textContent=meta;
+  box.appendChild(head);box.appendChild(sub);row.appendChild(box);
+  if(href){var a=document.createElement("a");a.href=href;a.textContent=hrefLabel||"Open";
+    a.style.color="#99b0ff";row.appendChild(a)}
+  if(onRemove){var b=document.createElement("button");b.type="button";
+    b.className="secondary";b.textContent="Remove";
+    b.onclick=onRemove;row.appendChild(b)}
+  return row;
+}
+function renderLocalRecent(){
+  var box=$("myLocalRecent");if(!box)return;box.innerHTML="";
+  var list=localRecent();
+  if(!list.length){box.textContent="No recent exports on this device yet.";return}
+  list.forEach(function(x,i){
+    var href=x.unlock_url&&x.unlock_url.indexOf(location.origin+"/unlock/")===0
+      ?x.unlock_url:null;
+    box.appendChild(editRow(x.title||x.filename||"Local export",
+      x.unlock_url?"saved":"downloaded",
+      (x.kind||"media")+" · "+(x.format||"")+" · "+fmtBytes(x.size_bytes)+
+        " · "+new Date(x.at).toLocaleString()+
+        (x.sha256?" · sha256 "+String(x.sha256).slice(0,12)+"...":""),
+      href,"Unlock link",function(){
+        var next=localRecent();next.splice(i,1);saveLocalRecent(next);renderLocalRecent();
+      }));
+  });
+}
+async function loadMyEdits(more){
+  var statusEl=$("myEditsStatus");if(!statusEl)return;
+  if(!more){myEditsOffset=0;$("myEditLinks").innerHTML="";$("mySavedUnlocks").innerHTML=""}
+  statusEl.textContent="Loading your edits...";
+  try{
+    var res=await fetch("/api/media-edits?limit=10&offset="+myEditsOffset,
+      {credentials:"same-origin",cache:"no-store"});
+    var data=await res.json().catch(function(){return{}});
+    if(res.status===401){
+      statusEl.textContent="Sign in with your wallet to see agent tasks and saved unlocks here. Recent exports on this device are listed below either way.";
+      if(!$("myEditLinks").children.length)$("myEditLinks").textContent="Not signed in.";
+      if(!$("mySavedUnlocks").children.length)$("mySavedUnlocks").textContent="Not signed in.";
+      $("myEditsMore").hidden=true;renderLocalRecent();return;
+    }
+    if(!res.ok)throw new Error(data.detail||data.error||"Could not load your edits.");
+    statusEl.textContent="Showing your edits on "+
+      (data.network==="starknet-mainnet"?"Mainnet":"Sepolia testnet")+
+      ". Switch network in the wallet pill to see the other network.";
+    var links=data.agent_edit_links||[],saved=data.saved_unlocks||[];
+    links.forEach(function(x){
+      var meta=x.media_kind+" · return: "+
+        (x.return_mode==="save_unlock"?"save unlock":"local download")+
+        " · expires "+new Date(x.expires_at*1000).toLocaleString()+
+        (x.completion?" · "+x.completion:"")+
+        (x.result&&x.result.size_bytes?" · "+fmtBytes(x.result.size_bytes):"");
+      $("myEditLinks").appendChild(editRow(
+        x.title||("Edit a "+x.media_kind),x.status,meta,
+        x.unlock_url||null,"Unlock link",null));
+    });
+    saved.forEach(function(x){
+      $("mySavedUnlocks").appendChild(editRow(x.title,x.visibility,
+        fmtBytes(x.plaintext_size)+" · "+x.status+" · expires "+
+          new Date(x.expires_at*1000).toLocaleString()+
+          " · sales "+x.sales_count+" · downloads "+x.downloads,
+        x.url,"Unlock link",null));
+    });
+    if(!myEditsOffset&&!links.length)
+      $("myEditLinks").textContent="No agent-prepared tasks yet. Your agent can create one with create_media_edit_link.";
+    if(!myEditsOffset&&!saved.length)
+      $("mySavedUnlocks").textContent="No saved Media Studio unlocks on this network yet.";
+    myEditsHasMore=Boolean(data.agent_edit_links_has_more||data.saved_unlocks_has_more);
+    myEditsOffset+=10;
+    $("myEditsMore").hidden=!myEditsHasMore;
+  }catch(e){statusEl.textContent=e.message}
+  renderLocalRecent();
+}
+$("myEditsRefresh").onclick=function(){loadMyEdits(false)};
+$("myEditsMore").onclick=function(){loadMyEdits(true)};
+$("myLocalClear").onclick=function(){saveLocalRecent([]);renderLocalRecent()};
+window.addEventListener("ownerz:network",function(){loadMyEdits(false)});
+window.addEventListener("ownerz:session",function(){loadMyEdits(false)});
+
+listDevices();initEditTask();loadMyEdits(false);
 `;
