@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { findTool, quoteCredits, runDeterministicTool } from "../src/tools/registry";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 describe("pdf_to_markdown / markdown_to_pdf round trip", () => {
   it("renders markdown to PDF and extracts markdown back", async () => {
@@ -59,7 +64,7 @@ describe("image_resize / ocr_image / website_screenshot gating", () => {
 describe("/app result state regression (palette -> text_to_pdf)", () => {
   it("hidden wins over component display and result clears per run/tool", async () => {
     const { appPage } = await import("../src/app-page");
-    const html = appPage("https://ownerz.example");
+    const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
     // Root cause: .swatches{display:grid} overrode the hidden attribute.
     expect(html).toContain("[hidden]{display:none!important}");
     expect(html).toContain('$("#swatches").innerHTML = ""');
@@ -75,7 +80,7 @@ describe("/app result state regression (palette -> text_to_pdf)", () => {
   });
   it("sticky navbar is not broken by overflow-x hidden", async () => {
     const { appPage } = await import("../src/app-page");
-    const html = appPage("https://ownerz.example");
+    const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(html).toContain("overflow-x:clip");
     expect(html).not.toContain("overflow-x:hidden");
     expect(html).toContain("header.brand{position:sticky");
@@ -85,7 +90,7 @@ describe("/app result state regression (palette -> text_to_pdf)", () => {
 describe("/app modal workspace", () => {
   it("opens as modal without scroll jump, deep link + Escape/back close", async () => {
     const { appPage } = await import("../src/app-page");
-    const html = appPage("https://ownerz.example");
+    const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(html).toContain('id="modalBackdrop"');
     expect(html).toContain('id="modalClose"');
     expect(html).toContain('role="dialog"');
@@ -126,7 +131,7 @@ describe("shared navbar and long-address overflow", () => {
       expect(tool?.params.length).toBeGreaterThan(3);
     }
     const { appPage } = await import("../src/app-page");
-    const html = appPage("https://ownerz.example");
+    const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(html).toContain("payment_links");
     expect(html).toContain("soulbound_badges");
     expect(html).toContain("runPanel");

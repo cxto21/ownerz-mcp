@@ -84,9 +84,10 @@ describe("Ownerz product pages", () => {
     expect(html).toContain("25 credits");
     expect(html).toContain("100 credits");
     expect(html).toContain("Real money on mainnet, capped");
-    expect(html).toContain("mainnet credits are topped up with real USDC/STRK");
+    expect(html).toContain("mainnet trial is 25 credits expiring 30 days after the grant");
+    expect(html).toContain("purchased credits do not expire");
     expect(html).toContain("caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day");
-    expect(html).toContain("A mainnet balance starts at zero");
+    expect(html).not.toContain("A mainnet balance starts at zero");
     expect(html).toContain("Operated by Exponencial INC SAS");
     expect(html).toContain("set_helper");
     expect(html).not.toContain("No real-money claim yet");
@@ -121,8 +122,9 @@ describe("Ownerz product pages", () => {
     expect(terms).toContain("not transferable");
     expect(terms).toContain("not redeemable for cash");
     expect(terms).toContain("Testnet and mainnet balances are separate and never convert");
-    expect(terms).toContain("welcome and trial credits are granted on Sepolia testnet only");
-    expect(terms).toContain("a mainnet balance starts at zero");
+    expect(terms).toContain("Sepolia welcome/trial credits total 125");
+    expect(terms).toContain("mainnet trial is 25 credits once per wallet, expiring 30 days after the grant");
+    expect(terms).toContain("Purchased credits do not expire");
     expect(terms).toContain("Caps: USD 10 per intent, USD 20 per account per day, USD 200 global per day");
     expect(terms).toContain("not end-to-end encrypted");
 

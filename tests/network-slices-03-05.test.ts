@@ -459,7 +459,7 @@ describe("slice 0.5 trial/welcome and top-ups by network (migration 0035)", () =
       .toBe("starknet-sepolia");
     expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(525);
     expect((await getNetworkBalance(env, "acct_1", "starknet-mainnet")).available_credits).toBe(0);
-    // Mainnet trial (25, once per wallet, 14-day lot) is independent:
+    // Mainnet trial (25, once per wallet, 30-day lot) is independent:
     // claiming Sepolia neither grants nor blocks it, and balances
     // never mix. Lot spend-wall coverage: tests/trial-lots.test.ts.
     const mainnetClaim: any = await claimTrialKey(env, { ...sessionAuth, network: "starknet-mainnet" });

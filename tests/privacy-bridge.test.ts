@@ -7,6 +7,11 @@ import {
 import { webCatalog } from "../src/app-catalog";
 import { appPage } from "../src/app-page";
 import type { AuthContext, Env } from "../src/types";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 const enabled = { PRIVACY_BRIDGE_ENABLED: "true" } as Env;
 const auth = { accountId: "acct_1" } as AuthContext;
@@ -189,7 +194,7 @@ describe("privacy bridge live testnet", () => {
       pool_to_evm: "Destination EVM chain",
     });
     expect(params.amount_usd.labelByValue?.labels.pool_to_evm).toContain("unshield");
-    const html = appPage("https://ownerz.naiamstudio.com");
+    const html = appPage("https://ownerz.naiamstudio.com") + APP_CLIENT_JS;
     expect(html).toContain("updateConditionalParams");
     expect(html).toContain('data-param-wrap=');
     expect(html).toContain('"showWhen":{"param":"direction","equals":"pool_to_evm"}');
@@ -197,7 +202,7 @@ describe("privacy bridge live testnet", () => {
   });
 
   it("app panel never joins a possibly-undefined Privacy Bridge field", () => {
-    const html = appPage("https://ownerz.naiamstudio.com");
+    const html = appPage("https://ownerz.naiamstudio.com") + APP_CLIENT_JS;
     expect(html).not.toContain("data.honest_limits.join");
     expect(html).not.toContain("data.gates_before_execution.join");
   });
@@ -241,7 +246,7 @@ describe("privacy bridge live testnet", () => {
   });
 
   it("popup executes in the user wallets: burn, record, poll, claim, shield/unshield, resume", () => {
-    const html = appPage("https://ownerz.naiamstudio.com");
+    const html = appPage("https://ownerz.naiamstudio.com") + APP_CLIENT_JS;
     // Inbound EVM burn + Starknet claim + shield; outbound unshield +
     // Starknet burn + EVM claim. Selectors verified against CCTP V2 ABI.
     for (const needle of [

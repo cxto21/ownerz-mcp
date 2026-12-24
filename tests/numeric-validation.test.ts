@@ -10,6 +10,11 @@ import { createSoulboundBadge } from "../src/soulbound";
 import { validateToolInput } from "../src/tokenomics";
 import { zorPack } from "../src/zor-sessions";
 import type { AuthContext, Env } from "../src/types";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 // Negative numbers are rejected everywhere: every numeric input is
 // bounded client-side (min/max/step on the field, validated before
@@ -98,7 +103,7 @@ describe("negative numeric inputs are bounded client-side", () => {
   });
 
   it("app page renders bounds and validates before run and quote", () => {
-    const html = appPage(ORIGIN);
+    const html = appPage(ORIGIN) + APP_CLIENT_JS;
     expect(html).toContain("validateNumberParams");
     expect(html).toContain("Negative amounts are not accepted");
     expect(html).toContain('inputmode="decimal"');

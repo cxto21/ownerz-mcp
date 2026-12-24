@@ -26,8 +26,8 @@ describe("network view purity", () => {
     expect(html).toContain('data-net-only="sepolia" href="/season-1"');
     expect(html).toContain('href="/trade" data-net-only="sepolia"');
     expect(html).toContain('href="/season-1" data-net-only="sepolia"');
-    // Gift trial hides in mainnet instead of naming Sepolia.
-    expect(html).toContain("claim.style.display=main?'none':''");
+    // Gift trial is network-scoped copy: mainnet names the 30-day trial.
+    expect(html).toContain("25 credits · mainnet · 30 days · once per wallet");
     expect(html).not.toContain("Trial lives on Sepolia");
     expect(NETWORK_VIEW_SCRIPT).toContain('"/trade":"sepolia"');
     expect(NETWORK_VIEW_SCRIPT).toContain('"/season-1":"sepolia"');

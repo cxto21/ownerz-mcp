@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { appPage } from "../src/app-page";
 import { homePage } from "../src/web";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 const origin = "https://ownerz.naiamstudio.com";
 
 describe("mobile tool cards stay compact", () => {
   it("clamps /app card descriptions to two lines on mobile and truncates to ~62 chars", () => {
-    const html = appPage(origin);
+    const html = appPage(origin) + APP_CLIENT_JS;
     expect(html).toContain("@media(max-width:640px){.tool-card{padding:11px 12px;min-height:0");
     expect(html).toContain("-webkit-line-clamp:2;line-clamp:2");
     expect(html).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
@@ -21,7 +26,7 @@ describe("mobile tool cards stay compact", () => {
     const html = homePage(origin);
     expect(html).toContain(".home-grid{grid-template-columns:repeat(2,minmax(0,1fr))");
     expect(html).toContain("-webkit-line-clamp:2;line-clamp:2");
-    const descs = [...html.matchAll(/<span class="tool-desc">([^<]*)<\/span>/g)].map((m) => m[1]);
+    const descs = [...html.matchAll(/"desc":"([^"]*)"/g)].map((m) => m[1]);
     expect(descs.length).toBeGreaterThan(10);
     for (const desc of descs) expect(desc.length).toBeLessThanOrEqual(63);
   });

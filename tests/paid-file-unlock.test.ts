@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock,
@@ -8,6 +9,10 @@ import { PAYMENT_RECEIVED_SELECTOR, PAYMENT_TEST_FIXTURES } from "../src/payment
 import { webCatalog } from "../src/app-catalog";
 import { appPage } from "../src/app-page";
 import type { AuthContext, Env } from "../src/types";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 // Simulated paid E2E: fake addresses, in-memory SQLite as D1, injected
 // receipt fetcher. No RPC, no funds, no mainnet.
@@ -20,7 +25,6 @@ const sqliteSpecifier = "node:sqlite";
 const fsSpecifier = "node:fs";
 const pathSpecifier = "node:path";
 const { DatabaseSync } = (await import(sqliteSpecifier)) as any;
-const { readFileSync } = (await import(fsSpecifier)) as any;
 const { join } = (await import(pathSpecifier)) as any;
 declare const process: { cwd(): string };
 
@@ -319,7 +323,7 @@ describe("paid file unlock", () => {
     expect(card).toBeTruthy();
     expect(card.runMode).toBe("panel");
     expect(card.description).toContain("key escrow");
-    const page = appPage(ORIGIN);
+    const page = appPage(ORIGIN) + APP_CLIENT_JS;
     expect(page).toContain("paid_file_unlock");
     expect(page).toContain("/api/paid-file-unlocks");
     expect(page).toContain("List my file unlocks");
