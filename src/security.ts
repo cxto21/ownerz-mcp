@@ -67,6 +67,9 @@ export const RATE_LIMIT_POLICIES = {
   wallet_verify_per_ip: { scope: "wallet_verify:ip", limit: 30, windowSeconds: 600 },
   wallet_verify_per_wallet: { scope: "wallet_verify:wallet", limit: 15, windowSeconds: 600 },
   telegram_setup_per_ip: { scope: "telegram_setup:ip", limit: 6, windowSeconds: 3600 },
+  media_edit_create_per_account: { scope: "media_edit_create:account", limit: 30, windowSeconds: 3600 },
+  media_edit_poll_per_account: { scope: "media_edit_poll:account", limit: 240, windowSeconds: 60 },
+  media_edit_bearer_per_ip: { scope: "media_edit_bearer:ip", limit: 60, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type RateLimitPolicyName = keyof typeof RATE_LIMIT_POLICIES;
