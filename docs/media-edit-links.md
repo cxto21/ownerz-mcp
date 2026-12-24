@@ -46,3 +46,18 @@ Studio.
   presets; unknown fields and out-of-range values are rejected.
 - Expired, cancelled, and completed links cannot be reused. Terminal
   rows are deleted after 7 days.
+
+## My edits
+
+Media Studio is a sidebar/workspace entry (including the mobile
+drawer); the top navbar is unchanged. The My edits section lists, for
+the signed-in account on the selected network, paginated 10 at a time:
+
+- agent-prepared edit links with status and completion metadata;
+- saved Media Studio unlock listings (marked
+  `Created in Ownerz Media Studio` at save time, plus any unlock a
+  completed edit task saved), via `GET /api/media-edits`;
+- recent local exports from this browser only: metadata (name, type,
+  size, SHA-256, unlock link when saved), capped at 20, removable per
+  item or cleared at once. No media or thumbnails are stored or
+  uploaded for the local list.
