@@ -18,6 +18,7 @@ import { OwnerzError, type AuthContext, type Env } from "./types";
 export const MEDIA_EDIT_LINK_DEFAULT_TTL_SECONDS = 60 * 60;
 export const MEDIA_EDIT_LINK_MAX_TTL_SECONDS = 24 * 60 * 60;
 export const MEDIA_EDIT_LINK_MAX_PENDING_PER_ACCOUNT = 10;
+export const MEDIA_STUDIO_UNLOCK_DESCRIPTION = "Created in Ownerz Media Studio";
 
 const now = () => Math.floor(Date.now() / 1000);
 const ID_RE = /^medit_[A-Za-z0-9_-]{16,64}$/;
@@ -468,6 +469,73 @@ export async function getMediaEditLinkStatus(
     throw new OwnerzError("media_edit_link_not_found", "Media edit link not found.", 404);
   }
   return publicStatus(row, origin);
+}
+
+/**
+ * My edits: the signed-in account's agent-prepared edit links plus its
+ * saved Media Studio unlock listings, one network at a time, bounded
+ * and paginated per source. Saved listings are the ones Media Studio
+ * marked at creation, plus any unlock a completed edit task saved.
+ * Local recent exports never reach the server; the page merges those
+ * from this browser only.
+ */
+export async function listMyMediaEdits(
+  env: Env, auth: AuthContext, origin: string,
+  limitInput?: unknown, offsetInput?: unknown,
+) {
+  const limit = Math.min(20, Math.max(1, Math.floor(Number(limitInput) || 10)));
+  const offset = Math.min(200, Math.max(0, Math.floor(Number(offsetInput) || 0)));
+  const network = authNetwork(auth);
+  // Lazily expire this account's stale links so statuses are truthful.
+  await env.DB.prepare(
+    `UPDATE media_edit_links SET status = 'expired', updated_at = ?
+      WHERE account_id = ? AND network = ? AND status IN ('pending','opened')
+        AND expires_at <= ?`,
+  ).bind(now(), auth.accountId, network, now()).run().catch(() => null);
+  const linkRows = await env.DB.prepare(
+    `SELECT * FROM media_edit_links WHERE account_id = ? AND network = ?
+      ORDER BY updated_at DESC, created_at DESC, rowid DESC LIMIT ? OFFSET ?`,
+  ).bind(auth.accountId, network, limit + 1, offset).all<Row>();
+  const links = linkRows.results.slice(0, limit).map((row) => publicStatus(row, origin));
+  let saved: Record<string, unknown>[] = [];
+  let savedHasMore = false;
+  try {
+    const savedRows = await env.DB.prepare(
+      `SELECT id, title, plaintext_size, visibility, expires_at, created_at,
+              downloads, sales_count, file_sha256
+         FROM paid_file_unlocks
+        WHERE seller_account_id = ? AND network = ?
+          AND (description = ? OR id IN (
+            SELECT json_extract(result_json, '$.unlock_id') FROM media_edit_links
+             WHERE account_id = ? AND network = ? AND result_json IS NOT NULL))
+        ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    ).bind(auth.accountId, network, MEDIA_STUDIO_UNLOCK_DESCRIPTION,
+      auth.accountId, network, limit + 1, offset).all<Row>();
+    savedHasMore = savedRows.results.length > limit;
+    saved = savedRows.results.slice(0, limit).map((row) => ({
+      unlock_id: String(row.id),
+      url: `${origin}/unlock/${String(row.id)}`,
+      title: String(row.title),
+      plaintext_size: Number(row.plaintext_size),
+      visibility: String(row.visibility ?? "unlisted"),
+      status: Number(row.expires_at) <= now() ? "expired" : "active",
+      expires_at: Number(row.expires_at),
+      created_at: Number(row.created_at),
+      downloads: Number(row.downloads ?? 0),
+      sales_count: Number(row.sales_count ?? 0),
+      file_sha256: row.file_sha256 ? String(row.file_sha256) : null,
+    }));
+  } catch { /* unlock table absent in unit fixtures: links still list */ }
+  return {
+    network,
+    limit,
+    offset,
+    agent_edit_links: links,
+    agent_edit_links_has_more: linkRows.results.length > limit,
+    saved_unlocks: saved,
+    saved_unlocks_has_more: savedHasMore,
+    local_recent_note: "Recent local exports are stored only in this browser (metadata, no media or thumbnails) and merged by the Media Studio page.",
+  };
 }
 
 export async function cancelMediaEditLink(
