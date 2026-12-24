@@ -37,7 +37,7 @@ export const CHANNEL_MEMBER_ROLES = ["owner", "admin", "member", "read_only"] as
 export const CHANNEL_IDENTITY_MODES = ["anonymous_alias", "wallet_pseudonym", "verified_username"] as const;
 export type ChannelIdentityMode = typeof CHANNEL_IDENTITY_MODES[number];
 export const CHANNEL_IDENTITY_NOTE =
-  "Identity modes: anonymous alias is explicitly unverified; wallet pseudonym is a stable member fingerprint/short ID bound to the wallet account; verified @username requires the registered username proof (ML-DSA-44 too for dual credentials). Display names are unique per room with confusable-name blocking, the owner can assign/lock a name at approval, and every message is server-stamped from the member credential, so an alias cannot be spoofed or changed mid-room.";
+  "Identity modes: anonymous alias is explicitly unverified; wallet pseudonym is a stable member fingerprint/short ID bound to the wallet account; verified @username requires the registered username proof (ML-DSA-44 too for dual credentials). Display names may repeat: identity is the credential, fingerprint, or verified @username shown beside the name. Only impersonating a verified @username or owner/admin reserved labels is blocked; similar names warn at approval. The owner can assign/lock a name optionally, and every message is server-stamped from the member credential.";
 export type ChannelMemberRole = typeof CHANNEL_MEMBER_ROLES[number];
 const MAX_MEMBERS = 50;
 const MAX_INVITES_ACTIVE = 50;
@@ -143,11 +143,40 @@ export function displayNameKey(name: string): string {
 function cleanDisplayName(value: unknown): string {
   if (typeof value !== "string") throw new OwnerzError("invalid_display_name", "display_name is required for an anonymous alias");
   const name = value.trim().replace(/\s+/g, " ");
+  // Hard blocks only: reserved role labels and @handle shape (that is
+  // reserved for verified @username identity). Ordinary names may
+  // repeat; similar names only warn at approval.
   if (name.length < 2 || name.length > 32 || /[\u0000-\u001f\u007f<>]/.test(name)
-      || /^(owner|admin|support|system|official|moderator)$/i.test(name)) {
-    throw new OwnerzError("invalid_display_name", "Display name must be 2-32 characters and cannot impersonate Ownerz/owner/admin roles");
+      || name.startsWith("@")
+      || ["owner", "admin", "support", "system", "official", "moderator", "ownerz"]
+        .includes(displayNameKey(name))) {
+    throw new OwnerzError("invalid_display_name", "Display name must be 2-32 characters and cannot impersonate a verified @username or owner/admin reserved labels");
   }
   return name;
+}
+
+/** Block exact impersonation of a verified @username or an owner/admin
+ *  member's name in this room. Repeats/similar names are allowed and
+ *  surface as approval warnings instead. */
+async function assertNotImpersonating(
+  env: Env, channelId: string, nameKey: string, exceptAccountId = "", exceptId = "",
+) {
+  const rows = await env.DB.prepare(
+    `SELECT id, account_id, role, display_name, display_name_key, username, identity_mode
+       FROM private_channel_acl_members
+      WHERE channel_id=? AND status NOT IN ('revoked','rejected') LIMIT 50`,
+  ).bind(channelId).all<Record<string, unknown>>();
+  for (const r of rows.results) {
+    if (String(r.id) === exceptId || (exceptAccountId && String(r.account_id) === exceptAccountId)) continue;
+    const verifiedKey = r.identity_mode === "verified_username" && r.username
+      ? displayNameKey(`@${String(r.username)}`) : null;
+    const privileged = r.role === "owner" || r.role === "admin";
+    if ((verifiedKey && verifiedKey === nameKey)
+        || (privileged && String(r.display_name_key ?? "") === nameKey)) {
+      throw new OwnerzError("display_name_impersonation",
+        "That name impersonates a verified @username or owner/admin identity in this room; choose another.", 409);
+    }
+  }
 }
 function editDistance(a: string, b: string): number {
   const dp = Array.from({length: b.length + 1}, (_, i) => i);
@@ -416,12 +445,11 @@ export async function acceptChannelMemberInvite(
   } else displayName = `Wallet ${shortId(String(key.fingerprint))}`;
   const nameKey = displayNameKey(displayName);
   const warnings = await similarNameWarnings(env, channelId, nameKey, existing ? String(existing.id) : "");
-  const clash = await env.DB.prepare(
-    "SELECT id, display_name, identity_mode FROM private_channel_acl_members WHERE channel_id=? AND display_name_key=? AND status NOT IN ('revoked','rejected') AND account_id<>?",
-  ).bind(channelId, nameKey, auth.accountId).first<Record<string, unknown>>();
-  if (clash) {
-    throw new OwnerzError("display_name_taken",
-      `Display name "${displayName}" is already used or confusable with "${String(clash.display_name)}" in this room; choose another.`, 409);
+  // Names may repeat. Only exact impersonation of a verified
+  // @username / owner/admin identity is blocked; repeats and similar
+  // names reach the owner as approval warnings.
+  if (identityMode !== "verified_username") {
+    await assertNotImpersonating(env, channelId, nameKey, auth.accountId);
   }
   const count = await env.DB.prepare(
     "SELECT COUNT(*) AS n FROM private_channel_acl_members WHERE channel_id=? AND status IN ('active','pending_key','pending_approval')",
@@ -450,7 +478,7 @@ export async function acceptChannelMemberInvite(
   const status = invite.wrapped_epoch_envelope && autoApproved ? "active"
     : autoApproved ? "pending_key" : "pending_approval";
   const ts = now();
-  try {
+  {
     await env.DB.prepare(
       `INSERT INTO private_channel_acl_members
          (id, channel_id, account_id, network, role, status, public_key, fingerprint,
@@ -468,8 +496,6 @@ export async function acceptChannelMemberInvite(
       String(key.public_key), String(key.fingerprint), identityMode, displayName, nameKey,
       username, String(invite.id), ts, ts,
       input.member_expires_at ? Math.min(Number(input.member_expires_at), Number(row.expires_at)) : null, ts).run();
-  } catch {
-    throw new OwnerzError("display_name_taken", "Display name was just claimed in this room; choose another", 409);
   }
   if (status === "active" && invite.wrapped_epoch_envelope) {
     const validated = validateWrap(JSON.parse(String(invite.wrapped_epoch_envelope)), String(key.fingerprint));
@@ -850,10 +876,11 @@ export async function decideChannelMemberClaim(
     displayName = cleanDisplayName(input.display_name);
     locked = input.lock_display_name !== false;
     const key = displayNameKey(displayName);
-    const clash = await env.DB.prepare(
-      "SELECT id FROM private_channel_acl_members WHERE channel_id=? AND display_name_key=? AND id<>? AND status NOT IN ('revoked','rejected')",
-    ).bind(channelId, key, String(target.id)).first();
-    if (clash) throw new OwnerzError("display_name_taken", "Assigned display name is used/confusable in this room", 409);
+    // Owner may assign/lock any ordinary name, repeats included; only
+    // impersonating a verified @username / owner/admin identity blocks.
+    if (target.identity_mode !== "verified_username") {
+      await assertNotImpersonating(env, channelId, key, "", String(target.id));
+    }
     await env.DB.prepare(
       "UPDATE private_channel_acl_members SET display_name=?, display_name_key=?, display_name_locked=? WHERE id=?",
     ).bind(displayName, key, locked ? 1 : 0, String(target.id)).run();
@@ -935,10 +962,9 @@ export async function verifyChannelMemberIdentity(
   const proof = await verifyUsernameProof(userRow, message, input);
   const displayName = `@${username}`;
   const key = displayNameKey(displayName);
-  const clash = await env.DB.prepare(
-    "SELECT id FROM private_channel_acl_members WHERE channel_id=? AND display_name_key=? AND id<>? AND status NOT IN ('revoked','rejected')",
-  ).bind(channelId, key, String(acl.id)).first();
-  if (clash) throw new OwnerzError("display_name_taken", `@${username} display name already present in this room`, 409);
+  // A repeat/similar unverified name does not block the verified
+  // identity; identity_label beside the name distinguishes them and
+  // approval warnings surface the similarity.
   await env.DB.batch([
     env.DB.prepare("DELETE FROM private_channel_identity_challenges WHERE id=?").bind(String(challenge.id)),
     env.DB.prepare(
