@@ -24,6 +24,7 @@ class FakeDb {
   messages: Row[] = [];
   ledger: Row[] = [];
   balances = new Map<string, { available: number; reserved: number; spent: number }>();
+  buckets = new Map<string, number>();
 
   setBalance(accountId: string, available: number, network = "starknet-sepolia") {
     this.balances.set(`${accountId}|${network}`, { available, reserved: 0, spent: 0 });
@@ -135,6 +136,11 @@ class FakeDb {
               const row = db.balanceRow(account_id, network);
               row.available += back;
               row.spent = Math.max(0, row.spent - credits);
+            } else if (sql.includes("UPDATE rate_limit_buckets")) {
+              const [credits, , scope, subject, since] = args as [number, number, string, string, number];
+              const key = `${scope}|${subject}|${since}`;
+              if (db.buckets.has(key)) db.buckets.set(key, Math.max(0, db.buckets.get(key)! - Number(credits)));
+              else changes = 0;
             } else if (sql.includes("ledger_entries")) {
               const [id, account_id, kind, amount, reference, created_at, network] = args;
               if (db.ledger.some((e) => e.network === network && e.kind === kind
@@ -151,6 +157,15 @@ class FakeDb {
             return { success: true, meta: { changes } };
           },
           async first<T>() {
+            if (sql.includes("INSERT INTO rate_limit_buckets")) {
+              const [scope, subject, since, seed, , observed, credits, , , limit] =
+                args as [string, string, number, number, number, number, number, number, number, number];
+              const key = `${scope}|${subject}|${since}`;
+              const next = Math.max(db.buckets.get(key) ?? 0, Number(observed)) + Number(credits);
+              if (next > Number(limit)) return null as T;
+              db.buckets.set(key, db.buckets.has(key) ? next : Number(seed));
+              return { count: db.buckets.get(key) } as T;
+            }
             if (sql.includes("SUM(-amount_credits)")) {
               const [network, since, account_id] = args as [string, number, string?];
               const total = db.ledger
