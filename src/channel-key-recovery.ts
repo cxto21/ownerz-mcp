@@ -157,6 +157,16 @@ function recoveryKeyView(row: Record<string, unknown> | null, envelopeCount = 0)
   };
 }
 
+
+async function secretStorageCount(env: Env, accountId: string, network: string): Promise<number> {
+  try {
+    const row = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM secret_storage_items WHERE account_id = ? AND network = ? AND deleted_at IS NULL AND expires_at > ?",
+    ).bind(accountId, network, now()).first<Record<string, unknown>>();
+    return Number(row?.n ?? 0);
+  } catch { return 0; }
+}
+
 export async function getChannelRecoveryKey(env: Env, auth: AuthContext) {
   if (!await recoveryTablesReady(env)) {
     return { registered: false, available: false, note: CHANNEL_RECOVERY_NOTE, limits: CHANNEL_RECOVERY_LIMITS };
@@ -218,9 +228,10 @@ export async function registerChannelRecoveryKey(
     const count = await env.DB.prepare(
       "SELECT COUNT(*) AS n FROM private_channel_key_envelopes WHERE account_id = ? AND network = ? AND expires_at > ?",
     ).bind(auth.accountId, network, now()).first<Record<string, unknown>>();
-    if (Number(count?.n ?? 0) > 0 && input.confirm_rotate !== true) {
+    const sealed = Number(count?.n ?? 0) + await secretStorageCount(env, auth.accountId, network);
+    if (sealed > 0 && input.confirm_rotate !== true) {
       throw new OwnerzError("recovery_key_rotation_needs_confirm",
-        `${Number(count?.n)} saved channel envelope(s) are sealed to the current recovery key. Rotating orphans them unless you re-save each chat from its full link. Resend with confirm_rotate: true only if you accept that.`, 409);
+        `${sealed} saved envelope(s) (channel recovery and Secret Storage) are sealed to the current recovery key. Rotating orphans them unless you re-save each one. Resend with confirm_rotate: true only if you accept that.`, 409);
     }
   }
   const ts = now();
@@ -247,13 +258,21 @@ export async function deleteChannelRecoveryKey(env: Env, auth: AuthContext) {
   const envelopes = await env.DB.prepare(
     "DELETE FROM private_channel_key_envelopes WHERE account_id = ? AND network = ?",
   ).bind(auth.accountId, network).run();
+  let secretStorageDeleted = 0;
+  try {
+    const stored = await env.DB.prepare(
+      "DELETE FROM secret_storage_items WHERE account_id = ? AND network = ?",
+    ).bind(auth.accountId, network).run();
+    secretStorageDeleted = Number(stored.meta.changes ?? 0);
+  } catch { /* table not migrated yet */ }
   const key = await env.DB.prepare(
     "DELETE FROM account_channel_recovery_keys WHERE account_id = ? AND network = ?",
   ).bind(auth.accountId, network).run();
   return {
     deleted: Boolean(key.meta.changes),
     envelopes_deleted: Number(envelopes.meta.changes ?? 0),
-    note: "Recovery key and its channel envelopes are deleted. Chats open only from their full #k= link after this.",
+    secret_storage_deleted: secretStorageDeleted,
+    note: "Recovery key, its channel envelopes and Secret Storage items are deleted. Chats open only from their full #k= link after this.",
   };
 }
 
