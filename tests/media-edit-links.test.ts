@@ -307,10 +307,11 @@ describe("media edit link flow", () => {
     expect(page2.agent_edit_links[0].title).toBe("Task 0");
   });
 
-  it("media studio is in the sidebar and my edits is on the page", () => {
+  it("media studio stays out of the sidebar and my edits is on the page", () => {
     const nav = navbarHtml("/media-studio");
-    expect(nav).toContain('href="/media-studio"');
-    expect(nav).toContain("Media Studio");
+    const sidebar = nav.slice(nav.indexOf('class="ownerz-sidebar"'), nav.indexOf("ownerz-bottomnav"));
+    expect(sidebar).not.toContain('href="/media-studio"');
+    expect(sidebar).not.toContain(">Media Studio</a>");
     const html = mediaStudioPage() + readFileSync(join(process.cwd(), "src", "media-studio-client.js"), "utf8");
     expect(html).toContain("My edits");
     expect(html).toContain("Agent-prepared tasks");

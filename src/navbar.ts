@@ -2,8 +2,9 @@ import { DESIGN_SYSTEM_CSS } from "./design-system";
 import { NETWORK_VIEW_CSS, NETWORK_VIEW_SCRIPT } from "./network-view";
 
 // Layer rule: navbar is product navigation only. Capabilities such as
-// payment links and soulbound badges are tools in the /app catalog, never
-// navbar items. The private agent (/agent) and private chats (/chats)
+// payment links, soulbound badges, Media Studio, Secret Vault and Blind
+// Relay are tools in the /app catalog, never navbar or sidebar items.
+// The private agent (/agent) and private chats (/chats)
 // are conversational workspaces with their own subroutes and sidebar
 // entries, so past sessions stay navigable outside the catalog popup.
 // Single shared navbar for every Ownerz route. Identical logo, links and
@@ -135,12 +136,9 @@ const SIDEBAR_LINKS = [
   ["/app", "Catalog"],
   ["/agent", "Private agent"],
   ["/chats", "Private chats"],
-  ["/vault", "Secret Vault"],
   ["/projects", "Project Memory"],
-  ["/media-studio", "Media Studio"],
   ["/expiring", "Expiry Center"],
   ["/marketplace", "Marketplace"],
-  ["/blind-relay", "Blind Relay"],
   ["/trade", "Trade room"],
   ["/season-1", "Season 1"],
   ["/agents", "Agents · ERC-8004"],

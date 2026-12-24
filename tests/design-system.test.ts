@@ -159,8 +159,15 @@ describe("original Ownerz design system", () => {
     // Regression: nth-child(n+7) hid Agents/Tools/etc on desktop only.
     expect(DESIGN_SYSTEM_CSS).not.toContain("nth-child(n+7)");
     const nav = navbarHtml("/");
-    for (const label of ["Catalog", "Private agent", "Private chats", "Secret Vault", "Season 1", "Agents · ERC-8004", "Tools · ERC-8257", "Free tools", "Pricing", "Developers", "Status", "Support"]) {
+    for (const label of ["Catalog", "Private agent", "Private chats", "Project Memory", "Expiry Center", "Marketplace", "Season 1", "Agents · ERC-8004", "Tools · ERC-8257", "Free tools", "Pricing", "Developers", "Status", "Support"]) {
       expect(nav).toContain(">" + label + "</a>");
+    const sidebar = nav.slice(nav.indexOf('class="ownerz-sidebar"'), nav.indexOf("ownerz-bottomnav"));
+    for (const label of ["Media Studio", "Secret Vault", "Blind Relay"]) {
+      expect(sidebar).not.toContain(">" + label + "</a>");
+    }
+    for (const href of ["/media-studio", "/vault", "/blind-relay"]) {
+      expect(sidebar).not.toContain('href="' + href + '"');
+    }
     const bottom = nav.slice(nav.indexOf("ownerz-bottomnav"));
     expect(bottom.indexOf("Menu")).toBeLessThan(bottom.indexOf("Catalog"));
     expect(nav).toContain('id="navConnect">Connect wallet</button>');
