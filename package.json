@@ -1,6 +1,6 @@
 {
   "name": "ownerz-mcp",
-  "version": "0.33.3",
+  "version": "0.33.5",
   "private": false,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Private tools for agents: source-available MCP server, HTTP API, and local Ownerz Private Brain agent for sensitive documents and user-owned Proton Drive vaults.",
@@ -29,7 +29,7 @@
     "deploy:preview": "wrangler deploy --env preview",
     "build:vault": "esbuild src/browser/secret-vault-entry.ts --bundle --minify --format=iife --platform=browser --target=es2022 --outfile=/tmp/ownerz-secret-vault.js && python3 scripts/embed-secret-vault-bundle.py",
     "build:blind-relay": "esbuild src/browser/blind-relay-entry.ts --bundle --minify --format=iife --platform=browser --target=es2022 --outfile=/tmp/ownerz-blind-relay.js && python3 scripts/embed-blind-relay-bundle.py",
-    "test:packages": "node --test packages/ownerz-miniapp/test/*.test.mjs"
+    "test:packages": "npm --prefix packages/ownerz-sdk test && npm --prefix packages/ownerz-browser test && node --test packages/ownerz-miniapp/test/*.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
