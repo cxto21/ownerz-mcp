@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { appPage } from "../src/app-page";
 import { DOWNLOAD_CLIENT_JS } from "../src/download-client";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 // Ethan's 2026-12-21 suspicion from inside the Ready X in-app browser:
 // file downloads may not work there. All three download surfaces used a
@@ -98,13 +102,13 @@ describe("file downloads in mobile / in-app browsers", () => {
   });
 
   it("all three download surfaces use the shared helper, none fire detached blob clicks", () => {
-    for (const file of ["src/app-page.ts", "src/paid-file-unlock.ts", "src/private-channels.ts"]) {
+    for (const file of ["src/app-client.js", "src/paid-file-unlock.ts", "src/channel-client.js"]) {
       const source = readFileSync(file, "utf8");
-      expect(source, file).toContain("DOWNLOAD_CLIENT_JS");
+      if (!file.endsWith("-client.js")) expect(source, file).toContain("DOWNLOAD_CLIENT_JS");
       expect(source, file).toContain("ownerzSaveBlob");
       expect(source, file).not.toMatch(/setTimeout\(\(\) ?=> ?URL\.revokeObjectURL\(a\.href\), ?5000\)/);
     }
-    const app = appPage("https://ownerz.example");
+    const app = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(app).toContain('id="downloadMount"');
     expect(app).toContain("ownerzSaveBlob(blob, download.name");
     // A stale save link must not survive a tool switch / new result.
