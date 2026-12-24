@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.33.7 - 2026-12-24
+
+- Fixed: Media Studio Export photo now downloads the edited file immediately (PNG/JPEG/WebP with filters, crop and resize applied) instead of only setting an internal result behind a separate Download button. The button shows Exporting state, errors are reported in place, the filename follows the real encoded type when a browser cannot encode the requested format (Safari WebP), and the download anchor/object URL survive mobile Safari/Chrome. Save-unlock agent edit tasks still return via Save encrypted, not as a download.
+- Fixed: Media Studio Open media is a compact 52px single row on desktop and intermediate screens (icon, label, small formats, integrated file status and Browse), with camera actions beside it where they fit. Phones keep a compact dropzone with formats wrapping to at most two lines and no overlap. The viewport app shell and preview height are preserved, with the reclaimed space going to the preview.
+
 ## v0.33.6 - 2026-12-24
 
 - Media Studio is now a viewport app shell on tablet and desktop: the

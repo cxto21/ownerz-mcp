@@ -2016,7 +2016,7 @@ ${CHANNEL_MEMBER_CLIENT_JS}
 ${BRAMBLE_CLIENT_JS}
 ${DOWNLOAD_CLIENT_JS}
 </script>
-<script src="/assets/channel.js?v=0.33.6"></script>${footerHtml()}</body></html>`;
+<script src="/assets/channel.js?v=0.33.7"></script>${footerHtml()}</body></html>`;
 }
 
 // Token-gate clearance challenge/verify. The challenge binds channel +
