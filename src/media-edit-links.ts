@@ -29,8 +29,20 @@ const SHA256_RE = /^[a-f0-9]{64}$/;
 export type MediaKind = "photo" | "video" | "audio";
 export type MediaReturnMode = "download" | "save_unlock";
 
+export type MediaEditOperation =
+  | "edit" | "filter" | "crop" | "resize_compress" | "convert"
+  | "watermark" | "blur_region" | "trim"
+  | "normalize" | "mute" | "speed" | "extract_poster" | "extract_audio";
 export interface MediaEditPreset {
-  operation?: "edit" | "extract_poster" | "extract_audio";
+  operation?: MediaEditOperation;
+  quality?: number;
+  watermark_text?: string;
+  blur_x_percent?: number;
+  blur_y_percent?: number;
+  blur_width_percent?: number;
+  blur_height_percent?: number;
+  video_width?: number;
+  video_bitrate_kbps?: number;
   filter?: string;
   trim_start_seconds?: number;
   trim_end_seconds?: number;
@@ -69,6 +81,9 @@ const PRESET_KEYS = new Set([
   "mute", "volume", "speed", "export_format", "retention_days",
   "rotate_degrees", "flip", "resize_width", "crop_percent", "gain",
   "fade_in_seconds", "fade_out_seconds", "reverse", "normalize",
+  "quality", "watermark_text", "blur_x_percent", "blur_y_percent",
+  "blur_width_percent", "blur_height_percent", "video_width",
+  "video_bitrate_kbps",
 ]);
 
 const FILTERS: Record<MediaKind, string[]> = {
@@ -167,13 +182,17 @@ export function validateMediaEditLinkInput(
   const preset: MediaEditPreset = {};
 
   const operation = p.operation ?? "edit";
-  if (operation !== "edit" && operation !== "extract_poster" && operation !== "extract_audio") {
-    fail("preset.operation must be edit, extract_poster, or extract_audio.");
+  const OPERATIONS: Record<MediaKind, string[]> = {
+    photo: ["edit", "filter", "crop", "resize_compress", "convert",
+      "watermark", "blur_region"],
+    video: ["edit", "filter", "trim", "mute", "speed", "resize_compress",
+      "convert", "extract_poster", "extract_audio"],
+    audio: ["edit", "trim", "normalize", "convert"],
+  };
+  if (typeof operation !== "string" || !OPERATIONS[kind].includes(operation)) {
+    fail(`preset.operation for ${kind} must be one of: ${OPERATIONS[kind].join(", ")}.`);
   }
-  if (operation !== "edit" && kind !== "video") {
-    fail("preset.operation extract_poster/extract_audio is only for video.");
-  }
-  if (operation !== "edit") preset.operation = operation;
+  if (operation !== "edit") preset.operation = operation as MediaEditOperation;
 
   if (p.filter !== undefined) {
     if (typeof p.filter !== "string" || !FILTERS[kind].includes(p.filter)) {
@@ -255,6 +274,40 @@ export function validateMediaEditLinkInput(
     || reverse !== undefined || normalize !== undefined) && kind !== "audio") {
     fail("Gain/fade/reverse/normalize settings are only for audio.");
   }
+  const quality = boundedNumber(p.quality, "preset.quality", 10, 100);
+  if (quality !== undefined && kind !== "photo") {
+    fail("preset.quality is only for photo export.");
+  }
+  if (quality !== undefined) preset.quality = Math.round(quality);
+  const watermark = plainText(p.watermark_text, "preset.watermark_text", 60);
+  if (watermark !== undefined && kind !== "photo") {
+    fail("preset.watermark_text is only for photo.");
+  }
+  if (watermark !== undefined) preset.watermark_text = watermark;
+  const blurX = boundedNumber(p.blur_x_percent, "preset.blur_x_percent", 0, 95);
+  const blurY = boundedNumber(p.blur_y_percent, "preset.blur_y_percent", 0, 95);
+  const blurW = boundedNumber(p.blur_width_percent, "preset.blur_width_percent", 1, 100);
+  const blurH = boundedNumber(p.blur_height_percent, "preset.blur_height_percent", 1, 100);
+  if ((blurX !== undefined || blurY !== undefined || blurW !== undefined
+    || blurH !== undefined) && kind !== "photo") {
+    fail("Blur region settings are only for photo.");
+  }
+  if ((blurX ?? 0) + (blurW ?? 0) > 100 || (blurY ?? 0) + (blurH ?? 0) > 100) {
+    fail("Blur region must stay inside the image (x+width and y+height at most 100 percent).");
+  }
+  if (blurX !== undefined) preset.blur_x_percent = blurX;
+  if (blurY !== undefined) preset.blur_y_percent = blurY;
+  if (blurW !== undefined) preset.blur_width_percent = blurW;
+  if (blurH !== undefined) preset.blur_height_percent = blurH;
+  const videoWidth = boundedNumber(p.video_width, "preset.video_width", 160, 3840);
+  const videoBitrate = boundedNumber(
+    p.video_bitrate_kbps, "preset.video_bitrate_kbps", 200, 20000);
+  if ((videoWidth !== undefined || videoBitrate !== undefined) && kind !== "video") {
+    fail("preset.video_width/video_bitrate_kbps are only for video.");
+  }
+  if (videoWidth !== undefined) preset.video_width = Math.round(videoWidth);
+  if (videoBitrate !== undefined) preset.video_bitrate_kbps = Math.round(videoBitrate);
+
   if (gain !== undefined) preset.gain = gain;
   if (fadeIn !== undefined) preset.fade_in_seconds = fadeIn;
   if (fadeOut !== undefined) preset.fade_out_seconds = fadeOut;
