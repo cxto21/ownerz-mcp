@@ -13,6 +13,20 @@ saving or selling uses encrypted storage priced by size x retention, quoted befo
 <p class="small caps">Caps: photo 10 MiB / 40 MP · video 50 MiB / 5 min (record max 60s) · audio 25 MiB / 5 min · save up to 5 MiB.
 Exports: photo PNG/JPEG/WebP · video WebM (browser codec; no fake MP4) · audio WAV.</p>
 
+<section id="editTask" aria-label="Agent-prepared edit task" hidden>
+<h2>Agent-prepared edit task</h2>
+<p id="editTaskTitle" class="status" role="status"></p>
+<p id="editTaskInstructions"></p>
+<p id="editTaskMeta" class="small"></p>
+<p class="small">This is a bearer link: share it like a key. It expires, and completes once.
+Ownerz and your agent cannot see your camera, microphone, or file. They receive metadata
+only when you finish, plus the unlock link if you choose to save one. You can change every setting.</p>
+<div class="row">
+<button type="button" id="editTaskCancel" class="secondary">Cancel this task</button>
+</div>
+<p id="editTaskStatus" class="status" role="status"></p>
+</section>
+
 <section aria-label="Capture">
 <h2>1. Capture or open</h2>
 <div class="row">
@@ -133,7 +147,7 @@ const MEDIA_STUDIO_JS = String.raw`
 var $=function(id){return document.getElementById(id)};
 var state={stream:null,recorder:null,chunks:[],recKind:null,recStart:0,timerInt:null,
   file:null,detected:null,result:null,resultName:"",photo:null,photoState:null,
-  audioBuffer:null,objectUrls:[]};
+  audioBuffer:null,objectUrls:[],editTask:null,editToken:"",editDone:false};
 function status(m){$("fileInfo").textContent=m}
 function recStatus(m){$("recState").textContent=m}
 function objUrl(blob){var u=URL.createObjectURL(blob);state.objectUrls.push(u);return u}
@@ -352,11 +366,126 @@ async function loadBlob(blob,name){
       buf.sampleRate+" Hz, "+buf.numberOfChannels+"ch. Local only.");
     setResult(blob,name);
   }
+  applyEditPreset();
 }
 function setResult(blob,name){
   state.result=blob;state.resultName=name;
   $("downloadBtn").disabled=false;updateQuote();
 }
+function editTaskStatus(m){var el=$("editTaskStatus");if(el)el.textContent=m}
+function applyEditPreset(){
+  var t=state.editTask;if(!t||!state.detected)return;
+  var p=t.preset||{};
+  if(t.title&&!$("saveTitle").value)$("saveTitle").value=t.title;
+  if(p.retention_days)$("saveDays").value=String(p.retention_days);
+  if(state.detected.kind==="image"&&t.media_kind==="photo"){
+    if(p.filter){var names={original:"Original",vivid:"Vivid",mono:"Mono",warm:"Warm",cool:"Cool",soft:"Soft"};
+      var btn=document.querySelector('[data-preset="'+names[p.filter]+'"]');if(btn)btn.click()}
+    if(p.rotate_degrees&&state.photoState){state.photoState.rotate=p.rotate_degrees;drawPhoto()}
+    if(p.flip&&state.photoState){state.photoState.flip=-1;drawPhoto()}
+    if(p.resize_width)$("resizeW").value=p.resize_width;
+    if(p.crop_percent)$("cropPct").value=p.crop_percent;
+    if(p.export_format)$("photoFmt").value="image/"+p.export_format;
+    drawPhoto();
+  }else if(state.detected.kind==="video"&&t.media_kind==="video"){
+    if(p.trim_start_seconds!==undefined)$("vStart").value=p.trim_start_seconds;
+    if(p.trim_end_seconds!==undefined)$("vEnd").value=p.trim_end_seconds;
+    var filters={none:"none",mono:"grayscale(1)",sepia:"sepia(.7)",vivid:"saturate(1.6)",contrast:"contrast(1.25)"};
+    if(p.filter&&filters[p.filter]){$("vFilter").value=filters[p.filter];$("videoEl").style.filter=filters[p.filter]}
+    if(p.mute)$("vVol").value=0;else if(p.volume!==undefined)$("vVol").value=p.volume;
+    $("videoEl").volume=Number($("vVol").value);
+    if(p.speed){$("vSpeed").value=String(p.speed);$("videoEl").playbackRate=p.speed}
+    if(p.operation==="extract_poster")editTaskStatus("Preset: extract a poster frame, then download or save the result.");
+    if(p.operation==="extract_audio")editTaskStatus("Preset: extract audio as WAV, then download or save the result.");
+  }else if(state.detected.kind==="audio"&&t.media_kind==="audio"){
+    if(p.trim_start_seconds!==undefined)$("aStart").value=p.trim_start_seconds;
+    if(p.trim_end_seconds!==undefined)$("aEnd").value=p.trim_end_seconds;
+    if(p.gain!==undefined)$("aGain").value=p.gain;
+    if(p.fade_in_seconds!==undefined)$("aFadeIn").value=p.fade_in_seconds;
+    if(p.fade_out_seconds!==undefined)$("aFadeOut").value=p.fade_out_seconds;
+    if(p.speed)$("aSpeed").value=String(p.speed);
+    if(p.reverse)$("aReverse").value="1";
+    if(p.normalize)$("aNorm").value="1";
+  }
+  updateQuote();
+}
+async function collectResultMeta(){
+  var blob=state.result,name=state.resultName;
+  var checked=await inspectBlob(blob,name);
+  var plain=new Uint8Array(await blob.arrayBuffer());
+  var digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",plain)))
+    .map(function(x){return x.toString(16).padStart(2,"0")}).join("");
+  var meta={export_format:checked.detected.format==="jpg"?"jpeg":checked.detected.format,
+    detected_format:checked.detected.format,size_bytes:blob.size,sha256:digest,filename:name};
+  if(checked.detected.kind==="image"){
+    try{var bmp=await createImageBitmap(blob);meta.width=bmp.width;meta.height=bmp.height}catch(e){}
+  }else if(checked.detected.kind==="video"){
+    var v=$("videoEl");if(v.videoWidth){meta.width=v.videoWidth;meta.height=v.videoHeight}
+    if(isFinite(v.duration))meta.duration_seconds=Math.round(v.duration*1000)/1000;
+  }else if(state.audioBuffer){
+    meta.duration_seconds=Math.round(state.audioBuffer.duration*1000)/1000;
+  }
+  return meta;
+}
+async function completeEditTask(resultMode,unlock){
+  var t=state.editTask;if(!t||state.editDone)return;
+  try{
+    var meta=await collectResultMeta();
+    meta.token=state.editToken;meta.result_mode=resultMode;
+    if(unlock&&unlock.unlock_id){meta.unlock_id=unlock.unlock_id;meta.unlock_url=unlock.url}
+    var res=await fetch("/api/media-edit-links/"+encodeURIComponent(t.media_edit_link_id)+"/complete",
+      {method:"POST",credentials:"same-origin",
+       headers:{"content-type":"application/json","x-ownerz-csrf":"1"},
+       body:JSON.stringify(meta)});
+    var data=await res.json().catch(function(){return{}});
+    if(!res.ok)throw new Error(data.detail||data.error||"Completion could not be reported.");
+    state.editDone=true;
+    editTaskStatus(resultMode==="save_unlock"
+      ?"Task completed. Your agent receives the metadata and unlock link, not the media content."
+      :"Task completed as a local download. Your agent receives metadata only and does not receive the file.");
+    $("editTaskCancel").disabled=true;
+  }catch(e){editTaskStatus("Result is yours locally, but completion was not reported: "+e.message)}
+}
+async function initEditTask(){
+  var m=location.pathname.match(/^\/media-studio\/edit\/(medit_[A-Za-z0-9_-]+)$/);
+  if(!m)return;
+  var token=new URLSearchParams(location.hash.replace(/^#/, "")).get("t")||"";
+  state.editToken=token;
+  $("editTask").hidden=false;
+  if(!token){editTaskStatus("This link is missing its secret. Open the full link your agent sent, including the part after #t=.");return}
+  try{
+    var res=await fetch("/api/media-edit-links/"+encodeURIComponent(m[1])+"/open",
+      {method:"POST",credentials:"same-origin",
+       headers:{"content-type":"application/json","x-ownerz-csrf":"1"},
+       body:JSON.stringify({token:token})});
+    var data=await res.json().catch(function(){return{}});
+    if(!res.ok)throw new Error(data.detail||data.error||"This edit link is not active.");
+    state.editTask=data;
+    try{localStorage.setItem("ownerz_network_view",data.network==="starknet-mainnet"?"mainnet":"sepolia")}catch(e){}
+    if(document.body)document.body.setAttribute("data-network-view",data.network==="starknet-mainnet"?"mainnet":"sepolia");
+    $("editTaskTitle").textContent=data.title||("Edit a "+data.media_kind);
+    $("editTaskInstructions").textContent=data.instructions||"Capture or open your "+data.media_kind+", edit locally, then download or save.";
+    $("editTaskMeta").textContent="Prepared for "+data.media_kind+" · return: "+
+      (data.return_mode==="save_unlock"?"save encrypted unlock":"download locally")+
+      " · expires "+new Date(data.expires_at*1000).toLocaleString()+
+      " · network "+(data.network==="starknet-mainnet"?"Mainnet":"Sepolia testnet");
+    editTaskStatus("Task opened. Camera, microphone, and files start only when you tap.");
+    applyEditPreset();
+  }catch(e){editTaskStatus(e.message)}
+}
+$("editTaskCancel").onclick=async function(){
+  var t=state.editTask;if(!t||state.editDone)return;
+  try{
+    var res=await fetch("/api/media-edit-links/"+encodeURIComponent(t.media_edit_link_id)+"/cancel",
+      {method:"POST",credentials:"same-origin",
+       headers:{"content-type":"application/json","x-ownerz-csrf":"1"},
+       body:JSON.stringify({token:state.editToken})});
+    var data=await res.json().catch(function(){return{}});
+    if(!res.ok)throw new Error(data.detail||data.error||"Cancel failed.");
+    state.editDone=true;$("editTaskCancel").disabled=true;
+    editTaskStatus("Task cancelled. Nothing was uploaded.");
+  }catch(e){editTaskStatus(e.message)}
+};
 $("openPhoto").onchange=$("openVideo").onchange=$("openAudio").onchange=async function(e){
   var f=e.target.files[0];if(!f)return;
   try{await loadBlob(f,f.name)}catch(err){status(err.message)}
@@ -371,6 +500,7 @@ $("retakeBtn").onclick=function(){
 $("downloadBtn").onclick=function(){
   if(!state.result)return;
   var a=document.createElement("a");a.href=objUrl(state.result);a.download=state.resultName;a.click();
+  completeEditTask("download",null);
 };
 
 /* --- Photo editor --- */
@@ -618,8 +748,9 @@ $("saveBtn").onclick=async function(){
     if(!res.ok)throw new Error(data.error||data.message||("Save failed ("+res.status+"). Sign in with your wallet first if needed."));
     $("saveResult").innerHTML="Saved encrypted. Storage charged: "+data.credits_charged+
       " credits. Unlock link: <a href=\""+data.url+"\">"+data.url+"</a>";
+    await completeEditTask("save_unlock",data);
   }catch(e){$("saveResult").textContent=e.message}
   updateQuote();
 };
-listDevices();
+listDevices();initEditTask();
 `;
