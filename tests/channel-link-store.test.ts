@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { CHANNEL_LINK_STORE_JS } from "../src/channel-link-store";
 import { channelPage } from "../src/private-channels";
 import { appPage } from "../src/app-page";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 function makeStore() {
   const data = new Map<string, string>();
@@ -50,12 +55,12 @@ describe("browser-only channel link store", () => {
   });
 
   it("channel and app surfaces save on open/create and offer removal", () => {
-    const channel = channelPage("chan_abc123");
+    const channel = channelPage("chan_abc123") + CHANNEL_CLIENT_JS;
     expect(channel).toContain("ownerz_channel_links_v1");
     expect(channel).toContain("Remove cached link from this browser");
     expect(channel).toContain("Save wallet recovery");
     expect(channel).toContain("optional shortcut");
-    const app = appPage("https://ownerz.naiamstudio.com");
+    const app = appPage("https://ownerz.naiamstudio.com") + APP_CLIENT_JS;
     expect(app).toContain("ownerz_channel_links_v1");
     expect(app).toContain("Wallet recovery saved");
     expect(app).toContain("no link cached in this browser");
