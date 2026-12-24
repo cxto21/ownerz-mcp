@@ -6,6 +6,10 @@ export interface Env {
   /** Blind Relay per-account Durable Object (ciphertext-only job
    * relay); absent until the DO migration is deployed, routes 503. */
   BLIND_RELAY?: DurableObjectNamespace;
+  /** Internal ownerz-pdf Worker (service binding, no public route)
+   *  that runs unpdf/pdf.js extraction for pdf_to_text/pdf_to_markdown;
+   *  absent locally/in tests, where the parser loads directly. */
+  PDF_SERVICE?: { fetch(input: string, init?: RequestInit): Promise<Response> };
   /** Cloudflare Images binding; absent until remove_background is approved. */
   IMAGES?: {
     input(stream: ReadableStream): {
