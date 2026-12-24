@@ -104,7 +104,8 @@ CREATE TABLE IF NOT EXISTS private_channel_access_audit (
 CREATE INDEX IF NOT EXISTS idx_channel_access_audit_channel
   ON private_channel_access_audit(channel_id, created_at);
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_acl_display_name
+-- Display names may repeat; identity is credential/fingerprint/@username.
+CREATE INDEX IF NOT EXISTS idx_channel_acl_display_name
   ON private_channel_acl_members(channel_id, display_name_key)
   WHERE display_name_key IS NOT NULL AND status NOT IN ('revoked','rejected');
 CREATE INDEX IF NOT EXISTS idx_channel_acl_queue
