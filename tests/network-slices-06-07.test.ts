@@ -499,6 +499,10 @@ describe("slice 0.7 objects by network (migration 0036)", () => {
     await expect(createChannelPaymentLink(env, mainnetAuth, channelId,
       { ...memberInput, amount_usd: 5 }, ORIGIN))
       .rejects.toMatchObject({ code: "cross_network_object" });
+    // Same-network member with gate clearance can pay; the payment row
+    // binds the channel network.
+    db.prepare("UPDATE private_channel_members SET gate_cleared_until = ? WHERE id = ?")
+      .run(Math.floor(Date.now() / 1000) + 3600, member.member_id);
     const paid = await createChannelPaymentLink(env, auth, channelId,
       { ...memberInput, amount_usd: 5 }, ORIGIN) as any;
     expect(db.prepare("SELECT network FROM private_channel_payments WHERE payment_link_id=?")
