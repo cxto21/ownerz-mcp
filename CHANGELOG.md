@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.33.3 - 2026-12-24
+
+- Changed: one shared Ownerz dropdown system across the web app. Every native select (catalog tool parameters, wallet/topup, payment links, badges, private channels/agent, OAuth/Connect, tools explorer, vault, trade, projects, marketplace, media, expiry/everyday, and dynamically created selects) is progressively enhanced into an accessible listbox button+menu in the original Ownerz aesthetic (dark glass, periwinkle accent, square corners, shared chevron/hover/focus/selected/disabled states, viewport flip/clamp, keyboard arrows/Home/End/Enter/Space/Esc/typeahead). The native select remains in the DOM as the form/value/event source and no-JS fallback, visually hidden only after enhancement; gift/network/user/details menus share the same surface. Client served from KV at /assets/dropdown.js.
+- Fixed: Media Studio image deformation. Photo/video preview now uses object-fit:contain with auto height (no width:100% + max-height stretch), photo preview canvas is bounded by width and height proportionally, camera snapshot and video export scale the full frame to proportional dimensions (video resize width and bitrate now honored), and everyday video merge letterboxes mixed aspect ratios instead of stretching. Crop remains explicit only. Media Studio redesigned to the owner-chosen combination: Studio Canvas slim Photo/Video/Audio rail, large central preview and right inspector with staggered glass cards, compact top one-selector Open media dropzone (verified type routes to the correct editor, mismatch rejected, filename/size/type shown), filter filmstrip with live thumbnails below the preview, polished adjust sliders with value badges, video/audio trim timeline bars, My edits strip, and a mobile layout with preview first, filmstrip, then inspector.
+
 ## v0.33.2 - 2026-12-24
 
 - Fixed same-origin framing for the home catalog workspace overlay (`/app?embed=1` only: `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`); every other route keeps framing denied.
