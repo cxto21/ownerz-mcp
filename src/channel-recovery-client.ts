@@ -271,6 +271,99 @@ window.OwnerzChannelRecovery = (() => {
     }
     return location.origin + "/channel/" + channelId + "#k=" + plain.secret;
   }
-  return { WRAP_ALG, PQC_ALG, keyStatus, ensureKey, sealSecret, saveForChannel, openWithWallet, accessTokenFor };
+
+  // Secret Storage: opt-in BYOK keys/accesses sealed to the same
+  // recovery key. Payload plaintext exists only in this tab; Ownerz
+  // receives the envelope + metadata. Seeds/wallet keys refused here
+  // and by server attestation/label policy.
+  function assertStorablePayload(payload) {
+    const text = JSON.stringify(payload || {});
+    if (text.length > 4000) throw new Error("Secret Storage payload is too large (max ~4 KB).");
+    if (/"(seed|mnemonic|private_key|wallet_private_key|secret_key)"\s*:/.test(text)) {
+      throw new Error("Secret Storage refuses seeds and wallet private keys.");
+    }
+    return payload;
+  }
+  async function sealPayload(payload) {
+    assertStorablePayload(payload);
+    const key = await ensureKey();
+    const vault = await loadVault();
+    return vault.encryptVaultSecret(payload,
+      { ml_kem_768_public_key: key.public_key }, "pqc");
+  }
+  async function saveToSecretStorage(opts) {
+    const envelope = await sealPayload(opts.payload);
+    const body = {
+      kind: opts.kind, label: opts.label || "", provider_id: opts.provider_id || null,
+      retention_days: opts.retention_days || 30, envelope,
+      not_seed_or_wallet_key: true,
+    };
+    const quote = await api("/api/secret-storage/quote", {
+      method: "POST", body: JSON.stringify(body),
+    });
+    if (!opts.confirmed && !confirm(
+      "Save in Secret Storage? " + quote.credits + " credits for "
+      + quote.retention_days + " days (size x retention). Sealed in your browser "
+      + "to your recovery key; Ownerz stores ciphertext only and cannot read it. "
+      + "Unlock needs your wallet signature. Deleted at expiry; extend in Expiry Center.")) {
+      return { saved: false, cancelled: true, quote };
+    }
+    const saved = await api("/api/secret-storage", {
+      method: "POST", body: JSON.stringify(body),
+    });
+    return { saved: true, quote, result: saved };
+  }
+  async function listSecretStorage() {
+    return api("/api/secret-storage");
+  }
+  // Fetch ciphertext, sign once, decrypt locally. The payload returns
+  // to tab memory only; callers wipe it on switch/lock/page leave.
+  async function unlockSecretStorageItem(id) {
+    const data = await api("/api/secret-storage/" + encodeURIComponent(id) + "/envelope");
+    const recipient = await unlockPrivateKey();
+    const vault = await loadVault();
+    const plain = await vault.decryptVaultSecret(data.envelope, recipient);
+    assertStorablePayload(plain);
+    return { item: data, payload: plain };
+  }
+  async function deleteSecretStorageItem(id) {
+    return api("/api/secret-storage/" + encodeURIComponent(id), { method: "DELETE" });
+  }
+  async function extendSecretStorageItem(id, days, confirmed) {
+    const quote = await api("/api/secret-storage/" + encodeURIComponent(id) + "/extend", {
+      method: "POST", body: JSON.stringify({ days, quote_only: true }),
+    });
+    if (!confirmed && !confirm("Extend Secret Storage by " + days + " days for "
+      + quote.credits + " credits (size x retention)?")) {
+      return { extended: false, cancelled: true, quote };
+    }
+    const result = await api("/api/secret-storage/" + encodeURIComponent(id) + "/extend", {
+      method: "POST", body: JSON.stringify({ days }),
+    });
+    return { extended: true, quote, result };
+  }
+  // Per-member epoch wraps: seal the room epoch secret to one
+  // member's ML-KEM-768 public key; open own wrap after wallet sign.
+  async function sealEpochFor(publicKey, epochSecret, channelId, epoch) {
+    const vault = await loadVault();
+    return vault.encryptVaultSecret(
+      { kind: "ownerz_channel_epoch_v1", channel_id: channelId, epoch, secret: epochSecret },
+      { ml_kem_768_public_key: publicKey }, "pqc");
+  }
+  async function sealOwnEpoch(epochSecret, channelId, epoch) {
+    const key = await ensureKey();
+    return sealEpochFor(key.public_key, epochSecret, channelId, epoch);
+  }
+  async function openEpochWrap(envelope, channelId) {
+    const recipient = await unlockPrivateKey();
+    const vault = await loadVault();
+    const plain = await vault.decryptVaultSecret(envelope, recipient);
+    if (!plain || plain.kind !== "ownerz_channel_epoch_v1"
+      || plain.channel_id !== channelId || typeof plain.secret !== "string") {
+      throw new Error("Epoch wrap did not contain this room key. Ask an owner/admin to re-wrap it.");
+    }
+    return plain;
+  }
+  return { WRAP_ALG, PQC_ALG, keyStatus, ensureKey, sealSecret, saveForChannel, openWithWallet, accessTokenFor, sealPayload, saveToSecretStorage, listSecretStorage, unlockSecretStorageItem, deleteSecretStorageItem, extendSecretStorageItem, sealEpochFor, sealOwnEpoch, openEpochWrap };
 })();
 `;
