@@ -139,7 +139,7 @@ export const CHANNEL_MEMBER_CLIENT_JS = String.raw`
             const members = await api(base + "/members");
             const envelope = await window.OwnerzChannelRecovery.sealEpochFor(
               m.public_key, secret, CHANNEL_ID, members.current_epoch);
-            const assigned = prompt("Display name (locked, unique in room)", m.display_name || "");
+            const assigned = prompt("Display name (optional, locked; names may repeat)", m.display_name || "");
             const out = await api(base + "/members/" + m.member_id + "/decide", {
               decision: "approve", wrapped_epoch_envelope: envelope,
               ...(assigned ? { display_name: assigned, lock_display_name: true } : {}),
