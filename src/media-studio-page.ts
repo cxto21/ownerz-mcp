@@ -457,6 +457,6 @@ until verified payment; deleted at expiry.</p>
  .rail-btn{font-size:11.5px;padding-inline:5px}
 }
 </style>
-<script src="/assets/media-studio.js?v=0.33.7"></script>`;
+<script src="/assets/media-studio.js?v=0.33.9"></script>`;
   return pageShell("Media Studio", "/media-studio", body, { wide: true });
 }
