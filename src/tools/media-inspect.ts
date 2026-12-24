@@ -35,7 +35,7 @@ export function inspectMediaHeader(input: Record<string, unknown>) {
 
 export const mediaInspectTool: ToolModule = {
   manifest: { id: "media_inspect", family: "media", title: "Media inspect",
-    description: "Verify a media file's real type from its header bytes (a PDF renamed .mp3 is rejected), check size/duration/resolution caps, and quote encrypted storage by size x retention. Header only, free. Capture/editing is local in Media Studio; agents cannot access cameras.",
+    description: "Verify a media file's real type from its header bytes (a PDF renamed .mp3 is rejected), check size/duration/resolution caps, and quote encrypted storage by size x retention. Header only, free. Capture/editing is local in Media Studio; agents cannot access cameras; use create_media_edit_link to prepare a unique Media Studio link for a human instead.",
     taskKeywords: ["media", "inspect", "file type", "magic bytes", "mp3", "mp4", "photo", "video", "audio", "storage quote"],
     baseCredits: 0, variableUnit: "call", variableCredits: 0, execution: "hosted", availability: "live",
     privacyLevel: "processor", contentAccess: "ephemeral_plaintext", retention: "none", transport: "hybrid_tls_where_negotiated", provider: "ownerz",
