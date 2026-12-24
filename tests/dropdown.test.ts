@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { DROPDOWN_CSS, DROPDOWN_SCRIPT } from "../src/dropdown";
 import { NAVBAR_CSS, navbarHtml } from "../src/navbar";
 import { mediaStudioPage } from "../src/media-studio-page";
+import { platformConsolePage } from "../src/platform/console";
 
 const client = readFileSync(new URL("../src/dropdown-client.js", import.meta.url), "utf8");
 const mediaClient = readFileSync(new URL("../src/media-studio-client.js", import.meta.url), "utf8");
@@ -13,7 +14,7 @@ describe("shared Ownerz dropdown system", () => {
     expect(NAVBAR_CSS).toContain(".oz-dd-button");
     expect(NAVBAR_CSS).toContain(".oz-dd-menu");
     expect(NAVBAR_CSS).toContain(".gift-menu");
-    expect(navbarHtml("/")).toContain("/assets/dropdown.js?v=0.33.3");
+    expect(navbarHtml("/")).toContain("/assets/dropdown.js?v=0.33.5");
     expect(DROPDOWN_SCRIPT).toContain("defer");
     expect(DROPDOWN_CSS).toContain("border-radius:2px");
     expect(DROPDOWN_CSS).toContain("min-height:48px");
@@ -35,10 +36,20 @@ describe("shared Ownerz dropdown system", () => {
     const sources = [
       "../src/web.ts", "../src/marketplace.ts", "../src/expiry-page.ts",
       "../src/media-studio-page.ts", "../src/platform/connect.ts",
+      "../src/platform/console.ts", "../src/pages.ts",
     ].map((p) => readFileSync(new URL(p, import.meta.url), "utf8")).join("\n");
     expect(sources).toContain("<select");
     expect(readFileSync(new URL("../src/platform/connect.ts", import.meta.url), "utf8"))
       .toContain("DROPDOWN_SCRIPT");
+    // Platform console: shared navbar shell carries the enhancer, and
+    // every console selector is a native select it enhances (no
+    // generic unstyled select surface of its own).
+    const consoleHtml = platformConsolePage({ sessionState: "sepolia" });
+    expect(consoleHtml).toContain("/assets/dropdown.js?v=");
+    expect(consoleHtml).toContain(".oz-dd-button");
+    expect(consoleHtml.match(/<select/g)?.length).toBeGreaterThanOrEqual(6);
+    expect(consoleHtml).toContain('<select id="pfBillingMode"');
+    expect(consoleHtml).toContain('<select id="pfProductSelect"');
   });
 });
 
