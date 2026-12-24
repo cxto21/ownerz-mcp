@@ -71,7 +71,7 @@ import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { mountPlatform } from "./platform";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.33.1";
+const VERSION = "0.33.2";
 const app = new Hono<{ Bindings: Env }>();
 mountPlatform(app);
 
@@ -143,6 +143,13 @@ app.use("*", async (c, next) => {
   // has no body to protect, so header policy skips it.
   if (c.res.status === 101) return;
   applySecurityHeaders(c.res.headers);
+  // The home catalog embeds the workspace same-origin only. Every other
+  // route keeps frame-ancestors 'none' / X-Frame-Options DENY.
+  if (c.req.path === "/app" && new URL(c.req.url).searchParams.get("embed") === "1") {
+    c.res.headers.set("x-frame-options", "SAMEORIGIN");
+    const csp = c.res.headers.get("content-security-policy") || "";
+    c.res.headers.set("content-security-policy", csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+  }
   // Media Studio is the one surface that may use camera/microphone,
   // and only after an explicit tap in the page. Every other route
   // keeps camera=(), microphone=() from the global policy.

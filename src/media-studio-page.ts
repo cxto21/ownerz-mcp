@@ -189,6 +189,6 @@ nothing uploaded. Remove them any time.</p>
 .ms .pill{display:inline-block;border:1px solid rgba(153,176,255,.55);border-radius:2px;padding:2px 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-left:8px}
 @media(max-width:640px){.ms .row>*{flex:1 1 100%}.ms button{width:100%}}
 </style>
-<script src="/assets/media-studio.js?v=0.33.1"></script>`;
+<script src="/assets/media-studio.js?v=0.33.2"></script>`;
   return pageShell("Media Studio", "/media-studio", body);
 }

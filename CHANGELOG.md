@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.33.2 - 2026-12-24
+
+- Fixed same-origin framing for the home catalog workspace overlay (`/app?embed=1` only: `frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`); every other route keeps framing denied.
+
 ## v0.33.1 - 2026-12-24
 
 - Fixed the catalog workspace client: removed a stray closing script tag and a broken trade-room regex left by KV extraction, defined the missing DOM helper, and made session/balance rendering independent from wallet detection with timeouts and retryable error states.

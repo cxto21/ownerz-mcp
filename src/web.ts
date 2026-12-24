@@ -532,7 +532,7 @@ ${introHtml()}
 <script>${INTRO_JS}</script>
 <script>${agentPromptJs("home")}</script>
 ${turnstileSiteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ""}
-<script src="/assets/home.js?v=0.33.1"></script>
+<script src="/assets/home.js?v=0.33.2"></script>
 ${footerHtml()}
 </body>
 </html>`;
