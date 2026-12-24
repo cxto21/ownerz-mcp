@@ -11,6 +11,7 @@ import {
   PROJECT_MEMORY, projectMemoryStorageBlocks,
 } from "./project-memory";
 import { SECRET_VAULT } from "./secret-vault";
+import { extendSecretStorageItem, secretStorageExtendCredits } from "./secret-storage";
 import { everydayObjectQuote, extendEverydayObject } from "./everyday-objects";
 import { OwnerzError, type AuthContext, type Env } from "./types";
 
@@ -27,7 +28,7 @@ const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().replaceAll("-
 
 export const EXPIRY_ITEM_TYPES = [
   "marketplace_listing", "private_channel", "channel_recovery_envelope",
-  "channel_file", "secret_vault_item", "secret_vault_grant",
+  "channel_file", "secret_vault_item", "secret_vault_grant", "secret_storage_item",
   "hosted_memory", "project_memory_lot", "payment_link", "sign_link",
   "media_edit_link", "trial_credit_lot", "api_key", "oauth_grant",
   "blind_relay_job", "blind_relay_message", "trade_room",
@@ -285,6 +286,33 @@ async function collect(env: Env, auth: AuthContext, origin: string): Promise<Exp
       consequence: "Agent access ends and the wrapped grant copy is cleared. Issue a new grant if still needed.",
       action_label: "Open Vault", action_path: "/vault", extend_options_days: [],
       metadata: { scope: text(row.scope), uses: num(row.uses), max_uses: num(row.max_uses) },
+    }));
+  }
+
+// Secret Storage items (BYOK keys/accesses sealed to recovery key).
+  for (const row of await rows(env,
+    `SELECT id, kind, label, provider_id, size_bytes, retention_days, expires_at
+       FROM secret_storage_items
+      WHERE account_id = ? AND network = ? AND deleted_at IS NULL
+      ORDER BY expires_at ASC LIMIT 500`, account, network)) {
+    const expires = num(row.expires_at);
+    const options = expires > ts ? [30, 90, 365] : [];
+    add(item(ts, {
+      type: "secret_storage_item", id: String(row.id),
+      title: text(row.label, "Secret Storage item"),
+      status: expires <= ts ? "expired" : "active",
+      classification: options.length ? "extendable" : "action_required",
+      extendable: options.length > 0, expires_at: expires,
+      size_bytes: num(row.size_bytes) || null,
+      consequence: "Sealed ciphertext is deleted; the saved key/access cannot be recovered from Ownerz.",
+      action_label: "Open Secret Storage", action_path: "/vault",
+      extend_options_days: options,
+      quote_options: quoteOptions(expires, options, (days) =>
+        secretStorageExtendCredits(num(row.size_bytes, 2048), days)),
+      metadata: {
+        kind: text(row.kind), provider_id: text(row.provider_id) || null,
+        retention_days: num(row.retention_days),
+      },
     }));
   }
 
@@ -1091,6 +1119,13 @@ export async function extendExpiringItem(
       };
     } else if (type === "secret_vault_item") {
       outcome = await extendVaultItem(env, auth, id, days, credits);
+    } else if (type === "secret_storage_item") {
+      const result = await extendSecretStorageItem(env, auth, id, { days }) as Record<string, unknown>;
+      outcome = {
+        previous_expires_at: num(result.previous_expires_at, quote.previous_expires_at),
+        new_expires_at: num(result.new_expires_at, quote.new_expires_at),
+        credits_charged: num(result.credits_charged, credits),
+      };
     } else if (type === "payment_link") {
       outcome = await extendPaymentLink(env, auth, id, days);
     } else if (type === "project_memory_lot") {

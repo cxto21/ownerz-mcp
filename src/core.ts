@@ -28,11 +28,11 @@ import { OwnerzError, type AuthContext, type Env } from "./types";
 import { dailyCapFor, validateToolInput, validatedMedia, validatedMediaBytes } from "./tokenomics";
 import { fetchTranscribeMedia } from "./tools/transcribe-video";
 import { toBase64 } from "./crypto";
-import { consumeRateLimit, recordAuditEvent } from "./security";
+import { consumeRateLimit, privacyHashHex, recordAuditEvent, releaseRateLimit } from "./security";
 import { insertSplitStatement, planToolRevenueSplit } from "./tool-revenue";
 import { assertLedgerReferenceNetwork } from "./balances";
 import { assertToolAvailableOnNetwork, trialEligibleForTool } from "./tool-cost";
-import { assertRailEnabled, assertValueCaps } from "./ops-guard";
+import { assertRailEnabled, assertValueCaps, releaseValueCapReservation } from "./ops-guard";
 import {
   assertNetworkMatchesChainId,
   authNetwork,
@@ -47,11 +47,10 @@ import {
 import {
   ensureBalanceRow,
   getNetworkBalance,
-  refundReservation,
   releaseReservation,
   reserveCredits,
-  settleReservationStatement,
   syncMirrorStatement,
+  trialRestoreStatement,
 } from "./balances";
 
 /** Single debit/refund helper for every credit-spending path (Phase 0
@@ -239,12 +238,178 @@ async function createReceipt(env: Env, accountId: string, network: Network, kind
   return row ? receiptView(env, row) : null;
 }
 
+
+/**
+ * Atomic terminal transitions for job billing. One D1 batch moves
+ * ledger + balance + key cap + job status together, each statement
+ * guarded on the job still being in its pre-terminal state (or, for
+ * the recovery sweeper, terminal-without-ledger) and on this batch's
+ * own ledger row landing. A crash can therefore never leave a
+ * delivered job with credits still reserved, or a refunded job whose
+ * reservation/key spend was never returned: either the whole batch
+ * landed or the job is still recoverable by recoverStaleBillingJobs.
+ */
+async function settleJobBatch(
+  env: Env,
+  job: { jobId: string; accountId: string; network: Network; credits: number;
+    outputHash?: string; ciphertext?: string; iv?: string; resultExpiresAt?: number },
+  revenueStatement?: ReturnType<Env["DB"]["prepare"]> | null,
+): Promise<boolean> {
+  const ledgerId = id("led");
+  const guard = `EXISTS (SELECT 1 FROM jobs WHERE id = ? AND status IN ('running', 'delivered'))
+    AND NOT EXISTS (SELECT 1 FROM ledger_entries
+                     WHERE kind = 'tool_spend' AND reference_id = ? AND network = ?)`;
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+       SELECT ?, ?, 'tool_spend', ?, ?, ?, ? WHERE ${guard}`,
+    ).bind(ledgerId, job.accountId, -job.credits, job.jobId, now(), job.network,
+      job.jobId, job.jobId, job.network),
+    env.DB.prepare(
+      `UPDATE account_balances
+          SET reserved_credits = MAX(0, reserved_credits - ?), spent_credits = spent_credits + ?
+        WHERE account_id = ? AND network = ?
+          AND EXISTS (SELECT 1 FROM ledger_entries WHERE id = ?)`,
+    ).bind(job.credits, job.credits, job.accountId, job.network, ledgerId),
+    ...(job.network === "starknet-sepolia" ? [syncMirrorStatement(env, job.accountId)] : []),
+    ...(revenueStatement ? [revenueStatement] : []),
+    env.DB.prepare(
+      `UPDATE jobs SET status = 'delivered',
+              output_hash = COALESCE(?, output_hash),
+              result_ciphertext = COALESCE(?, result_ciphertext),
+              result_iv = COALESCE(?, result_iv),
+              result_expires_at = COALESCE(?, result_expires_at),
+              updated_at = ?
+        WHERE id = ? AND status = 'running'
+          AND EXISTS (SELECT 1 FROM ledger_entries WHERE id = ?)`,
+    ).bind(job.outputHash ?? null, job.ciphertext ?? null, job.iv ?? null,
+      job.resultExpiresAt ?? null, now(), job.jobId, ledgerId),
+  ]);
+  return Boolean(results[0]?.meta?.changes);
+}
+
+async function refundJobBatch(
+  env: Env,
+  job: { jobId: string; accountId: string; apiKeyId: string; network: Network;
+    credits: number; trialCredits: number; errorCode: string },
+): Promise<boolean> {
+  const ledgerId = id("led");
+  const restore = await trialRestoreStatement(
+    env, job.accountId, job.network, job.trialCredits);
+  const availableBack = job.credits - job.trialCredits + restore.restored;
+  const guard = `EXISTS (SELECT 1 FROM jobs WHERE id = ? AND status IN ('running', 'refunded'))
+    AND NOT EXISTS (SELECT 1 FROM ledger_entries
+                     WHERE kind = 'tool_refund' AND reference_id = ? AND network = ?)`;
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+       SELECT ?, ?, 'tool_refund', ?, ?, ?, ? WHERE ${guard}`,
+    ).bind(ledgerId, job.accountId, job.credits, job.jobId, now(), job.network,
+      job.jobId, job.jobId, job.network),
+    ...(restore.statement ? [restore.statement] : []),
+    env.DB.prepare(
+      `UPDATE account_balances
+          SET available_credits = available_credits + ?,
+              reserved_credits = MAX(0, reserved_credits - ?)
+        WHERE account_id = ? AND network = ?
+          AND EXISTS (SELECT 1 FROM ledger_entries WHERE id = ?)`,
+    ).bind(availableBack, job.credits, job.accountId, job.network, ledgerId),
+    ...(job.network === "starknet-sepolia" ? [syncMirrorStatement(env, job.accountId)] : []),
+    env.DB.prepare(
+      `UPDATE api_keys SET spent_credits = MAX(0, spent_credits - ?)
+        WHERE id = ? AND EXISTS (SELECT 1 FROM ledger_entries WHERE id = ?)`,
+    ).bind(job.credits, job.apiKeyId, ledgerId),
+    env.DB.prepare(
+      `UPDATE jobs SET status = 'refunded', error_code = ?, updated_at = ?
+        WHERE id = ? AND status = 'running'
+          AND EXISTS (SELECT 1 FROM ledger_entries WHERE id = ?)`,
+    ).bind(job.errorCode, now(), job.jobId, ledgerId),
+  ]);
+  return Boolean(results[0]?.meta?.changes);
+}
+
+/**
+ * Billing recovery sweeper (cron): completes terminal transitions a
+ * crash interrupted under older code, refunds stale running jobs
+ * (result never delivered, so the reservation returns), and backfills
+ * receipts for delivered jobs settled before receipt issuance.
+ * Bounded per run; every step is conditional/idempotent.
+ */
+export async function recoverStaleBillingJobs(
+  env: Env,
+  options: { now?: number; staleSeconds?: number; limit?: number } = {},
+): Promise<{ settled: number; refunded: number; receipts_backfilled: number; stale_quoted: number }> {
+  const timestamp = options.now ?? now();
+  const staleBefore = timestamp - (options.staleSeconds ?? 1800);
+  const limit = Math.min(200, Math.max(1, Math.floor(options.limit ?? 50) || 50));
+  const counts = { settled: 0, refunded: 0, receipts_backfilled: 0, stale_quoted: 0 };
+  const rows = async (sql: string, ...binds: unknown[]) =>
+    (await env.DB.prepare(sql).bind(...binds).all<Record<string, unknown>>()
+      .catch(() => ({ results: [] as Record<string, unknown>[] }))).results;
+  const jobNetwork = (row: Record<string, unknown>): Network | null =>
+    credentialNetwork(row.network ?? "starknet-sepolia");
+  for (const row of await rows(
+    `SELECT j.* FROM jobs j WHERE j.status = 'delivered' AND j.quote_credits > 0
+       AND NOT EXISTS (SELECT 1 FROM ledger_entries l WHERE l.kind = 'tool_spend'
+                        AND l.reference_id = j.id AND l.network = j.network)
+      ORDER BY j.updated_at ASC LIMIT ?`, limit)) {
+    const network = jobNetwork(row);
+    if (!network) continue;
+    if (await settleJobBatch(env, {
+      jobId: String(row.id), accountId: String(row.account_id), network,
+      credits: Number(row.quote_credits),
+    }).catch(() => false)) counts.settled += 1;
+  }
+  for (const row of await rows(
+    `SELECT j.* FROM jobs j
+      WHERE (j.status = 'refunded' AND j.quote_credits > 0
+              AND NOT EXISTS (SELECT 1 FROM ledger_entries l WHERE l.kind = 'tool_refund'
+                               AND l.reference_id = j.id AND l.network = j.network))
+         OR (j.status = 'running' AND j.updated_at < ?)
+      ORDER BY j.updated_at ASC LIMIT ?`, staleBefore, limit)) {
+    const network = jobNetwork(row);
+    if (!network) continue;
+    if (await refundJobBatch(env, {
+      jobId: String(row.id), accountId: String(row.account_id),
+      apiKeyId: String(row.api_key_id), network,
+      credits: Number(row.quote_credits),
+      trialCredits: Number(row.trial_credits_reserved ?? 0),
+      errorCode: String(row.error_code ?? "stale_recovered"),
+    }).catch(() => false)) counts.refunded += 1;
+  }
+  for (const row of await rows(
+    `SELECT * FROM jobs WHERE status = 'delivered' AND receipt_id IS NULL
+       AND output_hash IS NOT NULL ORDER BY updated_at ASC LIMIT ?`, limit)) {
+    const network = jobNetwork(row);
+    if (!network) continue;
+    const tool = findTool(String(row.tool_id));
+    const receipt = await createReceipt(env, String(row.account_id), network, "job", String(row.id), {
+      tool_id: String(row.tool_id),
+      credits: Number(row.quote_credits),
+      funding: typeof row.funding === "string" ? row.funding : "paid",
+      trial_credits: Number(row.trial_credits_reserved ?? 0),
+      input_hash: row.input_hash,
+      output_hash: row.output_hash,
+      privacy_level: tool?.privacyLevel ?? null,
+      provider: tool?.provider ?? null,
+    }).catch(() => null);
+    if (receipt?.receipt_id) {
+      const updated = await env.DB.prepare(
+        "UPDATE jobs SET receipt_id = ? WHERE id = ? AND receipt_id IS NULL",
+      ).bind(receipt.receipt_id, String(row.id)).run().catch(() => null);
+      if (updated?.meta?.changes) counts.receipts_backfilled += 1;
+    }
+  }
+  const quoted = await rows(
+    "SELECT COUNT(*) AS n FROM jobs WHERE status = 'quoted' AND updated_at < ?",
+    staleBefore);
+  counts.stale_quoted = Number(quoted[0]?.n ?? 0);
+  return counts;
+}
+
 export async function runTool(env: Env, auth: AuthContext, toolId: string, input: Record<string, unknown>, idempotencyKey: string) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
   const network = requireNetworkEnabled(authNetwork(auth));
-  // Core kill switch: MCP run_tool and HTTP /api/run share this path,
-  // so an operational block stops both (no HTTP-only guard bypass).
-  await assertRailEnabled(env, "tool_execution", network, { accountId: auth.accountId });
   if (!idempotencyKey || idempotencyKey.length > 128) {
     throw new OwnerzError("invalid_idempotency_key", "idempotency_key is required and must be at most 128 characters");
   }
@@ -261,13 +426,25 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   // storage or the network. An idempotent replay carries the same input
   // that already passed this check when the job was created.
   validateToolInput(tool, input);
-  const inputHash = await sha512Hex(JSON.stringify(input));
+  // Core kill switch after validation, before any DB/provider work:
+  // MCP run_tool and HTTP /api/run share this path, so an operational
+  // block stops both (no HTTP-only guard bypass), while hostile input
+  // is still rejected without touching storage.
+  await assertRailEnabled(env, "tool_execution", network, { accountId: auth.accountId });
+  // Idempotency hash v2: keyed HMAC (tool input is low-entropy; a
+  // bare SHA-512 is dictionary-reversible) binding every stored job
+  // field that defines the run: tool, network, and the exact input.
+  const inputHash = await privacyHashHex(env, "job-input-v2",
+    JSON.stringify({ v: 2, tool_id: toolId, network, input }));
+  const inputHashMatches = async (stored: unknown) =>
+    (typeof stored === "string" && stored === inputHash)
+    || await hashMatchesStored(JSON.stringify(input), stored);
   // Idempotency is scoped to (account, network, key) (slice 0.3): the
   // same key on another network is a different job, never a replay.
   const existing = await env.DB.prepare("SELECT * FROM jobs WHERE account_id = ? AND network = ? AND idempotency_key = ?")
     .bind(auth.accountId, network, idempotencyKey).first<Record<string, unknown>>();
   if (existing) {
-    if (existing.tool_id !== toolId || !(await hashMatchesStored(JSON.stringify(input), existing.input_hash))) {
+    if (existing.tool_id !== toolId || !(await inputHashMatches(existing.input_hash))) {
       throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
     }
     return jobResponse(env, existing);
@@ -329,23 +506,56 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
       estimated_cost_credits: credits, topup_tool: "create_topup",
     });
   }
-  // Atomic D1 daily caps (per account + global) consumed before reservation
-  // and before any provider call. Failed provider jobs still count: that is
-  // what protects account-wide provider quotas from abuse.
-  const cap = dailyCapFor(tool);
-  for (const [subject, limit] of [[auth.accountId, cap.account], ["global", cap.global]] as const) {
-    const result = await consumeRateLimit(env, { scope: `daily:${tool.id}`, subject, limit, windowSeconds: 86_400 });
-    if (!result.allowed) throw new OwnerzError("daily_cap_reached", `${tool.id} daily cap reached; try again tomorrow. No credits were charged.`, 429);
-  }
+  // Claim the idempotency key BEFORE consuming daily caps: a raced
+  // duplicate resolves as a replay of the winner instead of burning
+  // cap (or erroring) for a job that will never run.
   const jobId = id("job");
   const timestamp = now();
-  await env.DB.prepare(
-    `INSERT INTO jobs (id, account_id, api_key_id, tool_id, quote_credits, status, idempotency_key, input_hash, created_at, updated_at, network)
-     VALUES (?, ?, ?, ?, ?, 'quoted', ?, ?, ?, ?, ?)`,
-  ).bind(jobId, auth.accountId, auth.apiKeyId, toolId, credits, idempotencyKey, inputHash, timestamp, timestamp, network).run();
+  try {
+    await env.DB.prepare(
+      `INSERT INTO jobs (id, account_id, api_key_id, tool_id, quote_credits, status, idempotency_key, input_hash, created_at, updated_at, network)
+       VALUES (?, ?, ?, ?, ?, 'quoted', ?, ?, ?, ?, ?)`,
+    ).bind(jobId, auth.accountId, auth.apiKeyId, toolId, credits, idempotencyKey, inputHash, timestamp, timestamp, network).run();
+  } catch (error) {
+    const winner = await env.DB.prepare(
+      "SELECT * FROM jobs WHERE account_id = ? AND network = ? AND idempotency_key = ?",
+    ).bind(auth.accountId, network, idempotencyKey).first<Record<string, unknown>>()
+      .catch(() => null);
+    if (!winner) throw error;
+    if (winner.tool_id !== toolId || !(await inputHashMatches(winner.input_hash))) {
+      throw new OwnerzError("idempotency_conflict", "Idempotency key was already used with different input", 409);
+    }
+    return jobResponse(env, winner);
+  }
+  // Atomic D1 daily caps (per account + global) consumed before reservation
+  // and before any provider call. Failed provider jobs still count: that is
+  // what protects account-wide provider quotas from abuse. A cap or
+  // reservation failure before the provider runs gives the units back.
+  const cap = dailyCapFor(tool);
+  const releaseDailyCaps = async () => {
+    for (const subject of [auth.accountId, "global"]) {
+      await releaseRateLimit(env, { scope: `daily:${tool.id}`, subject, windowSeconds: 86_400 });
+    }
+  };
+  const accountCap = await consumeRateLimit(env, {
+    scope: `daily:${tool.id}`, subject: auth.accountId, limit: cap.account, windowSeconds: 86_400 });
+  if (!accountCap.allowed) {
+    await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'daily_cap_reached', updated_at = ? WHERE id = ?")
+      .bind(now(), jobId).run().catch(() => undefined);
+    throw new OwnerzError("daily_cap_reached", `${tool.id} daily cap reached; try again tomorrow. No credits were charged.`, 429);
+  }
+  const globalCap = await consumeRateLimit(env, {
+    scope: `daily:${tool.id}`, subject: "global", limit: cap.global, windowSeconds: 86_400 });
+  if (!globalCap.allowed) {
+    await releaseRateLimit(env, { scope: `daily:${tool.id}`, subject: auth.accountId, windowSeconds: 86_400 });
+    await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'daily_cap_reached', updated_at = ? WHERE id = ?")
+      .bind(now(), jobId).run().catch(() => undefined);
+    throw new OwnerzError("daily_cap_reached", `${tool.id} daily cap reached; try again tomorrow. No credits were charged.`, 429);
+  }
 
   const split = await reserveCredits(env, auth.accountId, network, credits, "tool_execution", { trialEligible });
   if (!split) {
+    await releaseDailyCaps();
     await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'insufficient_balance', updated_at = ? WHERE id = ?")
       .bind(now(), jobId).run();
     const balance = await getBalance(env, auth);
@@ -361,6 +571,8 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   ).bind(credits, auth.apiKeyId, now(), credits).run();
   if (!reserveKey.meta.changes) {
     await releaseReservation(env, auth.accountId, network, credits, split.trial_credits_used);
+    await releaseValueCapReservation(env, { accountId: auth.accountId, network, credits, kind: "spend" });
+    await releaseDailyCaps();
     await env.DB.prepare("UPDATE jobs SET status = 'rejected', error_code = 'spending_cap_exceeded', updated_at = ? WHERE id = ?")
       .bind(now(), jobId).run();
     throw new OwnerzError("spending_cap_exceeded", "API key spending cap exceeded", 402);
@@ -369,69 +581,69 @@ export async function runTool(env: Env, auth: AuthContext, toolId: string, input
   // their lot, Season 1 paid-use evidence requires funding='paid',
   // and creator revenue accrues only on the paid portion. Best-effort
   // on a pre-0047 database (columns absent); migration ships first.
-  await env.DB.prepare(
-    "UPDATE jobs SET funding = ?, trial_credits_reserved = ? WHERE id = ?",
-  ).bind(split.funding, split.trial_credits_used, jobId).run().catch(() => undefined);
-  await env.DB.prepare("UPDATE jobs SET status = 'running', updated_at = ? WHERE id = ? AND status = 'quoted'")
-    .bind(now(), jobId).run();
+  await env.DB.batch([
+    env.DB.prepare(
+      "UPDATE jobs SET funding = ?, trial_credits_reserved = ? WHERE id = ?",
+    ).bind(split.funding, split.trial_credits_used, jobId),
+    env.DB.prepare("UPDATE jobs SET status = 'running', updated_at = ? WHERE id = ? AND status = 'quoted'")
+      .bind(now(), jobId),
+  ]).catch(async () => {
+    // Pre-0047 database: funding columns absent; running transition
+    // still lands on its own.
+    await env.DB.prepare("UPDATE jobs SET status = 'running', updated_at = ? WHERE id = ? AND status = 'quoted'")
+      .bind(now(), jobId).run();
+  });
 
   try {
     const result = await runDeterministicTool(toolId, runInput, env);
     const outputHash = await sha512Hex(JSON.stringify(result));
     const encrypted = await encryptResult(env, result);
     const expiresAt = now() + 3600;
-    const receipt = await createReceipt(env, auth.accountId, network, "job", jobId, {
-      tool_id: toolId,
-      credits,
-      funding: split.funding,
-      trial_credits: split.trial_credits_used,
-      paid_credits: split.paid_credits_used,
-      input_hash: inputHash,
-      output_hash: outputHash,
-      privacy_level: tool.privacyLevel,
-      provider: tool.provider,
-    });
-    const settle = await env.DB.prepare(
-      `UPDATE jobs
-          SET status = 'delivered', output_hash = ?, result_ciphertext = ?, result_iv = ?,
-              result_expires_at = ?, receipt_id = ?, updated_at = ?
-        WHERE id = ? AND status = 'running'`,
-    ).bind(outputHash, encrypted.ciphertext, encrypted.iv, expiresAt, receipt?.receipt_id ?? null, now(), jobId).run();
-    if (settle.meta.changes) {
-      // Third-party revenue split accrues in the same batch as the
-      // charge (exactly-once, unique per job); gated off by default.
-      // Creator payout accrues only on the paid portion: trial-funded
-      // credits can never wash into payout, even for a payer who
-      // also has lifetime top-ups backing other jobs.
-      const revenueSplit = await planToolRevenueSplit(env, { toolId, payerAccountId: auth.accountId, grossCredits: split.paid_credits_used, network });
-      await env.DB.batch([
-        settleReservationStatement(env, auth.accountId, network, credits),
-        ...(network === "starknet-sepolia" ? [syncMirrorStatement(env, auth.accountId)] : []),
-        env.DB.prepare(
-          `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
-           VALUES (?, ?, 'tool_spend', ?, ?, ?, ?)`,
-        ).bind(id("led"), auth.accountId, -credits, jobId, now(), network),
-        ...(revenueSplit ? [insertSplitStatement(env, revenueSplit, { jobId, toolId, payerAccountId: auth.accountId, grossCredits: split.paid_credits_used, network })] : []),
-      ]);
+    // Revenue split accrues in the same atomic batch as the charge
+    // (exactly-once, unique per job); gated off by default. Creator
+    // payout accrues only on the paid portion: trial-funded credits
+    // can never wash into payout.
+    const revenueSplit = await planToolRevenueSplit(env, {
+      toolId, payerAccountId: auth.accountId,
+      grossCredits: split.paid_credits_used, network });
+    const settled = await settleJobBatch(env, {
+      jobId, accountId: auth.accountId, network, credits,
+      outputHash, ciphertext: encrypted.ciphertext, iv: encrypted.iv,
+      resultExpiresAt: expiresAt,
+    }, revenueSplit
+      ? insertSplitStatement(env, revenueSplit, {
+          jobId, toolId, payerAccountId: auth.accountId,
+          grossCredits: split.paid_credits_used, network })
+      : null);
+    if (settled) {
+      // Receipt after settlement: a crash here leaves a delivered,
+      // paid job whose receipt the recovery sweeper backfills,
+      // never a "settled" receipt for a job that was refunded.
+      const receipt = await createReceipt(env, auth.accountId, network, "job", jobId, {
+        tool_id: toolId,
+        credits,
+        funding: split.funding,
+        trial_credits: split.trial_credits_used,
+        paid_credits: split.paid_credits_used,
+        input_hash: inputHash,
+        output_hash: outputHash,
+        privacy_level: tool.privacyLevel,
+        provider: tool.provider,
+      }).catch(() => null);
+      if (receipt?.receipt_id) {
+        await env.DB.prepare(
+          "UPDATE jobs SET receipt_id = ? WHERE id = ? AND receipt_id IS NULL",
+        ).bind(receipt.receipt_id, jobId).run().catch(() => undefined);
+      }
     }
     const row = await env.DB.prepare("SELECT * FROM jobs WHERE id = ?").bind(jobId).first<Record<string, unknown>>();
     return jobResponse(env, row!);
   } catch (error) {
-    const refund = await env.DB.prepare(
-      "UPDATE jobs SET status = 'refunded', error_code = ?, updated_at = ? WHERE id = ? AND status = 'running'",
-    ).bind(error instanceof OwnerzError ? error.code : "tool_failed", now(), jobId).run();
-    if (refund.meta.changes) {
-      // Trial portion returns to its lot when still live; it dies if
-      // the lot expired while the job ran (declared in trial copy).
-      await refundReservation(env, auth.accountId, network, credits, split.trial_credits_used);
-      await env.DB.batch([
-        env.DB.prepare("UPDATE api_keys SET spent_credits = spent_credits - ? WHERE id = ?").bind(credits, auth.apiKeyId),
-        env.DB.prepare(
-          `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
-           VALUES (?, ?, 'tool_refund', ?, ?, ?, ?)`,
-        ).bind(id("led"), auth.accountId, credits, jobId, now(), network),
-      ]);
-    }
+    await refundJobBatch(env, {
+      jobId, accountId: auth.accountId, apiKeyId: auth.apiKeyId, network,
+      credits, trialCredits: split.trial_credits_used,
+      errorCode: error instanceof OwnerzError ? error.code : "tool_failed",
+    }).catch(() => undefined);
     throw error;
   }
 }
@@ -538,7 +750,6 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
   }
   const network = requireNetworkEnabled(authNetwork(auth));
   await assertRailEnabled(env, opts.paymentLinkId ? "payment_link" : "topup_public", network, { accountId: auth.accountId });
-  await assertValueCaps(env, { accountId: auth.accountId, network, credits, kind: "intent" });
   const payments = resolvePaymentConfig(env, network);
   if (!payments.paymentsEnabled || !payments.checkoutContractAddress || !payments.beneficiaryAddress) {
     throw new OwnerzError(
@@ -572,6 +783,11 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
     chainId: payments.network,
     expiresAt,
   });
+  // Value-cap reservation only once the intent is fully validated,
+  // so config/rate/payer failures never burn the daily cap; an
+  // insert failure gives the reservation back.
+  await assertValueCaps(env, { accountId: auth.accountId, network, credits, kind: "intent" });
+  try {
   await env.DB.prepare(
     `INSERT INTO payment_intents
        (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
@@ -600,6 +816,10 @@ export async function createTopup(env: Env, auth: AuthContext, credits: number, 
     opts.paymentLinkId ?? null,
     network,
   ).run();
+  } catch (error) {
+    await releaseValueCapReservation(env, { accountId: auth.accountId, network, credits, kind: "intent" });
+    throw error;
+  }
   return {
     intent_id: intentId,
     network_id: network,
@@ -652,7 +872,6 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   }
   const network = requireNetworkEnabled(authNetwork(auth));
   await assertRailEnabled(env, opts.paymentLinkId ? "payment_link" : "topup_private", network, { accountId: auth.accountId });
-  await assertValueCaps(env, { accountId: auth.accountId, network, credits, kind: "intent" });
   const payments = resolvePaymentConfig(env, network);
   const networkConfig = resolveNetworkConfig(env, network);
   const helperAddress = normalizeStarknetAddressOrNull(networkConfig.strk20HelperAddress);
@@ -701,14 +920,22 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   // Reuse an unpaid pending private intent for the same account/pack:
   // repeated clicks while the wallet prompt is hidden behind the browser
   // must not pile up intents (observed live: 4 pending, none paid).
-  if (!opts.paymentLinkId && !opts.fixedAmountAtomic) {
+  // Reuse (which on mainnet v3 re-issues the single-use secret and
+  // beneficiary calldata) only for the account's own wallet paying
+  // the configured beneficiary: never for a different payer or a
+  // caller-supplied beneficiary, and never via a payment link.
+  if (!opts.paymentLinkId && !opts.fixedAmountAtomic
+      && accountWallet === normalizeStarknetAddressOrNull(auth.walletAddress)
+      && beneficiaryAddress === payments.beneficiaryAddress) {
     const existing = await env.DB.prepare(
       `SELECT id, intent_commitment, expires_at, secret_ciphertext, secret_iv, beneficiary_address FROM payment_intents
         WHERE account_id = ? AND network = ? AND payment_mode = 'private_strk20'
           AND status = 'pending' AND tx_hash IS NULL AND credits = ? AND currency = ?
           AND amount_atomic = ? AND expires_at > ? AND helper_address = ?
+          AND payer_address = ? AND beneficiary_address = ?
         ORDER BY created_at DESC LIMIT 1`,
-    ).bind(auth.accountId, network, credits, currency, amountAtomic.toString(), now() + 600, helperAddress)
+    ).bind(auth.accountId, network, credits, currency, amountAtomic.toString(), now() + 600, helperAddress,
+      accountWallet, beneficiaryAddress)
       .first<{ id: string; intent_commitment: string; expires_at: number; secret_ciphertext: string; secret_iv: string; beneficiary_address: string }>().catch(() => null);
     if (existing?.id && existing.intent_commitment) {
       const amountFelt = `0x${amountAtomic.toString(16)}`;
@@ -760,6 +987,8 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     secret,
   });
   const secretHash = await sha512Hex(secret);
+  await assertValueCaps(env, { accountId: auth.accountId, network, credits, kind: "intent" });
+  try {
   await env.DB.prepare(
     `INSERT INTO payment_intents
        (id, account_id, credits, amount_micro_usdc, checkout_contract_address, beneficiary_address,
@@ -775,6 +1004,10 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     currency, amountAtomic.toString(), rate ? String(rate.rateUsd) : null,
     rate?.source ?? null, rate?.fetchedAt ?? null, opts.paymentLinkId ?? null, network,
   ).run();
+  } catch (error) {
+    await releaseValueCapReservation(env, { accountId: auth.accountId, network, credits, kind: "intent" });
+    throw error;
+  }
   const amountFelt = `0x${amountAtomic.toString(16)}`;
   return {
     intent_id: intentId,
@@ -930,19 +1163,27 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
       { network, requested_network: expectedNetwork },
     );
   }
-  if (intent.status !== "pending" && intent.status !== "credited") {
+  if (intent.status !== "pending" && intent.status !== "credited"
+      && intent.status !== "refund_required") {
     throw new OwnerzError("intent_not_creditable", `Payment intent in status ${String(intent.status)} cannot be credited`, 409);
   }
   const normalizedTxHash = (intent.status === "credited" && intent.tx_hash
     ? String(intent.tx_hash)
     : txHash
   ).toLowerCase();
-  // Tx replay across intents/networks is rejected before any credit:
-  // one transaction hash credits exactly one intent, ever.
+  // Tx replay: the same transaction may credit several intents only
+  // as a multicall carrying a distinct PaymentReceived event per
+  // intent hash (the wallet layer verifies this intent's own event
+  // before calling here). The same intent hash under one tx is a
+  // replay and is rejected. tx_hash is UNIQUE in the schema, so a
+  // multicall's later intents store NULL and keep the hash only in
+  // their receipt; the first intent keeps the canonical row.
   const txOwner = await env.DB.prepare(
-    "SELECT id FROM payment_intents WHERE tx_hash = ? AND id <> ? LIMIT 1",
+    "SELECT id, intent_hash FROM payment_intents WHERE tx_hash = ? AND id <> ? LIMIT 1",
   ).bind(normalizedTxHash, intentId).first<Record<string, unknown>>().catch(() => null);
-  if (txOwner) {
+  const multicall = Boolean(txOwner
+    && String(txOwner.intent_hash ?? "") !== String(intent.intent_hash ?? ""));
+  if (txOwner && !multicall) {
     throw new OwnerzError(
       "tx_replay",
       "This transaction hash already credited a different payment intent and cannot be replayed. No credits were charged.",
@@ -950,6 +1191,7 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
       { network },
     );
   }
+  const storedTxHash = multicall ? null : normalizedTxHash;
   await assertLedgerReferenceNetwork(env, "topup", intentId, network).catch((error) => {
     if (intent.payment_link_id) return;
     throw error;
@@ -959,17 +1201,31 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
   // payment marks the link paid and the escrow release is owed to the
   // creator wallet. No ledger entry, no balance change.
   const isPaymentLink = Boolean(intent.payment_link_id);
+  const linkId = String(intent.payment_link_id ?? "");
   const creditsAdded = isPaymentLink ? 0 : Number(intent.credits);
   await ensureBalanceRow(env, accountId, network);
-  // Exactly once, atomically: the intent flips pending -> credited, the
-  // balance moves only while credited_at is still unset, and the ledger
-  // entry is unique per intent. A duplicate/concurrent verify (or a retry
-  // after a crash between status and balance in older code) cannot
-  // double-credit; it can only complete the one unset credit.
+  // Exactly once, atomically. For a payment link the link flip lands
+  // first in the batch and the intent only credits if it won the
+  // link; a second verified payment for an already-paid link becomes
+  // refund_required (refund the payer from escrow), never a second
+  // payout owed to the creator and never an entitlement.
   await env.DB.batch([
+    ...(isPaymentLink ? [env.DB.prepare(
+      `UPDATE payment_links SET status = 'paid', paid_intent_id = ?, paid_tx_hash = ?, paid_at = ?
+        WHERE id = ? AND status = 'active'
+          AND EXISTS (SELECT 1 FROM payment_intents
+                       WHERE id = ? AND status IN ('pending', 'credited'))`,
+    ).bind(intentId, normalizedTxHash, creditedAt, linkId, intentId)] : []),
     env.DB.prepare(
-      "UPDATE payment_intents SET status = 'credited', tx_hash = ? WHERE id = ? AND status = 'pending'",
-    ).bind(normalizedTxHash, intentId),
+      isPaymentLink
+        ? `UPDATE payment_intents SET status = 'credited', tx_hash = ?
+            WHERE id = ? AND status = 'pending'
+              AND EXISTS (SELECT 1 FROM payment_links
+                           WHERE id = ? AND status = 'paid' AND paid_intent_id = ?)`
+        : "UPDATE payment_intents SET status = 'credited', tx_hash = ? WHERE id = ? AND status = 'pending'",
+    ).bind(...(isPaymentLink
+      ? [storedTxHash, intentId, linkId, intentId]
+      : [storedTxHash, intentId])),
     env.DB.prepare(
       `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
        SELECT ?, ?, ?, ?, ?, ?, ?
@@ -989,35 +1245,50 @@ export async function creditTopup(env: Env, accountId: string, intentId: string,
     env.DB.prepare(
       "UPDATE payment_intents SET credited_at = ? WHERE id = ? AND status = 'credited' AND credited_at IS NULL",
     ).bind(creditedAt, intentId),
-    // Payment link flips to paid in the same atomic batch, exactly once.
-    env.DB.prepare(
-      `UPDATE payment_links SET status = 'paid', paid_intent_id = ?, paid_tx_hash = ?, paid_at = ?
-        WHERE id = ? AND status = 'active'`,
-    ).bind(intentId, normalizedTxHash, creditedAt, String(intent.payment_link_id ?? "")),
+    ...(isPaymentLink ? [env.DB.prepare(
+      `UPDATE payment_intents SET status = 'refund_required', tx_hash = ?
+        WHERE id = ? AND status = 'pending'
+          AND EXISTS (SELECT 1 FROM payment_links
+                       WHERE id = ? AND status = 'paid'
+                         AND paid_intent_id IS NOT NULL AND paid_intent_id <> ?)`,
+    ).bind(storedTxHash, intentId, linkId, intentId)] : []),
   ]);
-  const receipt = await createReceipt(env, accountId, network, isPaymentLink ? "payment_link" : "topup", intentId, {
-    credits_added: creditsAdded,
-    payout_owed_to: isPaymentLink ? intent.beneficiary_address ?? null : null,
-    amount_micro_usdc: Number(intent.amount_micro_usdc),
-    currency: intent.currency ?? "USDC",
-    amount_atomic: intent.amount_atomic ?? String(intent.amount_micro_usdc),
-    tx_hash: normalizedTxHash,
-    chain_id: intent.chain_id,
-    intent_hash: intent.intent_hash ?? null,
-    payment_mode: intent.payment_mode ?? "public",
-    intent_commitment: intent.intent_commitment ?? null,
-    helper_address: intent.helper_address ?? null,
-    checkout_contract_address: intent.checkout_contract_address ?? null,
-    escrow: "checkout_contract",
-  });
+  const fresh = await env.DB.prepare(
+    "SELECT status, released_at, release_tx_hash FROM payment_intents WHERE id = ?",
+  ).bind(intentId).first<Record<string, unknown>>().catch(() => null);
+  const refundRequired = String(fresh?.status ?? intent.status) === "refund_required";
+  const receipt = await createReceipt(
+    env, accountId, network,
+    refundRequired ? "payment_link_refund_required" : isPaymentLink ? "payment_link" : "topup",
+    intentId, {
+      credits_added: refundRequired ? 0 : creditsAdded,
+      payout_owed_to: isPaymentLink && !refundRequired ? intent.beneficiary_address ?? null : null,
+      refund_required: refundRequired,
+      amount_micro_usdc: Number(intent.amount_micro_usdc),
+      currency: intent.currency ?? "USDC",
+      amount_atomic: intent.amount_atomic ?? String(intent.amount_micro_usdc),
+      tx_hash: normalizedTxHash,
+      chain_id: intent.chain_id,
+      intent_hash: intent.intent_hash ?? null,
+      payment_mode: intent.payment_mode ?? "public",
+      intent_commitment: intent.intent_commitment ?? null,
+      helper_address: intent.helper_address ?? null,
+      checkout_contract_address: intent.checkout_contract_address ?? null,
+      escrow: "checkout_contract",
+    });
   const account = await getNetworkBalance(env, accountId, network).catch(() => null);
   return {
     intent_id: intentId,
     network,
-    status: isPaymentLink ? "paid" : "credited",
-    credits: creditsAdded,
-    credits_added: creditsAdded,
-    payout_owed_to: isPaymentLink ? intent.beneficiary_address ?? null : null,
+    status: refundRequired ? "refund_required" : isPaymentLink ? "paid" : "credited",
+    credits: refundRequired ? 0 : creditsAdded,
+    credits_added: refundRequired ? 0 : creditsAdded,
+    payout_owed_to: isPaymentLink && !refundRequired ? intent.beneficiary_address ?? null : null,
+    payout_status: refundRequired
+      ? "refund_required_to_payer"
+      : fresh?.released_at ? "released" : isPaymentLink ? "payout_owed_to_creator" : "credited",
+    refund_required: refundRequired,
+    escrow_released: Boolean(fresh?.released_at),
     balance_credits: account ? account.available_credits : null,
     available_credits: account ? account.available_credits : null,
     tx_hash: normalizedTxHash,
@@ -1280,43 +1551,68 @@ export async function claimTrialKey(env: Env, auth: AuthContext | null, requestI
   const network = authNetwork(auth);
   await assertRailEnabled(env, "trial_key", network, { accountId: auth.accountId });
   const timestamp = now();
-  if (network === "starknet-mainnet") {
+  const existingTrial = await env.DB.prepare("SELECT id FROM ledger_entries WHERE account_id=? AND kind='trial_grant' AND network=? LIMIT 1").bind(auth.accountId, network).first();
+  if (network === "starknet-mainnet" && !existingTrial) {
     const day = timestamp - 86400;
     const grants = await env.DB.prepare("SELECT COUNT(*) AS n FROM ledger_entries WHERE kind='trial_grant' AND network='starknet-mainnet' AND created_at>?").bind(day).first<Record<string,number>>();
     if (Number(grants?.n ?? 0) >= 200) throw new OwnerzError("trial_cap", "Daily mainnet trial cap reached. Try tomorrow; no credits were charged.", 429);
+    // Conditional counter as the race-proof backstop behind the count.
+    const counter = await consumeRateLimit(env, {
+      scope: "trial_grant:mainnet:day", subject: "global", limit: 200, windowSeconds: 86_400 });
+    if (!counter.allowed) throw new OwnerzError("trial_cap", "Daily mainnet trial cap reached. Try tomorrow; no credits were charged.", 429);
   }
-  const existingTrial = await env.DB.prepare("SELECT id FROM ledger_entries WHERE account_id=? AND kind='trial_grant' AND network=? LIMIT 1").bind(auth.accountId, network).first();
   const expiresAt = timestamp + (network === "starknet-mainnet" ? 30 : 7) * 24 * 3600;
   const token = `ownerz_trial_${randomToken(32)}`;
-  const ledger = await env.DB.prepare(`INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network) VALUES (?, ?, 'trial_grant', 25, ?, ?, ?)`).bind(id("led"), auth.accountId, network === "starknet-mainnet" ? `${auth.accountId}:mainnet` : auth.accountId, timestamp, network).run();
-  const claimed = !existingTrial && Boolean(ledger.meta.changes);
-  if (claimed) {
-    await ensureBalanceRow(env, auth.accountId, network);
-    const statements = [
-      env.DB.prepare(`UPDATE account_balances SET available_credits = available_credits + 25 WHERE account_id = ? AND network = ?`).bind(auth.accountId, network),
-      syncMirrorStatement(env, auth.accountId),
-      env.DB.prepare(`INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind, network) VALUES (?, ?, ?, ?, ?, 25, 0, ?, NULL, ?, 'trial', ?)`).bind(id("key"), auth.accountId, await tokenHashHex(token), token.slice(0,17), JSON.stringify(["catalog:read","tools:run","balance:read"]), expiresAt, timestamp, network),
-    ];
-    if (network === "starknet-mainnet") {
-      // Spend-wall lot first in the batch: on a pre-0047 database the
-      // batch fails before any balance/key mutation and the legacy
-      // batch below runs instead. Deploy order is migration first;
-      // the lot is what makes the 30-day expiry and metered/object
-      // exclusion real, so a missing lot must never be silent in prod.
-      const lot = env.DB.prepare(
-        `INSERT OR IGNORE INTO credit_lots
-           (id, account_id, network, kind, amount, remaining, expires_at, created_at, reference_id)
-         VALUES (?, ?, 'starknet-mainnet', 'trial_mainnet', 25, 25, ?, ?, ?)`,
-      ).bind(id("lot"), auth.accountId, expiresAt, timestamp, `${auth.accountId}:mainnet`);
-      try {
-        await env.DB.batch([lot, ...statements]);
-      } catch {
-        await env.DB.batch(statements);
-      }
-    } else {
+  await ensureBalanceRow(env, auth.accountId, network);
+  // One atomic batch: ledger claim + balance + lot + key. Every
+  // statement after the ledger insert is guarded on this batch's own
+  // ledger row landing, so a crash or a raced duplicate can never
+  // leave the grant claimed-but-unfunded or funded twice.
+  const ledgerId = id("led");
+  const reference = network === "starknet-mainnet" ? `${auth.accountId}:mainnet` : auth.accountId;
+  const guard = "EXISTS (SELECT 1 FROM ledger_entries WHERE id = ?)";
+  const statements = [
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO ledger_entries (id, account_id, kind, amount_credits, reference_id, created_at, network)
+       VALUES (?, ?, 'trial_grant', 25, ?, ?, ?)`,
+    ).bind(ledgerId, auth.accountId, reference, timestamp, network),
+    env.DB.prepare(
+      `UPDATE account_balances SET available_credits = available_credits + 25
+        WHERE account_id = ? AND network = ? AND ${guard}`,
+    ).bind(auth.accountId, network, ledgerId),
+    syncMirrorStatement(env, auth.accountId),
+    env.DB.prepare(
+      `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, revoked_at, created_at, kind, network)
+       SELECT ?, ?, ?, ?, ?, 25, 0, ?, NULL, ?, 'trial', ? WHERE ${guard}`,
+    ).bind(id("key"), auth.accountId, await tokenHashHex(token), token.slice(0, 17),
+      JSON.stringify(["catalog:read", "tools:run", "balance:read"]),
+      expiresAt, timestamp, network, ledgerId),
+  ];
+  let claimed = false;
+  if (network === "starknet-mainnet") {
+    // Spend-wall lot in the same batch, guarded the same way. On a
+    // pre-0047 database the batch fails atomically (nothing claimed)
+    // and the legacy batch runs instead; deploy order is migration
+    // first, so a missing lot is never silent in production.
+    const lot = env.DB.prepare(
+      `INSERT OR IGNORE INTO credit_lots
+         (id, account_id, network, kind, amount, remaining, expires_at, created_at, reference_id)
+       SELECT ?, ?, 'starknet-mainnet', 'trial_mainnet', 25, 25, ?, ?, ? WHERE ${guard}`,
+    ).bind(id("lot"), auth.accountId, expiresAt, timestamp, reference, ledgerId);
+    try {
+      await env.DB.batch([statements[0], lot, ...statements.slice(1)]);
+    } catch {
       await env.DB.batch(statements);
     }
+  } else {
+    await env.DB.batch(statements);
   }
+  // Claimed iff this call's own ledger row landed (a raced duplicate
+  // inserts nothing; the pre-0047 fallback re-runs guarded statements
+  // against the same ledger id, so changes alone would misreport).
+  claimed = !existingTrial && Boolean(await env.DB.prepare(
+    "SELECT id FROM ledger_entries WHERE id = ?",
+  ).bind(ledgerId).first().catch(() => null));
   const balance = await getBalance(env, auth);
   return { network, status: claimed ? "trial_claimed" : "trial_already_claimed", already_claimed: !claimed, account_id: auth.accountId, wallet_address: auth.walletAddress, api_key: claimed ? token : null, credits_granted: claimed ? 25 : 0, balance_credits: balance.available_credits, spending_cap_credits: 25, expires_at: claimed ? expiresAt : null, welcome_grant_credits: network === "starknet-mainnet" ? 0 : 100, trial_grant_credits: 25, max_initial_grant_credits: network === "starknet-mainnet" ? 25 : 125, paid_credits: balance.paid_credits, trial_credits: balance.trial_credits, trial_expires_at: balance.trial_expires_at, guards: network === "starknet-mainnet" ? "25 once per wallet, 30-day expiry, max 200 grants/day, non-transferable, non-metered tool runs only (no metered tools, Ownerz-key Lumo/Translate, storage objects or payout), no Season 1 paid-use points" : undefined, warning: claimed ? "Shown once. Store it as a secret; never print it in chat, logs, or transcripts." : "Trial was already claimed for this wallet account; no duplicate credits were granted." };
 }

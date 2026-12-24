@@ -2,7 +2,7 @@
 // dropdown-client.js and is served from KV so the Worker bundle stays
 // under the deploy payload limit; this CSS is inlined with the navbar
 // layer (and the standalone Connect page) so menus never flash native.
-export const OWNERZ_VERSION = "0.33.3";
+export const OWNERZ_VERSION = "0.33.5";
 export const DROPDOWN_SCRIPT = `<script src="/assets/dropdown.js?v=${OWNERZ_VERSION}" defer></script>`;
 
 export const DROPDOWN_CSS = `
