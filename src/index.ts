@@ -135,6 +135,13 @@ app.use("*", async (c, next) => {
   // has no body to protect, so header policy skips it.
   if (c.res.status === 101) return;
   applySecurityHeaders(c.res.headers);
+  // Media Studio is the one surface that may use camera/microphone,
+  // and only after an explicit tap in the page. Every other route
+  // keeps camera=(), microphone=() from the global policy.
+  if (c.req.path === "/media-studio" || c.req.path.startsWith("/media-studio/edit/")) {
+    c.res.headers.set("permissions-policy",
+      "camera=(self), microphone=(self), geolocation=(), payment=(self), usb=(), serial=(), bluetooth=()");
+  }
   // HTML and API responses are never cached: a stale cached page once
   // hid the one-time API-key popup fix, and key/session responses must
   // not sit in any browser or intermediary cache.
