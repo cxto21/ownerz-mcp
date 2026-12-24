@@ -270,7 +270,7 @@ describe("media edit link flow", () => {
     expect(html).toContain("noindex");
     // Presets are applied client-side; capture stays tap-gated.
     expect(html).toContain("applyEditPreset");
-    expect(html).toContain("Camera and microphone start only when you tap");
+    expect(html).toContain("Camera/mic only when you tap");
   });
 
   it("my edits lists own links and saved media unlocks, isolated and paginated", async () => {
