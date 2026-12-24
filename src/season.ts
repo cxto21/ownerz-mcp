@@ -13,6 +13,7 @@
 // retried claims cannot double-award or exceed a cap.
 import { randomToken, sha512Hex, timingSafeEqual, toBase64, fromBase64 } from "./crypto";
 import { OwnerzError, type AuthContext, type Env } from "./types";
+import { privacyHashHex } from "./security";
 
 export const SEASON_ID = "season1";
 export const SEASON_NETWORK = "starknet-sepolia";
@@ -453,8 +454,11 @@ export async function recordShareClick(
   }
   if (BOT_UA.test(visitor.userAgent.slice(0, 256))) return { counted: false, reason: "bot" };
   const day = seasonDayKey(ts);
-  const visitorHash = await sha512Hex(
-    `ownerz-season-click-v1|${day}|${visitor.ip.slice(0, 64)}|${visitor.userAgent.slice(0, 256)}`,
+  // Keyed HMAC, not a bare hash: IP + UA is low-entropy and a stored
+  // SHA-512 would be reversible by dictionary.
+  const visitorHash = await privacyHashHex(
+    env, "season-click",
+    `${day}|${visitor.ip.slice(0, 64)}|${visitor.userAgent.slice(0, 256)}`,
   );
   const inserted = await env.DB.prepare(
     "INSERT OR IGNORE INTO season_share_clicks (link_code, visitor_hash, day, created_at) VALUES (?, ?, ?, ?)",

@@ -13,9 +13,9 @@ export const privateAgentTool: ToolModule = {
   manifest: {
     id: "private_agent",
     family: "private-brain",
-    title: "Private agent (Lumo)",
+    title: "Private agent (Lumo recommended, multi-provider BYOK)",
     description:
-      "Chat with your private agent in the browser: a session with Proton Lumo (lumo-lite or lumo-max) running in the Ownerz Worker with Ownerz tools preconnected (catalog search free, hosted tools only under your credit cap, quoted before each call). Bring your own Lumo API key for the session: it lives in tab memory only, is sent with each message over TLS, and is never stored or logged by Ownerz; you pay Proton per token and Ownerz charges no credits for inference. An Ownerz-hosted mode (no Proton plan needed, inference in credits) switches on only when its server key is configured. Bounded per turn: 8,000-character message, last 20 messages of history (16,000 characters total), 6 steps, 4 tool calls, 1,024 output tokens per step, a 20,000-character answer cap, capped provider responses read as a bounded stream, and per-step plus overall turn timeouts. Malformed model, credit cap, key shape, history, or tool calls fail closed before any charge. Honest limits: your session key passes through the Worker in memory (the local agent is the zero-custody path), Lumo sees prompts plaintext at Proton (declared processor, not end-to-end encrypted, no announced PQC layer), and a session key needs an eligible Proton plan (Lumo Ultra, Visionary, or a Lumo business plan) plus prepaid credits.",
+      "Chat with your private agent in the browser, Proton Lumo recommended and first, or bring your own key for OpenRouter, OpenAI, Anthropic Claude, Google Gemini, Xiaomi MiMo, Groq, DeepSeek, Mistral, or xAI. No new server: CORS-capable providers are called directly from your browser with your tab-memory key, so Ownerz never sees key or prompt; only Ownerz tool execution (catalog search free, hosted tools quoted under your credit cap) touches Ownerz. Proton Lumo (server-only guidance) and Xiaomi MiMo (CORS unverified) use the existing Worker as a thin stateless proxy, key in memory only, never stored or logged. Switching provider wipes the key and starts a new chat. Optional Secret Storage seals a provider key in your browser to your ML-KEM-768 recovery key, ciphertext only, priced size x retention. Bounded per turn: 8,000-character message, last 20 messages, 16,000 characters total, 6 steps, 4 tool calls, 1,024 output tokens per step; malformed model, key, cap, or history fail closed before any charge. Honest limits: every provider sees prompts in plaintext; Lumo is a declared processor (not end-to-end encrypted, no announced PQC layer), external providers are not private and not PQC, and a Lumo session key needs an eligible Proton plan plus prepaid credits.",
     taskKeywords: ["lumo", "proton", "private ai", "agent", "llm", "chat", "byo key", "private agent"],
     baseCredits: 0,
     variableUnit: "call",
@@ -28,14 +28,15 @@ export const privateAgentTool: ToolModule = {
     provider: "proton-lumo",
     input: {
       messages: "Chat history, last 20 messages, 8,000 characters each, 16,000 total (POST /api/private-agent/chat)",
-      model: "lumo-lite (default) or lumo-max",
+      provider: "lumo (default, recommended) | openrouter | openai | anthropic | gemini | xiaomi | groq | deepseek | mistral | xai",
+      model: "Curated model id, or live /models discovery where supported; tool calling labeled, unknown is not a promise",
       max_credits: "Whole-number cap (0-1,000) for hosted Ownerz tools during the turn; 0 keeps paid tools off",
       lumo_api_key: "Optional session key (max 512 characters, no whitespace), memory only, never stored or logged; a malformed key never falls back to the Ownerz server key",
     },
     output: {
       answer: "Agent reply for this turn",
       trace: "Tool calls used, with credits charged",
-      usage: "Lumo token usage and estimated cost",
+      usage: "Provider token usage; cost estimate only where pricing is known, otherwise null",
     },
   },
 };

@@ -17,7 +17,7 @@ const MAX_SECRETS = 8;
 const MAX_SECRET_CHARS = 1_024;
 
 const FIELD_NAMES =
-  "lumo_api_key|api_key|apikey|api-key|x-api-key|access_token|refresh_token|id_token|authorization|client_secret|private_key|password|secret|token";
+  "lumo_api_key|api_key|apikey|api-key|x-api-key|x-ownerz-publishable-key|access_token|refresh_token|id_token|authorization|client_secret|private_key|password|secret_key|webhook_secret|publishable_key|code_verifier|secret|token";
 
 interface RedactionPattern {
   pattern: RegExp;
@@ -55,6 +55,12 @@ const GENERIC_PATTERNS: RedactionPattern[] = [
   {
     pattern:
       /\b(?:sk-(?:live|test|proj)-|sk_live_|rk_live_|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|xox[baprs]-)[A-Za-z0-9_-]{8,}/g,
+    replace: () => REDACTED,
+  },
+  // Ownerz Platform credential shapes (secret, session, auth code,
+  // webhook secret, and publishable key identifiers).
+  {
+    pattern: /\bow_(?:sk_test|pk_test|sess|code|whsec)_[A-Za-z0-9_-]{8,}/g,
     replace: () => REDACTED,
   },
   { pattern: /\bAKIA[0-9A-Z]{16}\b/g, replace: () => REDACTED },

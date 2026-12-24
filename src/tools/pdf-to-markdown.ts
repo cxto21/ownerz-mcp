@@ -1,4 +1,4 @@
-import { extractText, getDocumentProxy } from "unpdf";
+import { extractPdfText } from "../pdf-extract";
 import { decodeBase64Capped } from "./shared";
 import { OwnerzError } from "../types";
 import type { ToolModule } from "./types";
@@ -43,27 +43,10 @@ export const pdfToMarkdownTool: ToolModule = {
     input: { pdf_base64: "Base64 PDF, maximum 5 MB / 100 pages" },
     output: { markdown: "Markdown text", pages: "Page count" },
   },
-  async run(input) {
+  async run(input, env) {
     // Encoded length is checked before decoding allocates anything.
     const bytes = decodeBase64Capped(input.pdf_base64, MAX_PDF_BYTES, "pdf_base64");
-    // Parser failures fail closed with a fixed message: the raw parser
-    // error can echo document internals and is never forwarded.
-    let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
-    try {
-      pdf = await getDocumentProxy(bytes);
-    } catch {
-      throw new OwnerzError("invalid_input", "pdf_base64 is not a readable PDF");
-    }
-    if (!Number.isFinite(pdf.numPages) || pdf.numPages < 1) {
-      throw new OwnerzError("invalid_input", "pdf_base64 is not a readable PDF");
-    }
-    if (pdf.numPages > 100) throw new OwnerzError("input_too_large", "PDF exceeds 100 pages", 413);
-    let extracted: Awaited<ReturnType<typeof extractText>>;
-    try {
-      extracted = await extractText(pdf, { mergePages: false });
-    } catch {
-      throw new OwnerzError("invalid_input", "pdf_base64 is not a readable PDF");
-    }
+    const extracted = await extractPdfText(bytes, false, env);
     const pages = Array.isArray(extracted.text) ? extracted.text : [extracted.text];
     if (pages.length > 100 || pages.some((page) => typeof page !== "string")) {
       throw new OwnerzError("provider_failed", "PDF text extraction failed; credits refunded", 502);
@@ -80,8 +63,8 @@ export const pdfToMarkdownTool: ToolModule = {
     const markdown = toMarkdown(pages);
     if (markdown.length > LIMITS.pdfOutputChars) throw new OwnerzError("output_too_large", "Extracted Markdown exceeds 1,000,000 characters; credits refunded", 413);
     const totalPages = Number.isFinite(extracted.totalPages) && extracted.totalPages >= 1
-      ? Math.min(extracted.totalPages, pdf.numPages)
-      : pdf.numPages;
+      ? Math.min(extracted.totalPages, extracted.numPages)
+      : extracted.numPages;
     return { markdown, pages: totalPages };
   },
 };

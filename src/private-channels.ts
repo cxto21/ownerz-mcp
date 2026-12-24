@@ -707,7 +707,6 @@ export async function createPrivateChannel(
 ) {
   if (!auth.scopes.includes("tools:run")) throw new OwnerzError("forbidden", "API key cannot run tools", 403);
   const network = creationNetwork(auth);
-  await assertRailEnabled(env, "private_channel", network, { accountId: auth.accountId });
   const ttl = Number(input.expires_in_seconds ?? 86_400);
   const channelLifetimeCredits = channelCredits(ttl);
   const maxMembers = Math.floor(Number(input.max_members ?? 10));
@@ -736,6 +735,8 @@ export async function createPrivateChannel(
   const allowPayments = parseFeatureFlag(input.allow_payments, "allow_payments");
   const messageTtlSeconds = parseMessageTtl(input.message_ttl_seconds);
   const gate = parseChannelGate(input);
+  // Kill switch after input validation, before any DB work.
+  await assertRailEnabled(env, "private_channel", network, { accountId: auth.accountId });
   // Wallet recovery envelope, sealed client-side to the account's
   // registered ML-KEM-768 recovery key. Optional at the API layer so
   // older/agent clients keep working (link-only, said honestly in the
@@ -1868,8 +1869,8 @@ export async function createChannelPaymentLink(
   env: Env, auth: AuthContext, channelId: string, input: Record<string, unknown>, origin: string,
 ) {
   const { row, memberId, member } = await requireChannelMember(env, channelId, input, auth, "write");
-  requireGateClearance(row, member, "write", env);
   const channelNetwork = assertObjectNetwork(row, auth);
+  requireGateClearance(row, member, "write", env);
   await assertRailEnabled(env, "channel_payment", channelNetwork, { accountId: auth.accountId });
   requireFeature(row, "allow_payments");
   const link = await createPaymentLink(env, auth, input, origin) as Record<string, unknown>;
@@ -1980,7 +1981,7 @@ ${NAVBAR_CSS}</style></head><body>${navbarHtml("/chats")}<main class="channel-pa
 <p class="small" id="status">Connecting...</p>
 <p class="small">Safety fingerprint: <code id="fingerprint">...</code> · compare it with the group out of band.</p>
 <details open id="memberAccessPanel"><summary>Personal access · revocable</summary>
-<p class="small">One room link/QR to share; each person claims personal wallet access. Anonymous alias = unverified and always needs owner approval. Wallet pseudonym = stable fingerprint. Verified @username needs its proof (ML-DSA-44 for dual names). Names are unique per room; messages are stamped from the member credential, so aliases cannot be spoofed mid-room. Legacy #k= link is shared and cannot revoke one person. Soulbound is optional public proof only, never the key.</p>
+<p class="small">One room link/QR to share; each person claims personal wallet access. Anonymous alias = unverified and always needs owner approval. Wallet pseudonym = stable fingerprint. Verified @username needs its proof (ML-DSA-44 for dual names). Names may repeat; identity is the fingerprint/verified @username beside the name, and messages are stamped from the member credential. Legacy #k= link is shared and cannot revoke one person. Soulbound is optional public proof only, never the key.</p>
 <div id="claimBox" hidden>
 <div class="row"><select id="identityMode" aria-label="Identity mode"><option value="wallet_pseudonym">Wallet pseudonym · stable fingerprint</option><option value="anonymous_alias">Anonymous alias · unverified</option><option value="verified_username">Verified @username</option></select></div>
 <div class="row"><input id="claimAlias" placeholder="Alias (anonymous mode)" maxlength="32" autocomplete="off"><input id="claimUsername" placeholder="@username (verified mode)" maxlength="25" autocomplete="off"></div>

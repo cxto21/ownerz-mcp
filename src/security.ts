@@ -99,8 +99,70 @@ export function clientIp(request: Request): string {
   return value;
 }
 
-export async function rateLimitSubjectHash(scope: string, subject: string): Promise<string> {
-  return sha512Hex(`ownerz-rate-limit:${scope}:${subject}`);
+/**
+ * Salted HMAC-SHA-512 for low-entropy subjects (IPs, visitor ids, tool
+ * input). A bare SHA-512 of an IPv4 address is a dictionary lookup, so
+ * stored subject/input hashes are keyed by a server secret that never
+ * leaves the Worker (RESULT_ENCRYPTION_KEY, domain-separated per use).
+ * With no configured secret an ephemeral per-isolate salt is used:
+ * hashes stay non-reversible, at the cost of buckets resetting on
+ * isolate restart instead of silently falling back to a bare hash.
+ * The version prefix makes the scheme explicit in stored rows.
+ */
+let ephemeralPrivacySalt: Uint8Array | null = null;
+export async function privacyHashHex(
+  env: SecurityEnv | null | undefined,
+  domain: string,
+  value: string,
+): Promise<string> {
+  const secret = env?.RESULT_ENCRYPTION_KEY || env?.RECEIPT_PRIVATE_KEY_JWK;
+  let keyMaterial: Uint8Array;
+  if (secret) {
+    keyMaterial = new TextEncoder().encode(`ownerz-privacy-hmac-v1:${secret}`);
+  } else {
+    ephemeralPrivacySalt ??= crypto.getRandomValues(new Uint8Array(32));
+    keyMaterial = ephemeralPrivacySalt;
+  }
+  const key = await crypto.subtle.importKey(
+    "raw", keyMaterial as BufferSource,
+    { name: "HMAC", hash: "SHA-512" }, false, ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC", key,
+    new TextEncoder().encode(`ownerz-privacy-v1:${domain}:${value}`) as BufferSource,
+  );
+  const hex = [...new Uint8Array(signature)]
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `hmac512v1:${hex}`;
+}
+
+export async function rateLimitSubjectHash(
+  scope: string,
+  subject: string,
+  env?: SecurityEnv | null,
+): Promise<string> {
+  return privacyHashHex(env, `rate-limit:${scope}`, subject);
+}
+
+/** Give back one consumed rate-limit unit (cap refund when a later
+ *  guard in the same flow rejects before any provider/value work). */
+export async function releaseRateLimit(
+  env: SecurityEnv,
+  input: { scope: string; subject: string; windowSeconds: number; cost?: number; now?: number },
+): Promise<void> {
+  const scope = assertSafeIdentifier(input.scope, "Rate-limit scope", 80);
+  const windowSeconds = Math.floor(input.windowSeconds);
+  const cost = Math.floor(input.cost ?? 1);
+  const timestamp = Math.floor(input.now ?? nowSeconds());
+  if (!Number.isFinite(windowSeconds) || windowSeconds < 1
+      || !Number.isFinite(cost) || cost < 1 || !Number.isFinite(timestamp)) return;
+  const windowStart = Math.floor(timestamp / windowSeconds) * windowSeconds;
+  const subjectHash = await rateLimitSubjectHash(scope, input.subject || "unknown", env);
+  await env.DB.prepare(
+    `UPDATE rate_limit_buckets SET count = MAX(0, count - ?), updated_at = ?
+      WHERE scope = ? AND subject_hash = ? AND window_start = ? AND window_seconds = ?`,
+  ).bind(cost, timestamp, scope, subjectHash, windowStart, windowSeconds).run()
+    .catch(() => undefined);
 }
 
 export interface RateLimitResult {
@@ -140,7 +202,7 @@ export async function consumeRateLimit(
 
   const windowStart = Math.floor(timestamp / windowSeconds) * windowSeconds;
   const resetAt = windowStart + windowSeconds;
-  const subjectHash = await rateLimitSubjectHash(scope, subject);
+  const subjectHash = await rateLimitSubjectHash(scope, subject, env);
   const row = await env.DB.prepare(
     `INSERT INTO rate_limit_buckets (scope, subject_hash, window_start, window_seconds, count, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)
@@ -282,7 +344,7 @@ export async function recordAuditEvent(
     throw new OwnerzError("invalid_audit_event", "Audit event is invalid", 500);
   }
   const auditEventId = newId("audit");
-  const subjectHash = input.subject ? await sha512Hex(`ownerz-audit-subject:${input.subject}`) : null;
+  const subjectHash = input.subject ? await privacyHashHex(env, "audit-subject", input.subject) : null;
   await env.DB.prepare(
     `INSERT INTO security_audit_events
        (id, account_id, actor_type, event_type, outcome, request_id, subject_hash, metadata_json, created_at)
@@ -323,7 +385,7 @@ export async function setOperationalBlock(
   }
   const operation = input.operation;
   const reasonCode = assertSafeIdentifier(input.reasonCode, "Reason code", 80);
-  const actorHash = await sha512Hex(`ownerz-operator:${input.actorSubject}`);
+  const actorHash = await privacyHashHex(env, "operator", input.actorSubject);
   await env.DB.prepare(
     `INSERT INTO operational_flags (flag_key, blocked, reason_code, updated_by_hash, updated_at)
      VALUES (?, ?, ?, ?, ?)
@@ -1239,7 +1301,35 @@ export async function cleanupExpiredSecurityData(
     env.DB.prepare("DELETE FROM username_challenges WHERE expires_at < ?")
       .bind(timestamp - 7 * 24 * 3600),
   ]);
+  // Retention for tables whose own module has no cron cleanup. Each
+  // statement is independent and tolerant of a pre-migration database
+  // missing the table; ciphertext/results die at expiry, hashes and
+  // financial references are retained.
+  const optional = async (sql: string, ...binds: unknown[]) => {
+    const result = await env.DB.prepare(sql).bind(...binds).run()
+      .catch(() => null);
+    return Number(result?.meta?.changes ?? 0);
+  };
+  const day = 24 * 3600;
+  const privacy = {
+    job_results_expired: await optional(
+      "UPDATE jobs SET result_ciphertext = NULL, result_iv = NULL WHERE result_ciphertext IS NOT NULL AND result_expires_at IS NOT NULL AND result_expires_at <= ?",
+      timestamp),
+    season_share_clicks_deleted: await optional(
+      "DELETE FROM season_share_clicks WHERE created_at < ?", timestamp - 90 * day),
+    season_link_codes_deleted: await optional(
+      "DELETE FROM season_link_codes WHERE expires_at < ?", timestamp - 7 * day),
+    api_key_idempotency_deleted: await optional(
+      "DELETE FROM api_key_idempotency WHERE created_at < ?", timestamp - 30 * day),
+    channel_gate_challenges_deleted: await optional(
+      "DELETE FROM private_channel_gate_challenges WHERE expires_at < ?", timestamp - day),
+    channel_identity_challenges_deleted: await optional(
+      "DELETE FROM private_channel_identity_challenges WHERE expires_at < ?", timestamp - day),
+    sign_intents_deleted: await optional(
+      "DELETE FROM sign_intents WHERE expires_at < ?", timestamp - 7 * day),
+  };
   return {
+    ...privacy,
     rate_limit_buckets_deleted: Number(results[0]?.meta.changes ?? 0),
     audit_events_deleted: Number(results[1]?.meta.changes ?? 0),
     deletion_requests_expired: Number(results[2]?.meta.changes ?? 0),

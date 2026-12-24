@@ -116,7 +116,7 @@ ${siteHeadHtml({ page: "Secret Vault", origin, path: "/vault", description: "Cli
 <style>${CSS}${NAVBAR_CSS}</style></head>
 <body><main>
 ${navbarHtml("/vault")}
-<p class="tag">// Secret Vault</p>
+<p class="tag">// Secret Vault · Secret Storage</p>
 <h1>Secrets agents can use. Ownerz cannot read.</h1>
 <p class="lede">Encrypted in your browser. Ciphertext only on Ownerz. No seeds, no wallet private keys.</p>
 <p><span class="badge" id="layerBadge">PQC · ML-KEM-768</span></p>
@@ -139,10 +139,61 @@ ${navbarHtml("/vault")}
 <p class="status" id="status" role="status"></p>
 </section>
 <section class="panel"><h2>Your secrets</h2><div id="secrets"></div></section>
+<section class="panel"><h2>Secret Storage</h2>
+<p class="small">Optional BYOK provider keys and accesses, sealed in your browser to your ML-KEM-768 recovery key. Ciphertext only, priced size x retention, deleted at expiry. Unlock in the Private Agent or chats after your wallet signs; extend here or in the Expiry Center. TLS hybrid X25519MLKEM768 where negotiated; envelope PQC, wallet signature classical.</p>
+<div id="secretStorage"></div><p class="status" id="storageStatus" role="status"></p></section>
 <section class="panel"><h2>Agent unlock requests</h2><div id="grants"></div></section>
 ${footerHtml()}
 </main>
 <script src="/assets/secret-vault.js"></script>
 <script>${JS}</script>
+<script>
+(async () => {
+  const box = document.getElementById("secretStorage");
+  const status = document.getElementById("storageStatus");
+  async function api(path, opts) {
+    const res = await fetch(path, Object.assign({ credentials: "same-origin", cache: "no-store",
+      headers: { "content-type": "application/json", "x-ownerz-csrf": "1" } }, opts || {}));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || data.title || ("Request failed (" + res.status + ")"));
+    return data;
+  }
+  async function render() {
+    try {
+      const data = await api("/api/secret-storage");
+      box.innerHTML = "";
+      if (!data.items || !data.items.length) {
+        box.innerHTML = '<p class="small">Nothing saved yet. Save a provider key from the Private Agent Parameters.</p>';
+        return;
+      }
+      for (const item of data.items) {
+        const row = document.createElement("div"); row.className = "row";
+        const text = document.createElement("span"); text.className = "small";
+        text.textContent = (item.label || item.kind) + " · " + item.kind
+          + (item.provider_id ? " · " + item.provider_id : "")
+          + " · expires " + new Date(item.expires_at * 1000).toLocaleDateString();
+        const extend = document.createElement("button"); extend.type = "button"; extend.className = "secondary"; extend.textContent = "Extend 30d";
+        extend.addEventListener("click", async () => {
+          try {
+            const quote = await api("/api/secret-storage/" + item.id + "/extend", { method: "POST", body: JSON.stringify({ days: 30, quote_only: true }) });
+            if (!confirm("Extend 30 days for " + quote.credits + " credits (size x retention)?")) return;
+            await api("/api/secret-storage/" + item.id + "/extend", { method: "POST", body: JSON.stringify({ days: 30 }) });
+            status.textContent = "Extended."; render();
+          } catch (e) { status.textContent = e.message; }
+        });
+        const del = document.createElement("button"); del.type = "button"; del.className = "secondary"; del.textContent = "Delete";
+        del.addEventListener("click", async () => {
+          if (!confirm("Delete this Secret Storage item? The ciphertext is removed and cannot be recovered.")) return;
+          try { await api("/api/secret-storage/" + item.id, { method: "DELETE" }); status.textContent = "Deleted."; render(); }
+          catch (e) { status.textContent = e.message; }
+        });
+        row.append(text, extend, del); box.append(row);
+      }
+    } catch (e) { box.innerHTML = '<p class="small">Connect your wallet to see Secret Storage.</p>'; }
+  }
+  render();
+})();
+</script>
+
 </body></html>`;
 }
