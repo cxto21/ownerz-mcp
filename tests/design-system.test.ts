@@ -194,7 +194,7 @@ describe("original Ownerz design system", () => {
     const navbar = readFileSync("src/navbar.ts", "utf8");
     expect(navbar).toContain('class="ownerz-navwrap"');
     const shell = readFileSync("src/payment-links.ts", "utf8");
-    expect(shell).toContain('<body>${navbarHtml(active)}<div class="wrap">');
+    expect(shell).toContain('<body>${navbarHtml(active)}<div class="wrap${options.wide ? " wrap-wide" : ""}">');
     expect(shell).not.toContain('<div class="wrap">${navbarHtml(active)}');
     // Marketplace search: input flexes, button stays its own width.
     const market = readFileSync("src/marketplace.ts", "utf8") + readFileSync("assets/marketplace-extend.js", "utf8");
