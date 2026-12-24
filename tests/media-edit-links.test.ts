@@ -66,6 +66,26 @@ describe("media edit link validation", () => {
     expect(validateMediaEditLinkInput({
       media_kind: "audio", preset: { gain: 1.2, fade_in_seconds: 1, reverse: true, export_format: "wav" },
     }).media_kind).toBe("audio");
+    expect(validateMediaEditLinkInput({
+      media_kind: "photo",
+      preset: { operation: "watermark", watermark_text: "Ownerz", quality: 80 },
+    }).preset.operation).toBe("watermark");
+    expect(validateMediaEditLinkInput({
+      media_kind: "photo",
+      preset: { operation: "blur_region", blur_x_percent: 30, blur_y_percent: 20,
+        blur_width_percent: 40, blur_height_percent: 40 },
+    }).preset.blur_width_percent).toBe(40);
+    expect(validateMediaEditLinkInput({
+      media_kind: "video",
+      preset: { operation: "resize_compress", video_width: 854, video_bitrate_kbps: 2500 },
+    }).preset.video_width).toBe(854);
+    expect(() => validateMediaEditLinkInput({
+      media_kind: "photo", preset: { operation: "blur_region",
+        blur_x_percent: 80, blur_width_percent: 40 },
+    })).toThrow(/inside the image/);
+    expect(() => validateMediaEditLinkInput({
+      media_kind: "audio", preset: { operation: "watermark", watermark_text: "x" },
+    })).toThrow();
   });
 
   it("rejects URLs, HTML, callbacks, unknown ops, and out-of-range values", () => {
