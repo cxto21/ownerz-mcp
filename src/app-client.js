@@ -2924,6 +2924,40 @@ let agentSeeded = false;
 let agentSessionKey = "";
 let agentCentral = false;
 let agentSending = false;
+const AGENT_PROVIDERS = [{"id":"lumo","label":"Proton Lumo","recommended":true,"privacy_tier":"recommended_private","adapter":"openai_compatible","transport":"thin_proxy","transport_note":"Proton guidance is server-only; CORS not offered for third-party origins.","auth_header":"bearer","base_url":"https://lumo-api.proton.me/v1","key_url":"https://proton.me/lumo/api","model_discovery":false,"models":[{"id":"lumo-lite","label":"Lumo Lite","tool_calling":true,"input_usd_per_1m":0.25,"output_usd_per_1m":1},{"id":"lumo-max","label":"Lumo Max","tool_calling":true,"input_usd_per_1m":1.5,"output_usd_per_1m":5}]},{"id":"openrouter","label":"OpenRouter","recommended":false,"privacy_tier":"external_processor","adapter":"openai_compatible","transport":"direct_browser","transport_note":"CORS enabled for browser calls.","auth_header":"bearer","base_url":"https://openrouter.ai/api/v1","key_url":"https://openrouter.ai/settings/keys","model_discovery":true,"models":[{"id":"openrouter/auto","label":"Auto Router (tool support varies)","tool_calling":null,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"~anthropic/claude-sonnet-latest","label":"Claude Sonnet (latest)","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"~openai/gpt-latest","label":"GPT (latest)","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"~google/gemini-flash-latest","label":"Gemini Flash (latest)","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null}]},{"id":"openai","label":"OpenAI","recommended":false,"privacy_tier":"external_processor","adapter":"openai_compatible","transport":"direct_browser","transport_note":"CORS permissive (undocumented); SDK browser gate is about shipped keys, not BYOK.","auth_header":"bearer","base_url":"https://api.openai.com/v1","key_url":"https://platform.openai.com/api-keys","model_discovery":true,"models":[{"id":"gpt-4.1-mini","label":"GPT-4.1 mini","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"gpt-4.1","label":"GPT-4.1","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null}]},{"id":"anthropic","label":"Anthropic Claude","recommended":false,"privacy_tier":"external_processor","adapter":"anthropic_messages","transport":"direct_browser","transport_note":"CORS with anthropic-dangerous-direct-browser-access header (documented BYOK path).","auth_header":"x-api-key","base_url":"https://api.anthropic.com/v1","key_url":"https://console.anthropic.com/settings/keys","model_discovery":true,"models":[{"id":"claude-sonnet-4-5","label":"Claude Sonnet 4.5","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"claude-haiku-4-5","label":"Claude Haiku 4.5","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null}]},{"id":"gemini","label":"Google Gemini","recommended":false,"privacy_tier":"external_processor","adapter":"gemini_generate_content","transport":"direct_browser","transport_note":"CORS echoes origin; x-goog-api-key header allowlisted.","auth_header":"x-goog-api-key","base_url":"https://generativelanguage.googleapis.com/v1beta","key_url":"https://aistudio.google.com/apikey","model_discovery":true,"models":[{"id":"gemini-2.5-flash","label":"Gemini 2.5 Flash","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"gemini-2.5-pro","label":"Gemini 2.5 Pro","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null}]},{"id":"xiaomi","label":"Xiaomi MiMo","recommended":false,"privacy_tier":"external_processor","adapter":"openai_compatible","transport":"thin_proxy","transport_note":"CORS unverified on the official endpoint; thin proxy until proven direct.","auth_header":"api-key","base_url":"https://api.xiaomimimo.com/v1","key_url":"https://mimo.mi.com/platform/console/api-keys","model_discovery":true,"models":[{"id":"mimo-v2.5-pro","label":"MiMo V2.5 Pro","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"mimo-v2.5","label":"MiMo V2.5","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null}]},{"id":"groq","label":"Groq","recommended":false,"privacy_tier":"external_processor","adapter":"openai_compatible","transport":"direct_browser","transport_note":"CORS wildcard measured on api.groq.com.","auth_header":"bearer","base_url":"https://api.groq.com/openai/v1","key_url":"https://console.groq.com/keys","model_discovery":true,"models":[{"id":"llama-3.3-70b-versatile","label":"Llama 3.3 70B Versatile","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"openai/gpt-oss-120b","label":"GPT-OSS 120B","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null}]},{"id":"deepseek","label":"DeepSeek","recommended":false,"privacy_tier":"external_processor","adapter":"openai_compatible","transport":"direct_browser","transport_note":"CORS echoes origin (measured).","auth_header":"bearer","base_url":"https://api.deepseek.com","key_url":"https://platform.deepseek.com/api_keys","model_discovery":true,"models":[{"id":"deepseek-chat","label":"DeepSeek Chat","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"deepseek-reasoner","label":"DeepSeek Reasoner (tools unknown)","tool_calling":null,"input_usd_per_1m":null,"output_usd_per_1m":null}]},{"id":"mistral","label":"Mistral","recommended":false,"privacy_tier":"external_processor","adapter":"openai_compatible","transport":"direct_browser","transport_note":"CORS wildcard (measured).","auth_header":"bearer","base_url":"https://api.mistral.ai/v1","key_url":"https://console.mistral.ai/api-keys","model_discovery":true,"models":[{"id":"mistral-large-latest","label":"Mistral Large (latest)","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"mistral-small-latest","label":"Mistral Small (latest)","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null}]},{"id":"xai","label":"xAI","recommended":false,"privacy_tier":"external_processor","adapter":"openai_compatible","transport":"direct_browser","transport_note":"CORS wildcard (measured).","auth_header":"bearer","base_url":"https://api.x.ai/v1","key_url":"https://console.x.ai","model_discovery":true,"models":[{"id":"grok-4","label":"Grok 4","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null},{"id":"grok-3-mini","label":"Grok 3 mini","tool_calling":true,"input_usd_per_1m":null,"output_usd_per_1m":null}]}];
+let agentProviderId = "lumo";
+function agentProvider() { return AGENT_PROVIDERS.find((p) => p.id === agentProviderId) || AGENT_PROVIDERS[0]; }
+function agentModelLabel(m) {
+  const tools = m.tool_calling === true ? " · tools" : m.tool_calling === false ? " · no tools" : " · tools unknown";
+  return m.label + tools;
+}
+function agentSetModels(models, note) {
+  const select = $("#agentModel");
+  const current = select.value;
+  select.innerHTML = "";
+  for (const m of (Array.isArray(models) ? models.slice(0, 200) : [])) {
+    const option = document.createElement("option");
+    option.value = m.id;
+    option.textContent = agentModelLabel(m);
+    select.append(option);
+  }
+  if ([...select.options].some((o) => o.value === current)) select.value = current;
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+  const noteNode = $("#agentModelsNote");
+  if (noteNode) noteNode.textContent = note || "";
+}
+function agentApplyProvider() {
+  const provider = agentProvider();
+  $("#agentKeyLabel").textContent = provider.label + " key · this tab only";
+  $("#agentKey").placeholder = "Paste your " + provider.label + " API key";
+  $("#agentKeyLink").href = provider.key_url;
+  $("#agentProviderNote").textContent = provider.recommended
+    ? "Recommended · private. Thin proxy via Ownerz Worker (Proton is server-only); key never stored. Proton sees the prompt in plaintext; not end-to-end encrypted, no PQC claim."
+    : provider.transport === "direct_browser"
+      ? "Direct from your browser: Ownerz never sees your key or prompt. " + provider.label + " sees the prompt in plaintext. Not private, not PQC. You pay " + provider.label + " directly."
+      : "Thin proxy via Ownerz Worker (browser calls blocked); key never stored or logged. " + provider.label + " sees the prompt in plaintext. Not private, not PQC.";
+  agentSetModels(provider.models, provider.model_discovery ? "Curated list. Refresh loads live models." : "");
+}
 function agentRedact(text) {
   // Bounded before any pattern runs; mirrors the server redactor.
   let out = String(text == null ? "" : text).slice(0, 21024);
@@ -2931,7 +2965,7 @@ function agentRedact(text) {
   return out
     .replace(/(Bearer|Basic)s+["']?[A-Za-z0-9._~+/=-]{8,}["']?/gi, "$1 [redacted]")
     .replace(/("(?:lumo_api_key|api_key|access_token|refresh_token|authorization|client_secret|password)"s*:s*")[^"]*(")/gi, "$1[redacted]$2")
-    .replace(/(lumo_api_key|api_key|access_token|refresh_token|client_secret|password)=[^s&"']+/gi, "$1=[redacted]");
+    .replace(/(lumo_api_key|provider_api_key|api_key|access_token|refresh_token|client_secret|password)=[^s&"']+/gi, "$1=[redacted]");
 }
 function agentTimeoutSignal(ms) {
   return typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
@@ -2939,7 +2973,7 @@ function agentTimeoutSignal(ms) {
 function agentWipeKey() {
   agentSessionKey = "";
   const field = $("#agentKey");
-  if (field) { field.value = ""; field.placeholder = "Paste your Lumo API key for this tab"; }
+  if (field) { field.value = ""; field.placeholder = "Paste your " + agentProvider().label + " API key for this tab"; }
   const clear = $("#agentKeyClear");
   if (clear) clear.hidden = true;
 }
@@ -2949,7 +2983,7 @@ function agentCaptureKey() {
   if (value && (value.length > 512 || /[s\u0000-\u001f\u007f]/.test(value))) {
     // Fail closed: a malformed paste is wiped, never stored or sent.
     field.value = "";
-    setStatus("That key shape is not valid; paste the Lumo key exactly as Proton showed it.");
+    setStatus("That key shape is not valid; paste the " + agentProvider().label + " key exactly as the provider showed it.");
     return agentSessionKey;
   }
   if (value) {
@@ -2972,7 +3006,7 @@ function agentBubble(role, text) {
   node.className = "agent-msg " + role;
   const who = document.createElement("span");
   who.className = "who";
-  who.textContent = role === "user" ? "You" : "Private agent · Lumo";
+  who.textContent = role === "user" ? "You" : "Private agent · " + agentProvider().label;
   node.append(who, document.createTextNode(agentRedact(text).slice(0, 20000)));
   const box = $("#agentMsgs");
   box.append(node);
@@ -2988,10 +3022,243 @@ function agentSeed() {
   fetchJson("/api/private-agent/status", { signal: agentTimeoutSignal(10000) }).then((status) => {
     agentCentral = Boolean(status.central_key_configured);
     if (agentCentral) {
-      $("#agentKeyNote").textContent = "Ownerz-hosted mode is on: no key needed, inference is billed in credits (reserved, settled on usage). Or paste your own Lumo key to pay Proton directly instead.";
-      $("#agentKey").placeholder = "Optional: your own Lumo API key for this tab";
+      if (agentProviderId === "lumo") {
+        $("#agentKeyNote").textContent = "Ownerz-hosted Lumo mode is on: no key needed, inference billed in credits. Or paste your own key to pay Proton directly.";
+        $("#agentKey").placeholder = "Optional: your own Proton Lumo API key";
+      }
     }
   }).catch(() => {});
+}
+
+// Browser-direct provider adapters (AI SDK provider-spec shape,
+// zero-dependency): the model call goes tab -> provider with the
+// user's own key wherever CORS allows. Only Ownerz tool execution
+// (quote/cap/receipt) touches Ownerz. Thin-proxy providers keep the
+// Worker loop. dangerouslyAllowBrowser equivalent: acceptable here
+// only because the key is the user's own, pasted per tab, never
+// shipped in our bundle and wiped on switch/exit.
+const AGENT_TOOL_DEFS = [
+  { type: "function", function: { name: "ownerz_catalog_search", description: "Search the Ownerz tool catalog. Free.", parameters: { type: "object", properties: { query: { type: "string", maxLength: 200 } }, required: ["query"] } } },
+  { type: "function", function: { name: "ownerz_tool", description: "Run one allowlisted hosted Ownerz tool (detect_pii, secret_scan, json_validate_repair, redact_pii, summarize). Quoted first; refused over the credit cap.", parameters: { type: "object", properties: { tool_id: { type: "string", enum: ["detect_pii", "secret_scan", "json_validate_repair", "redact_pii", "summarize"] }, text: { type: "string", maxLength: 8000 } }, required: ["tool_id", "text"] } } },
+];
+function agentProviderHeaders(provider) {
+  const headers = { "content-type": "application/json" };
+  if (provider.auth_header === "api-key") headers["api-key"] = agentSessionKey;
+  else if (provider.auth_header === "x-api-key") headers["x-api-key"] = agentSessionKey;
+  else if (provider.auth_header === "x-goog-api-key") headers["x-goog-api-key"] = agentSessionKey;
+  else headers.authorization = "Bearer " + agentSessionKey;
+  if (provider.adapter === "anthropic_messages") {
+    headers["anthropic-version"] = "2023-06-01";
+    headers["anthropic-dangerous-direct-browser-access"] = "true";
+  }
+  if (provider.id === "openrouter") { headers["http-referer"] = location.origin; headers["x-title"] = "Ownerz Private Agent"; }
+  return headers;
+}
+function agentDirectRequest(provider, model, wire, tools) {
+  if (provider.adapter === "anthropic_messages") {
+    const system = wire.filter((m) => m.role === "system").map((m) => m.content).join("\n");
+    const messages = [];
+    for (const m of wire) {
+      if (m.role === "system") continue;
+      if (m.role === "tool") {
+        const block = { type: "tool_result", tool_use_id: m.tool_call_id, content: String(m.content || "") };
+        const last = messages[messages.length - 1];
+        if (last && last.role === "user" && Array.isArray(last.content) && last.content[0] && last.content[0].type === "tool_result") last.content.push(block);
+        else messages.push({ role: "user", content: [block] });
+      } else if (m.role === "assistant" && m.tool_calls && m.tool_calls.length) {
+        const content = [];
+        if (m.content) content.push({ type: "text", text: m.content });
+        for (const call of m.tool_calls) {
+          let input = {};
+          try { input = JSON.parse(call.function.arguments || "{}"); } catch { input = {}; }
+          content.push({ type: "tool_use", id: call.id, name: call.function.name, input });
+        }
+        messages.push({ role: "assistant", content });
+      } else messages.push({ role: m.role, content: String(m.content || "") });
+    }
+    return { url: provider.base_url + "/messages", body: {
+      model, max_tokens: 1024, system, messages,
+      tools: tools.map((t) => ({ name: t.function.name, description: t.function.description, input_schema: t.function.parameters })),
+    } };
+  }
+  if (provider.adapter === "gemini_generate_content") {
+    const system = wire.filter((m) => m.role === "system").map((m) => m.content).join("\n");
+    const contents = [];
+    const callNames = {};
+    for (const m of wire) {
+      if (m.role === "system") continue;
+      if (m.role === "tool") {
+        contents.push({ role: "user", parts: [{ functionResponse: { name: callNames[m.tool_call_id] || "ownerz_tool", response: { result: String(m.content || "").slice(0, 8000) } } }] });
+      } else if (m.role === "assistant" && m.tool_calls && m.tool_calls.length) {
+        const parts = [];
+        if (m.content) parts.push({ text: m.content });
+        for (const call of m.tool_calls) {
+          callNames[call.id] = call.function.name;
+          let args = {};
+          try { args = JSON.parse(call.function.arguments || "{}"); } catch { args = {}; }
+          const part = { functionCall: { name: call.function.name, args } };
+          const sig = call.extra_content && call.extra_content.google && call.extra_content.google.thought_signature;
+          if (sig) part.thoughtSignature = sig;
+          parts.push(part);
+        }
+        contents.push({ role: "model", parts });
+      } else contents.push({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content || "") }] });
+    }
+    const cleanSchema = (schema) => {
+      if (!schema || typeof schema !== "object") return schema;
+      const out = {};
+      for (const [k, v] of Object.entries(schema)) {
+        if (k === "maxLength" || k === "additionalProperties" || k === "$schema") continue;
+        out[k] = Array.isArray(v) ? v.map(cleanSchema) : cleanSchema(v);
+      }
+      return out;
+    };
+    return { url: provider.base_url + "/models/" + encodeURIComponent(model) + ":generateContent", body: {
+      systemInstruction: { parts: [{ text: system }] }, contents,
+      tools: [{ functionDeclarations: tools.map((t) => ({ name: t.function.name, description: t.function.description, parameters: cleanSchema(t.function.parameters) })) }],
+      generationConfig: { maxOutputTokens: 1024 },
+    } };
+  }
+  return { url: provider.base_url + "/chat/completions", body: {
+    model, messages: wire, tools, tool_choice: "auto", max_tokens: 1024,
+    ...(provider.id === "openrouter" ? { provider: { require_parameters: true } } : {}),
+  } };
+}
+function agentDirectNormalize(provider, data) {
+  if (provider.adapter === "anthropic_messages") {
+    const blocks = Array.isArray(data.content) ? data.content : [];
+    return {
+      content: blocks.filter((b) => b.type === "text").map((b) => b.text || "").join(""),
+      toolCalls: blocks.filter((b) => b.type === "tool_use").map((b) => ({
+        id: String(b.id || ""), type: "function",
+        function: { name: String(b.name || ""), arguments: JSON.stringify(b.input || {}) },
+      })),
+      usage: { input_tokens: Number(data.usage && data.usage.input_tokens) || 0, output_tokens: Number(data.usage && data.usage.output_tokens) || 0 },
+    };
+  }
+  if (provider.adapter === "gemini_generate_content") {
+    const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+    let n = 0;
+    return {
+      content: parts.filter((part) => typeof part.text === "string").map((part) => part.text).join(""),
+      toolCalls: parts.filter((part) => part.functionCall).map((part) => ({
+        id: "gemini_call_" + (++n), type: "function",
+        function: { name: String(part.functionCall.name || ""), arguments: JSON.stringify(part.functionCall.args || {}) },
+        ...(part.thoughtSignature ? { extra_content: { google: { thought_signature: part.thoughtSignature } } } : {}),
+      })),
+      usage: { input_tokens: Number(data.usageMetadata && data.usageMetadata.promptTokenCount) || 0, output_tokens: Number(data.usageMetadata && data.usageMetadata.candidatesTokenCount) || 0 },
+    };
+  }
+  const message = ((data.choices || [])[0] || {}).message || {};
+  return {
+    content: typeof message.content === "string" ? message.content : "",
+    reasoning: typeof message.reasoning_content === "string" ? message.reasoning_content.slice(0, 8192) : "",
+    toolCalls: Array.isArray(message.tool_calls) ? message.tool_calls : [],
+    usage: {
+      input_tokens: Number(data.usage && (data.usage.prompt_tokens ?? data.usage.input_tokens)) || 0,
+      output_tokens: Number(data.usage && (data.usage.completion_tokens ?? data.usage.output_tokens)) || 0,
+    },
+  };
+}
+async function agentDirectChat(cap) {
+  const provider = agentProvider();
+  const model = $("#agentModel").value;
+  const tools = cap > 0 ? AGENT_TOOL_DEFS : [AGENT_TOOL_DEFS[0]];
+  const wire = [{
+    role: "system",
+    content: "You are the Ownerz Private Agent, chatting with the user.\nOwnerz tools are preconnected: search the catalog freely; run hosted tools only when useful and within the credit cap.\nBe concise and direct. Never ask for passwords, private keys, viewing keys, or API keys.\nYou have no shell, file-write, or arbitrary-network tool.",
+  }, ...agentMessages.slice(-20).map((m) => ({ role: m.role, content: agentRedact(m.content) }))];
+  const trace = [];
+  let toolCalls = 0;
+  let creditsSpent = 0;
+  const usage = { input_tokens: 0, output_tokens: 0 };
+  const deadline = Date.now() + 120000;
+  for (let step = 1; step <= 6; step++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error("The private agent turn timed out. No key was stored; try again.");
+    const request = agentDirectRequest(provider, model, wire, tools);
+    let response;
+    try {
+      response = await fetch(request.url, {
+        method: "POST", headers: agentProviderHeaders(provider),
+        body: JSON.stringify(request.body),
+        signal: agentTimeoutSignal(Math.min(60000, remaining)),
+        credentials: "omit", referrerPolicy: "no-referrer",
+      });
+    } catch {
+      throw new Error(provider.label + " could not be reached directly from your browser (network or CORS). No key was sent to Ownerz.");
+    }
+    const text = await response.text();
+    if (text.length > 262144) throw new Error(provider.label + " returned an oversized response; the turn was stopped.");
+    let data = {};
+    try { data = JSON.parse(text); } catch { data = {}; }
+    if (!response.ok) {
+      const detail = agentRedact(String((data.error && data.error.message) || data.error || "request failed")).slice(0, 200);
+      throw new Error(provider.label + " returned " + response.status + ": " + detail);
+    }
+    const reply = agentDirectNormalize(provider, data);
+    usage.input_tokens += Math.max(0, Math.min(1000000, reply.usage.input_tokens || 0));
+    usage.output_tokens += Math.max(0, Math.min(1000000, reply.usage.output_tokens || 0));
+    const calls = (reply.toolCalls || []).slice(0, 4 - toolCalls);
+    if ((reply.toolCalls || []).length > 4 - toolCalls) throw new Error("Tool call cap reached (4); chat turn stopped.");
+    if (!calls.length) {
+      const curated = provider.models.find((m) => m.id === model);
+      const cost = curated && curated.input_usd_per_1m != null && curated.output_usd_per_1m != null
+        ? (usage.input_tokens * curated.input_usd_per_1m + usage.output_tokens * curated.output_usd_per_1m) / 1000000 : null;
+      return { answer: agentRedact(reply.content).slice(0, 20000), trace, credits_spent: creditsSpent, inference_credits: 0, provider_cost_usd_estimate: cost };
+    }
+    wire.push({
+      role: "assistant", content: reply.content ? agentRedact(reply.content).slice(0, 8000) : null,
+      ...(reply.reasoning ? { reasoning_content: agentRedact(reply.reasoning) } : {}),
+      tool_calls: calls.map((call) => ({
+        id: String(call.id || ""), type: "function",
+        function: { name: String(call.function && call.function.name || ""), arguments: agentRedact(String(call.function && call.function.arguments || "{}")).slice(0, 8000) },
+        ...(call.extra_content ? { extra_content: call.extra_content } : {}),
+      })),
+    });
+    for (const call of calls) {
+      toolCalls += 1;
+      let args = {};
+      try { args = JSON.parse(call.function.arguments || "{}"); } catch { throw new Error("Tool arguments were not valid JSON; chat turn stopped."); }
+      const result = await fetchJson("/api/private-agent/tool", {
+        method: "POST", signal: agentTimeoutSignal(30000),
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: call.function.name, arguments: args, max_credits: cap, credits_spent: creditsSpent }),
+      });
+      creditsSpent = Number(result.credits_spent) || creditsSpent;
+      trace.push({ tool: call.function.name, ok: true, ...(result.credits_charged ? { credits: result.credits_charged } : {}) });
+      wire.push({ role: "tool", tool_call_id: String(call.id || ""), content: agentRedact(JSON.stringify(result.result ?? null)).slice(0, 8000) });
+    }
+  }
+  throw new Error("Step cap reached (6); chat turn stopped.");
+}
+async function agentDirectModels(provider) {
+  const url = provider.id === "openrouter"
+    ? provider.base_url + "/models?supported_parameters=tools&output_modalities=text"
+    : provider.base_url + "/models";
+  const response = await fetch(url, {
+    headers: agentProviderHeaders(provider), signal: agentTimeoutSignal(15000),
+    credentials: "omit", referrerPolicy: "no-referrer",
+  });
+  const text = await response.text();
+  if (text.length > 262144) throw new Error("model list too large");
+  const data = JSON.parse(text);
+  if (!response.ok) throw new Error("discovery returned " + response.status);
+  const rows = Array.isArray(data.data) ? data.data : Array.isArray(data.models) ? data.models : [];
+  const models = [];
+  for (const row of rows.slice(0, 400)) {
+    let id = String(row.id || row.name || "");
+    if (id.startsWith("models/")) id = id.slice(7);
+    if (!id || id.length > 160) continue;
+    if (provider.adapter === "gemini_generate_content" && Array.isArray(row.supportedGenerationMethods)
+      && !row.supportedGenerationMethods.includes("generateContent")) continue;
+    const tools = Array.isArray(row.supported_parameters) ? row.supported_parameters.includes("tools") : null;
+    models.push({ id, label: String(row.name || row.displayName || id).slice(0, 120), tool_calling: tools });
+    if (models.length >= 200) break;
+  }
+  if (!models.length) throw new Error("discovery returned no models");
+  models.sort((a, b) => (b.tool_calling === true) - (a.tool_calling === true));
+  return models;
 }
 async function agentSend() {
   if (agentSending) return;
@@ -3000,8 +3267,8 @@ async function agentSend() {
   if (!text) { input.focus(); return; }
   if (text.length > 8000) { setStatus("Message exceeds 8,000 characters; narrow it to one precise ask."); return; }
   agentCaptureKey();
-  if (!agentSessionKey && !agentCentral) {
-    agentBubble("assistant", "I need a Lumo key to answer: paste yours in Parameters (tab memory only, never stored or logged). Get one at proton.me/lumo/api — it needs Lumo Ultra, Visionary, or a business plan. The Ownerz-hosted mode is not switched on yet.");
+  if (!agentSessionKey && !(agentCentral && agentProviderId === "lumo")) {
+    agentBubble("assistant", "I need a " + agentProvider().label + " key to answer: paste yours in Parameters (tab memory only, never stored or logged). Get one from the provider link in Parameters.");
     $("#agentKey").focus();
     return;
   }
@@ -3025,15 +3292,19 @@ async function agentSend() {
   agentSending = true;
   sendButton.disabled = true;
   try {
-    const data = await fetchJson("/api/private-agent/chat", {
+    const cap = Number($("#agentCap").value) || 0;
+    const data = agentProvider().transport === "direct_browser" && agentSessionKey
+      ? await agentDirectChat(cap)
+      : await fetchJson("/api/private-agent/chat", {
       method: "POST",
       signal: agentTimeoutSignal(135000),
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         messages: agentMessages.slice(-20),
+        provider: agentProviderId,
         model: $("#agentModel").value,
-        max_credits: Number($("#agentCap").value) || 0,
-        ...(agentSessionKey ? { lumo_api_key: agentSessionKey } : {}),
+        max_credits: cap,
+        ...(agentSessionKey ? { api_key: agentSessionKey } : {}),
       }),
     });
     typing.remove();
@@ -3049,7 +3320,7 @@ async function agentSend() {
       chips.push(String(step.tool || "tool").slice(0, 64) + (credits ? " · " + credits + " credits" : " · free"));
     }
     if (Number.isFinite(data.inference_credits) && data.inference_credits) chips.push("inference · " + data.inference_credits + " credits");
-    if (Number.isFinite(data.lumo_cost_usd_estimate)) chips.push("Lumo ≈ USD " + Number(data.lumo_cost_usd_estimate).toFixed(4));
+    if (Number.isFinite(data.provider_cost_usd_estimate)) chips.push(agentProvider().label + " ≈ USD " + Number(data.provider_cost_usd_estimate).toFixed(4));
     if (chips.length) {
       const tools = document.createElement("div");
       tools.className = "agent-tools";
@@ -3105,6 +3376,86 @@ function agentNewSession() {
 }
 agentChatToggle.loadSession = agentLoadSession;
 agentChatToggle.newSession = agentNewSession;
+
+$("#agentKeySave").addEventListener("click", async () => {
+  agentCaptureKey();
+  if (!agentSessionKey) { setStatus("Paste your " + agentProvider().label + " key first, then save it in Secret Storage."); $("#agentKey").focus(); return; }
+  if (!window.OwnerzChannelRecovery) { setStatus("Secret Storage client is not loaded on this page."); return; }
+  try {
+    const out = await window.OwnerzChannelRecovery.saveToSecretStorage({
+      kind: "provider_key",
+      label: agentProvider().label + " key",
+      provider_id: agentProviderId,
+      retention_days: 30,
+      payload: { kind: "ownerz_provider_key_v1", provider_id: agentProviderId, model: $("#agentModel").value, api_key: agentSessionKey },
+    });
+    $("#agentStorageNote").textContent = out.saved
+      ? "Saved in Secret Storage as ciphertext only. Extend or delete it in the Expiry Center."
+      : "Not saved. The key stays in this tab only.";
+    if (out.saved) refreshBalance();
+  } catch (error) { setStatus(agentRedact(error.message).slice(0, 300)); }
+});
+$("#agentKeyUnlock").addEventListener("click", async () => {
+  if (!window.OwnerzChannelRecovery) { setStatus("Secret Storage client is not loaded on this page."); return; }
+  try {
+    const list = await window.OwnerzChannelRecovery.listSecretStorage();
+    const item = (list.items || []).find((i) => i.kind === "provider_key" && i.provider_id === agentProviderId);
+    if (!item) { setStatus("No saved " + agentProvider().label + " key in Secret Storage on this account/network."); return; }
+    const unlocked = await window.OwnerzChannelRecovery.unlockSecretStorageItem(item.id);
+    const payload = unlocked.payload || {};
+    if (payload.kind !== "ownerz_provider_key_v1" || payload.provider_id !== agentProviderId
+      || typeof payload.api_key !== "string" || payload.api_key.length > 512 || /s/.test(payload.api_key)) {
+      throw new Error("Saved item did not contain a " + agentProvider().label + " key.");
+    }
+    agentSessionKey = payload.api_key;
+    $("#agentKey").value = "";
+    $("#agentKey").placeholder = "Key unlocked for this tab (hidden)";
+    $("#agentKeyClear").hidden = false;
+    if (payload.model && [...$("#agentModel").options].some((o) => o.value === payload.model)) {
+      $("#agentModel").value = payload.model;
+      $("#agentModel").dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    $("#agentStorageNote").textContent = "Key unlocked into tab memory only. Forget key, switching provider, or leaving the page wipes it.";
+  } catch (error) { setStatus(agentRedact(error.message).slice(0, 300)); }
+});
+$("#agentProvider").addEventListener("change", (event) => {
+  const next = event.target.value;
+  if (next === agentProviderId) return;
+  // Switching provider wipes the key and starts a new chat: prior
+  // context must not silently flow to a new processor.
+  agentWipeKey();
+  agentProviderId = next;
+  agentMessages = [];
+  $("#agentMsgs").innerHTML = "";
+  agentSeeded = false;
+  agentApplyProvider();
+  agentNotify();
+  agentSeed();
+});
+$("#agentModelsRefresh").addEventListener("click", async () => {
+  agentCaptureKey();
+  const button = $("#agentModelsRefresh");
+  button.disabled = true;
+  try {
+    if (agentProvider().transport === "direct_browser" && agentSessionKey) {
+      const models = await agentDirectModels(agentProvider());
+      agentSetModels(models, "Live from " + agentProvider().label + ". Tool calling labeled where reported; unknown is not a promise.");
+      return;
+    }
+    const data = await fetchJson("/api/private-agent/models", {
+      method: "POST",
+      signal: agentTimeoutSignal(20000),
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ provider: agentProviderId, ...(agentSessionKey ? { api_key: agentSessionKey } : {}) }),
+    });
+    if (data.provider === agentProviderId && Array.isArray(data.models) && data.models.length) {
+      agentSetModels(data.models, String(data.note || "").slice(0, 220));
+    }
+  } catch (error) {
+    $("#agentModelsNote").textContent = agentRedact(error.message).slice(0, 220);
+  } finally { button.disabled = false; }
+});
+agentApplyProvider();
 $("#agentSend").addEventListener("click", agentSend);
 const agentParamsToggle = $("#agentParamsToggle");
 if (agentParamsToggle) agentParamsToggle.addEventListener("click", () => {
