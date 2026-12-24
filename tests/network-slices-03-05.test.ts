@@ -553,15 +553,21 @@ describe("slice 0.5 trial/welcome and top-ups by network (migration 0035)", () =
     expect((await getNetworkBalance(env, "acct_1", "starknet-mainnet")).available_credits).toBe(0);
     expect(db.prepare("SELECT network FROM ledger_entries WHERE kind='topup' AND reference_id=?").get(intent.intent_id).network)
       .toBe("starknet-sepolia");
-    // Same tx hash against a second intent: replay rejected, no credit.
+    // Same tx hash against a second intent with a distinct intent
+    // hash is a multicall (wallet layer verified its own distinct
+    // PaymentReceived event): both intents credit exactly once.
     const second: any = await createTopup(env, auth, 500);
-    await expect(creditTopup(env, "acct_1", second.intent_id, tx, "starknet-sepolia"))
-      .rejects.toMatchObject({ code: "tx_replay" });
+    const multicall: any = await creditTopup(env, "acct_1", second.intent_id, tx, "starknet-sepolia");
+    expect(multicall.status).toBe("credited");
+    expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(1500);
+    // Re-crediting either intent adds nothing.
+    await creditTopup(env, "acct_1", second.intent_id, tx, "starknet-sepolia");
+    expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(1500);
     await expect(verifyTopup(env, "acct_1", WALLET, second.intent_id, tx, {
       expectedNetwork: "starknet-sepolia",
       fetchReceipt: async () => { throw new Error("RPC must not be called on tx replay"); },
     })).rejects.toMatchObject({ code: "tx_replay" });
-    expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(1000);
+    expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(1500);
     // Intent of one network cannot be credited from the other.
     await expect(creditTopup(env, "acct_1", second.intent_id, `0x${"cd".repeat(32)}`, "starknet-mainnet"))
       .rejects.toMatchObject({ code: "network_mismatch" });
@@ -569,7 +575,7 @@ describe("slice 0.5 trial/welcome and top-ups by network (migration 0035)", () =
     db.prepare("UPDATE payment_intents SET chain_id='SN_MAIN' WHERE id=?").run(second.intent_id);
     await expect(creditTopup(env, "acct_1", second.intent_id, `0x${"ef".repeat(32)}`))
       .rejects.toMatchObject({ code: "network_chain_mismatch" });
-    expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(1000);
+    expect((await getNetworkBalance(env, "acct_1", "starknet-sepolia")).available_credits).toBe(1500);
     expect((await getNetworkBalance(env, "acct_1", "starknet-mainnet")).available_credits).toBe(0);
   });
 });
