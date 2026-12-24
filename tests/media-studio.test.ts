@@ -140,4 +140,31 @@ describe("Media Studio surface", () => {
     // Network names come only from the shared navbar selector; the
     // network-view purity suite guards visibility per selected network.
   });
+
+  it("individual media tools are local catalog cards on the shared engine", () => {
+    const catalog = webCatalog();
+    const ids = ["image_filter", "image_crop", "image_resize_compress",
+      "image_convert", "image_watermark", "image_blur_region",
+      "audio_effects", "audio_trim", "audio_normalize", "audio_convert_wav",
+      "video_trim", "video_mute", "video_speed", "video_poster",
+      "video_extract_audio", "video_resize_compress"];
+    for (const id of ids) {
+      const tool = catalog.find((t: any) => t.id === id) as any;
+      expect(tool, id).toMatchObject({
+        execution: "local", privacyLevel: "local", baseCredits: 0, family: "media",
+      });
+    }
+    // Metadata cleaning already exists as clean_metadata; no duplicate card.
+    expect(catalog.find((t: any) => t.id === "image_metadata_strip")).toBeUndefined();
+    expect(catalog.find((t: any) => t.id === "clean_metadata")).toBeTruthy();
+    const html = mediaStudioPage();
+    expect(html).toContain("toolFocus");
+    expect(html).toContain("image_filter");
+    expect(html).toContain("audio_effects");
+    expect(html).toContain("video_resize_compress");
+    expect(html).toContain("Watermark text");
+    expect(html).toContain("Blur region X %");
+    expect(html).toContain("no face detection");
+    expect(html).toContain("/app?tool=clean_metadata");
+  });
 });
