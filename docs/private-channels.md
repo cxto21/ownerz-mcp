@@ -167,3 +167,57 @@ the config hash (v5 binds token + atomic threshold). Enforcement and
 clearance are live on Sepolia through the per-token Ownerz gate
 anonymizer instance; the pool fee is always 2 shielded STRK on top. See
 `docs/token-gated-channels.md` for the research and honest limits.
+
+## Per-member revocable access (personal keys, one room link)
+
+Recommendation implemented: wallet-bound personal ACL is the access
+credential; a soulbound badge is optional public proof/entitlement
+only, never the key or secret (linking it publicly ties that wallet
+to the room). No new smart contract.
+
+- Default UX is ONE room invite link/QR to share (mobile share sheet /
+  copy / QR), with expiry, max claims, role, and revoke-invite. Each
+  guest claims personal access in two taps: connect wallet, then
+  claim, binding the wallet account plus their registered ML-KEM-768
+  recovery/member public key. The personal credential is created at
+  claim, not manually distributed. Direct invite by wallet account or
+  @username remains for sensitive rooms (optionally pre-wrapped).
+- Owner approval queue by default. Auto-approve only when the owner
+  chooses it, only for verified @username or direct invites, up to a
+  cap. Anonymous aliases always need approval.
+- Identity modes: anonymous alias (explicitly unverified), wallet
+  pseudonym (stable member fingerprint/short ID), verified @username
+  (registered proof; ML-DSA-44 required for dual credentials). Display
+  names are unique per room with confusable-name blocking
+  (Alice/A1ice collide), similar-name warnings in the queue, and the
+  owner can assign/lock a name at approval. Every member-mode message
+  is server-stamped with display name, identity mode/label, and member
+  short ID from the ACL credential; client alias fields are ignored,
+  so an alias cannot be spoofed or changed mid-room.
+- Entry requires wallet session + active ACL + personal seat token;
+  the room epoch key is generated client-side and wrapped individually
+  to each active member (ML-KEM-768 + AES-256-GCM + HKDF-SHA-512
+  envelope, ciphertext only on the server, storage priced size x
+  remaining time). No shared #k root for members. Roles:
+  owner/admin/member/read-only. Personal access can be saved in
+  Secret Storage (kind=channel_access) sealed client-side; ACL
+  revocation still applies server-side.
+- Revoke is immediate: ACL revoked, wraps deleted, seat token
+  invalidated. The epoch rotates for future messages/files (wraps for
+  remaining actives in the same call, or writes block until rotation
+  completes). Honest limit: revocation cannot erase plaintext or an
+  old epoch key already retained; it protects future epochs.
+- Legacy bearer channels keep working. `access_mode=member` blocks
+  the shared link server-side; `mixed` keeps it as an explicit guest
+  mode labeled shared and not revocable per person.
+- Layers, honestly: envelope PQC ML-KEM-768; wallet session/signature
+  classical Starknet; TLS hybrid X25519MLKEM768 where negotiated.
+  Not full PQC. Migration `0063_channel_member_access.sql`; HTTP under
+  `/api/private-channels/:id/member-*`, `/members`, `/approval-queue`;
+  MCP parity tools `enable_private_channel_member_access`,
+  `create_private_channel_room_invite`, `claim_private_channel_access`,
+  `list_private_channel_members`, `list_private_channel_approval_queue`,
+  `decide_private_channel_claim`, `wrap_private_channel_epoch_for_member`,
+  `revoke_private_channel_member`, `rotate_private_channel_epoch`,
+  `enter_private_channel_as_member`, plus invite revoke, member update,
+  member identity challenge/verify, and soulbound proof link.
