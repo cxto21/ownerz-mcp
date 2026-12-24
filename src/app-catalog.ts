@@ -215,6 +215,11 @@ const WEB_PARAMS: Record<string, WebParam[]> = {
       placeholder: "Same key as the Lumo API",
       hint: "Same key and balance as Lumo. Tab memory only, sent per request, never stored or logged; you pay Proton. Leave empty only if Ownerz-hosted mode is on." },
   ],
+  media_inspect: [
+    { name: "file", type: "file", label: "Media file (header checked locally, then verified)", accept: "image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/ogg,audio/flac,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.mp3,.wav,.ogg,.flac", hint: "Real type is read from file bytes: a PDF renamed .mp3 is rejected. Only the first 256 KiB header is sent. Free. To capture or edit, open Media Studio." },
+    { name: "retention_days", type: "select", label: "Storage retention quote", defaultValue: "7", options: [
+      { value: "1", label: "1 day" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }] },
+  ],
   get_balance: [],
 };
 
@@ -234,6 +239,15 @@ const WEB_ONLY_TOOLS = [
         { value: "0.75", label: "75%" }, { value: "1", label: "100%" }] },
       { name: "devices", type: "devices", label: "Device widths" },
     ] as WebParam[],
+  },
+  {
+    id: "media_studio", family: "media", title: "Media Studio",
+    description: "Capture photo, video, and audio with your device camera and microphone, then edit locally: photo filters/rotate/crop, video trim/filter/poster, audio trim/fade/reverse. Nothing uploads; camera and mic start only when you tap. Real file type is verified from bytes, so a PDF renamed .mp3 is rejected. Saving or selling uses encrypted storage priced by size x retention, quoted first.",
+    taskKeywords: ["camera", "record", "photo", "video", "audio", "edit", "filter", "microphone", "studio"],
+    baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free local (~$0)",
+    execution: "local", availability: "live", privacyLevel: "local",
+    provider: "your-browser", retention: "none", runMode: "panel", runLabel: "Open Media Studio",
+    params: [] as WebParam[],
   },
   {
     id: "mp4_to_mp3", family: "media", title: "MP4 to MP3",

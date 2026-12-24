@@ -88,6 +88,7 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
   get_balance: none(),
   verify_receipt: none(),
   clean_metadata: none(),
+  media_inspect: none(),
   secret_scan: none(),
   detect_pii: none(),
   json_validate_repair: none(),
@@ -110,6 +111,7 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
   export_context: none(),
   // Web-only local tools.
   responsive_preview: none(),
+  media_studio: none(),
   mp4_to_mp3: none(),
   local_node: none(),
   // Native account objects: no provider bill; the object carries its

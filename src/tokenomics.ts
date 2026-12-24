@@ -227,7 +227,7 @@ const FALLBACK_INPUT_KEYS: Record<string, string[]> = {
   qr_generate: ["text", "size"],
   transcribe_video: ["media_base64", "url", "duration_seconds", "language"],
   website_screenshot: ["url", "width"],
-  cert_search: ["domain", "limit"], file_reputation: ["sha256"], wikipedia_search: ["query", "mode", "language", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page", "source", "chain"], zor_proxy: ["url", "max_chars"],
+  cert_search: ["domain", "limit"], file_reputation: ["sha256"], media_inspect: ["header_base64","filename","declared_mime","size_bytes","duration_seconds","width","height","retention_days","visibility"], wikipedia_search: ["query", "mode", "language", "limit"], agent_discovery: ["network", "page", "agent_id"], tool_discovery: ["query", "family", "price", "page", "source", "chain"], zor_proxy: ["url", "max_chars"],
 };
 
 function serializedInputCap(toolId: string): number {
@@ -239,6 +239,7 @@ function serializedInputCap(toolId: string): number {
       return base64Cap(LIMITS.providerImageBytes);
     case "extract_palette": return base64Cap(LIMITS.freeImageBytes);
     case "clean_metadata": return base64Cap(10_000_000);
+    case "media_inspect": return base64Cap(256 * 1024);
     case "verify_receipt": return LIMITS.receiptChars + 8_192;
     case "secret_scan": case "detect_pii": case "json_validate_repair":
       return LIMITS.freeTextChars + 8_192;
@@ -379,6 +380,17 @@ export function validateToolInput(tool: ToolManifest, input: Record<string, unkn
       text(input.domain, 253, "domain");
       const limit = Number(input.limit ?? 50);
       if (!Number.isFinite(limit) || limit < 1 || limit > 200) throw new OwnerzError("invalid_input", "limit must be 1-200");
+      return;
+    }
+    case "media_inspect": {
+      text(input.header_base64, 400_000, "header_base64");
+      text(input.filename, 255, "filename", false);
+      text(input.declared_mime, 128, "declared_mime", false);
+      boundedNumber(input.size_bytes, "size_bytes", 1, 50 * 1024 * 1024);
+      boundedNumber(input.duration_seconds, "duration_seconds", 0, 300);
+      boundedNumber(input.width, "width", 0, 12000);
+      boundedNumber(input.height, "height", 0, 12000);
+      if (input.retention_days !== undefined && ![1,7,30].includes(Number(input.retention_days))) throw new OwnerzError("invalid_input", "retention_days must be 1, 7, or 30");
       return;
     }
     case "file_reputation": {
