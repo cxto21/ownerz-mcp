@@ -377,3 +377,61 @@ Ethan's question, answered plainly: is it a big problem to be
   accept in transit only credentials whose misuse is bounded and
   revocable, with consent and disclosure; never accept account-unlocking
   sessions.
+
+## Multi-provider BYOK + Secret Storage (2026-12-24)
+
+No new server. Standard chosen: the OpenAI Chat Completions wire
+format as the de facto interchange surface (the same surface Vercel
+AI SDK `createOpenAICompatible`, LiteLLM, OpenRouter and AnythingLLM
+normalize to), a declarative provider registry in the models.dev
+shape (fixed allowlisted base URLs, adapter, auth header, key link,
+privacy tier, curated models + live `/models` discovery, tool-calling
+labels, pricing unknown = null), and native adapters only where the
+compatibility layer is not production-grade (Anthropic Messages,
+Gemini generateContent with thoughtSignature round-trip).
+
+Why not embed the libraries: AnythingLLM (MIT) is a
+frontend + Express + collector + vector-DB monorepo that persists
+keys server-side; LiteLLM is a Python SDK/proxy gateway with its own
+key store; both need a server process. Vercel AI SDK (Apache-2.0) and
+LangChain.js (MIT) run in browsers, but measured one-call bundles are
+~208 KB gzip (`ai` + one provider package) and ~356-505 KB gzip
+(LangChain.js) against a few KB for the zero-dependency wire-format
+adapters here, and every provider package is supply-chain surface.
+The AI SDK provider-spec shape is followed; its code is not shipped.
+
+Transport per provider (CORS evidence in
+`src/private-agent-providers.ts`): direct browser calls with the
+user's own tab-memory key for OpenRouter, OpenAI, Anthropic (with
+`anthropic-dangerous-direct-browser-access`, the documented BYOK
+path), Gemini, Groq, DeepSeek, Mistral and xAI, so Ownerz never sees
+key or prompt and the Worker refuses those keys outright. The
+official SDKs gate this behind `dangerouslyAllowBrowser` because
+shipped keys leak; here the key is the user's own, pasted per tab,
+never in our bundle, wiped on provider switch/lock/page leave.
+Proton Lumo (official guidance: server-only, no third-party CORS)
+and Xiaomi MiMo (CORS unverified) use the existing Worker as a thin
+stateless proxy: one bounded request forwarded, key in memory only,
+never stored or logged. No custom base URL in hosted mode (SSRF +
+key exfiltration); Ollama/LM Studio stay in the local plane.
+Browser-direct tool calls execute via `POST /api/private-agent/tool`
+with the same allowlist, quote, cap and receipts; model discovery
+runs direct for direct providers and via
+`POST /api/private-agent/models` for thin-proxy providers, always
+falling back to the curated list labeled as such.
+
+Secret Storage (opt-in): a provider key/profile, channel access or
+agent profile can be sealed in the browser to the account ML-KEM-768
+recovery key (Secret Vault envelope: ML-KEM-768 + AES-256-GCM +
+HKDF-SHA-512, the same envelope channel wallet recovery uses) and
+stored ciphertext-only (`secret_storage_items`, migration 0062),
+priced size x retention with an exact quote before charge,
+extendable in the Expiry Center, deleted at expiry. Unlock happens
+only in the browser after the wallet signs the recovery message;
+the decrypted key returns to tab memory and is wiped on switch,
+lock, or page leave. Honest layers: TLS hybrid X25519MLKEM768 where
+the client negotiates it, envelope PQC, wallet signature classical;
+the provider still sees prompt and key account when the key is used.
+Seeds and wallet private keys are refused by attestation, label
+policy and client payload check. Rotating or deleting the recovery
+key orphans/deletes Secret Storage items with the channel envelopes.
