@@ -313,6 +313,7 @@ ${SIGNING_SHEET_CSS}
 <script>${agentPromptJs("app")}
 const TOOLS = ${catalogJson};
 const SEASON_MODE = ${seasonMode ? "true" : "false"};
+const MEDIA_TOOL_IDS = ["image_filter","image_crop","image_resize_compress","image_convert","image_watermark","image_blur_region","audio_effects","audio_trim","audio_normalize","audio_convert_wav","video_trim","video_mute","video_speed","video_poster","video_extract_audio","video_resize_compress"];
 const UX_COPY = ${JSON.stringify({ ladder: privatePreflightLadder(), consequences: { public: paymentModeConsequence("public"), private: paymentModeConsequence("private"), both: paymentModeConsequence("both") }, signing: { payment: signingSheet("payment"), gate: signingSheet("gate") } }).replaceAll("<", "\\u003c")};
 const $ = (id) => document.querySelector(id);
 const PRIVACY_LABELS = { sandbox: "Hosted · ephemeral plaintext", local: "Local · no upload", processor: "Processor · declared", account: "Account only" };
@@ -591,6 +592,10 @@ function selectTool(id, open, push) {
   if (open && !SEASON_MODE && id === "project_memory") { window.location.href = "/projects"; return; }
   if (open && !SEASON_MODE && id === "trade_room") { window.location.href = "/trade"; return; }
   if (open && !SEASON_MODE && id === "media_studio") { window.location.href = "/media-studio"; return; }
+  if (open && !SEASON_MODE && id === "expiry_center") { window.location.href = "/expiring"; return; }
+  if (open && !SEASON_MODE && MEDIA_TOOL_IDS.includes(id)) {
+    window.location.href = "/media-studio?tool=" + id; return;
+  }
   if (open && !SEASON_MODE && id === "private_channels"
       && new URLSearchParams(window.location.search).get("create") !== "1") {
     window.location.href = "/chats";
