@@ -13,6 +13,7 @@ saving or selling uses encrypted storage priced by size x retention, quoted befo
 <p class="small caps">Caps: photo 10 MiB / 40 MP · video 50 MiB / 5 min (record max 60s) · audio 25 MiB / 5 min · save up to 5 MiB.
 Exports: photo PNG/JPEG/WebP · video WebM (browser codec; no fake MP4) · audio WAV.</p>
 
+<section id="toolFocus" aria-label="Selected media tool" hidden><h2 id="toolFocusTitle"></h2><p id="toolFocusHint" class="small"></p></section>
 <section id="editTask" aria-label="Agent-prepared edit task" hidden>
 <h2>Agent-prepared edit task</h2>
 <p id="editTaskTitle" class="status" role="status"></p>
@@ -68,10 +69,16 @@ only when you finish, plus the unlock link if you choose to save one. You can ch
 <button type="button" id="flipBtn" class="secondary">Flip</button>
 <label>Resize width<input id="resizeW" type="number" min="16" max="8000" placeholder="Original"></label>
 <label>Crop % center<input id="cropPct" type="number" min="10" max="100" value="100"></label>
+<label>Quality %<input id="photoQuality" type="number" min="10" max="100" value="92"></label>
+<label>Watermark text<input id="watermarkText" maxlength="60" placeholder="Optional"></label>
+<label>Blur region X %<input id="blurX" type="number" min="0" max="95" placeholder="Off"></label>
+<label>Blur Y %<input id="blurY" type="number" min="0" max="95" placeholder="Off"></label>
+<label>Blur width %<input id="blurW" type="number" min="1" max="100" placeholder="Off"></label>
+<label>Blur height %<input id="blurH" type="number" min="1" max="100" placeholder="Off"></label>
 <label>Export<select id="photoFmt"><option value="image/png">PNG</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label>
 <button type="button" id="photoExport">Export photo</button>
 </div>
-<p class="small">Re-encoded on export: EXIF and metadata are stripped.</p>
+<p class="small">Re-encoded on export: EXIF and metadata are stripped. Blur region is manual (you choose it; no face detection).</p>
 </div>
 <div id="videoEd" hidden>
 <video id="videoEl" controls playsinline></video>
@@ -80,6 +87,8 @@ only when you finish, plus the unlock link if you choose to save one. You can ch
 <label>Trim end (s)<input id="vEnd" type="number" min="0" step="0.1"></label>
 <label>Filter<select id="vFilter"><option value="none">None</option><option value="grayscale(1)">Mono</option><option value="sepia(.7)">Sepia</option><option value="saturate(1.6)">Vivid</option><option value="contrast(1.25)">Contrast</option></select></label>
 <label>Volume<input id="vVol" type="range" min="0" max="1" step="0.05" value="1"></label>
+<label>Resize width<input id="vWidth" type="number" min="160" max="3840" placeholder="Original"></label>
+<label>Bitrate kbps<input id="vBitrate" type="number" min="200" max="20000" value="8000"></label>
 <label>Speed<select id="vSpeed"><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select></label>
 </div>
 <div class="row">
@@ -134,6 +143,7 @@ account on the selected network, plus recent exports from this browser only.
 Local recents are metadata (name, type, size, hash): no media, no thumbnails,
 nothing uploaded. Remove them any time.</p>
 <p id="myEditsStatus" class="status" role="status">Loading your edits...</p>
+<p class="small">Need metadata removal without re-encoding? Use the existing <a href="/app?tool=clean_metadata">Clean Metadata</a> tool (JPEG/PNG/WebP/GIF, MP4/MOV/M4A/WebM, MP3/WAV/OGG/FLAC, PDF). Photo exports here also strip EXIF by re-encode.</p>
 <h3>Agent-prepared tasks</h3>
 <div id="myEditLinks"></div>
 <h3>Saved unlocks</h3>
@@ -310,7 +320,7 @@ function startRecording(kind){
     :pickMime(["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"]);
   if(!window.MediaRecorder){recStatus("Recording is not supported in this browser.");return}
   state.chunks=[];state.recKind=kind;
-  state.recorder=new MediaRecorder(state.stream,mime?{mimeType:mime,videoBitsPerSecond:8000000,audioBitsPerSecond:128000}:undefined);
+  state.recorder=new MediaRecorder(state.stream,mime?{mimeType:mime,videoBitsPerSecond:Math.min(20000,Math.max(200,Number($("vBitrate").value||8000)))*1000,audioBitsPerSecond:128000}:undefined);
   state.recorder.ondataavailable=function(e){if(e.data.size)state.chunks.push(e.data)};
   state.recorder.onstop=async function(){
     stopTimer();document.querySelector(".ms").classList.remove("recording");
@@ -342,7 +352,7 @@ $("audioBtn").onclick=function(){startRecording("audio")};
 $("stopRec").onclick=stopRecording;
 $("photoBtn").onclick=async function(){
   var v=$("preview");if(!v.videoWidth)return;
-  var c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;
+  var c=document.createElement("canvas");var tw=Number($("vWidth").value||0);c.width=tw>=160?Math.min(3840,Math.round(tw)):v.videoWidth;c.height=Math.max(2,Math.round(c.width*v.videoHeight/v.videoWidth));
   c.getContext("2d").drawImage(v,0,0);
   c.toBlob(async function(blob){
     try{await loadBlob(blob,"ownerz-photo-"+Date.now()+".jpg")}catch(e){status(e.message)}
@@ -410,6 +420,12 @@ function applyEditPreset(){
     if(p.resize_width)$("resizeW").value=p.resize_width;
     if(p.crop_percent)$("cropPct").value=p.crop_percent;
     if(p.export_format)$("photoFmt").value="image/"+p.export_format;
+    if(p.quality)$("photoQuality").value=p.quality;
+    if(p.watermark_text)$("watermarkText").value=p.watermark_text;
+    if(p.blur_x_percent!==undefined)$("blurX").value=p.blur_x_percent;
+    if(p.blur_y_percent!==undefined)$("blurY").value=p.blur_y_percent;
+    if(p.blur_width_percent!==undefined)$("blurW").value=p.blur_width_percent;
+    if(p.blur_height_percent!==undefined)$("blurH").value=p.blur_height_percent;
     drawPhoto();
   }else if(state.detected.kind==="video"&&t.media_kind==="video"){
     if(p.trim_start_seconds!==undefined)$("vStart").value=p.trim_start_seconds;
@@ -419,6 +435,8 @@ function applyEditPreset(){
     if(p.mute)$("vVol").value=0;else if(p.volume!==undefined)$("vVol").value=p.volume;
     $("videoEl").volume=Number($("vVol").value);
     if(p.speed){$("vSpeed").value=String(p.speed);$("videoEl").playbackRate=p.speed}
+    if(p.video_width)$("vWidth").value=p.video_width;
+    if(p.video_bitrate_kbps)$("vBitrate").value=p.video_bitrate_kbps;
     if(p.operation==="extract_poster")editTaskStatus("Preset: extract a poster frame, then download or save the result.");
     if(p.operation==="extract_audio")editTaskStatus("Preset: extract audio as WAV, then download or save the result.");
   }else if(state.detected.kind==="audio"&&t.media_kind==="audio"){
@@ -567,6 +585,28 @@ function renderPhoto(maxW){
     "%) grayscale("+st.grayscale+"%) sepia("+st.sepia+"%) blur("+st.blur+"px)";
   ctx.translate(c.width/2,c.height/2);ctx.rotate(st.rotate*Math.PI/180);ctx.scale(st.flip*scale,scale);
   ctx.drawImage(bmp,sx,sy,sw,sh,-sw/2,-sh/2,sw,sh);
+  ctx.setTransform(1,0,0,1,0,0);ctx.filter="none";
+  var bx=Number($("blurX").value),by=Number($("blurY").value),
+      bw=Number($("blurW").value),bh=Number($("blurH").value);
+  if(bw>0&&bh>0){
+    var rx=c.width*Math.min(95,Math.max(0,bx))/100,
+        ry=c.height*Math.min(95,Math.max(0,by))/100,
+        rw=c.width*Math.min(100,bw)/100,rh=c.height*Math.min(100,bh)/100;
+    var tiny=document.createElement("canvas");
+    tiny.width=Math.max(1,Math.round(rw/24));tiny.height=Math.max(1,Math.round(rh/24));
+    tiny.getContext("2d").drawImage(c,rx,ry,rw,rh,0,0,tiny.width,tiny.height);
+    ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(tiny,0,0,tiny.width,tiny.height,rx,ry,rw,rh);
+  }
+  var wm=$("watermarkText").value.trim();
+  if(wm){
+    var fs=Math.max(14,Math.round(c.width/28));
+    ctx.font="700 "+fs+"px Inter, sans-serif";ctx.textAlign="right";
+    ctx.fillStyle="rgba(0,0,0,.45)";
+    ctx.fillText(wm,c.width-fs*0.6+2,c.height-fs*0.6+2);
+    ctx.fillStyle="rgba(255,255,255,.92)";
+    ctx.fillText(wm,c.width-fs*0.6,c.height-fs*0.6);
+  }
   return c;
 }
 function drawPhoto(){
@@ -575,6 +615,7 @@ function drawPhoto(){
   dst.width=src.width;dst.height=src.height;dst.getContext("2d").drawImage(src,0,0);
 }
 $("cropPct").oninput=drawPhoto;$("resizeW").oninput=drawPhoto;
+["watermarkText","blurX","blurY","blurW","blurH"].forEach(function(id){$(id).oninput=drawPhoto});
 $("photoExport").onclick=function(){
   var fmt=$("photoFmt").value;
   renderPhoto(0).toBlob(async function(blob){
@@ -584,7 +625,7 @@ $("photoExport").onclick=function(){
       setResult(blob,"ownerz-photo-edited."+ext);
       status("Exported "+ext.toUpperCase()+", "+Math.round(blob.size/1024)+" KiB, metadata stripped. Verified "+checked.detected.format.toUpperCase()+".");
     }catch(e){status(e.message)}
-  },fmt,0.92);
+  },fmt,Math.min(100,Math.max(10,Number($("photoQuality").value||92)))/100);
 };
 
 /* --- Audio helpers/editor --- */
@@ -664,7 +705,7 @@ $("vSpeed").onchange=function(){$("videoEl").playbackRate=Number(this.value)};
 $("posterBtn").onclick=function(){
   var v=$("videoEl"),c=document.createElement("canvas");
   c.width=v.videoWidth;c.height=v.videoHeight;
-  var ctx=c.getContext("2d");ctx.filter=$("vFilter").value;ctx.drawImage(v,0,0);
+  var ctx=c.getContext("2d");ctx.filter=$("vFilter").value;ctx.drawImage(v,0,0,c.width,c.height);
   c.toBlob(async function(blob){
     await inspectBlob(blob,"ownerz-poster.jpg");
     setResult(blob,"ownerz-poster.jpg");status("Poster frame extracted as JPEG.");
@@ -887,5 +928,40 @@ $("myLocalClear").onclick=function(){saveLocalRecent([]);renderLocalRecent()};
 window.addEventListener("ownerz:network",function(){loadMyEdits(false)});
 window.addEventListener("ownerz:session",function(){loadMyEdits(false)});
 
-listDevices();initEditTask();loadMyEdits(false);
+
+/* --- Individual media tools: focused presets on the shared engine --- */
+var MEDIA_TOOLS={
+  image_filter:["Image Filters","photo","Open or capture a photo, pick a filter preset or move the sliders, then Export photo."],
+  image_crop:["Crop Image","photo","Open a photo, set Crop % center (and rotate/flip if needed), then Export photo."],
+  image_resize_compress:["Resize and Compress Image","photo","Open a photo, set Resize width and Quality %, then Export photo."],
+  image_convert:["Convert Image Format","photo","Open a photo, choose the Export format (PNG, JPEG, or WebP), then Export photo."],
+  image_watermark:["Watermark Image","photo","Open a photo, type the Watermark text, then Export photo."],
+  image_blur_region:["Blur Image Region","photo","Open a photo and set the blur region X/Y/width/height in percent. Manual region only; no face detection."],
+  audio_effects:["Audio Effects","audio","Open audio, adjust gain, fades, reverse, normalize, or speed, then Export audio (WAV)."],
+  audio_trim:["Trim Audio","audio","Open audio, set trim start/end seconds, then Export audio (WAV)."],
+  audio_normalize:["Normalize Audio","audio","Open audio; Normalize is on. Adjust gain/fades if needed, then Export audio (WAV)."],
+  audio_convert_wav:["Convert Audio to WAV","audio","Open MP3, OGG, FLAC, or WAV audio, then Export audio (WAV)."],
+  video_trim:["Trim Video","video","Open a video, set trim start/end seconds, then Export video (WebM)."],
+  video_mute:["Mute Video","video","Open a video; volume is set to 0. Export video (WebM) for a muted copy."],
+  video_speed:["Change Video Speed","video","Open a video, choose Speed, then Export video (WebM)."],
+  video_poster:["Extract Video Poster Frame","video","Open a video, seek to the frame you want, then Extract poster frame."],
+  video_extract_audio:["Extract Audio from Video","video","Open a video, then Extract audio (WAV)."],
+  video_resize_compress:["Resize and Compress Video","video","Open a video, set Resize width and Bitrate kbps, then Export video (WebM, real time)."]
+};
+function initToolFocus(){
+  var id=new URLSearchParams(location.search).get("tool")||"";
+  var tool=MEDIA_TOOLS[id];if(!tool)return;
+  state.toolFocus=id;
+  $("toolFocus").hidden=false;
+  $("toolFocusTitle").textContent=tool[0]+" · LOCAL";
+  $("toolFocusHint").textContent=tool[2]+" Free and local; saving uses encrypted storage quoted by size x retention. Your edits appear in My edits below.";
+  if(id==="audio_normalize")$("aNorm").value="1";
+  if(id==="video_mute")$("vVol").value=0;
+  if(id==="image_resize_compress"){$("resizeW").value=1024;$("photoQuality").value=82}
+  if(id==="image_crop")$("cropPct").value=80;
+  if(id==="image_blur_region"){$("blurX").value=35;$("blurY").value=25;$("blurW").value=30;$("blurH").value=30}
+  if(id==="video_resize_compress"){$("vWidth").value=854;$("vBitrate").value=2500}
+  status("Tool: "+tool[0]+". Capture or open a "+tool[1]+" to start; nothing uploads.");
+}
+listDevices();initToolFocus();initEditTask();loadMyEdits(false);
 `;
