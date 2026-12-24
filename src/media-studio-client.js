@@ -6,11 +6,26 @@
 var $=function(id){return document.getElementById(id)};
 var state={stream:null,recorder:null,chunks:[],recKind:null,recStart:0,timerInt:null,
   file:null,detected:null,result:null,resultName:"",photo:null,photoState:null,
-  audioBuffer:null,objectUrls:[],editTask:null,editToken:"",editDone:false};
+  audioBuffer:null,objectUrls:[],editTask:null,editToken:"",editDone:false,expectedKind:"",activePreset:"Original"};
 function status(m){$("fileInfo").textContent=m}
 function recStatus(m){$("recState").textContent=m}
 function objUrl(blob){var u=URL.createObjectURL(blob);state.objectUrls.push(u);return u}
 function cleanupUrls(){state.objectUrls.forEach(function(u){URL.revokeObjectURL(u)});state.objectUrls=[]}
+function setRail(kind){
+  document.querySelectorAll(".rail-btn").forEach(function(b){
+    var on=b.dataset.kind===kind;b.classList.toggle("is-active",on);b.setAttribute("aria-pressed",on?"true":"false")});
+}
+function syncStage(kind){
+  $("photoCanvas").hidden=kind!=="image";
+  $("videoEl").hidden=kind!=="video";
+  $("audioStage").hidden=kind!=="audio";
+  if(kind)$("preview").hidden=true;
+  $("adjustEmpty").hidden=Boolean(kind);
+  $("filmstripWrap").hidden=!(kind==="image"||kind==="video");
+  $("presets").hidden=kind!=="image";
+  $("vFilmstrip").hidden=kind!=="video";
+  if(kind)setRail(kind==="image"?"photo":kind);
+}
 
 /* --- Secure type identification (mirror of server media-inspect) --- */
 var EXT={jpeg:["jpg","jpeg"],png:["png"],webp:["webp"],gif:["gif"],mp4:["mp4","m4v"],mov:["mov"],webm:["webm"],mp3:["mp3"],wav:["wav"],ogg:["ogg","oga","opus"],flac:["flac"],pdf:["pdf"]};
@@ -178,7 +193,7 @@ $("stopRec").onclick=stopRecording;
 $("photoBtn").onclick=async function(){
   var v=$("preview");if(!v.videoWidth)return;
   var c=document.createElement("canvas");var tw=Number($("vWidth").value||0);c.width=tw>=160?Math.min(3840,Math.round(tw)):v.videoWidth;c.height=Math.max(2,Math.round(c.width*v.videoHeight/v.videoWidth));
-  c.getContext("2d").drawImage(v,0,0);
+  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
   c.toBlob(async function(blob){
     try{await loadBlob(blob,"ownerz-photo-"+Date.now()+".jpg")}catch(e){status(e.message)}
   },"image/jpeg",0.92);
@@ -187,6 +202,8 @@ $("photoBtn").onclick=async function(){
 /* --- Load + decode validation --- */
 async function loadBlob(blob,name){
   var checked=await inspectBlob(blob,name);
+  if(state.expectedKind&&checked.detected.kind!==state.expectedKind)
+    throw new Error("Rejected: this tool expects "+state.expectedKind+", but the file is really "+checked.detected.kind+" ("+checked.detected.format.toUpperCase()+"). Choose a "+state.expectedKind+" file.");
   state.file=checked.file;state.detected=checked.detected;state.result=null;
   $("downloadBtn").disabled=true;$("retakeBtn").disabled=false;$("saveBtn").disabled=true;
   ["photoEd","videoEd","audioEd"].forEach(function(id){$(id).hidden=true});
@@ -195,7 +212,7 @@ async function loadBlob(blob,name){
     var bmp=await createImageBitmap(blob).catch(function(){throw new Error("Rejected: image does not decode (corrupt or truncated).")});
     checkFile(checked.file,det,{width:bmp.width,height:bmp.height});
     state.photo=bmp;state.photoState={brightness:100,contrast:100,saturate:100,grayscale:0,sepia:0,blur:0,rotate:0,flip:1};
-    syncSliders();drawPhoto();$("photoEd").hidden=false;
+    syncSliders();drawPhoto();$("photoEd").hidden=false;syncStage("image");buildPhotoFilmstrip();
     status("Verified "+det.format.toUpperCase()+" photo, "+bmp.width+"x"+bmp.height+", "+
       Math.round(blob.size/1024)+" KiB. Local only.");
     setResult(blob,name);
@@ -211,7 +228,7 @@ async function loadBlob(blob,name){
       try{v.currentTime=0}catch(e){}
     }
     checkFile(checked.file,det,{width:v.videoWidth,height:v.videoHeight,duration:v.duration});
-    $("vEnd").value=v.duration.toFixed(1);$("videoEd").hidden=false;
+    $("vEnd").value=v.duration.toFixed(1);$("videoEd").hidden=false;syncStage("video");syncTrim("v");buildVideoFilmstrip();
     status("Verified "+det.format.toUpperCase()+" video, "+v.videoWidth+"x"+v.videoHeight+", "+
       v.duration.toFixed(1)+"s, "+Math.round(blob.size/1024)+" KiB. Local only.");
     setResult(blob,name);
@@ -220,7 +237,7 @@ async function loadBlob(blob,name){
     checkFile(checked.file,det,{duration:buf.duration});
     if(buf.sampleRate>192000)throw new Error("Rejected: sample rate exceeds 192 kHz.");
     state.audioBuffer=buf;$("audioEl").src=objUrl(blob);
-    $("aEnd").value=buf.duration.toFixed(1);drawWave(buf);$("audioEd").hidden=false;
+    $("aEnd").value=buf.duration.toFixed(1);drawWave(buf);$("audioEd").hidden=false;syncStage("audio");syncTrim("a");
     status("Verified "+det.format.toUpperCase()+" audio, "+buf.duration.toFixed(1)+"s, "+
       buf.sampleRate+" Hz, "+buf.numberOfChannels+"ch. Local only.");
     setResult(blob,name);
@@ -327,7 +344,7 @@ async function initEditTask(){
        body:JSON.stringify({token:token})});
     var data=await res.json().catch(function(){return{}});
     if(!res.ok)throw new Error(data.detail||data.error||"This edit link is not active.");
-    state.editTask=data;
+    state.editTask=data;state.expectedKind=data.media_kind==="photo"?"image":data.media_kind;setRail(data.media_kind);
     try{localStorage.setItem("ownerz_network_view",data.network==="starknet-mainnet"?"mainnet":"sepolia")}catch(e){}
     if(document.body)document.body.setAttribute("data-network-view",data.network==="starknet-mainnet"?"mainnet":"sepolia");
     $("editTaskTitle").textContent=data.title||("Edit a "+data.media_kind);
@@ -353,16 +370,60 @@ $("editTaskCancel").onclick=async function(){
     editTaskStatus("Task cancelled. Nothing was uploaded.");
   }catch(e){editTaskStatus(e.message)}
 };
-$("openPhoto").onchange=$("openVideo").onchange=$("openAudio").onchange=async function(e){
-  var f=e.target.files[0];if(!f)return;
-  try{await loadBlob(f,f.name)}catch(err){status(err.message)}
-  e.target.value="";
-};
+function formatBytes(n){return n>=1048576?(n/1048576).toFixed(2)+" MiB":Math.max(1,Math.round(n/1024))+" KiB"}
+function setMediaMeta(message,isError){
+  var el=$("mediaFileMeta");if(!el)return;
+  el.textContent=message;el.classList.toggle("error",Boolean(isError));
+}
+async function openMediaFile(file){
+  if(!file)return;
+  setMediaMeta("Checking "+file.name+" · "+formatBytes(file.size)+" · declared "+(file.type||"unknown type")+"...",false);
+  try{
+    await loadBlob(file,file.name);
+    setMediaMeta(file.name+" · "+formatBytes(file.size)+" · verified "+state.detected.format.toUpperCase()+" "+state.detected.kind+" · routed to the "+state.detected.kind+" editor.",false);
+  }catch(err){
+    setMediaMeta(file.name+" · "+formatBytes(file.size)+" · "+err.message,true);
+    status(err.message);
+  }
+}
+(function(){
+  var input=$("openMedia"),zone=$("mediaDropzone"),choose=$("chooseMedia");
+  if(!input||!zone)return;
+  function pick(){input.click()}
+  choose.addEventListener("click",function(e){e.stopPropagation();pick()});
+  zone.addEventListener("click",function(e){if(e.target!==input)pick()});
+  zone.addEventListener("keydown",function(e){
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}
+  });
+  input.addEventListener("change",async function(){
+    await openMediaFile(input.files&&input.files[0]);
+    input.value="";
+  });
+  ["dragenter","dragover"].forEach(function(type){
+    zone.addEventListener(type,function(e){e.preventDefault();zone.classList.add("dragging")});
+  });
+  ["dragleave","drop"].forEach(function(type){
+    zone.addEventListener(type,function(e){e.preventDefault();zone.classList.remove("dragging")});
+  });
+  zone.addEventListener("drop",function(e){
+    var files=e.dataTransfer&&e.dataTransfer.files;
+    if(!files||!files.length){setMediaMeta("Drop one photo, video, or audio file.",true);return}
+    if(files.length>1)setMediaMeta("Only the first file was opened; Media Studio edits one file at a time.",false);
+    openMediaFile(files[0]);
+  });
+})();
+document.querySelectorAll(".rail-btn").forEach(function(b){
+  b.onclick=function(){
+    setRail(b.dataset.kind);
+    var loaded=state.detected&&(state.detected.kind===b.dataset.kind||(b.dataset.kind==="photo"&&state.detected.kind==="image"));
+    if(!loaded)status("Open or capture "+b.dataset.kind+" media. One selector routes by verified type.");
+  };
+});
 $("retakeBtn").onclick=function(){
   state.file=null;state.result=null;state.photo=null;state.audioBuffer=null;
   ["photoEd","videoEd","audioEd"].forEach(function(id){$(id).hidden=true});
   $("downloadBtn").disabled=true;$("saveBtn").disabled=true;$("retakeBtn").disabled=true;
-  cleanupUrls();status("Deleted locally. Capture or open another file.");updateQuote();
+  cleanupUrls();syncStage("");setMediaMeta("No file selected.",false);status("Deleted locally. Capture or open another file.");updateQuote();
 };
 $("downloadBtn").onclick=async function(){
   if(!state.result)return;
@@ -378,22 +439,41 @@ $("downloadBtn").onclick=async function(){
 /* --- Photo editor --- */
 var SLIDERS=[["brightness",0,200],["contrast",0,200],["saturate",0,300],["grayscale",0,100],["sepia",0,100],["blur",0,10]];
 $("sliders").innerHTML=SLIDERS.map(function(s){
-  return '<label>'+s[0]+'<input type="range" id="sl-'+s[0]+'" min="'+s[1]+'" max="'+s[2]+'" value="'+(s[0]==="grayscale"||s[0]==="sepia"||s[0]==="blur"?0:100)+'"></label>'}).join("");
+  var v=(s[0]==="grayscale"||s[0]==="sepia"||s[0]==="blur"?0:100);
+  return '<label>'+s[0]+'<input type="range" id="sl-'+s[0]+'" min="'+s[1]+'" max="'+s[2]+'" value="'+v+'"><output id="slv-'+s[0]+'">'+v+'</output></label>'}).join("");
 var PRESETS={Original:{},Vivid:{saturate:160,contrast:110},Mono:{grayscale:100,contrast:110},
   Warm:{sepia:45,saturate:120},Cool:{saturate:85,brightness:105},Soft:{blur:1,brightness:108,contrast:92}};
-$("presets").innerHTML=Object.keys(PRESETS).map(function(p){
-  return '<button type="button" class="secondary" data-preset="'+p+'">'+p+'</button>'}).join("");
-function syncSliders(){SLIDERS.forEach(function(s){$("sl-"+s[0]).value=state.photoState[s[0]]})}
-SLIDERS.forEach(function(s){$("sl-"+s[0]).oninput=function(){
-  state.photoState[s[0]]=Number(this.value);drawPhoto()}});
-document.querySelectorAll("[data-preset]").forEach(function(b){b.onclick=function(){
+var PRESET_FILTER={Original:"none",Vivid:"saturate(1.6) contrast(1.1)",Mono:"grayscale(1) contrast(1.1)",
+  Warm:"sepia(.45) saturate(1.2)",Cool:"saturate(.85) brightness(1.05)",Soft:"blur(1px) brightness(1.08) contrast(.92)"};
+function buildPhotoFilmstrip(){
+  $("presets").innerHTML=Object.keys(PRESETS).map(function(p){
+    return '<button type="button" class="film-btn'+(state.activePreset===p?" is-selected":"")+'" data-preset="'+p+'" aria-pressed="'+(state.activePreset===p)+'"><img alt="" data-thumb="'+p+'"><span>'+p+'</span></button>'}).join("");
+  document.querySelectorAll("[data-preset]").forEach(function(b){b.onclick=function(){applyPreset(b.dataset.preset)}});
+  if(!state.photo)return;
+  document.querySelectorAll("[data-thumb]").forEach(function(img){
+    var c=document.createElement("canvas");c.width=212;c.height=132;
+    var ctx=c.getContext("2d"),bmp=state.photo;
+    var scale=Math.max(c.width/bmp.width,c.height/bmp.height);
+    ctx.filter=PRESET_FILTER[img.dataset.thumb]||"none";
+    ctx.drawImage(bmp,(c.width-bmp.width*scale)/2,(c.height-bmp.height*scale)/2,bmp.width*scale,bmp.height*scale);
+    img.src=c.toDataURL("image/jpeg",0.72);
+  });
+}
+function applyPreset(p){
+  if(!state.photoState)return;
+  state.activePreset=p;
   state.photoState=Object.assign({brightness:100,contrast:100,saturate:100,grayscale:0,sepia:0,blur:0,
-    rotate:state.photoState.rotate,flip:state.photoState.flip},PRESETS[b.dataset.preset]);
-  syncSliders();drawPhoto()}});
+    rotate:state.photoState.rotate,flip:state.photoState.flip},PRESETS[p]);
+  syncSliders();drawPhoto();buildPhotoFilmstrip();
+}
+buildPhotoFilmstrip();
+function syncSliders(){SLIDERS.forEach(function(s){$("sl-"+s[0]).value=state.photoState[s[0]];$("slv-"+s[0]).textContent=state.photoState[s[0]]})}
+SLIDERS.forEach(function(s){$("sl-"+s[0]).oninput=function(){
+  state.photoState[s[0]]=Number(this.value);$("slv-"+s[0]).textContent=this.value;drawPhoto()}});
 document.querySelectorAll("[data-rot]").forEach(function(b){b.onclick=function(){
   state.photoState.rotate=(state.photoState.rotate+Number(b.dataset.rot)+360)%360;drawPhoto()}});
 $("flipBtn").onclick=function(){state.photoState.flip*=-1;drawPhoto()};
-function renderPhoto(maxW){
+function renderPhoto(maxW,maxH){
   var bmp=state.photo,st=state.photoState;
   var crop=Math.min(100,Math.max(10,Number($("cropPct").value||100)))/100;
   var sw=bmp.width*crop,sh=bmp.height*crop,sx=(bmp.width-sw)/2,sy=(bmp.height-sh)/2;
@@ -401,7 +481,7 @@ function renderPhoto(maxW){
   var w=rot?sh:sw,h=rot?sw:sh;
   var target=Number($("resizeW").value||0);
   var scale=1;
-  if(maxW)scale=Math.min(1,maxW/w);
+  if(maxW)scale=Math.min(1,maxW/w,maxH?maxH/h:1);
   else if(target>=16)scale=target/w;
   var c=document.createElement("canvas");
   c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));
@@ -436,7 +516,7 @@ function renderPhoto(maxW){
 }
 function drawPhoto(){
   if(!state.photo)return;
-  var src=renderPhoto(960),dst=$("photoCanvas");
+  var src=renderPhoto(960,640),dst=$("photoCanvas");
   dst.width=src.width;dst.height=src.height;dst.getContext("2d").drawImage(src,0,0);
 }
 $("cropPct").oninput=drawPhoto;$("resizeW").oninput=drawPhoto;
@@ -456,7 +536,7 @@ $("photoExport").onclick=function(){
 /* --- Audio helpers/editor --- */
 var actx=null;
 async function decodeAudio(blob){
-  actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.resume)actx.resume().catch(function(){});
   try{return await actx.decodeAudioData(await blob.arrayBuffer())}
   catch(e){throw new Error("Rejected: audio does not decode (corrupt, truncated, or unsupported codec).")}
 }
@@ -524,9 +604,52 @@ $("audioExport").onclick=async function(){
 };
 
 /* --- Video editor --- */
-$("vFilter").onchange=function(){$("videoEl").style.filter=$("vFilter").value};
+$("vFilter").onchange=function(){$("videoEl").style.filter=$("vFilter").value;buildVideoFilmstrip()};
 $("vVol").oninput=function(){$("videoEl").volume=Number(this.value)};
 $("vSpeed").onchange=function(){$("videoEl").playbackRate=Number(this.value)};
+var V_FILTERS=[["none","Original"],["grayscale(1)","Mono"],["sepia(.7)","Sepia"],["saturate(1.6)","Vivid"],["contrast(1.25)","Contrast"]];
+function buildVideoFilmstrip(){
+  var v=$("videoEl");
+  $("vFilmstrip").innerHTML=V_FILTERS.map(function(f){
+    return '<button type="button" class="film-btn'+($("vFilter").value===f[0]?" is-selected":"")+'" data-vfilter="'+f[0]+'" aria-pressed="'+($("vFilter").value===f[0])+'"><img alt="" data-vthumb="'+f[0]+'" style="filter:'+f[0]+'"><span>'+f[1]+'</span></button>'}).join("");
+  document.querySelectorAll("[data-vfilter]").forEach(function(b){b.onclick=function(){
+    $("vFilter").value=b.dataset.vfilter;$("videoEl").style.filter=b.dataset.vfilter;buildVideoFilmstrip();
+  }});
+  if(!v.videoWidth)return;
+  if(!v.dataset.thumbSeek){
+    v.dataset.thumbSeek="1";
+    var capture=function(){buildVideoFilmstrip()};
+    v.addEventListener("seeked",capture,{once:true});
+    v.addEventListener("loadeddata",capture,{once:true});
+    setTimeout(capture,700);
+    try{v.currentTime=Math.min(0.5,(v.duration||1)/2)}catch(e){}
+  }
+  var c=document.createElement("canvas");c.width=212;c.height=132;
+  var ctx=c.getContext("2d"),scale=Math.max(c.width/v.videoWidth,c.height/v.videoHeight);
+  try{ctx.drawImage(v,(c.width-v.videoWidth*scale)/2,(c.height-v.videoHeight*scale)/2,v.videoWidth*scale,v.videoHeight*scale);
+    var url=c.toDataURL("image/jpeg",0.72);
+    document.querySelectorAll("[data-vthumb]").forEach(function(img){img.src=url});
+  }catch(e){}
+}
+function syncTrim(prefix){
+  var dur=prefix==="v"?($("videoEl").duration||0):(state.audioBuffer?state.audioBuffer.duration:0);
+  var start=Number($(prefix+"Start").value||0),end=Number($(prefix+"End").value||dur);
+  if(dur>0){
+    $(prefix+"TrimStart").value=start;$(prefix+"TrimStart").max=dur;
+    $(prefix+"TrimEnd").value=end;$(prefix+"TrimEnd").max=dur;
+    var fill=$(prefix+"TimelineFill");
+    fill.style.left=(Math.max(0,start)/dur*100)+"%";
+    fill.style.width=(Math.max(0,Math.min(end,dur)-Math.max(0,start))/dur*100)+"%";
+  }
+  $(prefix+"StartOut").textContent=start.toFixed(1)+"s";
+  $(prefix+"EndOut").textContent=end?end.toFixed(1)+"s":"";
+}
+["v","a"].forEach(function(prefix){
+  $(prefix+"TrimStart").oninput=function(){$(prefix+"Start").value=this.value;syncTrim(prefix)};
+  $(prefix+"TrimEnd").oninput=function(){$(prefix+"End").value=this.value;syncTrim(prefix)};
+  $(prefix+"Start").oninput=function(){syncTrim(prefix)};
+  $(prefix+"End").oninput=function(){syncTrim(prefix)};
+});
 $("posterBtn").onclick=function(){
   var v=$("videoEl"),c=document.createElement("canvas");
   c.width=v.videoWidth;c.height=v.videoHeight;
@@ -552,11 +675,14 @@ $("videoExport").onclick=async function(){
   if(end-start<0.1){status("Trim range is too short.");return}
   if(!v.captureStream&&!v.mozCaptureStream){status("Video export is not supported in this browser.");return}
   status("Exporting in real time ("+(end-start).toFixed(1)+"s)... keep this tab open.");
-  var c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;
+  var c=document.createElement("canvas");
+  var requestedWidth=Number($("vWidth").value||0);
+  c.width=requestedWidth>=160?Math.min(3840,Math.round(requestedWidth)):v.videoWidth;
+  c.height=Math.max(2,Math.round(c.width*v.videoHeight/v.videoWidth));
   var ctx=c.getContext("2d");
   var stream=c.captureStream(30);
   try{
-    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.resume)actx.resume().catch(function(){});
     var src=actx.createMediaElementSource(v);
     var dest=actx.createMediaStreamDestination();
     var gain=actx.createGain();gain.gain.value=Number($("vVol").value);
@@ -565,7 +691,7 @@ $("videoExport").onclick=async function(){
   }catch(e){/* video-only export */}
   var mime=pickMime(["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]);
   if(!mime){status("WebM export is not supported in this browser; no fake MP4 is offered.");return}
-  var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000});
+  var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.min(20000,Math.max(200,Number($("vBitrate").value||8000)))*1000});
   var chunks=[];rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
   var done=new Promise(function(res){rec.onstop=res});
   v.currentTime=start;v.playbackRate=Number($("vSpeed").value);
@@ -573,7 +699,7 @@ $("videoExport").onclick=async function(){
   rec.start(250);await v.play();
   var draw=function(){
     if(v.currentTime>=end||v.ended){v.pause();rec.stop();return}
-    ctx.filter=$("vFilter").value;ctx.drawImage(v,0,0);
+    ctx.filter=$("vFilter").value;ctx.drawImage(v,0,0,c.width,c.height);
     requestAnimationFrame(draw)};
   draw();await done;
   var blob=new Blob(chunks,{type:"video/webm"});
@@ -776,7 +902,7 @@ var MEDIA_TOOLS={
 function initToolFocus(){
   var id=new URLSearchParams(location.search).get("tool")||"";
   var tool=MEDIA_TOOLS[id];if(!tool)return;
-  state.toolFocus=id;
+  state.toolFocus=id;state.expectedKind=tool[1]==="photo"?"image":tool[1];setRail(tool[1]);
   $("toolFocus").hidden=false;
   $("toolFocusTitle").textContent=tool[0]+" · LOCAL";
   $("toolFocusHint").textContent=tool[2]+" Free and local; saving uses encrypted storage quoted by size x retention. Your edits appear in My edits below.";
