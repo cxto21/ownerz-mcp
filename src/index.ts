@@ -52,7 +52,7 @@ import { tradeRoomPage } from "./trade-room-page";
 import { listMarketplace, marketplacePage, reportMarketplaceDispute } from "./marketplace";
 import { cancelMarketplaceOrder, confirmMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent, disputeMarketplaceOrder, downloadMarketplaceOrder, getMarketplaceOrder, listMarketplaceSales, releaseMarketplaceOrder, releaseMarketplaceOrderIntent, resolveMarketplaceDispute, updateMarketplaceListingTerms, verifyMarketplaceOrder } from "./marketplace-orders";
 import { mediaStudioPage } from "./media-studio-page";
-import { cancelMediaEditLink, cancelMediaEditLinkByBearer, cleanupMediaEditLinks, completeMediaEditLink, createMediaEditLink, getMediaEditLinkStatus, openMediaEditLink } from "./media-edit-links";
+import { cancelMediaEditLink, cancelMediaEditLinkByBearer, cleanupMediaEditLinks, completeMediaEditLink, createMediaEditLink, getMediaEditLinkStatus, listMyMediaEdits, openMediaEditLink } from "./media-edit-links";
 import { blindRelayPage, blindRelayUpgrade, listBlindNodes, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
 export { BlindRelayDO } from "./blind-relay-do";
 import { BODY_CAP_LARGE_BYTES, BODY_CAP_SMALL_BYTES, BODY_CAP_TEXT_BYTES, billingStatusForError, logStructuredError, readBoundedBody, readBoundedJson, readBoundedJsonOrEmpty, readBoundedText } from "./http-helpers";
@@ -370,6 +370,14 @@ app.post("/api/media-edit-links", async (c) => {
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
     assertBodyNetworkMatchesAuth(auth, body);
     return c.json(await createMediaEditLink(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/media-edits", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await enforceRateLimitPolicy(c.env, "media_edit_poll_per_account", auth.accountId, { accountId: auth.accountId });
+    return c.json(await listMyMediaEdits(c.env, auth, new URL(c.req.url).origin,
+      c.req.query("limit"), c.req.query("offset")));
   } catch (error) { return jsonError(error); }
 });
 app.get("/api/media-edit-links/:id", async (c) => {
@@ -2194,6 +2202,7 @@ function openApi(origin: string) {
       "/api/quote": { post: { summary: "Quote exact credits before execution", responses: { "200": { description: "Quote" }, "400": problem, "404": problem } } },
       "/api/run": { post: { summary: "Run a paid tool idempotently", security: bearer, parameters: [{ name: "Idempotency-Key", in: "header", required: false, schema: { type: "string" } }], responses: { "200": { description: "Job and receipt" }, "401": problem, "402": problem, "409": problem } } },
       "/api/balance": { get: { summary: "Credit balance", security: bearer, responses: { "200": { description: "Balance" }, "401": problem } } },
+      "/api/media-edits": { get: { summary: "My edits: this account and network agent edit links plus saved Media Studio unlock listings, paginated; local recent exports stay in the browser", security: bearer, responses: { "200": { description: "My edits" }, "401": problem } } },
       "/api/media-edit-links": { post: { summary: "Create an agent-prepared Media Studio edit link (unique bearer URL, allowlisted presets, metadata-only completion; agents have no camera access)", security: bearer, responses: { "200": { description: "Edit link" }, "400": problem, "401": problem, "429": problem } } },
       "/api/media-edit-links/{id}": { get: { summary: "Poll a media edit link: pending, opened, completed, expired, or cancelled; metadata only", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Edit link status" }, "401": problem, "404": problem } } },
       "/api/jobs": { get: { summary: "Private job history without content", security: bearer, responses: { "200": { description: "Jobs" }, "401": problem } } },
