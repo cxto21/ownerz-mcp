@@ -8,6 +8,22 @@ import { navbarHtml, footerHtml, NAVBAR_CSS } from "./navbar";
 // say the exact credit price and quote-before-charge. Nothing here invents
 // ratings, reviews or prices: price text comes from the catalog manifest.
 const INTENT: Record<string, { slug: string; h1: string; query: string }> = {
+  image_filter: { slug: "image-filters-online", h1: "Image filters online, free and local", query: "image filters online" },
+  image_crop: { slug: "crop-image-online", h1: "Crop an image online, free and local", query: "crop image online" },
+  image_resize_compress: { slug: "compress-image-online", h1: "Resize and compress an image online, free", query: "compress image online" },
+  image_convert: { slug: "convert-image-format-online", h1: "Convert image format online, free", query: "convert png to jpg online" },
+  image_watermark: { slug: "watermark-image-online", h1: "Add a text watermark to an image online, free", query: "watermark image online" },
+  image_blur_region: { slug: "blur-part-of-image-online", h1: "Blur part of an image online, free and local", query: "blur part of image online" },
+  audio_effects: { slug: "audio-effects-online", h1: "Audio effects online, free and local", query: "audio effects online" },
+  audio_trim: { slug: "trim-audio-online", h1: "Trim audio online, free and local", query: "trim audio online" },
+  audio_normalize: { slug: "normalize-audio-online", h1: "Normalize audio online, free and local", query: "normalize audio online" },
+  audio_convert_wav: { slug: "convert-audio-to-wav-online", h1: "Convert audio to WAV online, free", query: "convert mp3 to wav online" },
+  video_trim: { slug: "trim-video-online", h1: "Trim a video online, free and local", query: "trim video online" },
+  video_mute: { slug: "mute-video-online", h1: "Mute a video online, free and local", query: "mute video online" },
+  video_speed: { slug: "change-video-speed-online", h1: "Change video speed online, free and local", query: "change video speed online" },
+  video_poster: { slug: "extract-video-poster-frame", h1: "Extract a video poster frame online, free", query: "extract frame from video online" },
+  video_extract_audio: { slug: "extract-audio-from-video-online", h1: "Extract audio from a video online, free", query: "extract audio from video online" },
+  video_resize_compress: { slug: "compress-video-online", h1: "Resize and compress a video online, free", query: "compress video online" },
   mp4_to_mp3: { slug: "convert-mp4-to-mp3", h1: "Convert MP4 to MP3 online, free", query: "convert mp4 to mp3" },
   pdf_to_text: { slug: "pdf-to-text", h1: "Extract text from a PDF online", query: "pdf to text" },
   invoice_pdf: { slug: "invoice-pdf-generator", h1: "Invoice PDF generator", query: "invoice pdf generator" },
@@ -72,8 +88,9 @@ export const RESERVED_SEO_SLUGS = new Set([
   "oauth", "mcp", "a2a", "assets", "public", "favicon.ico", "s",
   "manifest.webmanifest", "preview-flap", "preview-butterfly",
   "preview-orbital", "preview-scroll", "season-1", "season", "ownerz-season-1",
-  "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats", "media-studio",
+  "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats", "media-studio", "expiring", "renewals",
 ]);
+const MEDIA_TOOL_IDS = new Set(["image_filter","image_crop","image_resize_compress","image_convert","image_watermark","image_blur_region","audio_effects","audio_trim","audio_normalize","audio_convert_wav","video_trim","video_mute","video_speed","video_poster","video_extract_audio","video_resize_compress"]);
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "tool";
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 export function seoTools() {
@@ -130,7 +147,7 @@ export function seoLandingPage(origin: string, slug: string): string | null {
   const body = `<nav aria-label="Breadcrumb"><a href="/">Ownerz</a> / <a href="/#catalog">Tools</a> / ${esc(t.title)}</nav>
 <h1>${esc(t.h1)}</h1><p class="lead">${esc(t.description)}</p>
 <p><strong>${esc(priceText(t))}</strong></p>
-<a class="cta" href="/app?tool=${t.id}">Use ${esc(t.title)} now</a>
+<a class="cta" href="${t.id === "expiry_center" ? "/expiring" : t.id === "media_studio" ? "/media-studio" : MEDIA_TOOL_IDS.has(t.id) ? `/media-studio?tool=${t.id}` : `/app?tool=${t.id}`}">Use ${esc(t.title)} now</a>
 <section class="card"><h2>How it works</h2><ol><li>Open the tool — it loads ready to use, no install.</li><li>Add your input. Limits and privacy are stated on the tool before you run it.</li><li>Run it and download or copy the result. ${isMainnetOnly(t) ? "Hosted execution is mainnet only: switch the network selector to mainnet, top up mainnet credits, and confirm the exact quote before any charge; Sepolia quotes are rejected with no charge." : isFree(t) ? (t.execution === "local" ? "It is free and local; no sign-in or payment step." : "It is free; wallet sign-in only, no payment step.") : "Sign in with your wallet and confirm the exact credit quote before any charge."}</li></ol>
 <p class="muted">Execution: ${esc(t.execution)} · Privacy: ${esc(t.privacyLevel)} · Provider: ${esc(t.provider)} · Retention: ${esc(t.retention)} · Marginal cost: ${esc(String(t.marginal_cost ?? ""))} · Networks: ${esc((t.networks ?? []).join(", "))}</p></section>
 <section class="card"><h2>Frequently asked questions</h2>${faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</section>
