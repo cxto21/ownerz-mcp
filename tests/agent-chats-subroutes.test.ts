@@ -5,7 +5,7 @@ import { navbarHtml } from "../src/navbar";
 
 const ORIGIN = "https://ownerz.naiamstudio.com";
 const index = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
-const appPage = readFileSync(new URL("../src/app-page.ts", import.meta.url), "utf8");
+const appPage = readFileSync(new URL("../src/app-page.ts", import.meta.url), "utf8") + readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
 
 describe("/agent and /chats subroutes", () => {
   it("agent page is a workspace with a bounded on-device session list", () => {
