@@ -209,19 +209,14 @@ only when you finish, plus the unlock link if you choose to save one. You can ch
 </div>
 <p id="saveQuote" class="status" role="status">Export a result up to 5 MiB to see the exact storage quote.</p>
 <button type="button" id="saveBtn" class="export-btn" disabled>Save encrypted + create unlock link</button>
-<p class="small">Encrypted in this tab before upload (AES-256-GCM chunks, filename included).
-Ownerz escrows the wrapped key and releases it after verified payment: key escrow, not
-end-to-end encryption against Ownerz. Deleted at expiry.</p>
+<p class="small">Encrypted in this tab before upload. Ownerz escrows the wrapped key
+until verified payment; deleted at expiry.</p>
 <p id="saveResult" class="status" role="status"></p>
 </section>
-</aside>
-</div>
-
-<section aria-label="My edits" id="myEdits" class="my-edits">
+<section aria-label="My edits" id="myEdits" class="insp-card my-edits">
 <h2>My edits</h2>
-<p class="small">Agent-prepared tasks and saved unlocks for your signed-in account on the
-selected network, plus recent exports from this browser only (metadata only: no media, no thumbnails).
-Need metadata removal without re-encoding? <a href="/?tool=clean_metadata#catalog">Clean Metadata</a>.</p>
+<p class="small">Tasks, saved unlocks and recent exports on this device (metadata only: no media, no thumbnails).
+<a href="/?tool=clean_metadata#catalog">Clean Metadata</a></p>
 <p id="myEditsStatus" class="status" role="status">Loading your edits...</p>
 <h3>Agent-prepared tasks</h3>
 <div id="myEditLinks" class="edit-strip"></div>
@@ -252,6 +247,9 @@ Need metadata removal without re-encoding? <a href="/?tool=clean_metadata#catalo
 <button type="button" id="myLocalClear" class="secondary">Clear local recents</button>
 </div>
 </section>
+</aside>
+</div>
+
 </main>
 <style>
 .ms [hidden]{display:none!important}
@@ -286,19 +284,19 @@ Need metadata removal without re-encoding? <a href="/?tool=clean_metadata#catalo
 .rail-btn:hover{border-color:rgba(153,176,255,.7);color:#eef3ff}
 .rail-btn.is-active{background:linear-gradient(160deg,rgba(112,145,255,.32),rgba(18,27,52,.9));border-color:#99b0ff;color:#fff;box-shadow:inset 3px 0 0 #99b0ff}
 .canvas-col{min-width:0}
-.stage{position:relative;display:grid;place-items:center;align-content:center;min-height:clamp(250px,42vh,430px);padding:16px;border:1px solid rgba(112,145,255,.32);border-radius:2px;background:radial-gradient(720px 420px at 78% 12%,rgba(112,145,255,.14),transparent 60%),linear-gradient(160deg,rgba(10,15,30,.92),rgba(2,4,10,.96));overflow:hidden}
+.stage{position:relative;display:grid;place-items:center;align-content:center;min-height:clamp(250px,42vh,430px);padding:16px;border:1px solid rgba(112,145,255,.32);border-radius:2px;background:radial-gradient(720px 420px at 78% 12%,rgba(112,145,255,.14),transparent 60%),repeating-linear-gradient(0deg,rgba(112,145,255,.045) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(112,145,255,.045) 0 1px,transparent 1px 44px),linear-gradient(160deg,rgba(10,15,30,.92),rgba(2,4,10,.96));overflow:hidden}
 .stage-empty{font-size:34px;line-height:1;color:rgba(153,176,255,.55);margin-bottom:9px}
 .stage:has(>video:not([hidden]),>canvas:not([hidden]),>#audioStage:not([hidden])) .stage-empty{display:none}
 .stage-status{margin:0;font-size:13px;color:#a9b6d9;text-align:center;max-width:52ch}
 .stage:has(>video:not([hidden]),>canvas:not([hidden]),>#audioStage:not([hidden])) .stage-status{position:absolute;top:9px;left:12px;right:12px;text-align:left;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ms .stage video,.ms .stage canvas{display:block;width:auto;max-width:100%;height:auto;max-height:min(64vh,760px);object-fit:contain;background:#02040a;border:1px solid rgba(153,176,255,.45);margin:24px auto 2px}
+.ms .stage>video,.ms .stage>canvas{position:absolute;inset:16px;display:block;width:calc(100% - 32px);max-width:calc(100% - 32px);height:calc(100% - 32px);max-height:calc(100% - 32px);object-fit:contain;background:#02040a;border:1px solid rgba(153,176,255,.45);margin:0}
 .ms #audioStage{width:min(880px,100%)}.ms #wave{width:100%;max-height:none}
 .ms audio{display:block;width:100%;max-width:100%;margin:10px 0}
-.filmstrip-wrap{margin-top:10px;border:1px solid rgba(112,145,255,.28);border-radius:2px;padding:9px 11px;background:rgba(5,8,18,.66)}
-.strip-label{margin:0 0 7px;font-family:Orbitron,Inter,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#99b0ff}
+.filmstrip-wrap{margin-top:8px;border:1px solid rgba(112,145,255,.28);border-radius:2px;padding:9px 11px;background:rgba(5,8,18,.66)}
+.strip-label{margin:0 0 4px;font-family:Orbitron,Inter,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#99b0ff}
 .filmstrip{display:flex;gap:9px;overflow-x:auto;padding-bottom:5px;scrollbar-width:thin;scrollbar-color:rgba(153,176,255,.55) rgba(5,8,18,.8)}
 .film-btn{flex:0 0 112px;display:grid;gap:6px;padding:6px;background:rgba(10,15,30,.85);border:1px solid rgba(112,145,255,.3);border-radius:2px;color:#dbe6ff;font-family:Inter,sans-serif;font-size:12px;letter-spacing:.04em;text-transform:none;cursor:pointer;text-align:center;margin:0;width:auto}
-.film-btn img{width:100%;height:62px;object-fit:cover;border-radius:2px;background:#02040a}
+.film-btn img{width:100%;height:48px;object-fit:cover;border-radius:2px;background:#02040a}
 .film-btn:hover{border-color:rgba(153,176,255,.75)}
 .film-btn.is-selected{border-color:#99b0ff;background:rgba(112,145,255,.22);color:#fff;box-shadow:0 0 0 1px rgba(153,176,255,.6)}
 .inspector{display:grid;gap:11px;min-width:0}
@@ -332,54 +330,87 @@ Need metadata removal without re-encoding? <a href="/?tool=clean_metadata#catalo
 #subsOverlay{position:absolute;left:50%;transform:translateX(-50%);bottom:7%;max-width:88%;z-index:3;pointer-events:none;text-align:center;font-family:Inter,sans-serif;font-weight:600;font-size:calc(clamp(15px,2.2vw,24px)*var(--subs-scale,1));line-height:1.3;color:#fff;background:rgba(0,0,0,.72);padding:6px 14px;border-radius:2px;white-space:pre-line}
 #subsOverlay.top{bottom:auto;top:9%}
 #subsOverlay.no-bg{background:transparent;text-shadow:0 1px 3px #000,0 0 8px #000}
-.my-edits{margin-top:16px;border-top:1px solid rgba(112,145,255,.25);padding-top:13px}
+.my-edits{margin:0}.my-edits .editrow{flex-basis:min(280px,82vw)}
 .edit-strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
-.ms .editrow{flex:0 0 280px;display:grid;gap:8px;align-content:start;border:1px solid rgba(112,145,255,.3);border-radius:2px;padding:12px;background:rgba(8,12,24,.8);overflow-wrap:anywhere}
+.ms .editrow{flex:0 0 min(280px,82vw);display:grid;gap:8px;align-content:start;border:1px solid rgba(112,145,255,.3);border-radius:2px;padding:12px;background:rgba(8,12,24,.8);overflow-wrap:anywhere}
 .ms .pill{display:inline-block;border:1px solid rgba(153,176,255,.55);border-radius:2px;padding:2px 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-left:8px}
 .ms .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .ms .row button{width:auto;margin:0}
 #toolFocus,#editTask{border:1px solid rgba(153,176,255,.5);border-radius:2px;padding:14px;margin-bottom:12px;background:rgba(10,15,30,.8)}
+/* App shell (tablet and up): the studio fits the viewport below the
+   navbar. The preview flexes to the available height and the inspector
+   is the only vertical scroll region; My edits lives inside it, so the
+   page itself never grows an eternal scrollbar. */
+@media(min-width:768px){
+ html,body{height:100%}
+ body:has(.ms){display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+ body:has(.ms)>header.brand{flex:none}
+ body:has(.ms)>.wrap-wide{flex:1 1 auto;min-height:0;width:100%;padding:8px 10px 10px}
+ body:has(.ms) .ownerz-footer{display:none}
+ .ms{height:100%;min-height:0;margin:0!important;padding:12px 14px!important;display:flex;flex-direction:column;overflow:hidden}
+ .studio-top{flex:none;margin-bottom:10px}
+ .studio-details[open] p{max-height:92px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+ #toolFocus,#editTask{flex:none;max-height:30dvh;overflow-y:auto;overscroll-behavior:contain;margin-bottom:10px}
+ .studio-grid{flex:1 1 auto;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+ .rail{align-self:start;position:static}
+ .canvas-col{display:flex;flex-direction:column;min-height:0;min-width:0}
+ .stage{flex:1 1 auto;min-height:0}
+ .ms #audioStage{max-height:100%;overflow-y:auto}
+ .filmstrip-wrap{flex:none;max-height:106px;overflow:hidden}
+ .inspector{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;align-content:start;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(153,176,255,.55) rgba(5,8,18,.8)}
+ .inspector::-webkit-scrollbar{width:8px}
+ .inspector::-webkit-scrollbar-thumb{background:rgba(153,176,255,.45);border-radius:2px}
+ .inspector::-webkit-scrollbar-track{background:rgba(5,8,18,.8)}
+ .insp-card:nth-child(2),.insp-card:nth-child(3){margin-left:0}
+}
+@media(min-width:768px) and (max-width:900px){
+ /* Reserve the fixed bottom nav so no control hides behind it. */
+ body:has(.ms)>.wrap-wide{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+}
 /* Intermediate: preview wins. Rail goes horizontal, inspector sits
    beside the preview while it fits, then below as full-width cards. */
-@media(max-width:1179px){
- .studio-top{grid-template-columns:minmax(0,1fr);gap:9px}
- .studio-title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
- .studio-title .eyebrow{flex:none}.ms h1{margin:0}
- .studio-lede{flex:1 1 240px}.studio-details{flex:1 1 100%;margin-top:0}
- .studio-grid{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"rail rail" "canvas inspector"}
+@media(max-width:1279px){
+ .studio-top{grid-template-columns:minmax(215px,.72fr) minmax(0,1.28fr);gap:10px 14px}
+ .ms h1{font-size:20px;margin:2px 0 3px}
+ .studio-lede{font-size:13.5px}
+ .studio-open{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"drop drop" "meta actions";gap:6px 8px}
+ .media-dropzone{grid-area:drop;padding:7px 9px}
+ .file-meta{grid-area:meta;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .top-actions{grid-area:actions}
+ .top-actions button{padding:8px 10px;font-size:12.5px}
+ .studio-grid{grid-template-columns:minmax(0,1fr) 292px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"rail rail" "canvas inspector"}
  .rail{grid-area:rail;grid-template-columns:repeat(3,minmax(0,150px));position:static}
  .rail-btn{min-height:46px;padding:8px 10px;grid-template-columns:auto auto;justify-content:center;align-items:center}
  .canvas-col{grid-area:canvas}.inspector{grid-area:inspector}
  .insp-card:nth-child(2),.insp-card:nth-child(3){margin-left:0}
- .stage{min-height:clamp(240px,40vh,380px)}
 }
 @media(max-width:1023px){
- .ms{padding:12px}
- .studio-top{grid-template-columns:minmax(0,1fr);gap:9px}
- .studio-title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
- .studio-title .eyebrow{flex:none}.ms h1{margin:0}
- .studio-lede{flex:1 1 240px}.studio-details{flex:1 1 100%;margin-top:0}
- .studio-open{grid-template-columns:minmax(0,1fr) auto}
+ .ms{padding:12px!important}
 }
-@media(max-width:859px){
+@media(max-width:767px){
  .studio-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"canvas" "rail" "inspector"}
  .rail{grid-template-columns:repeat(3,minmax(0,1fr))}
  .inspector{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
- .stage{min-height:260px}
+ .stage{min-height:clamp(240px,48dvh,380px)}
+ .inspector{overflow:visible}
 }
 @media(max-width:640px){
  .ms{padding:10px;margin-top:8px}
- .studio-title{gap:5px 10px}.ms h1{font-size:19px;white-space:normal}
- .studio-lede{flex-basis:100%;font-size:13.5px}
- .studio-open{grid-template-columns:minmax(0,1fr)}
- .media-dropzone{padding:9px}
- .dz-text{flex-wrap:wrap;gap:1px 8px;white-space:normal}
- .dz-text small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
- #chooseMedia{padding-inline:13px}
- .file-meta{order:2}.top-actions{order:3;justify-content:flex-start;flex-wrap:wrap}
- .top-actions button{padding-inline:11px}
- .stage{min-height:230px;padding:12px}
- .ms .stage video,.ms .stage canvas{max-height:54vh}
+ .studio-top{grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:9px}
+ .ms h1{font-size:19px;white-space:normal}
+ .studio-lede{font-size:13.5px}
+ .studio-open{grid-template-columns:minmax(0,1fr);grid-template-areas:"drop" "meta" "actions"}
+ .media-dropzone{padding:8px}
+ .dz-icon{width:30px;height:30px}
+ .dz-text{flex-wrap:nowrap;gap:8px;white-space:nowrap}
+ .dz-text small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
+ #chooseMedia{padding-inline:12px}
+ .file-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .top-actions{justify-content:stretch;flex-wrap:nowrap}
+ .top-actions button{flex:1 1 auto;padding-inline:8px;font-size:12.5px}
+ .top-actions #stopTracks{flex:0 1 auto}
+ .stage{min-height:clamp(220px,38dvh,320px);padding:12px}
+ .ms .stage>video,.ms .stage>canvas{inset:12px;width:calc(100% - 24px);max-width:calc(100% - 24px);height:calc(100% - 24px);max-height:calc(100% - 24px)}
  .inspector{grid-template-columns:minmax(0,1fr)}
  .grid2{grid-template-columns:1fr 1fr}
  .btn-row button{flex:1 1 46%}
@@ -391,6 +422,6 @@ Need metadata removal without re-encoding? <a href="/?tool=clean_metadata#catalo
  .rail-btn{font-size:11.5px;padding-inline:5px}
 }
 </style>
-<script src="/assets/media-studio.js?v=0.33.5"></script>`;
+<script src="/assets/media-studio.js?v=0.33.6"></script>`;
   return pageShell("Media Studio", "/media-studio", body, { wide: true });
 }

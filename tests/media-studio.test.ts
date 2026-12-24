@@ -163,14 +163,31 @@ describe("Media Studio surface", () => {
     expect(html).toContain(".top-actions{display:flex;gap:7px;flex-wrap:nowrap");
     expect(html).toContain(".top-actions button{width:auto;flex:none");
     // Breakpoints: three columns only when they fit, preview wins below.
-    expect(html).toContain("@media(max-width:1179px)");
+    expect(html).toContain("@media(max-width:1279px)");
     expect(html).toContain('grid-template-areas:"rail rail" "canvas inspector"');
-    expect(html).toContain("@media(max-width:859px)");
+    expect(html).toContain("@media(max-width:767px)");
     expect(html).toContain('grid-template-areas:"canvas" "rail" "inspector"');
-    // Empty stage is a compact centered state, not a tall void.
+    // Empty stage is a centered state on the flexible preview surface.
     expect(html).toContain('class="stage-empty"');
-    expect(html).toContain("min-height:clamp(250px,42vh,430px)");
     expect(html).not.toContain("min-height:420px");
+    // App shell: viewport-height studio, preview flexes, inspector is
+    // the only vertical scroll region, My edits lives inside it, and
+    // loaded media is contained without crop or stretch.
+    expect(html).toContain("@media(min-width:768px)");
+    expect(html).toContain("body:has(.ms){display:flex;flex-direction:column;height:100dvh;overflow:hidden}");
+    expect(html).toContain(".studio-grid{flex:1 1 auto;min-height:0");
+    expect(html).toContain(".stage{flex:1 1 auto;min-height:0}");
+    expect(html).toContain(".inspector{min-height:0;overflow-y:auto;overflow-x:hidden");
+    expect(html).toContain("body:has(.ms) .ownerz-footer{display:none}");
+    expect(html).toContain("padding-bottom:calc(76px + env(safe-area-inset-bottom))");
+    expect(html).toContain(".ms .stage>video,.ms .stage>canvas{position:absolute;inset:16px");
+    expect(html).toContain("object-fit:contain");
+    const inspectorAt = html.indexOf('class="inspector"');
+    const myEditsAt = html.indexOf('id="myEdits"');
+    const asideEndAt = html.indexOf("</aside>", inspectorAt);
+    expect(inspectorAt).toBeGreaterThan(-1);
+    expect(myEditsAt).toBeGreaterThan(inspectorAt);
+    expect(myEditsAt).toBeLessThan(asideEndAt);
   });
 
   it("camera cycles reuse one preview surface and retake is one tap", () => {

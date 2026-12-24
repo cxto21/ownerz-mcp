@@ -171,7 +171,7 @@ Escrow release is operator-executed, not automatic yet.
 /.well-known/oauth-authorization-server (RFC 8414), /oauth/authorize,
 /oauth/token, /oauth/register, /oauth/revoke,
 /.well-known/ownerz.json, /.well-known/agent-skills/index.json,
-/skills/ownerz/SKILL.md, /api/openapi.json, /api/catalog, /developers,
+/skills/ownerz/SKILL.md, /api/openapi.json, /api/catalog, /developers, /platform,
 /pricing, /status, /health, ERC-8257-style manifests at
 /.well-known/ai-tool/<slug>.json (Starknet mainnet and Sepolia Cairo registry; x402 not live).
 Agent identity/discovery: ERC-8004 registration file at
@@ -218,7 +218,7 @@ browser (classical Starknet signature layer, named honestly). Paid file unlock e
 (declared, not E2E against Ownerz). Starknet/STRK20 and Proton Drive
 remain classical. Never ask for a STRK20 viewing key, Proton password,
 seed or private key.
-Ownerz Platform + Connect (Starknet Sepolia testnet only): third-party products register against a developer account, get publishable + secret keys (secret shown once, SHA-512 hash stored), and connect users via hosted PKCE authorization at /connect/authorize issuing short-lived scoped spend-capped sessions with opaque per-product subjects. API: GET /api/platform/health, /api/platform/products, /api/platform/channels, /api/platform/payment-requests, billing/storage/entitlements/webhooks under /api/platform/*. Platform billing never debits a mainnet balance in this phase. Docs: docs/platform/ in the repo; SDK packages ownerz-sdk/ownerz-browser/ownerz-miniapp.
+Ownerz Platform + Connect (Starknet Sepolia testnet demo only, gated by PLATFORM_ENABLED): private tools for agents; the PQC-ready Swiss army knife for humans and agents (PQC-ready by layer, not full PQC). One wallet access, many products: build a mini-app inside Ownerz (@ownerz/miniapp SDK, developer preview) or connect your own product via the Platform HTTP API and Ownerz Connect. Console: https://ownerz.naiamstudio.com/platform (signed-out explanation, Sepolia session required, mainnet session explicitly blocked). Third-party products register against a developer wallet account, allowlist exact origins/redirects, get publishable + secret keys (secret shown once, SHA-512 hash + prefix stored, env-var reference only), and connect users via hosted PKCE authorization at /connect/authorize issuing one-hour scoped spend-capped sessions with opaque per-product subjects. Billing developer-pays, user-pays, or hybrid split, quoted first and capped per charge/day/key/session. API: GET /api/platform/health, /api/platform/products (keys, webhook rotate/deliveries, billing operations), POST /api/platform/connect/token, /api/platform/channels, /api/platform/payment-requests, /api/platform/unlocks, storage/entitlements/webhooks under /api/platform/*. Platform billing spends Sepolia testnet credits and never debits a mainnet balance in this phase. Docs: docs/platform/ in the repo; mini-app SDK packages/ownerz-miniapp (preview), server/browser SDK packages are client contracts shipping separately - build against /api/platform/*.
 `;
 
 export const AGENT_INSTALL_MD = `# Install ${SITE_TITLE} (paste this to your agent)
@@ -532,7 +532,7 @@ ${introHtml()}
 <script>${INTRO_JS}</script>
 <script>${agentPromptJs("home")}</script>
 ${turnstileSiteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ""}
-<script src="/assets/home.js?v=0.33.2"></script>
+<script src="/assets/home.js?v=0.33.6"></script>
 ${footerHtml()}
 </body>
 </html>`;

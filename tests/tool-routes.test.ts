@@ -33,7 +33,7 @@ describe("canonical catalog routing", () => {
     expect(html).not.toContain("/app?tool=");
     expect(html).toContain("ownerz:close-tool");
     expect(html).toContain('src.searchParams.set("embed","1")');
-    expect(html).toContain("/assets/home.js?v=0.33.5");
+    expect(html).toContain("/assets/home.js?v=0.33.6");
   });
 
   it("SEO CTAs use the shared route map and image crop has an alias", () => {
@@ -64,7 +64,7 @@ describe("canonical catalog routing", () => {
     expect(client).toContain('event?.detail?.source !== "app-workspace"');
     const trade = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
     expect(trade).toContain(String.raw`/^\/trade\/(trade_`);
-    expect(appPage(ORIGIN, true)).toContain("/assets/app.js?v=0.33.5");
+    expect(appPage(ORIGIN, true)).toContain("/assets/app.js?v=0.33.6");
   });
 });
 
@@ -92,7 +92,7 @@ describe("legacy /app alias routes", () => {
   it("serves embed workspace and SEO alias", async () => {
     const embed = await get("/app?embed=1&tool=clean_metadata");
     expect(embed.status).toBe(200);
-    expect(await embed.text()).toContain("/assets/app.js?v=0.33.5");
+    expect(await embed.text()).toContain("/assets/app.js?v=0.33.6");
     expect(embed.headers.get("x-frame-options")).toBe("SAMEORIGIN");
     expect(embed.headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
 
