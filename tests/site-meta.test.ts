@@ -6,6 +6,9 @@ import { channelPage } from "../src/private-channels";
 import { readFileSync } from "node:fs";
 import { SITE_TITLE, pageTitle, siteHeadHtml, webManifest } from "../src/site-meta";
 import { LLMS_TXT, homePage } from "../src/web";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 describe("site identity", () => {
   it("every shell carries exactly one viewport meta (no 980px phone shrink)", () => {
@@ -21,7 +24,7 @@ describe("site identity", () => {
     expect(SITE_TITLE).toBe("Ownerz - Post Quantum Sovereign");
     expect(pageTitle()).toBe(SITE_TITLE);
     expect(pageTitle("Pricing")).toBe(`Pricing · ${SITE_TITLE}`);
-    const home = homePage("https://ownerz.naiamstudio.com");
+    const home = homePage("https://ownerz.naiamstudio.com") + HOME_CLIENT_JS;
     expect(home).toContain(`<title>${SITE_TITLE}</title>`);
     expect(home).toContain(`property="og:title" content="${SITE_TITLE}"`);
     expect(home).toContain(`name="twitter:title" content="${SITE_TITLE}"`);

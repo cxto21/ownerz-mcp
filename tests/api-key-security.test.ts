@@ -27,6 +27,9 @@ import { homePage } from "../src/web";
 import { appPage } from "../src/app-page";
 import { developersPage } from "../src/pages";
 import type { AuthContext, Env } from "../src/types";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 // App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
 // surface assertions cover page HTML plus the client that runs on it.
 const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
@@ -343,7 +346,7 @@ describe("one key surface per route, no secrets in HTML", () => {
   });
 
   it("wallet.js version pin is identical on home and app; pasted key is memory-only", () => {
-    const home = homePage(ORIGIN);
+    const home = homePage(ORIGIN) + HOME_CLIENT_JS;
     const app = appPage(ORIGIN) + APP_CLIENT_JS;
     const pin = (html: string) => html.match(/wallet\.js\?v=([0-9.]+)/)?.[1];
     expect(pin(home)).toBeTruthy();

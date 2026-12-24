@@ -5,6 +5,10 @@ import { OWNERZ_BACKGROUND_HEIGHT, OWNERZ_BACKGROUND_KV_KEY, OWNERZ_BACKGROUND_W
 import { OWNERZ_BUTTERFLY_BASE64 } from "../src/butterfly";
 import { OWNERZ_LOGO_WEBP_BASE64 } from "../src/logo";
 import { OWNERZ_FAVICONS_BASE64 } from "../src/favicon";
+import { readFileSync } from "node:fs";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 // PQC best-practices final slice: static/client assets. Escaping and
 // XSS sinks, bounded inputs, and fail-closed config interpolation on
@@ -14,7 +18,7 @@ const html = homePage("https://ownerz.example", "sitekey", {
   paymentsEnabled: true,
   checkoutContractAddress: "0x123",
   strk20HelperAddress: "0x456",
-});
+}) + HOME_CLIENT_JS;
 
 function extract(pattern: RegExp): string {
   const fn = html.match(pattern)?.[0];
@@ -39,7 +43,7 @@ describe("homePage static config fails closed", () => {
       "not a url",
       `https://${"a".repeat(300)}.example`,
     ]) {
-      const page = homePage(origin);
+      const page = homePage(origin) + HOME_CLIENT_JS;
       expect(page).not.toContain("<script>alert(1)</script>");
       expect(page).not.toContain("javascript:alert(1)");
       expect(page).not.toContain("user:pass");
@@ -48,7 +52,7 @@ describe("homePage static config fails closed", () => {
   });
 
   it("drops a malformed Turnstile site key and its script", () => {
-    const page = homePage("https://ownerz.example", 'x" onmouseover="alert(1)');
+    const page = homePage("https://ownerz.example", 'x" onmouseover="alert(1)') + HOME_CLIENT_JS;
     expect(page).not.toContain("onmouseover");
     expect(page).not.toContain('class="cf-turnstile"');
     expect(page).not.toContain("challenges.cloudflare.com/turnstile");
@@ -59,7 +63,7 @@ describe("homePage static config fails closed", () => {
       paymentsEnabled: true,
       checkoutContractAddress: '0x123"><svg onload=alert(1)>',
       strk20HelperAddress: "0x0000",
-    });
+    }) + HOME_CLIENT_JS;
     expect(page).not.toContain("<svg onload");
     expect(page).toContain('id="topup" type="button" disabled');
     expect(page).toContain('id="privateTopup" class="secondary" type="button" disabled');

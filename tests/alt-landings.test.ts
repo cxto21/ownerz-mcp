@@ -11,6 +11,10 @@ import {
   termsPage,
 } from "../src/pages";
 import { homePage } from "../src/web";
+import { readFileSync } from "node:fs";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 const origin = "https://ownerz.naiamstudio.com";
 
@@ -70,7 +74,7 @@ describe("Catalog promoted to home", () => {
       paymentsEnabled: true,
       checkoutContractAddress: "0x123",
       strk20HelperAddress: "0x456",
-    });
+    }) + HOME_CLIENT_JS;
     expect(html).toContain("home-catalog");
     expect(html).toContain("home-grid");
     expect(html).toContain("homeToolSearch");

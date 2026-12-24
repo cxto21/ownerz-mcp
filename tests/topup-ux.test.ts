@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { homePage } from "../src/web";
 import { navbarHtml } from "../src/navbar";
 import { readFileSync } from "node:fs";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 const html = homePage("https://ownerz.example", "", {
   paymentsEnabled: true,
   checkoutContractAddress: "0x" + "11".repeat(32),
   strk20HelperAddress: "0x" + "22".repeat(32),
-});
+}) + HOME_CLIENT_JS;
 
 describe("topup wallet UX (no dead clicks)", () => {
   it("shows a prominent waiting-for-wallet banner with extension guidance", () => {

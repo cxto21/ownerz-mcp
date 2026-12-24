@@ -13,6 +13,9 @@ import {
 import { homePage } from "../src/web";
 import { appPage } from "../src/app-page";
 import type { Env } from "../src/types";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 // App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
 // surface assertions cover page HTML plus the client that runs on it.
 const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
@@ -154,7 +157,7 @@ describe("persistent web session (sign once)", () => {
 });
 
 describe("session shared between home and /app", () => {
-  const home = homePage("https://ownerz.example", "", { paymentsEnabled: true });
+  const home = homePage("https://ownerz.example", "", { paymentsEnabled: true }) + HOME_CLIENT_JS;
   const app = appPage("https://ownerz.example") + APP_CLIENT_JS;
 
   it("home restores from /api/session without signing and preserves returnTo", () => {

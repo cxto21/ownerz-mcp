@@ -4,6 +4,9 @@ import { DESIGN_SYSTEM_CSS } from "../src/design-system";
 import { NAVBAR_CSS, navbarHtml } from "../src/navbar";
 import { appPage, seasonPage } from "../src/app-page";
 import { homePage } from "../src/web";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 describe("original Ownerz design system", () => {
   it("uses the sampled ownerz.pages.dev palette, no drift colours", () => {
@@ -113,7 +116,7 @@ describe("original Ownerz design system", () => {
     expect(DESIGN_SYSTEM_CSS).not.toContain(".claim-trial-btn");
   });
   it("v11: minimal headers, details behind disclosure", () => {
-    const home = readFileSync("src/web.ts", "utf8");
+    const home = readFileSync("src/web.ts", "utf8") + readFileSync("src/home-client.js", "utf8");
     const app = readFileSync("src/app-page.ts", "utf8");
     const tools = readFileSync("src/tools-explorer.ts", "utf8");
     expect(home).toContain("// Private tools · Mainnet + Sepolia");
@@ -141,7 +144,7 @@ describe("original Ownerz design system", () => {
     expect(words(homePage(origin))).toBeLessThan(2300);
     expect(words(appPage(origin))).toBeLessThan(1300);
     expect(words(seasonPage(origin))).toBeLessThan(1250);
-    const home = homePage(origin);
+    const home = homePage(origin) + HOME_CLIENT_JS;
     const hero = home.slice(home.indexOf('<section class="hero">'), home.indexOf("</section>"));
     expect(hero).not.toContain("Claim free trial");
     expect(hero).not.toContain("USD 10 per intent");

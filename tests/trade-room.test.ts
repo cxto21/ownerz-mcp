@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   acceptTradeRoom, addTradePortion, cancelTradeRoom, confirmTradeRoom,
@@ -10,6 +11,9 @@ import {
   CHANNEL_CLASSICAL_ALG, CHANNEL_HYBRID_ALG, CHANNEL_PQC_ALG,
 } from "../src/channel-pqc-crypto";
 import type { AuthContext, Env } from "../src/types";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 // Fixtures only: fake addresses, in-memory SQLite as a D1 double.
 // Sepolia pilot logic only; no RPC, no funds, no settlement.
@@ -22,7 +26,6 @@ const sqliteSpecifier = "node:sqlite";
 const fsSpecifier = "node:fs";
 const pathSpecifier = "node:path";
 const { DatabaseSync } = (await import(sqliteSpecifier)) as any;
-const { readFileSync } = (await import(fsSpecifier)) as any;
 const { join } = (await import(pathSpecifier)) as any;
 declare const process: { cwd(): string };
 
@@ -333,7 +336,7 @@ describe("trade room page + wiring (canonical client)", () => {
 
   it("page client speaks sides/signers/portions, session wallet, terms_hash", async () => {
     const { tradeRoomPage, TRADE_ROOM_CHAT_ALG } = await import("../src/trade-room-page");
-    const page = tradeRoomPage("https://ownerz.naiamstudio.com");
+    const page = tradeRoomPage("https://ownerz.naiamstudio.com") + TRADE_CLIENT_JS;
     expect(TRADE_ROOM_CHAT_ALG).toBe(CHANNEL_PQC_ALG);
     // Session wallet identifies the side A signer.
     expect(page).toContain('api("/api/session")');
@@ -366,7 +369,7 @@ describe("trade room page + wiring (canonical client)", () => {
 
   it("chat uses secret-vault.js OwnerzChannelPqc ML-KEM envelope + fragment", async () => {
     const { tradeRoomPage } = await import("../src/trade-room-page");
-    const page = tradeRoomPage("https://ownerz.naiamstudio.com", "trade_abcdefghijklmnop");
+    const page = tradeRoomPage("https://ownerz.naiamstudio.com", "trade_abcdefghijklmnop") + TRADE_CLIENT_JS;
     expect(page).toContain('script.src = "/assets/secret-vault.js"');
     expect(page).toContain("window.OwnerzChannelPqc");
     expect(page).toContain("encryptChannelJson(");

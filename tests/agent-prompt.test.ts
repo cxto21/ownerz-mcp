@@ -3,10 +3,14 @@ import { appPage } from "../src/app-page";
 import { developersPage } from "../src/pages";
 import { AGENT_INSTALL_MD, homePage } from "../src/web";
 import { AGENT_PROMPT_CSS, agentPromptJs } from "../src/agent-prompt";
+import { readFileSync } from "node:fs";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 describe("copy prompt to connect agent", () => {
   it("is reachable from the home hero and below the fold (first-screen diet)", () => {
-    const html = homePage("https://ownerz.naiamstudio.com");
+    const html = homePage("https://ownerz.naiamstudio.com") + HOME_CLIENT_JS;
     const button = html.indexOf("Copy prompt to connect agent");
     expect(button).toBeGreaterThan(-1);
     expect(html).toContain('href="#connect-agent"');
@@ -162,7 +166,7 @@ describe("one-time API key popup clipboard", () => {
   });
 
   it("home has one masked key panel and developer details carry no key manager", () => {
-    const html = homePage("https://ownerz.naiamstudio.com");
+    const html = homePage("https://ownerz.naiamstudio.com") + HOME_CLIENT_JS;
     expect(html).toContain('id="agentKeyModal-home"');
     expect(html).toContain("shown once");
     expect(html).toContain("cannot be copied again");

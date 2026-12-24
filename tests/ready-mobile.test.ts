@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { homePage } from "../src/web";
 import { appPage } from "../src/app-page";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 import {
   READY_MOBILE_CLIENT_JS,
   READY_MOBILE_GUIDANCE,
@@ -16,7 +19,7 @@ const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", impor
 
 describe("Ready mobile linking (no WalletConnect)", () => {
   it("offers Ready mobile in-app on home and /app, keeping desktop injected", () => {
-    const home = homePage("https://ownerz.example");
+    const home = homePage("https://ownerz.example") + HOME_CLIENT_JS;
     expect(home).toContain(READY_MOBILE_WALLET_NAME);
     expect(home).toContain("ownerzConnectReadyMobile");
     expect(home).toContain("Desktop: Ready/Xverse extension");
@@ -36,7 +39,7 @@ describe("Ready mobile linking (no WalletConnect)", () => {
   it("labels the STRK20 boundary honestly and guards the private path", () => {
     expect(READY_MOBILE_STRK20_LABEL).toContain("STRK20 Wallet API");
     expect(READY_MOBILE_STRK20_LABEL).toContain("No QR pairing is offered");
-    const home = homePage("https://ownerz.example");
+    const home = homePage("https://ownerz.example") + HOME_CLIENT_JS;
     expect(home).toContain("__ownerzMobileInApp");
     expect(home).toContain("STRK20_UNSUPPORTED");
   });

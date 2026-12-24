@@ -4,6 +4,10 @@ import { paymentDestination, pricingEquivalence } from "../src/pricing";
 import { PAYMENT_TEST_FIXTURES, publicPaymentDestination } from "../src/payments";
 import { pricingPage, statusPage } from "../src/pages";
 import { homePage, LLMS_TXT, SKILL_MD } from "../src/web";
+import { readFileSync } from "node:fs";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 const F = PAYMENT_TEST_FIXTURES;
 
@@ -119,7 +123,7 @@ describe("pricing equivalence", () => {
     const configuredHome = homePage("https://ownerz.example", "", {
       checkoutContractAddress: F.checkoutContractAddress,
       paymentsEnabled: true,
-    });
+    }) + HOME_CLIENT_JS;
     expect(configuredHome).toContain(F.checkoutContractAddress);
     expect(configuredHome).not.toContain(F.beneficiaryAddress);
   });

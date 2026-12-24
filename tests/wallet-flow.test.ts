@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { homePage } from "../src/web";
 import { normalizeSignature } from "../src/wallet";
+import { readFileSync } from "node:fs";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 describe("wallet connect/sign flow", () => {
-  const html = homePage("https://ownerz.example", "sitekey", { paymentsEnabled: true, checkoutContractAddress: "0x123", strk20HelperAddress: "0x456" });
+  const html = homePage("https://ownerz.example", "sitekey", { paymentsEnabled: true, checkoutContractAddress: "0x123", strk20HelperAddress: "0x456" }) + HOME_CLIENT_JS;
   it("has valid inline script syntax", () => {
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
     expect(scripts.length).toBeGreaterThan(0);
@@ -17,7 +21,7 @@ describe("wallet connect/sign flow", () => {
     expect(html).toContain("now sign the Ownerz challenge in Ready");
   });
   it("renders no Turnstile widget or captcha script when no site key is passed (disabled)", () => {
-    const bare = homePage("https://ownerz.example", "", {});
+    const bare = homePage("https://ownerz.example", "", {}) + HOME_CLIENT_JS;
     expect(bare).not.toContain('class="cf-turnstile"');
     expect(bare).not.toContain("challenges.cloudflare.com/turnstile");
     expect(bare).toContain("captchaOn");
@@ -37,7 +41,7 @@ describe("wallet connect/sign flow", () => {
 
 describe("resilient connect after approval", () => {
   it("proceeds when standard connect hangs but approved address appears", async () => {
-    const html = homePage("https://ownerz.example", "sitekey", {});
+    const html = homePage("https://ownerz.example", "sitekey", {}) + HOME_CLIENT_JS;
     const fn = html.match(/async function connectResilient[\s\S]*?\n}\n/)?.[0];
     expect(fn).toBeTruthy();
     const raw: any = { selectedAddress: "", request: async () => [] };
@@ -51,7 +55,7 @@ describe("resilient connect after approval", () => {
     expect(account.address).toBe("0xabc123");
   });
   it("keeps injected wallet identity stable and polls approved address", () => {
-    const html = homePage("https://ownerz.example", "sitekey", {});
+    const html = homePage("https://ownerz.example", "sitekey", {}) + HOME_CLIENT_JS;
     expect(html).toContain("injectedWalletCache");
     expect(html).toContain("connect_address_seen");
     expect(html).toContain("connect_silent_probe");
@@ -78,7 +82,7 @@ describe("signature normalization", () => {
     expect(() => normalizeSignature({ foo: "bar" })).toThrow("array of Starknet felts");
   });
   it("client normalizes the same shapes and logs shape only", () => {
-    const html = homePage("https://ownerz.example", "sitekey", {});
+    const html = homePage("https://ownerz.example", "sitekey", {}) + HOME_CLIENT_JS;
     expect(html).toContain("normalizeSignatureClient");
     expect(html).toContain("signed_shape");
     const fn = html.match(/function feltToHexClient[\s\S]*?\nfunction normalizeSignatureClient[\s\S]*?\n/)?.[0];
@@ -91,7 +95,7 @@ describe("signature normalization", () => {
 
 describe("API key rotation web UI", () => {
   it("one shared key panel only: no Developer-details manager, no retained plaintext", () => {
-    const html = homePage("https://ownerz.example", "sitekey", {});
+    const html = homePage("https://ownerz.example", "sitekey", {}) + HOME_CLIENT_JS;
     expect(html).not.toContain('id="rotateKey"');
     expect(html).not.toContain('id="keyList"');
     expect(html).not.toContain('id="copyKey"');
@@ -107,7 +111,7 @@ describe("API key rotation web UI", () => {
 });
 
 describe("one-click payments", () => {
-  const html = homePage("https://ownerz.example", "sitekey", { paymentsEnabled: true, checkoutContractAddress: "0x123", strk20HelperAddress: "0x456" });
+  const html = homePage("https://ownerz.example", "sitekey", { paymentsEnabled: true, checkoutContractAddress: "0x123", strk20HelperAddress: "0x456" }) + HOME_CLIENT_JS;
   it("shows two big pay buttons and hides MCP endpoint in developer details", () => {
     expect(html).toContain("Pay 1 USDC · Public");
     expect(html).toContain("Pay 1 USDC · Private STRK20");
@@ -163,17 +167,18 @@ describe("one-click payments", () => {
     expect(html).toContain("Do not pay again");
     expect(html).toContain("INVALID_REQUEST_PAYLOAD");
     expect(html).toContain("No funds moved");
-    expect(html).toContain("shieldedBalanceAtomic");
+    expect(html).not.toContain("strk20Balances(");
+    expect(html).toContain("never reads your shielded balance");
     expect(html).toContain("INSUFFICIENT_PRIVATE_BALANCE");
     expect(html).toContain("payStepsRender(steps, steps.length)");
-    // Repo best practices: capability check, consent balance preflight
-    // incl. pool fee, simulate dry-run, separate register, error codes.
+    // No shielded-balance reveal: capability check, simulate dry-run,
+    // separate register, error codes; wallet checks internally at signing.
     expect(html).toContain('id="strk20Register"');
-    expect(html).toContain('id="strk20Shielded"');
+    expect(html).not.toContain('id="strk20Shielded"');
+    expect(html).toContain("app.avnu.fi");
+    expect(html).toContain("app.ekubo.org");
     expect(html).toContain("wallet_supportedWalletApi");
     expect(html).toContain("strk20PrepareInvoke(intent.wallet_api_actions, true)");
-    expect(html).toContain("pool_fee_strk_atomic");
-    expect(html).toContain("shielded_required_atomic");
     expect(html).toContain("walletErrorDetail");
     expect(html).toContain("2 STRK");
   });

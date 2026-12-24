@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { homePage } from "../src/web";
 import { introHtml } from "../src/intro";
+import { readFileSync } from "node:fs";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 
 describe("intro carousel", () => {
-  const page = homePage("https://ownerz.naiamstudio.com");
+  const page = homePage("https://ownerz.naiamstudio.com") + HOME_CLIENT_JS;
   it("tells the butterfly-to-PQC story in 4 English slides", () => {
     expect(page).toContain("One wingbeat changes everything.");
     expect(page).toContain("Quantum changes the rules.");

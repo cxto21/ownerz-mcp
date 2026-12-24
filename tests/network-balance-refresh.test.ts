@@ -90,7 +90,7 @@ describe("network switch balance refresh", () => {
 
   it("home, app and pricing surfaces refresh credits on network switch", async () => {
     const { readFileSync } = await import("node:fs");
-    const web = readFileSync(new URL("../src/web.ts", import.meta.url), "utf8");
+    const web = readFileSync(new URL("../src/web.ts", import.meta.url), "utf8") + readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
     const app = readFileSync(new URL("../src/app-page.ts", import.meta.url), "utf8") + readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
     const pages = readFileSync(new URL("../src/pages.ts", import.meta.url), "utf8");
     expect(web).toContain('window.addEventListener("ownerz:network", refreshCreditsLabel)');

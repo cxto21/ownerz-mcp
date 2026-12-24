@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { TOOLS } from "../src/catalog";
 import { homePage } from "../src/web";
+import { readFileSync } from "node:fs";
+// Home/trade clients ship as KV assets (/assets/home.js, /assets/trade.js).
+const HOME_CLIENT_JS = readFileSync(new URL("../src/home-client.js", import.meta.url), "utf8");
+const TRADE_CLIENT_JS = readFileSync(new URL("../src/trade-client.js", import.meta.url), "utf8");
 import {
   OWNERZ_BACKGROUND_PATH,
   OWNERZ_LOGO_URL,
@@ -167,7 +171,7 @@ describe("Ownerz product pages", () => {
   });
 
   it("keeps the limited Proton Mail draft UI off the home page", () => {
-    const html = homePage("https://ownerz.example");
+    const html = homePage("https://ownerz.example") + HOME_CLIENT_JS;
     expect(html).not.toContain("Proton Mail orders, approved by you");
     expect(html).not.toContain('id="proton"');
     expect(html).not.toContain("protonDraft");

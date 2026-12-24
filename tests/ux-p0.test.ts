@@ -88,7 +88,7 @@ describe("free filter truth (P0-5)", () => {
   it("free filter lives on home catalog, no /free-tools page", () => {
     const idx = readFileSync("src/index.ts", "utf8");
     expect(idx).toContain('c.redirect("/?filter=free#catalog", 301)');
-    const web = readFileSync("src/web.ts", "utf8");
+    const web = readFileSync("src/web.ts", "utf8") + readFileSync("src/home-client.js", "utf8");
     expect(web).toContain('new URLSearchParams(location.search).get("filter")');
   });
 });
