@@ -79,6 +79,21 @@ describe("media edit link validation", () => {
       media_kind: "video",
       preset: { operation: "resize_compress", video_width: 854, video_bitrate_kbps: 2500 },
     }).preset.video_width).toBe(854);
+    expect(validateMediaEditLinkInput({
+      media_kind: "photo",
+      preset: { filter: "scene_neon_room", effect_intensity: 80, background_blur: 12,
+        subject_x_percent: 50, subject_y_percent: 48, subject_width_percent: 46,
+        subject_height_percent: 78, subject_feather_percent: 18 },
+    }).preset.filter).toBe("scene_neon_room");
+    expect(validateMediaEditLinkInput({
+      media_kind: "video", preset: { filter: "retro_tv", effect_intensity: 65 },
+    }).preset.effect_intensity).toBe(65);
+    expect(() => validateMediaEditLinkInput({
+      media_kind: "audio", preset: { filter: "background_blur" },
+    })).toThrow();
+    expect(() => validateMediaEditLinkInput({
+      media_kind: "photo", preset: { filter: "scene_beach", subject_width_percent: 2 },
+    })).toThrow(/between 10 and 100/);
     expect(() => validateMediaEditLinkInput({
       media_kind: "photo", preset: { operation: "blur_region",
         blur_x_percent: 80, blur_width_percent: 40 },
