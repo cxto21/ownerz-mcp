@@ -22,6 +22,13 @@ import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listP
 import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
 import { buyZorSession, extendZorSession, zorAsset, zorBrowse, zorFetch, zorSessionStatus, ZOR_PACKS } from "./zor-sessions";
 import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
+import {
+  acceptChannelMemberInvite, channelMemberIdentityChallenge, createChannelMemberInvite,
+  decideChannelMemberClaim, enableChannelMemberAccess, enterChannelAsMember,
+  linkChannelSoulboundProof, listChannelApprovalQueue, listChannelMembers,
+  revokeChannelMember, revokeChannelMemberInvite, rotateChannelEpoch,
+  updateChannelMember, verifyChannelMemberIdentity, wrapChannelEpochForMember,
+} from "./channel-member-access";
 import { channelGateChallenge, channelIdentityChallenge, channelPage, cleanupPrivateChannels, clearChannelIdentity, createChannelPaymentLink, createPrivateChannel, deleteChannelKeyEnvelope, deletePrivateChannel, downloadChannelFile, extendPrivateChannel, getChannelKeyEnvelope, joinPrivateChannel, listChannelMessages, listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile, quoteChannelKeyEnvelope, saveChannelKeyEnvelope, tokenGateStatus, uploadChannelFile, verifyChannelGate, verifyChannelIdentity } from "./private-channels";
 import { deleteChannelRecoveryKey, getChannelRecoveryKey, registerChannelRecoveryKey } from "./channel-key-recovery";
 import { cleanupPaidFileUnlocks, createPaidFileUnlock, createPaidFileUnlockIntent, downloadPaidFileUnlock, releasePaidFileUnlockIntent, getPublicPaidFileUnlock, listPaidFileUnlocks, quotePaidFileUnlock, quotePaidFileUnlockAsset, quotePaidFileUnlockExtension, extendPaidFileUnlock, unlockPage, verifyPaidFileUnlock } from "./paid-file-unlock";
@@ -29,7 +36,8 @@ import { checkUsername, listUsernames, registerUsername, resolveUsername, userna
 import { clearSessionCookieHeader, rebindWebSession, requireFreshSignature, revokeWebSession, sessionCookieHeader, touchWebSession, STEP_UP_WINDOW_SECONDS } from "./session";
 import { claimCreatorCredits, contributionsEnabled, creatorEarnings } from "./tool-revenue";
 import { completePrivacyBridgeIntent, createPrivacyBridgeIntent, getPrivacyBridgeIntent, listPrivacyBridgeIntents, planPrivacyBridge, privacyBridgeStatus, recordPrivacyBridgeBurn } from "./privacy-bridge";
-import { privateAgentChat, privateAgentStatus } from "./private-agent-runtime";
+import { privateAgentChat, privateAgentModels, privateAgentStatus, privateAgentToolCall } from "./private-agent-runtime";
+import { cleanupSecretStorage, deleteSecretStorageItem, extendSecretStorageItem, fetchSecretStorageEnvelope, listSecretStorageItems, quoteSecretStorage, storeSecretStorageItem } from "./secret-storage";
 import { protonTranslate, protonTranslateStatus } from "./proton-translate";
 import { redactSecrets } from "./secret-redaction";
 import { claimReferral, confirmTelegramLink, createTelegramLinkCode, recordShareClick, seasonHistory, seasonStatus, submitSocialProof, telegramGate, telegramSetupStatus, telegramWebhook, setupTelegramWebhook } from "./season";
@@ -69,11 +77,13 @@ import { getNetworkBalance } from "./balances";
 import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { mountPlatform } from "./platform";
+import { mountPlatformConsole } from "./platform/console";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.33.3";
+const VERSION = "0.33.5";
 const app = new Hono<{ Bindings: Env }>();
 mountPlatform(app);
+mountPlatformConsole(app);
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
   const requestId = request.headers.get("x-request-id") ?? undefined;
@@ -1090,6 +1100,50 @@ app.delete("/api/channel-recovery-key", async (c) => {
     return c.json(await deleteChannelRecoveryKey(c.env, auth));
   } catch (error) { return jsonError(error); }
 });
+// Secret Storage: opt-in BYOK keys/accesses sealed client-side to the
+// account ML-KEM-768 recovery key; ciphertext + metadata only.
+app.get("/api/secret-storage", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listSecretStorageItems(c.env, auth));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/secret-storage/quote", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await quoteSecretStorage(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/secret-storage", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await storeSecretStorageItem(c.env, auth, body));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/secret-storage/:id/envelope", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await fetchSecretStorageEnvelope(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/secret-storage/:id/extend", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await extendSecretStorageItem(c.env, auth, c.req.param("id"), body));
+  } catch (error) { return jsonError(error); }
+});
+app.delete("/api/secret-storage/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await deleteSecretStorageItem(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error); }
+});
 app.post("/api/private-channels/:id/key-envelope/quote", async (c) => {
   try {
     const auth = requireAuth(await authenticate(c.env, c.req.raw));
@@ -1131,6 +1185,48 @@ app.delete("/api/private-channels/:id", async (c) => {
     return c.json(await deletePrivateChannel(c.env, auth, c.req.param("id")));
   } catch (error) { return jsonError(error); }
 });
+
+// Per-member revocable access: one room link/QR claim, approval
+// queue, personal epoch wraps. Wallet session required throughout.
+const memberRoute = (handler: (c: any, auth: any, body: any) => Promise<unknown>, write = true) => async (c: any) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    if (write) await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = c.req.method === "GET" ? {} : await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_LARGE_BYTES);
+    return c.json(await handler(c, auth, body));
+  } catch (error) { return jsonError(error); }
+};
+app.post("/api/private-channels/:id/member-access/enable", memberRoute((c, auth, body) =>
+  enableChannelMemberAccess(c.env, auth, c.req.param("id"), body)));
+app.post("/api/private-channels/:id/member-invites", memberRoute((c, auth, body) =>
+  createChannelMemberInvite(c.env, auth, c.req.param("id"), body, new URL(c.req.url).origin)));
+app.post("/api/private-channels/:id/member-invites/accept", memberRoute((c, auth, body) =>
+  acceptChannelMemberInvite(c.env, auth, c.req.param("id"), body)));
+app.post("/api/private-channels/:id/member-invites/:inviteId/revoke", memberRoute((c, auth) =>
+  revokeChannelMemberInvite(c.env, auth, c.req.param("id"), c.req.param("inviteId"))));
+app.get("/api/private-channels/:id/members", memberRoute((c, auth) =>
+  listChannelMembers(c.env, auth, c.req.param("id")), false));
+app.get("/api/private-channels/:id/approval-queue", memberRoute((c, auth) =>
+  listChannelApprovalQueue(c.env, auth, c.req.param("id")), false));
+app.post("/api/private-channels/:id/members/:memberId/decide", memberRoute((c, auth, body) =>
+  decideChannelMemberClaim(c.env, auth, c.req.param("id"), c.req.param("memberId"), body)));
+app.post("/api/private-channels/:id/members/:memberId/wrap-epoch", memberRoute((c, auth, body) =>
+  wrapChannelEpochForMember(c.env, auth, c.req.param("id"), c.req.param("memberId"), body)));
+app.post("/api/private-channels/:id/members/:memberId/revoke", memberRoute((c, auth, body) =>
+  revokeChannelMember(c.env, auth, c.req.param("id"), c.req.param("memberId"), body)));
+app.post("/api/private-channels/:id/members/:memberId/update", memberRoute((c, auth, body) =>
+  updateChannelMember(c.env, auth, c.req.param("id"), c.req.param("memberId"), body)));
+app.post("/api/private-channels/:id/rotate-epoch", memberRoute((c, auth, body) =>
+  rotateChannelEpoch(c.env, auth, c.req.param("id"), body)));
+app.post("/api/private-channels/:id/member-enter", memberRoute((c, auth) =>
+  enterChannelAsMember(c.env, auth, c.req.param("id"), new URL(c.req.url).origin), false));
+app.post("/api/private-channels/:id/member-identity/challenge", memberRoute((c, auth, body) =>
+  channelMemberIdentityChallenge(c.env, auth, c.req.param("id"), body), false));
+app.post("/api/private-channels/:id/member-identity/verify", memberRoute((c, auth, body) =>
+  verifyChannelMemberIdentity(c.env, auth, c.req.param("id"), body)));
+app.post("/api/private-channels/:id/soulbound-proof", memberRoute((c, auth, body) =>
+  linkChannelSoulboundProof(c.env, auth, c.req.param("id"), body)));
+
 app.post("/api/channels/:id/join", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_join_per_ip", clientIp(c.req.raw), {});
@@ -1146,8 +1242,9 @@ app.post("/api/channels/:id/messages", async (c) => {
     await enforceRateLimitPolicy(c.env, body.ciphertext ? "channel_post_per_ip" : "channel_poll_per_ip", clientIp(c.req.raw), {});
     // One endpoint, two verbs by payload: ciphertext present = post,
     // otherwise poll. Both require the link-derived access token.
-    if (body.ciphertext) return c.json(await postChannelMessage(c.env, c.req.param("id"), body));
-    return c.json(await listChannelMessages(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
+    const auth = body.access_mode === "member" ? await authenticate(c.env, c.req.raw).catch(() => null) : null;
+    if (body.ciphertext) return c.json(await postChannelMessage(c.env, c.req.param("id"), body, auth));
+    return c.json(await listChannelMessages(c.env, c.req.param("id"), body, new URL(c.req.url).origin, auth));
   } catch (error) { return jsonError(error); }
 });
 
@@ -1191,7 +1288,8 @@ app.post("/api/channels/:id/files/quote", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_file_per_ip", clientIp(c.req.raw), {});
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
-    return c.json(await quoteChannelFile(c.env, c.req.param("id"), body));
+    return c.json(await quoteChannelFile(c.env, c.req.param("id"), body,
+      body.access_mode === "member" ? await authenticate(c.env, c.req.raw).catch(() => null) : null));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/files", async (c) => {
@@ -1206,7 +1304,8 @@ app.post("/api/channels/:id/files/:fileId/download", async (c) => {
   try {
     await enforceRateLimitPolicy(c.env, "channel_file_per_ip", clientIp(c.req.raw), {});
     const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
-    return c.json(await downloadChannelFile(c.env, c.req.param("id"), c.req.param("fileId"), body));
+    return c.json(await downloadChannelFile(c.env, c.req.param("id"), c.req.param("fileId"), body,
+      body.access_mode === "member" ? await authenticate(c.env, c.req.raw).catch(() => null) : null));
   } catch (error) { return jsonError(error); }
 });
 app.post("/api/channels/:id/payment-links", async (c) => {
@@ -2099,6 +2198,22 @@ app.post("/api/private-agent/chat", async (c) => {
     return c.json(await privateAgentChat(c.env, auth, body));
   } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
 });
+app.post("/api/private-agent/models", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await privateAgentModels(body));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
+app.post("/api/private-agent/tool", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    await guard(c.env, "tool_execution", c.req.raw, auth);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await privateAgentToolCall(c.env, auth, body));
+  } catch (error) { return jsonError(error, c.res.headers.get("x-request-id") ?? undefined); }
+});
 app.get("/api/proton-translate/status", (c) => c.json(protonTranslateStatus(c.env)));
 app.post("/api/proton-translate", async (c) => {
   try {
@@ -2878,6 +2993,32 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool("delete_secret",
     { description: "Delete a vault secret ciphertext and revoke its grants.", inputSchema: { secret_id: z.string().max(128) } },
     async ({ secret_id }) => textResult(await deleteSecret(env, requireAuth(auth), secret_id)));
+  const secretStorageInput = {
+    kind: z.enum(["provider_key", "provider_profile", "channel_access", "agent_profile", "access"]),
+    label: z.string().max(80).optional(),
+    provider_id: z.enum(["lumo", "openrouter", "openai", "anthropic", "gemini", "xiaomi", "groq", "deepseek", "mistral", "xai"]).optional(),
+    retention_days: z.number().int().default(30),
+    not_seed_or_wallet_key: z.literal(true),
+    envelope: vaultEnvelopeSchema,
+  };
+  server.registerTool("quote_secret_storage",
+    { description: "Quote Secret Storage (opt-in BYOK provider key/profile or access sealed client-side to the account ML-KEM-768 recovery key). Ciphertext only, size x retention. No seeds or wallet private keys; plaintext fields refused.", inputSchema: secretStorageInput },
+    async (input) => textResult(await quoteSecretStorage(env, requireAuth(auth), input)));
+  server.registerTool("store_secret_storage",
+    { description: "Store a Secret Storage envelope sealed to the registered recovery key. Quote first; exact credits charged once. Unlock happens only in the owner's browser after wallet signature.", inputSchema: secretStorageInput },
+    async (input) => textResult(await storeSecretStorageItem(env, requireAuth(auth), input)));
+  server.registerTool("list_secret_storage",
+    { description: "List Secret Storage metadata (kind, label, provider, expiry). Ciphertext is never listed; no plaintext exists server-side.", inputSchema: {} },
+    async () => textResult(await listSecretStorageItems(env, requireAuth(auth))));
+  server.registerTool("fetch_secret_storage_envelope",
+    { description: "Fetch own Secret Storage ciphertext envelope to decrypt locally with the recovery private key. Owner account/network only.", inputSchema: { id: z.string().max(128) } },
+    async ({ id }) => textResult(await fetchSecretStorageEnvelope(env, requireAuth(auth), id)));
+  server.registerTool("extend_secret_storage",
+    { description: "Extend a Secret Storage item 30/90/365 days at size x retention credits; quote_only first for the exact price.", inputSchema: { id: z.string().max(128), days: z.number().int().default(30), quote_only: z.boolean().optional() } },
+    async ({ id, days, quote_only }) => textResult(await extendSecretStorageItem(env, requireAuth(auth), id, { days, quote_only })));
+  server.registerTool("delete_secret_storage",
+    { description: "Delete a Secret Storage item ciphertext immediately.", inputSchema: { id: z.string().max(128) } },
+    async ({ id }) => textResult(await deleteSecretStorageItem(env, requireAuth(auth), id)));
 
   server.registerTool(
     "create_topup",
@@ -3208,6 +3349,70 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     async ({ channel_id }) => textResult(await deletePrivateChannel(env, requireAuth(auth), channel_id)));
 
 
+
+  const epochEnvelope = z.record(z.string(), z.unknown());
+  const rotationWraps = z.array(z.object({ member_id: z.string().max(128), wrapped_epoch_envelope: epochEnvelope })).max(50);
+  server.registerTool("enable_private_channel_member_access",
+    { description: "Enable per-member revocable access: owner client generates a fresh epoch secret locally, seals it to own ML-KEM-768 recovery key (owner_epoch_envelope, ciphertext only, storage size x remaining time). access_mode member disables shared bearer link server-side; mixed keeps guest link labeled shared/non-revocable. Soulbound is optional public proof only, never the credential.",
+      inputSchema: { channel_id: z.string().max(128), access_mode: z.enum(["member", "mixed"]).default("member"), owner_epoch_envelope: epochEnvelope } },
+    async ({ channel_id, ...input }) => textResult(await enableChannelMemberAccess(env, requireAuth(auth), channel_id, input)));
+  server.registerTool("create_private_channel_room_invite",
+    { description: "Create ONE room invite link/QR to share (default) or a direct wallet/@username invite for sensitive rooms. Guests claim personal revocable access by connecting wallet + binding ML-KEM key; owner approval queue by default, auto-approve only verified/direct up to cap when chosen; anonymous aliases always need approval. Invite expiry/max_claims/revoke supported; credential stored SHA-512 hash only, shown once with QR.",
+      inputSchema: { channel_id: z.string().max(128), kind: z.enum(["room", "direct"]).default("room"), role: z.enum(["admin", "member", "read_only"]).default("member"), max_claims: z.number().int().min(1).max(50).default(20), expires_in_seconds: z.number().int().min(300).max(2592000).default(604800), approval_mode: z.enum(["approval", "auto"]).default("approval"), auto_approve_cap: z.number().int().min(1).max(50).optional(), direct_username: z.string().max(25).optional(), direct_account_id: z.string().max(128).optional(), recipient_fingerprint: z.string().regex(/^[0-9a-f]{32}$/).optional(), wrapped_epoch_envelope: epochEnvelope.optional() } },
+    async ({ channel_id, ...input }) => textResult(await createChannelMemberInvite(env, requireAuth(auth), channel_id, input, "https://ownerz.naiamstudio.com")));
+  server.registerTool("claim_private_channel_access",
+    { description: "Claim personal revocable access from a room/direct invite: wallet account + registered ML-KEM-768 recovery/member key bound at claim. Identity: anonymous_alias (unverified, always approval), wallet_pseudonym (stable fingerprint/short ID), verified_username (proof challenge, ML-DSA-44 for dual). Display names unique/confusable-blocked per room.",
+      inputSchema: { channel_id: z.string().max(128), credential: z.string().max(256), identity_mode: z.enum(["anonymous_alias", "wallet_pseudonym", "verified_username"]).default("wallet_pseudonym"), display_name: z.string().max(32).optional(), username: z.string().max(25).optional() } },
+    async ({ channel_id, ...input }) => textResult(await acceptChannelMemberInvite(env, requireAuth(auth), channel_id, input)));
+  server.registerTool("list_private_channel_members",
+    { description: "Members, invites, audit metadata, access mode/epoch. Identity mode + fingerprint/short ID/@username shown; public keys only to owner/admin for epoch wrapping.",
+      inputSchema: { channel_id: z.string().max(128) } },
+    async ({ channel_id }) => textResult(await listChannelMembers(env, requireAuth(auth), channel_id)));
+  server.registerTool("list_private_channel_approval_queue",
+    { description: "Owner/admin approval queue: identity mode, wallet short/fingerprint, @username, similar-name warnings, member history. Approve/reject one tap via decide tool.",
+      inputSchema: { channel_id: z.string().max(128) } },
+    async ({ channel_id }) => textResult(await listChannelApprovalQueue(env, requireAuth(auth), channel_id)));
+  server.registerTool("decide_private_channel_claim",
+    { description: "Approve (optionally assign/lock unique display name + carry epoch envelope wrapped to member ML-KEM key, storage size x time) or reject a claim.",
+      inputSchema: { channel_id: z.string().max(128), member_id: z.string().max(128), decision: z.enum(["approve", "reject"]).default("approve"), display_name: z.string().max(32).optional(), lock_display_name: z.boolean().optional(), wrapped_epoch_envelope: epochEnvelope.optional() } },
+    async ({ channel_id, member_id, ...input }) => textResult(await decideChannelMemberClaim(env, requireAuth(auth), channel_id, member_id, input)));
+  server.registerTool("wrap_private_channel_epoch_for_member",
+    { description: "Wrap current epoch secret client-side to a pending member ML-KEM-768 public key and activate them. Ciphertext only, storage size x remaining time.",
+      inputSchema: { channel_id: z.string().max(128), member_id: z.string().max(128), wrapped_epoch_envelope: epochEnvelope } },
+    async ({ channel_id, member_id, ...input }) => textResult(await wrapChannelEpochForMember(env, requireAuth(auth), channel_id, member_id, input)));
+  server.registerTool("revoke_private_channel_member",
+    { description: "Revoke member immediately: ACL revoked, wraps deleted, seat token invalidated. Carry rotation_wraps (new epoch sealed to each remaining active member) to rotate in same call, else writes block until rotate_private_channel_epoch. Cannot erase plaintext/old epoch already retained; future epochs protected.",
+      inputSchema: { channel_id: z.string().max(128), member_id: z.string().max(128), rotation_wraps: rotationWraps.optional() } },
+    async ({ channel_id, member_id, ...input }) => textResult(await revokeChannelMember(env, requireAuth(auth), channel_id, member_id, input)));
+  server.registerTool("rotate_private_channel_epoch",
+    { description: "Complete epoch rotation with new-epoch envelopes wrapped to every remaining active member. Storage size x remaining time per wrap.",
+      inputSchema: { channel_id: z.string().max(128), rotation_wraps: rotationWraps } },
+    async ({ channel_id, ...input }) => textResult(await rotateChannelEpoch(env, requireAuth(auth), channel_id, input)));
+  server.registerTool("enter_private_channel_as_member",
+    { description: "Enter with wallet session + active ACL: returns personal seat token and own epoch wraps to unwrap client-side. No shared #k root for members.",
+      inputSchema: { channel_id: z.string().max(128) } },
+    async ({ channel_id }) => textResult(await enterChannelAsMember(env, requireAuth(auth), channel_id, "https://ownerz.naiamstudio.com")));
+  server.registerTool("revoke_private_channel_invite",
+    { description: "Revoke a room/direct invite; existing claimed members keep personal access until individually revoked.",
+      inputSchema: { channel_id: z.string().max(128), invite_id: z.string().max(128) } },
+    async ({ channel_id, invite_id }) => textResult(await revokeChannelMemberInvite(env, requireAuth(auth), channel_id, invite_id)));
+  server.registerTool("update_private_channel_member",
+    { description: "Update member role (admin/member/read_only) and/or expiry. Owner immutable; admin changes owner-only.",
+      inputSchema: { channel_id: z.string().max(128), member_id: z.string().max(128), role: z.enum(["admin", "member", "read_only"]).optional(), expires_at: z.number().int().nullable().optional() } },
+    async ({ channel_id, member_id, ...input }) => textResult(await updateChannelMember(env, requireAuth(auth), channel_id, member_id, input)));
+  server.registerTool("channel_member_identity_challenge",
+    { description: "Verified @username challenge bound to channel + ACL member; sign locally (ML-DSA-44 too for dual credentials).",
+      inputSchema: { channel_id: z.string().max(128), username: z.string().max(25) } },
+    async ({ channel_id, ...input }) => textResult(await channelMemberIdentityChallenge(env, requireAuth(auth), channel_id, input)));
+  server.registerTool("verify_channel_member_identity",
+    { description: "Verify @username proof for personal access; messages then server-stamped verified (ML-DSA-44 badge for dual). Auto-approve only if invite policy chose it.",
+      inputSchema: { channel_id: z.string().max(128), username: z.string().max(25), challenge_id: z.string().max(128), signature_base64: z.string().max(128), pqc_signature_base64: z.string().max(4096).optional() } },
+    async ({ channel_id, ...input }) => textResult(await verifyChannelMemberIdentity(env, requireAuth(auth), channel_id, input)));
+  server.registerTool("link_channel_soulbound_proof",
+    { description: "Link optional soulbound badge as public proof/entitlement metadata only. Grants no access, never a credential/secret; publicly ties wallet to room.",
+      inputSchema: { channel_id: z.string().max(128), soulbound_badge_id: z.string().max(128) } },
+    async ({ channel_id, ...input }) => textResult(await linkChannelSoulboundProof(env, requireAuth(auth), channel_id, input)));
+
   server.registerTool(
     "create_paid_file_unlock",
     {
@@ -3325,7 +3530,7 @@ app.all("/mcp", async (c) => {
       } },
     );
   }
-  const clientIp = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const clientIp = c.req.header("cf-connecting-ip") || "unknown";
   const handler = createMcpHandler(() => createServer(c.env, auth, clientIp), {
     route: "/mcp",
     corsOptions: { origin: "*" },
@@ -3358,7 +3563,34 @@ export default {
   fetch: app.fetch,
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil((async () => {
-      await Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env), cleanupSecretVault(env), cleanupPrivateChannels(env), cleanupPaidFileUnlocks(env), cleanupOAuth(env), cleanupMediaEditLinks(env), cleanupExpiryExtensions(env)]);
+      // Retention registry: every cleanup/expire/sweep job runs
+      // independently (allSettled) so one failure cannot starve the
+      // rest. Dynamic imports keep this wiring inside the scheduled
+      // handler and avoid import cycles with platform storage.
+      const retentionJobs: Array<[string, () => Promise<unknown>]> = [
+        ["security", () => cleanupExpiredSecurityData(env)],
+        ["hosted_memories", () => cleanupHostedMemories(env)],
+        ["secret_vault", () => cleanupSecretVault(env)],
+        ["secret_storage", () => cleanupSecretStorage(env)],
+        ["private_channels", () => cleanupPrivateChannels(env)],
+        ["paid_file_unlocks", () => cleanupPaidFileUnlocks(env)],
+        ["oauth", () => cleanupOAuth(env)],
+        ["media_edit_links", () => cleanupMediaEditLinks(env)],
+        ["expiry_extensions", () => cleanupExpiryExtensions(env)],
+        ["platform", async () => (await import("./platform/index")).cleanupPlatform(env)],
+        ["trial_lots", async () => (await import("./balances")).sweepExpiredTrialLots(env)],
+        ["billing_recovery", async () => (await import("./core")).recoverStaleBillingJobs(env)],
+        ["season_points", async () => (await import("./season")).matureSeasonPoints(env)],
+        ["trade_rooms", async () => (await import("./trade-room")).expireTradeRooms(env)],
+        ["marketplace_orders", async () => (await import("./marketplace-orders")).expireStaleMarketplaceOrders(env)],
+      ];
+      const retention = await Promise.allSettled(retentionJobs.map(([, run]) => run()));
+      const retentionFailed = retention
+        .map((result, i) => result.status === "rejected" ? retentionJobs[i][0] : null)
+        .filter(Boolean);
+      if (retentionFailed.length) {
+        await dispatchOpsAlert(env, "retention_cleanup_failed", "warning").catch(() => undefined);
+      }
       // Hardening P0 cron check: read-only reconciliation + alert hook.
       // Alerts are env-gated dry-run until a webhook is configured by
       // the operator; nothing external is sent by default.
