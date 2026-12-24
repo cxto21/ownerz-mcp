@@ -73,6 +73,6 @@ in-app count are the alert surface until you opt in to another channel.</p>
 .expiry-actions label{font-size:13px}
 @media(max-width:640px){.expiry .row>*{flex:1 1 100%}.expiry-actions>*{flex:1 1 100%}}
 </style>
-<script src="/assets/expiry.js?v=0.33.2"></script>`;
+<script src="/assets/expiry.js?v=0.33.3"></script>`;
   return pageShell("Expiry Center", "/expiring", body);
 }

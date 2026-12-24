@@ -223,7 +223,7 @@ async function runPdf(o){
     if(sigCanvas&&sigCanvas.dataset.drawn==="1"){
       const blob=await canvasBlob(sigCanvas,"image/png");
       const img=await doc.embedPng(await blob.arrayBuffer());
-      page.drawImage(img,{x:48,y:76,width:240,height:68});
+      const sigScale=Math.min(240/img.width,68/img.height);page.drawImage(img,{x:48,y:76,width:img.width*sigScale,height:img.height*sigScale});
     }
     await savePdf(doc,baseName(file.name)+"-signed.pdf");
     return "Filled "+filled+" form field(s) and added visual signature. Not a qualified digital signature.";
@@ -609,7 +609,7 @@ async function runVideoTools(o){
   const active=()=>videos.find(v=>!v.paused&&!v.ended)||videos[videos.length-1];
   if(TOOL==="video_merge"){
     width=Math.min(1920,videos[0].videoWidth||1280);height=Math.round(width*(videos[0].videoHeight/videos[0].videoWidth));
-    draw=(ctx,w,h)=>{ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);ctx.drawImage(active(),0,0,w,h)};
+    draw=(ctx,w,h)=>{const v=active();ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);const sc=Math.min(w/v.videoWidth,h/v.videoHeight);ctx.drawImage(v,(w-v.videoWidth*sc)/2,(h-v.videoHeight*sc)/2,v.videoWidth*sc,v.videoHeight*sc)};
   }else if(TOOL==="video_rotate_crop"){
     const degrees=[0,90,180,270].includes(Number(o.degrees))?Number(o.degrees):90;
     const crop=Math.min(100,Math.max(50,Number(o.crop)||100))/100;
@@ -617,7 +617,7 @@ async function runVideoTools(o){
     width=Math.min(1920,swap?videos[0].videoHeight:videos[0].videoWidth);
     height=Math.round(width*(swap?videos[0].videoWidth:videos[0].videoHeight)/(swap?videos[0].videoHeight:videos[0].videoWidth));
     draw=(ctx,w,h)=>{const v=active();ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2,h/2);ctx.rotate(degrees*Math.PI/180);
-      const dw=swap?h:w,dh=swap?w:h;
+      const dw=(swap?h:w)*crop,dh=(swap?w:h)*crop;
       ctx.drawImage(v,v.videoWidth*(1-crop)/2,v.videoHeight*(1-crop)/2,v.videoWidth*crop,v.videoHeight*crop,-dw/2,-dh/2,dw,dh);ctx.restore()};
   }else if(TOOL==="video_vertical_resize"){
     const presets={story:[1080,1920],square:[1080,1080],portrait:[1080,1350],landscape:[1920,1080]};

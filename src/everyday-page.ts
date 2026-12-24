@@ -105,6 +105,6 @@ export function everydayToolPage(toolId: string): string {
     @media(max-width:640px){.everyday .grid{grid-template-columns:1fr}}
   </style>
   <script>window.__EVERYDAY_TOOL__=${JSON.stringify(tool.id)};</script>
-  <script src="/assets/everyday.js?v=0.33.2"></script>`;
+  <script src="/assets/everyday.js?v=0.33.3"></script>`;
   return pageShell(tool.title, "/#catalog", body);
 }
