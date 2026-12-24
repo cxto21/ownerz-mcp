@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.33.9 - 2026-12-24
+
+- Media Studio creative effects for photo and video: Retro TV (scanlines, deterministic noise, vignette, chromatic offset, slight barrel/roll, intensity slider), background blur, and original procedural Studio, Neon Room, Beach, Forest, Space, and Office scene backgrounds. Live filmstrip thumbnails and inspector controls share the same local canvas pipeline as photo export, video preview, poster extraction, and WebM export. Background blur/scenes use an adjustable approximate center-subject ellipse mask with feather, explicitly not AI segmentation: no model download, upload, or provider. Agent edit links allowlist the new filters with bounded intensity, background blur, and subject ellipse settings.
+
 ## v0.33.8 - 2026-12-24
 
 - Fixed: tiny-screen navbar. At 480px and below the squeezed full logotype is replaced by the original butterfly mark alone, larger and crisp (42px from the 192px favicon asset, 40px at 340px and below) in a compact 54px bar; burger, gift, Connect and the credits pill keep 44px tap targets with no overlap or horizontal overflow at 320/360/390/430px. Larger screens keep the full logotype unchanged.
