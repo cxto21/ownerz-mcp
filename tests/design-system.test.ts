@@ -225,6 +225,21 @@ describe("original Ownerz design system", () => {
       ".ownerz-bottomnav{align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:0;line-height:normal}",
     );
   });
+  it("tiny screens: butterfly mark only, larger and crisp, compact bar", () => {
+    // Owner (2026-12-24): the squeezed wordmark looked ugly on very
+    // small screens. 480px and below shows only the original
+    // butterfly favicon mark at 42px in a 54px bar; tap targets
+    // stay 44px and larger screens keep the full logotype.
+    const html = navbarHtml("/");
+    expect(html).toContain('class="brand-wordmark"');
+    expect(html).toContain('class="brand-mark" src="/assets/ownerz-butterfly-favicon-192.png" width="192" height="192"');
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand .brand-mark{display:none}");
+    expect(DESIGN_SYSTEM_CSS).toContain("@media(max-width:480px){\n header.brand{min-height:54px!important");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand .brand-wordmark{display:none!important}");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand .brand-logo img.brand-mark,header.brand:has(.nav-connect:not([hidden])) .brand-logo img.brand-mark{display:block!important;width:42px!important;height:42px!important;object-fit:contain}");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand .gift-btn{width:44px;height:44px;min-width:44px;min-height:44px}");
+    expect(DESIGN_SYSTEM_CSS).toContain("header.brand .credits-pill{min-height:44px");
+  });
   it("ships inside the shared navbar CSS for every route", () => {
     expect(NAVBAR_CSS).toContain(DESIGN_SYSTEM_CSS);
     expect(NAVBAR_CSS).toContain("header.brand{position:sticky;top:0");
