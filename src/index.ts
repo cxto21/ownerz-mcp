@@ -51,6 +51,7 @@ import { acceptTradeRoom, addTradePortion, cancelTradeRoom, confirmTradeRoom, cr
 import { tradeRoomPage } from "./trade-room-page";
 import { listMarketplace, marketplacePage, reportMarketplaceDispute } from "./marketplace";
 import { cancelMarketplaceOrder, confirmMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent, disputeMarketplaceOrder, downloadMarketplaceOrder, getMarketplaceOrder, listMarketplaceSales, releaseMarketplaceOrder, releaseMarketplaceOrderIntent, resolveMarketplaceDispute, updateMarketplaceListingTerms, verifyMarketplaceOrder } from "./marketplace-orders";
+import { mediaStudioPage } from "./media-studio-page";
 import { blindRelayPage, blindRelayUpgrade, listBlindNodes, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
 export { BlindRelayDO } from "./blind-relay-do";
 import { BODY_CAP_LARGE_BYTES, BODY_CAP_SMALL_BYTES, BODY_CAP_TEXT_BYTES, billingStatusForError, logStructuredError, readBoundedBody, readBoundedJson, readBoundedJsonOrEmpty, readBoundedText } from "./http-helpers";
@@ -62,7 +63,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.95";
+const VERSION = "0.32.96";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -349,6 +350,7 @@ app.post("/api/marketplace/orders/:id/cancel", async (c) => {
   } catch (error) { return jsonError(error); }
 });
 app.get("/blind-relay", (c) => c.html(blindRelayPage()));
+app.get("/media-studio", (c) => c.html(mediaStudioPage()));
 app.get("/assets/blind-relay.js", async (c) => { const b64 = await c.env.KV.get("ownerz-blind-relay-v1.js.gz.b64").catch(() => null); if (!b64) return c.text("Not found", 404); return new Response(new Blob([fromBase64(b64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }); });
 app.get("/assets/marketplace-extend.js", async (c) => { const js = await c.env.KV.get("ownerz-marketplace-extend-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.post("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await registerBlindNode(c.env, auth, await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES))); } catch (error) { return jsonError(error); } });
