@@ -261,6 +261,26 @@ describe("Media Studio surface", () => {
     expect(html).toContain("Cue timing is approximate");
   });
 
+  it("creative effects are local, honest, and shared by photo/video export", () => {
+    const html = mediaStudioPage() + mediaClientJs();
+    for (const label of ["Retro TV", "Background blur", "Studio", "Neon Room",
+      "Beach", "Forest", "Space", "Office"]) expect(html).toContain(label);
+    expect(html).toContain('id="effectMode"');
+    expect(html).toContain('id="effectIntensity"');
+    expect(html).toContain('id="bgBlur"');
+    expect(html).toContain('id="subjectFeather"');
+    expect(html).toContain('id="videoFxCanvas"');
+    expect(html).toContain("Approximate center-subject mask, not AI segmentation");
+    expect(html).toContain("function applyRetroTv");
+    expect(html).toContain("function drawScene");
+    expect(html).toContain("data-ethumb");
+    expect(html).toContain("effect:"+String.fromCharCode(34)+"+f[0]");
+    // Same pipeline in photo render, video preview, poster, and export.
+    expect(html.match(/applyMediaEffect\(c,state\.effect\.mode/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain("drawVideoFxFrame");
+    expect(html).not.toContain("AI background removal");
+  });
+
   it("individual media tools are local catalog cards on the shared engine", () => {
     const catalog = webCatalog();
     const ids = ["image_filter", "image_crop", "image_resize_compress",
