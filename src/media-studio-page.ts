@@ -150,6 +150,23 @@ nothing uploaded. Remove them any time.</p>
 <div id="mySavedUnlocks"></div>
 <h3>Recent on this device</h3>
 <div id="myLocalRecent"></div>
+<h3>Everyday tools</h3>
+<div id="myEveryday"><p class="small">Loading everyday objects...</p></div>
+<script>
+(function(){
+  var box=document.getElementById("myEveryday");if(!box)return;
+  var recent=[];try{recent=JSON.parse(localStorage.getItem("ownerz-everyday-recent")||"[]")}catch(e){}
+  var recentHtml=recent.length?("<p class=\"small\">Recent on this device: "+recent.slice(0,10).map(function(r){
+    return '<a href="/everyday/'+String(r.tool).replace(/[^a-z0-9_]/g,"")+'">'+String(r.tool).replace(/[<>&"]/g,"")+"</a>"}).join(" · ")+"</p>"):"";
+  fetch("/api/everyday-objects",{headers:{"x-ownerz-csrf":"1"}}).then(function(r){return r.ok?r.json():null}).then(function(d){
+    if(!d){box.innerHTML=recentHtml+'<p class="small">Sign in to see stored short links, bio pages, polls, forms and booking pages.</p>';return}
+    var items=d.items||[];
+    box.innerHTML=recentHtml+(items.length?items.slice(0,20).map(function(i){
+      return '<p class="small"><a href="'+i.url+'">'+i.kind+" /"+i.slug+'</a> · '+i.response_count+' responses · expires '+new Date(i.expires_at*1000).toLocaleString()+' · <a href="/expiring">extend</a></p>'}).join("")
+      :'<p class="small">No stored everyday objects yet. <a href="/everyday/short_link">Create a short link</a></p>');
+  }).catch(function(){box.innerHTML=recentHtml});
+})();
+</script>
 <div class="row">
 <button type="button" id="myEditsRefresh" class="secondary">Refresh my edits</button>
 <button type="button" id="myEditsMore" class="secondary" hidden>Show more</button>

@@ -146,10 +146,10 @@ function href(options: ResolvedPageOptions, path: string): string {
 function trialCta(options: ResolvedPageOptions, label = "Connect wallet, then claim trial"): string {
   return `<div data-ownerz-trial-cta>
   <div class="cta-row">
-    <a class="button primary" data-net-only="sepolia" data-ownerz-trial-primary href="${href(options, "/#walletPanel")}">${escapeHtml(label)}</a>
+    <a class="button primary" data-ownerz-trial-primary href="${href(options, "/#walletPanel")}">${escapeHtml(label)}</a>
     <a class="button ghost" data-ownerz-trial-secondary href="${href(options, "/developers#agent-access-developers")}">Connect MCP</a>
   </div>
-  <p class="fine-print" data-net-only="sepolia" data-ownerz-trial-status>Connect and verify a Starknet wallet first, then claim the one-time 25-credit trial. 100 welcome + 25 trial = 125 initial credits, Sepolia testnet only; mainnet starts at zero (top up).</p>
+  <p class="fine-print" data-ownerz-trial-status><span data-net-only="sepolia">Connect and verify a Starknet wallet first, then claim the one-time 25-credit trial. 100 welcome + 25 trial = 125 initial credits.</span><span data-net-only="mainnet">Connect and verify a Starknet wallet first, then claim the one-time 25-credit mainnet trial, expiring 30 days after the grant. Purchased credits do not expire.</span></p>
   </div>`;
 }
 
@@ -169,8 +169,9 @@ const TRIAL_CTA_JS = `
         var primary = block.querySelector("[data-ownerz-trial-primary]");
         var secondary = block.querySelector("[data-ownerz-trial-secondary]");
         var status = block.querySelector("[data-ownerz-trial-status]");
+        var claimed = session.trial_claimed_by_network ? Boolean(session.trial_claimed_by_network[viewNet]) : Boolean(session.trial_claimed);
         if (primary) {
-          if (session.trial_claimed) {
+          if (claimed) {
             primary.textContent = "Wallet connected · open app";
             primary.href = "/app";
           } else {
@@ -183,7 +184,7 @@ const TRIAL_CTA_JS = `
           secondary.href = "/developers#agent-access-developers";
         }
         if (status) {
-          status.textContent = "Wallet connected " + shortWallet + (balance != null ? " · " + balance + " credits" : "") + (session.trial_claimed ? ". Trial already claimed for this wallet; no need to connect or claim again." : ". Claim the one-time 25-credit trial from the wallet panel (100 welcome + 25 trial = 125 initial credits on Sepolia testnet); no need to connect again.");
+          status.textContent = "Wallet connected " + shortWallet + (balance != null ? " · " + balance + " credits" : "") + (claimed ? ". Trial already claimed for this wallet on the selected network; no need to connect or claim again." : ". Claim the one-time 25-credit trial from the wallet panel" + (viewNet === "starknet-mainnet" ? " (expiring 30 days after the grant; purchased credits do not expire)" : " (100 welcome + 25 trial = 125 initial credits)") + "; no need to connect again.");
         }
       });
     })
@@ -307,7 +308,7 @@ export function statusPage(options: OwnerzPageOptions = {}): string {
         <h2 style="margin-top:20px">Worker health</h2>
         <p>Version <code>${escapeHtml(resolved.status.version)}</code> · Database <code>${escapeHtml(resolved.status.database)}</code> · ${escapeHtml(resolved.status.checkedAt)}</p>
         <p><code>Starknet mainnet</code> open: top-up and credit spend, caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day; private STRK20 helper authorized on-chain (set_helper).<br>
-        <code>Starknet Sepolia testnet</code> live: welcome/trial credits are Sepolia-only; balances are separate and never convert.</p>
+        <code>Starknet Sepolia testnet</code> live: Sepolia welcome/trial is 100 + 25 = 125, mainnet trial is 25 credits expiring 30 days after the grant; balances are separate and never convert. Purchased credits do not expire.</p>
         <p>Operated by Exponencial INC SAS. Blocks: ${resolved.status.killSwitch ? "<code>kill switch ON</code>" : (resolved.status.operationalBlocks.length ? resolved.status.operationalBlocks.map((b) => `<code>${escapeHtml(b.flag_key.slice(0, 80))}</code> (${escapeHtml(b.reason_code.slice(0, 80))})`).join(" ") : "none active")} · Reconciliation: <code>${resolved.status.reconciliationAlert ? "alert: invariant mismatch, see /health" : "no invariant mismatch"}</code></p>
       </article>
       <article class="card">
@@ -361,15 +362,15 @@ export function pricingPage(options: OwnerzPageOptions = {}): string {
   return layout(resolved, "/pricing", "Pricing", "Ownerz credit pricing on Sepolia and mainnet, trial limits, quote-before-charge rules, and payment caps.", `
     <p class="eyebrow">// Pricing</p>
     <h1>Quote first. Spend capped credits.</h1>
-    <p class="lede"><strong>100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.</strong> Credits are per network and never convert: welcome/trial on Sepolia testnet, mainnet credits are topped up with real USDC/STRK. Every paid run is quoted first, settled once on success, refunded once on tool failure.</p>
+    <p class="lede"><strong>100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.</strong> Credits are per network and never convert: Sepolia welcome/trial is 100 + 25 = 125, mainnet trial is 25 credits expiring 30 days after the grant (non-metered runs only), and purchased credits do not expire. Every paid run is quoted first, settled once on success, refunded once on tool failure.</p>
     <p class="fine-print">~USD figures are estimated reference values for Ownerz credits only: not cash, fiat, a token, or redeemable, transferable or convertible outside Ownerz. Top-up, payment-link and paid-unlock amounts show the exact token amount before signing. Operated by Exponencial INC SAS.</p>
     <section class="grid">
-      <article class="card" data-net-only="sepolia"><span class="badge">Start · Sepolia only</span><p class="price">125 credits · ~$1.25</p><p>100 welcome + 25 trial = 125 initial credits, Sepolia testnet only. A mainnet balance starts at zero.</p>
+      <article class="card" data-net-only="sepolia"><span class="badge">Start · Sepolia only</span><p class="price">125 credits · ~$1.25</p><p>100 welcome + 25 trial = 125 initial credits.</p>
       <details class="more"><summary>Trial limits</summary><p>Welcome after wallet verification; 25-credit trial claimed once per wallet account. Seven-day trial key, 25-credit spending cap, no duplicate grant. Agent key: scoped, capped, expiring, revocable.</p></details></article>
       <article class="card"><span class="badge">Top-up packs</span><p class="price">500 / 1,000 / 5,000</p><p>500 credits = ~$5, 1,000 = ~$10, 5,000 = ~$50, or custom from 100. Mainnet per-intent cap USD 10 (1,000 credits), so larger packs are Sepolia-only.</p>
       <details class="more"><summary>Paying in STRK</summary><p>USDC: 100 credits = 1 USDC. STRK: live STRK/USD quote (median of Coinbase, Kraken, OKX, Binance, Pragma oracle and CoinGecko, 60-second cache, disclosed 1% buffer), exact amount bound to the intent, on the selected network.</p></details>
       ${paymentDestination(resolved)}</article>
-      <article class="card" data-net-only="mainnet"><span class="badge">Mainnet</span><h2>Real money on mainnet, capped</h2><p>Caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. Metered-provider tools run on mainnet only; Ownerz-key Lumo on mainnet when configured. x402 settlement is not live.</p>
+      <article class="card" data-net-only="mainnet"><span class="badge">Mainnet</span><h2>Real money on mainnet, capped</h2><p>One-time trial: 25 credits expiring 30 days after the grant, non-metered runs only; purchased credits do not expire. Caps of USD 10 per intent, USD 20 per account per day and USD 200 global per day. Metered-provider tools run on mainnet only; Ownerz-key Lumo on mainnet when configured. x402 settlement is not live.</p>
       <details class="more"><summary>Before signing</summary><p>Check network, token and amount: mainnet payments are irreversible once released from escrow. Private STRK20 mainnet helper authorized on-chain (set_helper).</p></details></article>
     </section>
     ${trialCta(resolved, "Connect wallet, then claim 25 trial credits (125 initial total)")}
@@ -454,7 +455,7 @@ curl -X POST ${escapeHtml(origin)}/api/tools/redact_pii \\
       <article class="card"><h2>Discovery</h2><p><a href="${href(resolved, "/llms.txt")}">/llms.txt</a> · <a href="${href(resolved, "/auth.md")}">/auth.md</a> · <a href="${href(resolved, "/.well-known/ownerz.json")}">/.well-known/ownerz.json</a> · <a href="${href(resolved, "/api/openapi.json")}">OpenAPI 3.1</a> · <a href="${href(resolved, "/.well-known/agent-skills/index.json")}">agent skills</a></p></article>
       <article class="card"><h2>Tool manifests</h2><p>ERC-8257-style manifests: <code>/.well-known/ai-tool/&lt;slug&gt;.json</code>. Ownerz tools are registered in the Starknet Cairo registry on mainnet and Sepolia; x402 settlement is not live.</p></article>
     </section>
-    <section class="section card"><h2>Where payments go</h2><p><strong>100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.</strong> Packs 500 / 5 USDC, 1,000 / 10, 5,000 / 50, custom available (mainnet per-intent cap USD 10). The credential's network decides where credits land; balances never convert, welcome/trial Sepolia-only.</p>${paymentDestination(resolved)}
+    <section class="section card"><h2>Where payments go</h2><p><strong>100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01.</strong> Packs 500 / 5 USDC, 1,000 / 10, 5,000 / 50, custom available (mainnet per-intent cap USD 10). The credential's network decides where credits land; balances never convert. Sepolia welcome/trial is 100 + 25 = 125; mainnet trial is 25 credits expiring 30 days after the grant; purchased credits do not expire.</p>${paymentDestination(resolved)}
     <details class="more"><summary>Not the checkout</summary><p>ERC-8257 creator and x402 payTo are separate EVM addresses, not the Starknet checkout contract or its beneficiary. Marketplace revenue splits are not live.</p></details></section>
     <section class="section card warning">
       <h2>Privacy contract for integrators</h2>
@@ -501,7 +502,7 @@ export function termsPage(options: OwnerzPageOptions = {}): string {
     <section class="grid two">
       <article class="card"><h2>1. Lab status</h2><p>Features may change, fail, expire, or be withdrawn. Availability, tool output, wallet support, Proton flow, and payment rails are not guaranteed. Do not rely on Ownerz for irreplaceable files, regulated records, emergency work, or production deadlines.</p></article>
       <article class="card"><h2>2. Accounts and keys</h2><p>You are responsible for safeguarding API keys and wallet access. Keys may be capped, expired, rate-limited, or revoked for abuse or security. Never share a key in chat, logs, source code, or support messages.</p></article>
-      <article class="card"><h2>3. Credits</h2><p>Credits are a prepaid balance for Ownerz tools only (100 credits ≈ ~USD 1 estimated reference; ~USD figures are estimated reference values for Ownerz credits only, and actual top-up, payment-link and paid-unlock amounts are shown separately as the exact token amount before signing). Credits are not cash, fiat or a token, not transferable, not redeemable for cash, and carry no promise of profit or conversion. Testnet and mainnet balances are separate and never convert; welcome and trial credits are granted on Sepolia testnet only and a mainnet balance starts at zero. Quotes precede execution: every paid run shows its exact price before it runs. Successful jobs settle once; a tool run that fails on our side is refunded in credits automatically, exactly once. Credits already consumed by a completed tool run are not refundable.</p></article>
+      <article class="card"><h2>3. Credits</h2><p>Credits are a prepaid balance for Ownerz tools only (100 credits ≈ ~USD 1 estimated reference; ~USD figures are estimated reference values for Ownerz credits only, and actual top-up, payment-link and paid-unlock amounts are shown separately as the exact token amount before signing). Credits are not cash, fiat or a token, not transferable, not redeemable for cash, and carry no promise of profit or conversion. Testnet and mainnet balances are separate and never convert; Sepolia welcome/trial credits total 125 (100 welcome + 25 trial); the mainnet trial is 25 credits once per wallet, expiring 30 days after the grant and usable only for non-metered tool runs. Purchased credits do not expire. Quotes precede execution: every paid run shows its exact price before it runs. Successful jobs settle once; a tool run that fails on our side is refunded in credits automatically, exactly once. Credits already consumed by a completed tool run are not refundable.</p></article>
       <article class="card"><h2>4. Your content</h2><p>You must have the right to submit content and instructions. You retain your rights in submitted content and outputs. You grant Ownerz only the limited permission needed to process the job, store the encrypted result until expiry, and maintain content-free operational evidence.</p></article>
       <article class="card"><h2>5. Acceptable use</h2><p>Do not submit malware, unlawful content, credentials belonging to others, or material intended to evade law or third-party rights. Do not probe, overload, scrape, bypass caps, create abusive trial accounts, or interfere with other users.</p></article>
       <article class="card"><h2>6. Privacy boundary</h2><p>Each tool declares its privacy level. Sandbox tools see plaintext ephemerally and are not end-to-end encrypted. Ownerz is PQC-ready by named layer, not fully post-quantum. Proton PQC applies only to eligible encrypted mail when enabled by both accounts. Exact algorithms by layer: <a href="https://github.com/cxto21/ownerz-mcp/blob/main/SECURITY.md">SECURITY.md</a>.</p></article>
