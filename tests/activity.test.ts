@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const core = readFileSync(new URL("../src/core.ts", import.meta.url), "utf8");
 const navbar = readFileSync(new URL("../src/navbar.ts", import.meta.url), "utf8");
-const appPage = readFileSync(new URL("../src/app-page.ts", import.meta.url), "utf8");
+const appPage = readFileSync(new URL("../src/app-page.ts", import.meta.url), "utf8") + readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
 
 describe("recent activity", () => {
   it("is ledger-based so panel spends and top-ups are not invisible", () => {
