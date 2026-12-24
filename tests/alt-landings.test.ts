@@ -74,7 +74,10 @@ describe("Catalog promoted to home", () => {
     expect(html).toContain("home-catalog");
     expect(html).toContain("home-grid");
     expect(html).toContain("homeToolSearch");
-    for (const tool of catalog) expect(html).toContain(`/app?tool=${tool.id}`);
+    // Cards render client-side from embedded JSON (137 tools); every
+    // catalog id must be present in that payload.
+    for (const tool of catalog) expect(html).toContain(`"id":"${tool.id}"`);
+    expect(html).toContain("/app?tool=");
     // Wallet, trial, top-up and intro functionality stays on the home.
     for (const id of ["walletSelect", "connect", "trial", "topup", "privateTopup", "keyBox"]) {
       expect(html).toContain(`id="${id}"`);
