@@ -53,6 +53,9 @@ import { listMarketplace, marketplacePage, reportMarketplaceDispute } from "./ma
 import { cancelMarketplaceOrder, confirmMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent, disputeMarketplaceOrder, downloadMarketplaceOrder, getMarketplaceOrder, listMarketplaceSales, releaseMarketplaceOrder, releaseMarketplaceOrderIntent, resolveMarketplaceDispute, updateMarketplaceListingTerms, verifyMarketplaceOrder } from "./marketplace-orders";
 import { mediaStudioPage } from "./media-studio-page";
 import { expiryCenterPage } from "./expiry-page";
+import { everydayToolPage } from "./everyday-page";
+import { everydayTool } from "./everyday-definitions";
+import { createEverydayObject, deleteEverydayObject, everydayPublicRespond, everydayPublicResponse, extendEverydayObject, getEverydayObjectResults, listEverydayObjects, type EverydayObjectKind } from "./everyday-objects";
 import { bulkExtendItems, bulkQuoteExtend, cleanupExpiryExtensions, EXPIRY_ITEM_TYPES, extendExpiringItem, expiringSoonCount, listExpiringItems, quoteExtendItem } from "./expiry-center";
 import { cancelMediaEditLink, cancelMediaEditLinkByBearer, cleanupMediaEditLinks, completeMediaEditLink, createMediaEditLink, getMediaEditLinkStatus, listMyMediaEdits, openMediaEditLink } from "./media-edit-links";
 import { blindRelayPage, blindRelayUpgrade, listBlindNodes, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
@@ -140,6 +143,10 @@ app.use("*", async (c, next) => {
   // Media Studio is the one surface that may use camera/microphone,
   // and only after an explicit tap in the page. Every other route
   // keeps camera=(), microphone=() from the global policy.
+  if (c.req.path === "/everyday/screen_recorder") {
+    c.res.headers.set("permissions-policy",
+      "camera=(), microphone=(self), display-capture=(self), geolocation=(), payment=(self), usb=(), serial=(), bluetooth=()");
+  }
   if (c.req.path === "/media-studio" || c.req.path.startsWith("/media-studio/edit/")) {
     c.res.headers.set("permissions-policy",
       "camera=(self), microphone=(self), geolocation=(), payment=(self), usb=(), serial=(), bluetooth=()");
@@ -420,6 +427,55 @@ app.post("/api/media-edit-links/:id/complete", async (c) => {
   } catch (error) { return jsonError(error); }
 });
 app.get("/expiring", (c) => c.html(expiryCenterPage()));
+app.get("/everyday/:tool", (c) => {
+  const tool = everydayTool(c.req.param("tool"));
+  if (!tool) return c.text("Not found", 404);
+  return c.html(everydayToolPage(tool.id));
+});
+app.post("/api/everyday-objects", async (c) => {
+  try {
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await createEverydayObject(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/everyday-objects", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await listEverydayObjects(c.env, auth, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/everyday-objects/:id/results", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await getEverydayObjectResults(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/everyday-objects/:id/extend", async (c) => {
+  try {
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await extendEverydayObject(c.env, auth, c.req.param("id"), body.days, body.quote_only === true));
+  } catch (error) { return jsonError(error); }
+});
+app.delete("/api/everyday-objects/:id", async (c) => {
+  try {
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    return c.json(await deleteEverydayObject(c.env, auth, c.req.param("id")));
+  } catch (error) { return jsonError(error); }
+});
+for (const [prefix, kind] of [["s", "short_link"], ["b", "bio_page"], ["p", "poll_maker"], ["f", "form_builder"], ["book", "booking_page"]] as const) {
+  app.get(`/${prefix}/:slug`, async (c) => everydayPublicResponse(c.env, kind as EverydayObjectKind, c.req.param("slug")));
+  app.post(`/${prefix}/:slug/respond`, async (c) => {
+    try { return c.json(await everydayPublicRespond(c.env, kind as EverydayObjectKind, c.req.param("slug"), c.req.raw)); }
+    catch (error) { return jsonError(error); }
+  });
+}
+
 app.get("/renewals", (c) => c.redirect("/expiring", 302));
 // Expiry Center: account/network-scoped deadlines, metadata only.
 // List/quote free; extend reuses each object's exact quote/extend path.
@@ -485,6 +541,7 @@ app.post("/api/expiring/bulk-extend", async (c) => {
     return c.json(await bulkExtendItems(c.env, auth, body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
+app.get("/assets/everyday.js", async (c) => { const js = await c.env.KV.get("ownerz-everyday-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.get("/assets/media-studio.js", async (c) => { const js = await c.env.KV.get("ownerz-media-studio-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.get("/assets/blind-relay.js", async (c) => { const b64 = await c.env.KV.get("ownerz-blind-relay-v1.js.gz.b64").catch(() => null); if (!b64) return c.text("Not found", 404); return new Response(new Blob([fromBase64(b64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }); });
 app.get("/assets/marketplace-extend.js", async (c) => { const js = await c.env.KV.get("ownerz-marketplace-extend-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
@@ -2632,6 +2689,77 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
     async ({ media_edit_link_id }) => {
       const a = requireAuth(auth); requireScope(a, "tools:run");
       return textResult(await cancelMediaEditLink(env, a, media_edit_link_id, "https://ownerz.naiamstudio.com"));
+    },
+  );
+
+
+  server.registerTool(
+    "everyday_tool_link",
+    {
+      description: "Get the focused Ownerz page link for an everyday local tool (PDF, HEIC, GIF, image, video, audio, captions, ZIP, checksum, CV, quote, receipt, contract, password, screen recorder, teleprompter). Local tools run free in the human browser with no signup and nothing uploads; send the human this link. Gated tools return their honest gate reason.",
+      inputSchema: { tool_id: z.string().min(1).max(64) },
+    },
+    async ({ tool_id }) => {
+      requireAuth(auth);
+      const tool = everydayTool(tool_id);
+      if (!tool) throw new OwnerzError("invalid_input", "Unknown everyday tool_id");
+      return textResult({
+        tool_id: tool.id, title: tool.title, kind: tool.kind,
+        url: `https://ownerz.naiamstudio.com/everyday/${tool.id}`,
+        note: tool.kind === "local" ? "Free, local, no signup. Nothing uploads."
+          : tool.kind === "gated" ? tool.description
+          : "Open the page; hosted/stored pricing is quoted before charge.",
+      });
+    },
+  );
+  server.registerTool(
+    "create_everyday_object",
+    {
+      description: "Create a stored everyday object: short_link, bio_page, poll_maker, form_builder, or booking_page. Quote first with quote_only=true; storage is priced by size x retention (1/7/30/90 days), owner/network scoped, capped config and responses, extendable in Expiry Center.",
+      inputSchema: {
+        kind: z.enum(["short_link", "bio_page", "poll_maker", "form_builder", "booking_page"]),
+        config: z.record(z.string(), z.unknown()),
+        slug: z.string().max(40).optional(),
+        days: z.union([z.literal(1), z.literal(7), z.literal(30), z.literal(90)]).optional(),
+        quote_only: z.boolean().optional(),
+        network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional(),
+      },
+    },
+    async (input) => {
+      const a = requireAuth(auth); requireScope(a, "tools:run");
+      assertBodyNetworkMatchesAuth(a, input as Record<string, unknown>);
+      return textResult(await createEverydayObject(env, a, input, "https://ownerz.naiamstudio.com"));
+    },
+  );
+  server.registerTool(
+    "list_everyday_objects",
+    {
+      description: "List your stored everyday objects (short links, bio pages, polls, forms, booking pages) on the credential network, soonest expiry first.",
+      inputSchema: { network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional() },
+    },
+    async (input) => {
+      const a = requireAuth(auth);
+      assertBodyNetworkMatchesAuth(a, input as Record<string, unknown>);
+      return textResult(await listEverydayObjects(env, a, "https://ownerz.naiamstudio.com"));
+    },
+  );
+  server.registerTool(
+    "get_everyday_object_results",
+    {
+      description: "Owner-only config and capped responses for one stored everyday object.",
+      inputSchema: { id: z.string().min(1).max(64) },
+    },
+    async ({ id }) => textResult(await getEverydayObjectResults(env, requireAuth(auth), id)),
+  );
+  server.registerTool(
+    "delete_everyday_object",
+    {
+      description: "Delete one of your stored everyday objects immediately. The public link stops working.",
+      inputSchema: { id: z.string().min(1).max(64) },
+    },
+    async ({ id }) => {
+      const a = requireAuth(auth); requireScope(a, "tools:run");
+      return textResult(await deleteEverydayObject(env, a, id));
     },
   );
 
