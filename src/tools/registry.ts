@@ -3,6 +3,7 @@ import { certSearchTool } from "./cert-search";
 import { fileReputationTool } from "./file-reputation";
 import { invoicePdfTool } from "./invoice-pdf";
 import { mediaInspectTool } from "./media-inspect";
+import { everydayHostedTools } from "./everyday-hosted";
 import { wikipediaSearchTool } from "./wikipedia-search";
 import { agentDiscoveryTool } from "./agent-discovery";
 import { toolDiscoveryTool } from "./tool-discovery";
@@ -44,7 +45,7 @@ export const TOOL_MODULES: ToolModule[] = [
   pdfToTextTool, pdfToMarkdownTool, textToPdfTool, markdownToPdfTool, redactPiiTool, summarizeTool, getBalanceTool,
   verifyReceiptTool, cleanMetadataTool, secretScanTool, detectPiiTool, jsonValidateRepairTool, ...developerPackTools, extractPaletteTool, removeBackgroundTool,
   imageResizeTool, qrGenerateTool, ocrImageTool, transcribeVideoTool, websiteScreenshotTool, certSearchTool, fileReputationTool, invoicePdfTool, mediaInspectTool, wikipediaSearchTool, agentDiscoveryTool, toolDiscoveryTool, zorProxyTool,
-  ...privateBrainTools, privateAgentTool, protonTranslateTool,
+  ...privateBrainTools, privateAgentTool, protonTranslateTool, ...everydayHostedTools,
 ];
 
 // Normalize availability for every catalog entry: tools that do not declare

@@ -1,4 +1,5 @@
 import { webCatalog } from "./app-catalog";
+import { EVERYDAY_TOOL_IDS } from "./everyday-definitions";
 import { siteHeadHtml } from "./site-meta";
 import { navbarHtml, footerHtml, NAVBAR_CSS } from "./navbar";
 
@@ -88,7 +89,7 @@ export const RESERVED_SEO_SLUGS = new Set([
   "oauth", "mcp", "a2a", "assets", "public", "favicon.ico", "s",
   "manifest.webmanifest", "preview-flap", "preview-butterfly",
   "preview-orbital", "preview-scroll", "season-1", "season", "ownerz-season-1",
-  "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats", "media-studio", "expiring", "renewals",
+  "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats", "media-studio", "expiring", "renewals", "everyday", "b", "p", "f", "book",
 ]);
 const MEDIA_TOOL_IDS = new Set(["image_filter","image_crop","image_resize_compress","image_convert","image_watermark","image_blur_region","audio_effects","audio_trim","audio_normalize","audio_convert_wav","video_trim","video_mute","video_speed","video_poster","video_extract_audio","video_resize_compress"]);
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "tool";
@@ -147,7 +148,7 @@ export function seoLandingPage(origin: string, slug: string): string | null {
   const body = `<nav aria-label="Breadcrumb"><a href="/">Ownerz</a> / <a href="/#catalog">Tools</a> / ${esc(t.title)}</nav>
 <h1>${esc(t.h1)}</h1><p class="lead">${esc(t.description)}</p>
 <p><strong>${esc(priceText(t))}</strong></p>
-<a class="cta" href="${t.id === "expiry_center" ? "/expiring" : t.id === "media_studio" ? "/media-studio" : MEDIA_TOOL_IDS.has(t.id) ? `/media-studio?tool=${t.id}` : `/app?tool=${t.id}`}">Use ${esc(t.title)} now</a>
+<a class="cta" href="${t.id === "expiry_center" ? "/expiring" : t.id === "media_studio" ? "/media-studio" : MEDIA_TOOL_IDS.has(t.id) ? `/media-studio?tool=${t.id}` : EVERYDAY_TOOL_IDS.includes(t.id) ? `/everyday/${t.id}` : `/app?tool=${t.id}`}">Use ${esc(t.title)} now</a>
 <section class="card"><h2>How it works</h2><ol><li>Open the tool — it loads ready to use, no install.</li><li>Add your input. Limits and privacy are stated on the tool before you run it.</li><li>Run it and download or copy the result. ${isMainnetOnly(t) ? "Hosted execution is mainnet only: switch the network selector to mainnet, top up mainnet credits, and confirm the exact quote before any charge; Sepolia quotes are rejected with no charge." : isFree(t) ? (t.execution === "local" ? "It is free and local; no sign-in or payment step." : "It is free; wallet sign-in only, no payment step.") : "Sign in with your wallet and confirm the exact credit quote before any charge."}</li></ol>
 <p class="muted">Execution: ${esc(t.execution)} · Privacy: ${esc(t.privacyLevel)} · Provider: ${esc(t.provider)} · Retention: ${esc(t.retention)} · Marginal cost: ${esc(String(t.marginal_cost ?? ""))} · Networks: ${esc((t.networks ?? []).join(", "))}</p></section>
 <section class="card"><h2>Frequently asked questions</h2>${faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</section>

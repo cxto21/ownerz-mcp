@@ -59,6 +59,15 @@ export const DAILY_CAPS: Record<string, DailyCap> = {
   zor_proxy: { account: 50, global: 1_000 },
   // Free but up to 10 MB in/out per run: bound bandwidth abuse.
   clean_metadata: { account: 50, global: 500 },
+  // Everyday external lookups: free upstream, hard courtesy/abuse caps.
+  currency_converter: { account: 60, global: 1000 },
+  seo_meta_preview: { account: 30, global: 500 },
+  broken_link_checker: { account: 20, global: 300 },
+  email_auth_check: { account: 30, global: 500 },
+  wallet_history_csv: { account: 20, global: 300 },
+  token_market_brief: { account: 30, global: 500 },
+  address_risk_check: { account: 30, global: 500 },
+  tax_history_export: { account: 20, global: 300 },
 };
 export const FREE_DAILY_CAP: DailyCap = { account: 100, global: 2_000 };
 export const PAID_DAILY_CAP: DailyCap = { account: 500, global: 10_000 };
