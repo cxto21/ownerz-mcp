@@ -68,6 +68,7 @@ only when you finish, plus the unlock link if you choose to save one. You can ch
 <video id="preview" playsinline muted hidden></video>
 <canvas id="photoCanvas" hidden></canvas>
 <video id="videoEl" controls playsinline hidden></video>
+<canvas id="videoFxCanvas" hidden aria-label="Video effect preview"></canvas>
 <div id="subsOverlay" hidden aria-live="off"></div>
 <div id="audioStage" hidden>
 <canvas id="wave" width="880" height="140"></canvas>
@@ -98,6 +99,36 @@ only when you finish, plus the unlock link if you choose to save one. You can ch
 <button type="button" id="stopRec" class="secondary" disabled>Stop recording</button>
 <button type="button" id="retakeCaptureBtn" class="secondary" hidden>Retake</button>
 </div>
+</section>
+
+<section class="insp-card" aria-label="Effects">
+<h2>Effects</h2>
+<label>Effect<select id="effectMode">
+<option value="none">None</option>
+<option value="retro_tv">Retro TV</option>
+<option value="background_blur">Background blur</option>
+<option value="scene_studio">Studio</option>
+<option value="scene_neon_room">Neon Room</option>
+<option value="scene_beach">Beach</option>
+<option value="scene_forest">Forest</option>
+<option value="scene_space">Space</option>
+<option value="scene_office">Office</option>
+</select></label>
+<div class="grid sliders effect-sliders">
+<label>Intensity<input id="effectIntensity" type="range" min="0" max="100" value="70"><output id="effectIntensityOut">70</output></label>
+<label>Bg blur<input id="bgBlur" type="range" min="0" max="40" value="18"><output id="bgBlurOut">18</output></label>
+</div>
+<div id="subjectControls" hidden>
+<div class="grid sliders effect-sliders">
+<label>Subject X<input id="subjectX" type="range" min="0" max="100" value="50"><output id="subjectXOut">50</output></label>
+<label>Subject Y<input id="subjectY" type="range" min="0" max="100" value="50"><output id="subjectYOut">50</output></label>
+<label>Width<input id="subjectW" type="range" min="10" max="100" value="36"><output id="subjectWOut">36</output></label>
+<label>Height<input id="subjectH" type="range" min="10" max="100" value="82"><output id="subjectHOut">82</output></label>
+<label>Feather<input id="subjectFeather" type="range" min="0" max="50" value="9"><output id="subjectFeatherOut">9</output></label>
+</div>
+</div>
+<button type="button" id="effectPlay" class="secondary">Play / pause video effect</button>
+<p id="effectNote" class="small">Local effects. Nothing uploads.</p>
 </section>
 
 <section class="insp-card" aria-label="Editor">
@@ -132,7 +163,7 @@ only when you finish, plus the unlock link if you choose to save one. You can ch
 <div class="grid2">
 <label>Trim start (s)<input id="vStart" type="number" min="0" step="0.1" value="0"></label>
 <label>Trim end (s)<input id="vEnd" type="number" min="0" step="0.1"></label>
-<label>Filter<select id="vFilter"><option value="none">None</option><option value="grayscale(1)">Mono</option><option value="sepia(.7)">Sepia</option><option value="saturate(1.6)">Vivid</option><option value="contrast(1.25)">Contrast</option></select></label>
+<label>Filter<select id="vFilter"><option value="none">None</option><option value="grayscale(1)">Mono</option><option value="sepia(.7)">Sepia</option><option value="saturate(1.6)">Vivid</option><option value="contrast(1.25)">Contrast</option><option value="effect:retro_tv">Retro TV</option><option value="effect:background_blur">Background blur</option><option value="effect:scene_studio">Studio</option><option value="effect:scene_neon_room">Neon Room</option><option value="effect:scene_beach">Beach</option><option value="effect:scene_forest">Forest</option><option value="effect:scene_space">Space</option><option value="effect:scene_office">Office</option></select></label>
 <label>Volume<input id="vVol" type="range" min="0" max="1" step="0.05" value="1"></label>
 <label>Resize width<input id="vWidth" type="number" min="160" max="3840" placeholder="Original"></label>
 <label>Bitrate kbps<input id="vBitrate" type="number" min="200" max="20000" value="8000"></label>
@@ -295,7 +326,7 @@ until verified payment; deleted at expiry.</p>
 .filmstrip-wrap{margin-top:8px;border:1px solid rgba(112,145,255,.28);border-radius:2px;padding:9px 11px;background:rgba(5,8,18,.66)}
 .strip-label{margin:0 0 4px;font-family:Orbitron,Inter,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#99b0ff}
 .filmstrip{display:flex;gap:9px;overflow-x:auto;padding-bottom:5px;scrollbar-width:thin;scrollbar-color:rgba(153,176,255,.55) rgba(5,8,18,.8)}
-.film-btn{flex:0 0 112px;display:grid;gap:6px;padding:6px;background:rgba(10,15,30,.85);border:1px solid rgba(112,145,255,.3);border-radius:2px;color:#dbe6ff;font-family:Inter,sans-serif;font-size:12px;letter-spacing:.04em;text-transform:none;cursor:pointer;text-align:center;margin:0;width:auto}
+#subsOverlay{z-index:3}.effect-sliders label{grid-template-columns:82px 1fr 42px}.film-btn{flex:0 0 112px;display:grid;gap:6px;padding:6px;background:rgba(10,15,30,.85);border:1px solid rgba(112,145,255,.3);border-radius:2px;color:#dbe6ff;font-family:Inter,sans-serif;font-size:12px;letter-spacing:.04em;text-transform:none;cursor:pointer;text-align:center;margin:0;width:auto}
 .film-btn img{width:100%;height:48px;object-fit:cover;border-radius:2px;background:#02040a}
 .film-btn:hover{border-color:rgba(153,176,255,.75)}
 .film-btn.is-selected{border-color:#99b0ff;background:rgba(112,145,255,.22);color:#fff;box-shadow:0 0 0 1px rgba(153,176,255,.6)}
