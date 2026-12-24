@@ -29,7 +29,7 @@ import type { Network } from "./network";
  * the LUMO_API_KEY secret is configured. Hosted tools the agent
  * invokes still obey the credential's network. Welcome credits are
  * Sepolia-only; the mainnet trial is 25 credits once per wallet with
- * a 14-day expiry, spendable only on non-metered tools (spend-wall
+ * a 30-day expiry, spendable only on non-metered tools (spend-wall
  * below). Mainnet top-ups run under the mainnet caps (USD 10 per
  * intent, USD 20 per account per day, USD 200 global per day).
  *
@@ -112,6 +112,23 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
   // Web-only local tools.
   responsive_preview: none(),
   media_studio: none(),
+  image_filter: none(),
+  image_crop: none(),
+  image_resize_compress: none(),
+  image_convert: none(),
+  image_watermark: none(),
+  image_blur_region: none(),
+  audio_effects: none(),
+  audio_trim: none(),
+  audio_normalize: none(),
+  audio_convert_wav: none(),
+  video_trim: none(),
+  video_mute: none(),
+  video_speed: none(),
+  video_poster: none(),
+  video_extract_audio: none(),
+  video_resize_compress: none(),
+  expiry_center: none(),
   mp4_to_mp3: none(),
   local_node: none(),
   // Native account objects: no provider bill; the object carries its
