@@ -52,6 +52,7 @@ import { tradeRoomPage } from "./trade-room-page";
 import { listMarketplace, marketplacePage, reportMarketplaceDispute } from "./marketplace";
 import { cancelMarketplaceOrder, confirmMarketplaceOrder, createMarketplaceOrder, createMarketplaceOrderIntent, disputeMarketplaceOrder, downloadMarketplaceOrder, getMarketplaceOrder, listMarketplaceSales, releaseMarketplaceOrder, releaseMarketplaceOrderIntent, resolveMarketplaceDispute, updateMarketplaceListingTerms, verifyMarketplaceOrder } from "./marketplace-orders";
 import { mediaStudioPage } from "./media-studio-page";
+import { cancelMediaEditLink, cancelMediaEditLinkByBearer, cleanupMediaEditLinks, completeMediaEditLink, createMediaEditLink, getMediaEditLinkStatus, openMediaEditLink } from "./media-edit-links";
 import { blindRelayPage, blindRelayUpgrade, listBlindNodes, pollBlindMessages, registerBlindNode, sendBlindMessage } from "./blind-relay";
 export { BlindRelayDO } from "./blind-relay-do";
 import { BODY_CAP_LARGE_BYTES, BODY_CAP_SMALL_BYTES, BODY_CAP_TEXT_BYTES, billingStatusForError, logStructuredError, readBoundedBody, readBoundedJson, readBoundedJsonOrEmpty, readBoundedText } from "./http-helpers";
@@ -63,7 +64,7 @@ import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.96";
+const VERSION = "0.32.97";
 const app = new Hono<{ Bindings: Env }>();
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
@@ -351,6 +352,56 @@ app.post("/api/marketplace/orders/:id/cancel", async (c) => {
 });
 app.get("/blind-relay", (c) => c.html(blindRelayPage()));
 app.get("/media-studio", (c) => c.html(mediaStudioPage()));
+app.get("/media-studio/edit/:id", (c) => c.html(mediaStudioPage()));
+// Agent-prepared Media Studio edit links: authenticated create/poll/cancel;
+// bearer-token open/complete/cancel for the human. Metadata only, never media.
+app.post("/api/media-edit-links", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    requireScope(auth, "tools:run");
+    await enforceRateLimitPolicy(c.env, "media_edit_create_per_account", auth.accountId, { accountId: auth.accountId });
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    assertBodyNetworkMatchesAuth(auth, body);
+    return c.json(await createMediaEditLink(c.env, auth, body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.get("/api/media-edit-links/:id", async (c) => {
+  try {
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    requireScope(auth, "tools:run");
+    await enforceRateLimitPolicy(c.env, "media_edit_poll_per_account", auth.accountId, { accountId: auth.accountId });
+    return c.json(await getMediaEditLinkStatus(c.env, auth, c.req.param("id"), new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/media-edit-links/:id/cancel", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "media_edit_bearer_per_ip", clientIp(c.req.raw), {});
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const body = await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    if (typeof body.token === "string" && body.token) {
+      return c.json(await cancelMediaEditLinkByBearer(c.env, c.req.param("id"), body.token, new URL(c.req.url).origin));
+    }
+    const auth = requireAuth(await authenticate(c.env, c.req.raw));
+    requireScope(auth, "tools:run");
+    return c.json(await cancelMediaEditLink(c.env, auth, c.req.param("id"), new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/media-edit-links/:id/open", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "media_edit_bearer_per_ip", clientIp(c.req.raw), {});
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await openMediaEditLink(c.env, c.req.param("id"), body.token));
+  } catch (error) { return jsonError(error); }
+});
+app.post("/api/media-edit-links/:id/complete", async (c) => {
+  try {
+    await enforceRateLimitPolicy(c.env, "media_edit_bearer_per_ip", clientIp(c.req.raw), {});
+    if (c.req.header("x-ownerz-csrf") !== "1") throw new OwnerzError("csrf_required", "Missing CSRF header", 403);
+    const body = await readBoundedJson(c.req.raw, BODY_CAP_SMALL_BYTES) as Record<string, any>;
+    return c.json(await completeMediaEditLink(c.env, c.req.param("id"), body, new URL(c.req.url).origin));
+  } catch (error) { return jsonError(error); }
+});
 app.get("/assets/blind-relay.js", async (c) => { const b64 = await c.env.KV.get("ownerz-blind-relay-v1.js.gz.b64").catch(() => null); if (!b64) return c.text("Not found", 404); return new Response(new Blob([fromBase64(b64).buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400, immutable" } }); });
 app.get("/assets/marketplace-extend.js", async (c) => { const js = await c.env.KV.get("ownerz-marketplace-extend-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.post("/api/blind-relay/nodes", async (c) => { try { const auth = requireAuth(await authenticate(c.env, c.req.raw)); return c.json(await registerBlindNode(c.env, auth, await readBoundedJsonOrEmpty(c.req.raw, BODY_CAP_SMALL_BYTES))); } catch (error) { return jsonError(error); } });
@@ -2136,6 +2187,8 @@ function openApi(origin: string) {
       "/api/quote": { post: { summary: "Quote exact credits before execution", responses: { "200": { description: "Quote" }, "400": problem, "404": problem } } },
       "/api/run": { post: { summary: "Run a paid tool idempotently", security: bearer, parameters: [{ name: "Idempotency-Key", in: "header", required: false, schema: { type: "string" } }], responses: { "200": { description: "Job and receipt" }, "401": problem, "402": problem, "409": problem } } },
       "/api/balance": { get: { summary: "Credit balance", security: bearer, responses: { "200": { description: "Balance" }, "401": problem } } },
+      "/api/media-edit-links": { post: { summary: "Create an agent-prepared Media Studio edit link (unique bearer URL, allowlisted presets, metadata-only completion; agents have no camera access)", security: bearer, responses: { "200": { description: "Edit link" }, "400": problem, "401": problem, "429": problem } } },
+      "/api/media-edit-links/{id}": { get: { summary: "Poll a media edit link: pending, opened, completed, expired, or cancelled; metadata only", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Edit link status" }, "401": problem, "404": problem } } },
       "/api/jobs": { get: { summary: "Private job history without content", security: bearer, responses: { "200": { description: "Jobs" }, "401": problem } } },
       "/api/jobs/{id}": { get: { summary: "Reopen a job result and receipt without repaying", security: bearer, parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Job" }, "401": problem, "404": problem } } },
       "/api/export": { get: { summary: "Credential-free evidence export", security: bearer, responses: { "200": { description: "Evidence export" }, "401": problem } } },
@@ -2418,6 +2471,72 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
       inputSchema: { sign_intent_id: z.string().max(128) },
     },
     async ({ sign_intent_id }) => textResult(await getSignIntent(env, requireAuth(auth), sign_intent_id, "https://ownerz.naiamstudio.com")),
+  );
+
+  const mediaEditPresetSchema = z.object({
+    operation: z.enum(["edit", "extract_poster", "extract_audio"]).optional(),
+    filter: z.enum(["original", "vivid", "mono", "warm", "cool", "soft", "none", "sepia", "contrast"]).optional(),
+    trim_start_seconds: z.number().min(0).max(300).optional(),
+    trim_end_seconds: z.number().min(0).max(300).optional(),
+    mute: z.boolean().optional(),
+    volume: z.number().min(0).max(1).optional(),
+    speed: z.number().optional(),
+    export_format: z.enum(["png", "jpeg", "jpg", "webp", "webm", "wav"]).optional(),
+    retention_days: z.union([z.literal(1), z.literal(7), z.literal(30)]).optional(),
+    rotate_degrees: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).optional(),
+    flip: z.boolean().optional(),
+    resize_width: z.number().int().min(16).max(8000).optional(),
+    crop_percent: z.number().min(10).max(100).optional(),
+    gain: z.number().min(0).max(2).optional(),
+    fade_in_seconds: z.number().min(0).max(10).optional(),
+    fade_out_seconds: z.number().min(0).max(10).optional(),
+    reverse: z.boolean().optional(),
+    normalize: z.boolean().optional(),
+  }).strict();
+  server.registerTool(
+    "create_media_edit_link",
+    {
+      description: "Prepare a unique Ownerz Media Studio edit link for a human. Use when the human asks you to edit/capture a photo, video, or audio: you cannot access their camera, microphone, or files, so send them edit_url and they edit locally in their browser. Presets are allowlisted Media Studio settings only; no URLs, redirects, or callbacks. The link is a bearer link (share like a key), expires (default 60 minutes, max 24 hours), and completes once. Completion returns metadata only, plus an unlock link if the human saves one; a local download never sends the file to you.",
+      inputSchema: {
+        media_kind: z.enum(["photo", "video", "audio"]),
+        title: z.string().max(80).optional(),
+        instructions: z.string().max(500).optional(),
+        preset: mediaEditPresetSchema.optional(),
+        return_mode: z.enum(["download", "save_unlock"]).optional(),
+        expires_in_seconds: z.number().int().min(300).max(86400).optional(),
+        idempotency_key: z.string().max(128).optional(),
+        network: z.enum(["starknet-sepolia", "starknet-mainnet"]).optional(),
+      },
+    },
+    async (input) => {
+      const a = requireAuth(auth); requireScope(a, "tools:run");
+      assertBodyNetworkMatchesAuth(a, input as Record<string, unknown>);
+      await enforceRateLimitPolicy(env, "media_edit_create_per_account", a.accountId, { accountId: a.accountId });
+      return textResult(await createMediaEditLink(env, a, input as Record<string, unknown>, "https://ownerz.naiamstudio.com"));
+    },
+  );
+  server.registerTool(
+    "get_media_edit_link_status",
+    {
+      description: "Poll a media edit link created with create_media_edit_link: pending, opened, completed (completed_local_download or completed_saved_unlock), expired, or cancelled. Metadata only; the media content is never returned.",
+      inputSchema: { media_edit_link_id: z.string().max(128) },
+    },
+    async ({ media_edit_link_id }) => {
+      const a = requireAuth(auth); requireScope(a, "tools:run");
+      await enforceRateLimitPolicy(env, "media_edit_poll_per_account", a.accountId, { accountId: a.accountId });
+      return textResult(await getMediaEditLinkStatus(env, a, media_edit_link_id, "https://ownerz.naiamstudio.com"));
+    },
+  );
+  server.registerTool(
+    "cancel_media_edit_link",
+    {
+      description: "Cancel a pending or opened media edit link you created. Completed links cannot be cancelled.",
+      inputSchema: { media_edit_link_id: z.string().max(128) },
+    },
+    async ({ media_edit_link_id }) => {
+      const a = requireAuth(auth); requireScope(a, "tools:run");
+      return textResult(await cancelMediaEditLink(env, a, media_edit_link_id, "https://ownerz.naiamstudio.com"));
+    },
   );
 
   const vaultEnvelopeSchema = z.object({
@@ -2927,7 +3046,7 @@ export default {
   fetch: app.fetch,
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil((async () => {
-      await Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env), cleanupSecretVault(env), cleanupPrivateChannels(env), cleanupPaidFileUnlocks(env), cleanupOAuth(env)]);
+      await Promise.all([cleanupExpiredSecurityData(env), cleanupHostedMemories(env), cleanupSecretVault(env), cleanupPrivateChannels(env), cleanupPaidFileUnlocks(env), cleanupOAuth(env), cleanupMediaEditLinks(env)]);
       // Hardening P0 cron check: read-only reconciliation + alert hook.
       // Alerts are env-gated dry-run until a webhook is configured by
       // the operator; nothing external is sent by default.
