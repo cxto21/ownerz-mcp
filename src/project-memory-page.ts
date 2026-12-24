@@ -40,175 +40,18 @@ button.copy-id{min-height:36px;padding:6px 10px;margin:0;font-size:10px}
 .small{font-size:13px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
 .status{color:var(--accent);line-height:1.6;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.project-card{display:block;border:1px solid rgba(112,145,255,.3);border-radius:2px;background:rgba(5,8,18,.72);padding:14px}
+.project-card a{color:var(--ink);text-decoration:none}.project-card a:hover{text-decoration:underline}
+.card.focused{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:2px;color:var(--ink);text-decoration:none;font-family:"IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.1em;font-size:11px}
 @media(max-width:760px){main{padding-bottom:48px}.content{padding:18px 16px 0}.panel{padding:15px}.board{grid-template-columns:repeat(5,minmax(78vw,1fr))}}
 `;
 
-const JS = `
-const $=(s)=>document.querySelector(s);
-const esc=(v)=>String(v??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let projects=[],currentId=null,board=null;
-function setStatus(t){$("#status").textContent=t;}
-async function api(path,opts={}){
-  const r=await fetch(path,{credentials:"same-origin",cache:"no-store",headers:{"content-type":"application/json","x-ownerz-csrf":"1"},...opts});
-  const d=await r.json().catch(()=>({}));
-  if(r.status===401) throw new Error("Session not detected. Connect your wallet (top right), then reload.");
-  if(!r.ok) throw new Error(d.detail||d.message||d.error||("HTTP "+r.status));
-  return d;
-}
-const COLUMNS=[["backlog","Backlog"],["todo","To Do"],["in_progress","In Progress"],["review","Review"],["done","Done"]];
-function displayId(item){
-  return item.display_id || ((item.kind||"item").toUpperCase()+"-"+String(item.item_id||"").replace(/^[a-z]+_/,"").slice(0,8).toUpperCase());
-}
-function card(item,actions){
-  const meta=[item.priority,item.due_date,(item.labels||[]).join(", ")].filter(Boolean).join(" · ");
-  const id=displayId(item);
-  return '<div class="card"><div class="card-head"><span class="display-id">'+esc(id)+'</span>'
-    +'<button type="button" class="secondary copy-id" data-copy-id="'+esc(id)+'" aria-label="Copy ID '+esc(id)+'">Copy ID</button></div>'
-    +'<b>'+esc(item.title)+'</b>'+(meta?'<span class="small">'+esc(meta)+'</span>':"")
-    +'<details data-detail="'+esc(item.item_id)+'"><summary>Details · '+esc(id)+'</summary>'
-    +'<div class="item-detail"><span class="small">ID <b>'+esc(id)+'</b><br>item_id <code>'+esc(item.item_id)+'</code>'
-    +(item.status?'<br>Status '+esc(item.status):"")+'</span><div data-detail-body></div></div></details>'
-    +(actions||"")+"</div>";
-}
-function bindCards(root){
-  (root||document).querySelectorAll("[data-copy-id]").forEach((b)=>{
-    if(b.dataset.bound)return;b.dataset.bound="1";
-    b.addEventListener("click",async()=>{
-      const id=b.dataset.copyId;
-      try{await navigator.clipboard.writeText(id);b.textContent="Copied";setStatus("Copied "+id);}
-      catch{setStatus("Copy this ID: "+id);}
-      setTimeout(()=>{b.textContent="Copy ID";},1600);
-    });
-  });
-  (root||document).querySelectorAll("details[data-detail]").forEach((d)=>{
-    if(d.dataset.bound)return;d.dataset.bound="1";
-    d.addEventListener("toggle",async()=>{
-      if(!d.open||d.dataset.loaded)return;
-      const host=d.querySelector("[data-detail-body]");
-      host.innerHTML='<span class="small">Loading…</span>';
-      try{
-        const item=await api("/api/project-memory/items/"+encodeURIComponent(d.dataset.detail));
-        d.dataset.loaded="1";
-        host.innerHTML='<span class="small">ID <b>'+esc(displayId(item))+'</b> · item_id <code>'+esc(item.item_id)+'</code></span>'
-          +(item.body?'<pre>'+esc(item.body)+'</pre>':'<p class="small">No body.</p>')
-          +((item.acceptance_criteria||[]).length?'<span class="small">Acceptance: '+esc(item.acceptance_criteria.join(" · "))+'</span>':"")
-          +(item.answer?'<pre>'+esc(item.answer)+'</pre>':"");
-      }catch(err){host.innerHTML='<span class="small">'+esc(err.message)+'</span>';}
-    });
-  });
-}
-function renderProjects(){
-  $("#projects").innerHTML=projects.map((p)=>
-    '<button type="button" class="chip" data-project="'+esc(p.project_id)+'" aria-pressed="'+String(p.project_id===currentId)+'">'
-    +esc(p.name)+(p.open_questions?' · '+p.open_questions+" open":"")+"</button>").join("")
-    ||'<span class="small">No projects yet. Create one below.</span>';
-  document.querySelectorAll("[data-project]").forEach((b)=>b.addEventListener("click",()=>selectProject(b.dataset.project)));
-}
-async function loadProjects(){
-  const d=await api("/api/project-memory/projects?limit=100");
-  projects=d.projects;
-  if(!currentId&&projects.length) currentId=projects[0].project_id;
-  if(currentId&&!projects.some((p)=>p.project_id===currentId)) currentId=projects[0]?.project_id||null;
-  renderProjects();
-  if(currentId) await loadBoard(); else { $("#boardWrap").hidden=true; }
-}
-async function selectProject(id){currentId=id;renderProjects();await loadBoard();}
-async function loadBoard(){
-  board=await api("/api/project-memory/projects/"+encodeURIComponent(currentId)+"/board?limit=100");
-  $("#boardWrap").hidden=false;
-  $("#boardTitle").textContent=board.project.name;
-  $("#boardDesc").textContent=board.project.description||"";
-  $("#board").innerHTML=COLUMNS.map(([key,label])=>{
-    const items=board.columns[key]||[];
-    return '<section class="col"><h3>'+label+" · "+(board.column_counts[key]??items.length)+"</h3>"
-      +items.map((item)=>{
-        const idx=COLUMNS.findIndex(([k])=>k===key);
-        const prev=idx>0?COLUMNS[idx-1][0]:null,next=idx<COLUMNS.length-1?COLUMNS[idx+1][0]:null;
-        return card(item,'<div class="row">'
-          +(prev?'<button type="button" class="secondary small" data-move="'+esc(item.item_id)+'" data-status="'+prev+'">←</button>':"")
-          +(next?'<button type="button" class="secondary small" data-move="'+esc(item.item_id)+'" data-status="'+next+'">→</button>':"")
-          +"</div>");
-      }).join("")+"</section>";
-  }).join("");
-  bindCards($("#board"));
-  document.querySelectorAll("[data-move]").forEach((b)=>b.addEventListener("click",async()=>{
-    try{
-      await api("/api/project-memory/items/"+encodeURIComponent(b.dataset.move)+"/move",
-        {method:"POST",body:JSON.stringify({status:b.dataset.status})});
-      await loadBoard();
-    }catch(err){setStatus(err.message);}
-  }));
-  const section=(id,items,extra)=>{
-    $("#"+id).innerHTML=(items||[]).map((item)=>card(item,extra?extra(item):"")).join("")
-      ||'<span class="small">Nothing yet.</span>';
-  };
-  section("decisions",board.decisions);
-  section("docs",board.docs);
-  section("milestones",board.milestones);
-  section("questions",board.questions,(item)=>item.status==="open"
-    ?'<label>Answer<input data-answer="'+esc(item.item_id)+'" placeholder="Answer"></label>'
-      +'<button type="button" class="small" data-answer-btn="'+esc(item.item_id)+'">Answer</button>'
-    :"");
-  bindCards($("#boardWrap"));
-  document.querySelectorAll("[data-answer-btn]").forEach((b)=>b.addEventListener("click",async()=>{
-    const input=document.querySelector('[data-answer="'+CSS.escape(b.dataset.answerBtn)+'"]');
-    try{
-      await api("/api/project-memory/items/"+encodeURIComponent(b.dataset.answerBtn)+"/answer",
-        {method:"POST",body:JSON.stringify({answer:input.value})});
-      setStatus("Answered.");
-      await loadProjects();
-    }catch(err){setStatus(err.message);}
-  }));
-}
-$("#createProject").addEventListener("click",async()=>{
-  if(!$("#projectName").value.trim()){setStatus("Write a project name first.");$("#projectName").focus();return;}
-  try{
-    const d=await api("/api/project-memory/projects",{method:"POST",body:JSON.stringify({
-      name:$("#projectName").value,description:$("#projectDesc").value})});
-    currentId=d.project_id;$("#projectName").value="";$("#projectDesc").value="";
-    setStatus("Project created. "+(d.credits_charged?d.credits_charged+" credits charged.":"Free write."));
-    await loadProjects();
-  }catch(err){setStatus(err.message);}
-});
-$("#addItem").addEventListener("click",async()=>{
-  if(!currentId){setStatus("Create a project first.");return;}
-  try{
-    const d=await api("/api/project-memory/projects/"+encodeURIComponent(currentId)+"/items",
-      {method:"POST",body:JSON.stringify({kind:$("#itemKind").value,title:$("#itemTitle").value,
-        body:$("#itemBody").value,labels:$("#itemLabels").value})});
-    $("#itemTitle").value="";$("#itemBody").value="";$("#itemLabels").value="";
-    setStatus("Added "+(d.display_id||"item")+". "+(d.credits_charged?d.credits_charged+" credits charged.":"Free write."));
-    await loadProjects();
-  }catch(err){setStatus(err.message);}
-});
-$("#searchBtn").addEventListener("click",async()=>{
-  try{
-    const q=$("#search").value.trim();if(!q)return;
-    const d=await api("/api/project-memory/search?q="+encodeURIComponent(q)+"&limit=50");
-    $("#results").innerHTML=d.items.map((item)=>card(item,
-      '<span class="small">'+esc(item.kind)+" · "+esc(item.status)+" · "+esc(item.project_name)+"</span>")).join("")
-      ||'<span class="small">No matches.</span>';
-    bindCards($("#results"));
-  }catch(err){setStatus(err.message);}
-});
-$("#exportBtn").addEventListener("click",async()=>{
-  if(!currentId)return;
-  try{
-    const d=await api("/api/project-memory/projects/"+encodeURIComponent(currentId)+"/export");
-    const blob=new Blob([d.markdown],{type:"text/markdown"});
-    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
-    a.download="project-memory-export.md";a.click();URL.revokeObjectURL(a.href);
-    setStatus("Exported "+d.count+" items as backlog-compatible markdown.");
-  }catch(err){setStatus(err.message);}
-});
-window.addEventListener("ownerz:network",()=>{currentId=null;loadProjects().catch((e)=>setStatus(e.message));});
-loadProjects().catch((e)=>setStatus(e.message));
-`;
 
-export function projectMemoryPage(origin: string): string {
+export function projectMemoryPage(origin: string, focusedId?: string): string {
   return `<!doctype html>
 <html lang="en"><head>
-${siteHeadHtml({ page: "Project Memory", origin, path: "/projects", description: "Account-private project boards for agents and people: tasks, decisions, docs, milestones, questions.", noindex: true })}
+${siteHeadHtml({ page: focusedId ? "Project" : "Project Memory", origin, path: focusedId ? `/projects/${encodeURIComponent(focusedId)}` : "/projects", description: "Account-private project boards for agents and people: tasks, decisions, docs, milestones, questions.", noindex: true })}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>${CSS}${NAVBAR_CSS}</style></head>
@@ -216,14 +59,18 @@ ${siteHeadHtml({ page: "Project Memory", origin, path: "/projects", description:
 ${navbarHtml("/projects")}
 <div class="content">
 <p class="tag">// Project Memory</p>
-<h1>Projects your agents remember.</h1>
+<h1>${focusedId ? "Your project." : "Projects your agents remember."}</h1>
 <p class="lede">Tasks, decisions, docs, milestones, and questions in one board. 256 KB free, then size×time. Reads, search, and export free. Account-private, not for secrets.</p>
-<section class="panel"><h2>Projects</h2><div class="chips" id="projects"></div>
+<section class="panel" id="listPanel"><h2>Projects</h2>
+<label for="projectFilter">Find by name or ID</label>
+<input id="projectFilter" maxlength="200" placeholder="PROJECT-1, name, or project id" autocomplete="off">
+<div class="grid" id="projects" style="margin-top:12px"></div>
 <div class="row"><div><label for="projectName">Project name</label><input id="projectName" maxlength="120" placeholder="e.g. Golden" autocomplete="off"></div>
 <div><label for="projectDesc">Description (optional)</label><input id="projectDesc" maxlength="2000" placeholder="What is this project about?" autocomplete="off"></div>
 <button type="button" id="createProject">Create project</button></div>
 <p class="status" id="status" role="status"></p></section>
-<section class="panel" id="boardWrap" hidden><h2 id="boardTitle">Board</h2>
+<section class="panel" id="boardWrap" hidden><p><a class="btn" href="/projects">← All projects</a></p><h2 id="boardTitle">Board</h2>
+<p id="boardMeta"></p>
 <p class="small" id="boardDesc"></p>
 <div class="board" id="board"></div>
 <div class="row">
@@ -250,6 +97,6 @@ ${navbarHtml("/projects")}
 </div>
 ${footerHtml()}
 </main>
-<script>${JS}</script>
+<script src="/assets/project-memory.js?v=0.32.98"></script>
 </body></html>`;
 }

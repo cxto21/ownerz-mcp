@@ -95,6 +95,27 @@ const DISPLAY_PREFIX: Record<ProjectKind, string> = {
  * a deterministic suffix of the full item id. The full item_id stays
  * the API/MCP identifier.
  */
+/** Canonical origin for direct links agents hand to the human owner. */
+export const PROJECT_MEMORY_ORIGIN = "https://ownerz.naiamstudio.com";
+
+/**
+ * Stable short project id (PROJECT-1) per account/network, assigned
+ * once at creation (migration 0059) and never reused after a delete.
+ * It is an identifier only, never a credential: direct links carry
+ * the opaque project_id and access still requires the owning account
+ * on the same network.
+ */
+export function projectDisplayId(row: Record<string, unknown>): string {
+  const seq = Number(row.display_seq);
+  if (Number.isInteger(seq) && seq >= 1) return `PROJECT-${seq}`;
+  const suffix = String(row.id ?? "").replace(/^[a-z]+_/, "").slice(0, 8).toUpperCase();
+  return suffix ? `PROJECT-${suffix}` : "PROJECT";
+}
+
+export function projectDirectPath(projectId: string): string {
+  return `/projects/${encodeURIComponent(projectId)}`;
+}
+
 export function projectItemDisplayId(row: Record<string, unknown>): string {
   const kind = String(row.kind ?? "task") as ProjectKind;
   const prefix = DISPLAY_PREFIX[kind] ?? "ITEM";
@@ -355,8 +376,14 @@ function parseJsonArray(value: unknown): string[] {
 }
 
 function projectView(row: Record<string, unknown>) {
+  const projectId = String(row.id);
   return {
-    project_id: String(row.id), name: String(row.name),
+    project_id: projectId, display_id: projectDisplayId(row),
+    display_seq: Number.isInteger(Number(row.display_seq)) && Number(row.display_seq) >= 1
+      ? Number(row.display_seq) : null,
+    direct_path: projectDirectPath(projectId),
+    direct_url: `${PROJECT_MEMORY_ORIGIN}${projectDirectPath(projectId)}`,
+    name: String(row.name),
     description: String(row.description ?? ""), status: String(row.status),
     byte_size: Number(row.byte_size ?? 0), credits_paid: Number(row.credits_paid ?? 0),
     version: Number(row.version ?? 1),
@@ -372,6 +399,7 @@ function itemView(row: Record<string, unknown>, full = true) {
     display_seq: Number.isInteger(Number(row.display_seq)) && Number(row.display_seq) >= 1
       ? Number(row.display_seq) : null,
     project_id: String(row.project_id),
+    direct_url: `${PROJECT_MEMORY_ORIGIN}${projectDirectPath(String(row.project_id))}?item=${encodeURIComponent(projectItemDisplayId(row))}`,
     kind: String(row.kind), title: String(row.title), status: String(row.status),
     priority: row.priority ? String(row.priority) : null,
     labels: parseJsonArray(row.labels_json),
@@ -393,9 +421,18 @@ function itemView(row: Record<string, unknown>, full = true) {
 }
 
 async function loadProject(env: Env, auth: AuthContext, projectId: string) {
-  const row = await env.DB.prepare(
-    "SELECT * FROM project_memory_projects WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL",
-  ).bind(projectId, auth.accountId, authNetwork(auth)).first<Record<string, unknown>>();
+  // Accept the opaque id or the human PROJECT-n display id. Both are
+  // resolved inside the caller's account+network scope, so another
+  // account (or the other network) gets the same 404 as a missing id
+  // and learns no metadata. The display id is not a credential.
+  const display = /^PROJECT-(\d+)$/i.exec(projectId.trim());
+  const row = display
+    ? await env.DB.prepare(
+      "SELECT * FROM project_memory_projects WHERE display_seq = ? AND account_id = ? AND network = ? AND deleted_at IS NULL",
+    ).bind(Number(display[1]), auth.accountId, authNetwork(auth)).first<Record<string, unknown>>()
+    : await env.DB.prepare(
+      "SELECT * FROM project_memory_projects WHERE id = ? AND account_id = ? AND network = ? AND deleted_at IS NULL",
+    ).bind(projectId, auth.accountId, authNetwork(auth)).first<Record<string, unknown>>();
   if (!row) throw new OwnerzError("project_not_found", "Project not found for this account on this network", 404);
   return row;
 }
@@ -584,24 +621,40 @@ export async function createProject(env: Env, auth: AuthContext, input: Record<s
   try {
     // Atomic caps: count/bytes check and insert are one statement, so
     // concurrent creates cannot both pass and overshoot the account caps.
-    const inserted = await env.DB.prepare(
-      `INSERT INTO project_memory_projects
-         (id, account_id, network, name, description, status, byte_size,
-          credits_paid, version, idempotency_key, input_hash, created_at, updated_at)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?
-        WHERE (SELECT COUNT(*) FROM project_memory_projects
-                WHERE account_id = ? AND network = ? AND deleted_at IS NULL) < ?
-          AND (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_projects
-                WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
-            + (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_items
-                WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
-            + ? <= ?`,
-    ).bind(projectId, auth.accountId, authNetwork(auth), project.name, project.description,
-      project.status, bytes, credits, key, inputHash, timestamp, timestamp,
-      auth.accountId, authNetwork(auth), PROJECT_MEMORY.maxProjectsPerAccount,
-      auth.accountId, authNetwork(auth), auth.accountId, authNetwork(auth),
-      bytes, PROJECT_MEMORY.maxAccountBytes).run();
-    if (!inserted.meta.changes) {
+    // display_seq is the next stable PROJECT-n for this account/network,
+    // computed inside the insert; a concurrent create can race to the
+    // same number, the unique index rejects one, and we retry the same
+    // insert (same charge, no double debit).
+    let inserted: { meta: { changes: number } } | null = null;
+    for (let attempt = 0; attempt < 3 && !inserted; attempt++) {
+      try {
+        inserted = await env.DB.prepare(
+          `INSERT INTO project_memory_projects
+             (id, account_id, network, name, description, status, byte_size,
+              credits_paid, version, idempotency_key, input_hash, created_at, updated_at, display_seq)
+           SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?,
+                  (SELECT COALESCE(MAX(display_seq), 0) + 1 FROM project_memory_projects
+                    WHERE account_id = ? AND network = ?)
+            WHERE (SELECT COUNT(*) FROM project_memory_projects
+                    WHERE account_id = ? AND network = ? AND deleted_at IS NULL) < ?
+              AND (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_projects
+                    WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
+                + (SELECT COALESCE(SUM(byte_size), 0) FROM project_memory_items
+                    WHERE account_id = ? AND network = ? AND deleted_at IS NULL)
+                + ? <= ?`,
+        ).bind(projectId, auth.accountId, authNetwork(auth), project.name, project.description,
+          project.status, bytes, credits, key, inputHash, timestamp, timestamp,
+          auth.accountId, authNetwork(auth),
+          auth.accountId, authNetwork(auth), PROJECT_MEMORY.maxProjectsPerAccount,
+          auth.accountId, authNetwork(auth), auth.accountId, authNetwork(auth),
+          bytes, PROJECT_MEMORY.maxAccountBytes).run();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (attempt < 2 && /display_seq|UNIQUE constraint failed: project_memory_projects\.account_id/i.test(message)) continue;
+        throw error;
+      }
+    }
+    if (!inserted?.meta.changes) {
       await refundStorage(env, auth, charge);
       throw new OwnerzError("project_memory_cap_reached",
         `Project Memory cap reached (${PROJECT_MEMORY.maxProjectsPerAccount} projects / 5 MB per account on this network). Delete a project first. No credits were charged.`, 429);
@@ -623,10 +676,22 @@ export async function listProjects(env: Env, auth: AuthContext, input: Record<st
   if (status && status !== "active" && status !== "archived") {
     throw new OwnerzError("invalid_input", "status must be active or archived");
   }
-  const where = status ? "AND p.status = ?" : "";
-  const binds = status
-    ? [auth.accountId, authNetwork(auth), status, limit, offset]
-    : [auth.accountId, authNetwork(auth), limit, offset];
+  const query = scalarText(input.query ?? input.q, "query").trim();
+  if (query.length > PROJECT_MEMORY.maxSearchChars) {
+    throw new OwnerzError("input_too_large", `query exceeds ${PROJECT_MEMORY.maxSearchChars} characters`, 413);
+  }
+  const pattern = query ? `%${query.toLowerCase().replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%` : null;
+  const clauses: string[] = [];
+  const filterBinds: unknown[] = [];
+  if (status) { clauses.push("p.status = ?"); filterBinds.push(status); }
+  if (pattern) {
+    clauses.push("(LOWER(p.name) LIKE ? ESCAPE '\\' OR LOWER(p.description) LIKE ? ESCAPE '\\'"
+      + " OR LOWER(p.id) LIKE ? ESCAPE '\\'"
+      + " OR (p.display_seq IS NOT NULL AND LOWER('project-' || p.display_seq) LIKE ? ESCAPE '\\'))");
+    filterBinds.push(pattern, pattern, pattern, pattern);
+  }
+  const where = clauses.length ? `AND ${clauses.join(" AND ")}` : "";
+  const binds = [auth.accountId, authNetwork(auth), ...filterBinds, limit, offset];
   const rows = await env.DB.prepare(
     `SELECT p.*,
        (SELECT COUNT(*) FROM project_memory_items i
@@ -639,9 +704,9 @@ export async function listProjects(env: Env, auth: AuthContext, input: Record<st
       ORDER BY p.updated_at DESC, p.created_at DESC LIMIT ? OFFSET ?`,
   ).bind(...binds).all<Record<string, unknown>>();
   const total = await env.DB.prepare(
-    `SELECT COUNT(*) AS n FROM project_memory_projects
-      WHERE account_id = ? AND network = ? AND deleted_at IS NULL ${status ? "AND status = ?" : ""}`,
-  ).bind(...(status ? [auth.accountId, authNetwork(auth), status] : [auth.accountId, authNetwork(auth)]))
+    `SELECT COUNT(*) AS n FROM project_memory_projects p
+      WHERE p.account_id = ? AND p.network = ? AND p.deleted_at IS NULL ${where}`,
+  ).bind(auth.accountId, authNetwork(auth), ...filterBinds)
     .first<{ n: number }>();
   return {
     projects: rows.results.map(projectView), count: rows.results.length,
@@ -656,8 +721,8 @@ export async function getProject(env: Env, auth: AuthContext, projectIdRaw: unkn
 
 export async function updateProject(env: Env, auth: AuthContext, projectIdRaw: unknown, input: Record<string, unknown>) {
   requireWriteScope(auth);
-  const projectId = idOf(projectIdRaw, "project_id");
-  const current = await loadProject(env, auth, projectId);
+  const current = await loadProject(env, auth, idOf(projectIdRaw, "project_id"));
+  const projectId = String(current.id);
   const merged = projectInputOf({
     name: input.name ?? current.name,
     description: input.description ?? current.description,
@@ -705,8 +770,8 @@ export async function updateProject(env: Env, auth: AuthContext, projectIdRaw: u
 
 export async function deleteProject(env: Env, auth: AuthContext, projectIdRaw: unknown) {
   requireWriteScope(auth);
-  const projectId = idOf(projectIdRaw, "project_id");
-  await loadProject(env, auth, projectId);
+  const projectId = String((await loadProject(env, auth,
+    idOf(projectIdRaw, "project_id"))).id);
   await cleanupSoftDeleted(env, auth);
   // Hard delete: plaintext is removed, not soft-deleted, so repeated
   // create/delete churn cannot grow storage.
@@ -733,8 +798,8 @@ export async function createProjectItem(
   env: Env, auth: AuthContext, projectIdRaw: unknown, input: Record<string, unknown>,
 ) {
   requireWriteScope(auth);
-  const projectId = idOf(projectIdRaw ?? input.project_id, "project_id");
-  await loadProject(env, auth, projectId);
+  const projectId = String((await loadProject(env, auth,
+    idOf(projectIdRaw ?? input.project_id, "project_id"))).id);
   const item = itemInputOf(input, kindOf(input.kind));
   await assertMilestone(env, auth, projectId, item.milestoneId);
   const bytes = itemBytes(item);
@@ -828,8 +893,8 @@ export async function createProjectItem(
 export async function listProjectItems(
   env: Env, auth: AuthContext, projectIdRaw: unknown, input: Record<string, unknown> = {},
 ) {
-  const projectId = idOf(projectIdRaw ?? input.project_id, "project_id");
-  await loadProject(env, auth, projectId);
+  const projectId = String((await loadProject(env, auth,
+    idOf(projectIdRaw ?? input.project_id, "project_id"))).id);
   const { limit, offset } = pageOf(input);
   const kind = scalarText(input.kind, "kind").trim() ? kindOf(input.kind) : null;
   const status = scalarText(input.status, "status").trim().toLowerCase() || null;
@@ -865,8 +930,9 @@ export async function getProjectItem(env: Env, auth: AuthContext, itemIdRaw: unk
 export async function getProjectBoard(
   env: Env, auth: AuthContext, projectIdRaw: unknown, input: Record<string, unknown> = {},
 ) {
-  const projectId = idOf(projectIdRaw ?? input.project_id, "project_id");
-  const project = await loadProject(env, auth, projectId);
+  const project = await loadProject(env, auth,
+    idOf(projectIdRaw ?? input.project_id, "project_id"));
+  const projectId = String(project.id);
   const perColumn = Math.min(PROJECT_MEMORY.maxLimit,
     Math.max(1, Math.floor(Number(input.limit ?? PROJECT_MEMORY.defaultLimit)) || PROJECT_MEMORY.defaultLimit));
   const columns: Record<string, unknown[]> = {};
@@ -1123,9 +1189,11 @@ export async function searchProjectMemory(env: Env, auth: AuthContext, input: Re
   const projects = await env.DB.prepare(
     `SELECT * FROM project_memory_projects
       WHERE account_id = ? AND network = ? AND deleted_at IS NULL
-        AND (LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(description) LIKE ? ESCAPE '\\')
+        AND (LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(description) LIKE ? ESCAPE '\\'
+             OR LOWER(id) LIKE ? ESCAPE '\\'
+             OR (display_seq IS NOT NULL AND LOWER('project-' || display_seq) LIKE ? ESCAPE '\\'))
       ORDER BY updated_at DESC LIMIT ?`,
-  ).bind(auth.accountId, authNetwork(auth), pattern, pattern, limit)
+  ).bind(auth.accountId, authNetwork(auth), pattern, pattern, pattern, pattern, limit)
     .all<Record<string, unknown>>();
   return {
     query,
@@ -1195,8 +1263,9 @@ function exportFileFor(kind: ProjectKind, row: Record<string, unknown>): { path:
 export async function exportProjectMemory(
   env: Env, auth: AuthContext, projectIdRaw: unknown, input: Record<string, unknown> = {},
 ) {
-  const projectId = idOf(projectIdRaw ?? input.project_id, "project_id");
-  const project = await loadProject(env, auth, projectId);
+  const project = await loadProject(env, auth,
+    idOf(projectIdRaw ?? input.project_id, "project_id"));
+  const projectId = String(project.id);
   const rawLimit = Number(input.limit ?? PROJECT_MEMORY.maxExportItems);
   const rawOffset = Number(input.offset ?? 0);
   if (!Number.isFinite(rawLimit) || !Number.isFinite(rawOffset)) {
@@ -1232,6 +1301,8 @@ export async function exportProjectMemory(
   const index = [
     `# ${String(project.name)}`, "",
     String(project.description ?? "").trim(), "",
+    `Project: ${projectDisplayId(project)} (${String(project.id)})`,
+    `Direct link (owner sign-in required): ${PROJECT_MEMORY_ORIGIN}${projectDirectPath(String(project.id))}`,
     `Exported from Ownerz Project Memory (${files.length} of ${Number(total?.n ?? 0)} items, offset ${offset}).`,
     "Layout is backlog-compatible markdown: frontmatter files under backlog/tasks, backlog/decisions, backlog/docs, backlog/milestones, backlog/questions.",
     "",
