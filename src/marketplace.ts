@@ -132,14 +132,14 @@ export async function marketplacePage(
     </select>
     <button>Search</button>
   </form>
-  <section class="grid">${cards || '<article class="card"><h2>No listed files yet</h2><p>Create a paid file unlock and choose Listed.</p><a class="button" href="/app?tool=paid_file_unlock">Create listing</a></article>'}</section>
+  <section class="grid">${cards || '<article class="card"><h2>No listed files yet</h2><p>Create a paid file unlock and choose Listed.</p><a class="button" href="/?tool=paid_file_unlock#catalog">Create listing</a></article>'}</section>
   <section class="card" id="yourListings"><h2>Your listings</h2>
     <p class="small" id="yourListingsStatus">Extend before expiry: added size × time + listed premium; listed since preserved.</p>
     <div id="yourListingsList"></div>
   </section>
   <p class="small">Extend +1/+7/+30 days before expiry (90-day cap); listed since preserved. Reputation: ${esc(data.reputation_formula)} Commission: 2.1% only Sepolia CheckoutV3; otherwise seller 100%. Disputes: 48h, hash + URL.</p></main>
 
-  <script src="/assets/marketplace-extend.js?v=0.32.90" defer></script>`;
+  <script src="/assets/marketplace-extend.js?v=0.33.1" defer></script>`;
   return pageShell("Marketplace", "/marketplace", body);
 }
 

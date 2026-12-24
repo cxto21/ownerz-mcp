@@ -15,10 +15,12 @@ import { AGENT_CHAT_CSS, AGENT_CHAT_HTML } from "./private-agent-chat";
 import { SIGNING_SHEET_CSS, paymentModeConsequence, privatePreflightLadder, signingSheet, signingSheetHtml } from "./ux-p0";
 import { CHANNEL_LINK_STORE_JS } from "./channel-link-store";
 import { CHANNEL_RECOVERY_CLIENT_JS } from "./channel-recovery-client";
+import { EVERYDAY_TOOL_IDS } from "./everyday-definitions";
+import { MEDIA_TOOL_IDS } from "./tool-routes";
 
-export function appPage(origin: string): string { return ownerzAppPage(origin, false); }
+export function appPage(origin: string, embed = false): string { return ownerzAppPage(origin, false, embed); }
 export function seasonPage(origin: string): string { return ownerzAppPage(origin, true); }
-function ownerzAppPage(origin: string, seasonMode: boolean): string {
+function ownerzAppPage(origin: string, seasonMode: boolean, embed = false): string {
   const catalogJson = JSON.stringify(seasonMode ? [seasonProgramEntry()] : webCatalog()).replaceAll("<", "\\u003c");
   return `<!doctype html>
 <html lang="en">
@@ -160,6 +162,7 @@ button.secondary{background:rgba(10,16,48,.38);backdrop-filter:blur(10px)}button
 body.modal-open{overflow:hidden}
 @media(max-width:640px){#workspace{top:0;left:0;transform:none;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:18px 16px 40px}}
 ${seasonMode ? "#workspace{position:static;transform:none;width:auto;max-height:none;overflow:visible;margin:16px 0}.modal-close{display:none}body.modal-open{overflow:auto}" : ""}
+${embed ? ".ownerz-navwrap,.ownerz-sidebar,.ownerz-bottomnav,.ownerz-footer,.hero,#catalog,#connect-agent-app{display:none!important}main{max-width:none;padding:0}.card[aria-label=\"Account\"]{margin:0;border:0;background:transparent;backdrop-filter:none}#workspace{width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}@media(max-width:640px){#workspace{width:100vw;height:100dvh;max-height:100dvh}}" : ""}
 ${NAVBAR_CSS}
 ${AGENT_PROMPT_CSS}
 ${INTRO_CSS}
@@ -169,12 +172,12 @@ ${SIGNING_SHEET_CSS}
 </head>
 <body>
 <main>
-  ${navbarHtml(seasonMode ? "/season-1" : "/app")}
+  ${navbarHtml(seasonMode ? "/season-1" : "/#catalog")}
   ${seasonMode ? `<section class="hero">
     <p class="tag">// Season 1 · Sepolia</p>
     <h1>Season 1 points.</h1>
     <p>Points for real use. Loyalty only, no token promise.</p>
-    <div class="hero-cta"><a href="#workspace">Open missions</a><a class="secondary" href="/app">Browse tools</a></div>
+    <div class="hero-cta"><a href="#workspace">Open missions</a><a class="secondary" href="/#catalog">Browse tools</a></div>
   </section>` : `<section class="hero">
     <p class="tag">// Private tools · Mainnet + Sepolia</p>
     <h1>Run the tools yourself.</h1>
@@ -210,7 +213,7 @@ ${SIGNING_SHEET_CSS}
     <div class="actions">
       <select id="walletSelect" aria-label="Choose Starknet wallet" style="width:auto;flex:1 1 180px"><option value="">Detecting wallets...</option></select>
       <button id="connectWallet" type="button">Connect wallet</button>
-      <a href="/?returnTo=/app"><button type="button" class="secondary">Add credits</button></a>
+      <a href="/?returnTo=/%23catalog"><button type="button" class="secondary">Add credits</button></a>
       <button id="refreshBalance" class="secondary" type="button">Refresh balance</button>
       <button id="disconnectWallet" class="secondary" type="button" hidden>Disconnect</button>
     </div>
@@ -310,11 +313,11 @@ ${SIGNING_SHEET_CSS}
 <script>${agentPromptJs("app")}
 const TOOLS = ${catalogJson};
 const SEASON_MODE = ${seasonMode ? "true" : "false"};
-const EVERYDAY_TOOL_IDS = ["pdf_merge", "pdf_split", "pdf_compress", "pdf_rotate_pages", "pdf_organize_pages", "pdf_to_images", "images_to_pdf", "pdf_sign_fill", "pdf_password_protect", "pdf_to_word", "office_to_pdf", "ocr_searchable_pdf", "heic_to_jpg", "video_to_gif", "image_batch_convert", "image_compress_target", "image_social_crop", "favicon_generator", "svg_optimize", "png_to_svg", "image_upscale", "image_restore", "image_remove_object", "video_merge", "video_rotate_crop", "video_vertical_resize", "captions_editor", "captions_burn", "audio_silence_remover", "audio_noise_remover", "audio_join", "ringtone_maker", "text_to_speech", "screen_recorder", "teleprompter", "vocal_separator", "password_generator", "passphrase_generator", "zip_create_extract", "file_checksum", "short_link", "bio_page", "poll_maker", "form_builder", "booking_page", "cv_builder", "quote_generator", "receipt_generator", "contract_generator", "currency_converter", "unit_converter", "timezone_converter", "word_counter", "text_cleaner", "file_compare", "seo_meta_preview", "broken_link_checker", "email_auth_check", "email_header_analyzer", "wallet_history_csv", "token_market_brief", "address_risk_check", "signature_verify", "tax_history_export"];
-const MEDIA_TOOL_IDS = ["image_filter","image_crop","image_resize_compress","image_convert","image_watermark","image_blur_region","audio_effects","audio_trim","audio_normalize","audio_convert_wav","video_trim","video_mute","video_speed","video_poster","video_extract_audio","video_resize_compress"];
+const EVERYDAY_TOOL_IDS = ${JSON.stringify(EVERYDAY_TOOL_IDS)};
+const MEDIA_TOOL_IDS = ${JSON.stringify(MEDIA_TOOL_IDS)};
 const UX_COPY = ${JSON.stringify({ ladder: privatePreflightLadder(), consequences: { public: paymentModeConsequence("public"), private: paymentModeConsequence("private"), both: paymentModeConsequence("both") }, signing: { payment: signingSheet("payment"), gate: signingSheet("gate") } }).replaceAll("<", "\\u003c")};
 </script>
-<script src="/assets/app.js?v=0.32.99"></script>
+<script src="/assets/app.js?v=0.33.1"></script>
 ${introHtml()}
 <script>${INTRO_JS}</script>
 ${footerHtml()}

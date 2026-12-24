@@ -1795,7 +1795,7 @@ ${DOWNLOAD_CLIENT_JS}
 const CHANNEL_ID = ${JSON.stringify(safeId)};
 const FAVICON_VERSION = ${JSON.stringify(FAVICON_VERSION)};
 </script>
-<script src="/assets/channel.js?v=0.32.99"></script>${footerHtml()}</body></html>`;
+<script src="/assets/channel.js?v=0.33.1"></script>${footerHtml()}</body></html>`;
 }
 
 // Token-gate clearance challenge/verify. The challenge binds channel +

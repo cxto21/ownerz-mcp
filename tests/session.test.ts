@@ -174,7 +174,7 @@ describe("session shared between home and /app", () => {
   it("/app connects inline, shares the cookie session, and links add-credits with returnTo", () => {
     expect(app).toContain('id="connectWallet"');
     expect(app).toContain("connectWalletInline");
-    expect(app).toContain('href="/?returnTo=/app"');
+    expect(app).toContain('href="/?returnTo=/%23catalog"');
     expect(app).toContain("/api/session");
     expect(app).toContain("no signature was needed");
     expect(app).not.toContain("Connect your wallet on the home page first");

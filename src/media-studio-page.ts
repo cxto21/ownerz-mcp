@@ -143,7 +143,7 @@ account on the selected network, plus recent exports from this browser only.
 Local recents are metadata (name, type, size, hash): no media, no thumbnails,
 nothing uploaded. Remove them any time.</p>
 <p id="myEditsStatus" class="status" role="status">Loading your edits...</p>
-<p class="small">Need metadata removal without re-encoding? Use the existing <a href="/app?tool=clean_metadata">Clean Metadata</a> tool (JPEG/PNG/WebP/GIF, MP4/MOV/M4A/WebM, MP3/WAV/OGG/FLAC, PDF). Photo exports here also strip EXIF by re-encode.</p>
+<p class="small">Need metadata removal without re-encoding? Use the existing <a href="/?tool=clean_metadata#catalog">Clean Metadata</a> tool (JPEG/PNG/WebP/GIF, MP4/MOV/M4A/WebM, MP3/WAV/OGG/FLAC, PDF). Photo exports here also strip EXIF by re-encode.</p>
 <h3>Agent-prepared tasks</h3>
 <div id="myEditLinks"></div>
 <h3>Saved unlocks</h3>
@@ -189,6 +189,6 @@ nothing uploaded. Remove them any time.</p>
 .ms .pill{display:inline-block;border:1px solid rgba(153,176,255,.55);border-radius:2px;padding:2px 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-left:8px}
 @media(max-width:640px){.ms .row>*{flex:1 1 100%}.ms button{width:100%}}
 </style>
-<script src="/assets/media-studio.js?v=0.32.97"></script>`;
+<script src="/assets/media-studio.js?v=0.33.1"></script>`;
   return pageShell("Media Studio", "/media-studio", body);
 }

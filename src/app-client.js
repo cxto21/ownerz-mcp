@@ -7,6 +7,9 @@
 // agentPromptJs loaded before it. Order below is the exact former
 // inline order: catalog client, wallet client, privacy bridge
 // client, download client, workspace client, agent chat, init.
+const $ = (selector) => document.querySelector(selector);
+const OWNERZ_EMBED = new URLSearchParams(window.location.search).get("embed") === "1";
+if (OWNERZ_EMBED) document.documentElement.classList.add("ownerz-embed");
 const PRIVACY_LABELS = { sandbox: "Hosted · ephemeral plaintext", local: "Local · no upload", processor: "Processor · declared", account: "Account only" };
 const PROVIDER_LABELS = { ownerz: "Ownerz Worker", "cloudflare-images": "Cloudflare Images", "ownerz-local-agent": "Your local agent", "your-browser": "Your browser", "proton-lumo": "Proton Lumo (your key, local agent)" };
 const RETENTION_LABELS = { encrypted_until_expiry: "Result encrypted · 1 hour", none: "None", user_owned: "User-owned vault", account_record: "Link record on your account", ciphertext_until_expiry: "Ciphertext only · until expiry" };
@@ -271,6 +274,9 @@ function closeModal(fromHistory) {
     } catch {}
   }
   if (lastFocused && lastFocused.focus) lastFocused.focus();
+  if (OWNERZ_EMBED && window.parent !== window) {
+    try { window.parent.postMessage({ type: "ownerz:close-tool" }, window.location.origin); } catch {}
+  }
 }
 function selectTool(id, open, push) {
   if (!toolById(id)) return;
@@ -278,21 +284,21 @@ function selectTool(id, open, push) {
   // stay navigable there); catalog cards open those, not the popup.
   // Channel creation is the exception: ?create=1 keeps the quote-gated
   // creation form here.
-  if (open && !SEASON_MODE && id === "private_agent") { window.location.href = "/agent"; return; }
-  if (open && !SEASON_MODE && id === "secret_vault") { window.location.href = "/vault"; return; }
-  if (open && !SEASON_MODE && id === "project_memory") { window.location.href = "/projects"; return; }
-  if (open && !SEASON_MODE && id === "trade_room") { window.location.href = "/trade"; return; }
-  if (open && !SEASON_MODE && id === "media_studio") { window.location.href = "/media-studio"; return; }
-  if (open && !SEASON_MODE && id === "expiry_center") { window.location.href = "/expiring"; return; }
+  if (open && !SEASON_MODE && id === "private_agent") { (window.top || window).location.href = "/agent"; return; }
+  if (open && !SEASON_MODE && id === "secret_vault") { (window.top || window).location.href = "/vault"; return; }
+  if (open && !SEASON_MODE && id === "project_memory") { (window.top || window).location.href = "/projects"; return; }
+  if (open && !SEASON_MODE && id === "trade_room") { (window.top || window).location.href = "/trade"; return; }
+  if (open && !SEASON_MODE && id === "media_studio") { (window.top || window).location.href = "/media-studio"; return; }
+  if (open && !SEASON_MODE && id === "expiry_center") { (window.top || window).location.href = "/expiring"; return; }
   if (open && !SEASON_MODE && EVERYDAY_TOOL_IDS.includes(id)) {
-    window.location.href = "/everyday/" + id; return;
+    (window.top || window).location.href = "/everyday/" + id; return;
   }
   if (open && !SEASON_MODE && MEDIA_TOOL_IDS.includes(id)) {
-    window.location.href = "/media-studio?tool=" + id; return;
+    (window.top || window).location.href = "/media-studio?tool=" + id; return;
   }
   if (open && !SEASON_MODE && id === "private_channels"
       && new URLSearchParams(window.location.search).get("create") !== "1") {
-    window.location.href = "/chats";
+    (window.top || window).location.href = "/chats";
     return;
   }
   saveParamValues();
@@ -371,7 +377,16 @@ let sessionWallet = "";
 function authHeaders(extra) { const key = sessionActive ? "" : apiKey(); return { "x-ownerz-csrf": "1", ...(key ? { authorization: "Bearer " + key } : {}), ...(extra || {}) }; }
 function sameWallet(a, b) { try { return Boolean(a && b) && BigInt(a) === BigInt(b); } catch { return false; } }
 async function fetchJson(url, options) {
-  const response = await fetch(url, { ...options, headers: { ...authHeaders(), ...(options?.headers || {}) } });
+  const { timeoutMs, ...fetchOptions } = options || {};
+  const controller = timeoutMs ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  let response;
+  try {
+    response = await fetch(url, { ...fetchOptions, ...(controller ? { signal: controller.signal } : {}), headers: { ...authHeaders(), ...(fetchOptions.headers || {}) } });
+  } catch (error) {
+    if (controller?.signal.aborted) throw new Error("Request timed out. Check your connection and retry.");
+    throw error;
+  } finally { if (timer) clearTimeout(timer); }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.detail || data.title || ("Request failed (" + response.status + ")"));
   return data;
@@ -416,9 +431,13 @@ async function loadMemoryWarnings() {
     host.append(box);
   } catch { host.hidden = true; }
 }
+let refreshBalanceSeq = 0;
 async function refreshBalance() {
+  const seq = ++refreshBalanceSeq;
+  let sessionError = null;
   try {
-    const sess = await fetchJson("/api/session", { cache: "no-store", headers: { authorization: "" } });
+    const sess = await fetchJson("/api/session", { cache: "no-store", timeoutMs: 8000, headers: { authorization: "" } });
+    if (seq !== refreshBalanceSeq) return knownBalance;
     if (sess.authenticated) {
       sessionActive = true; sessionWallet = sess.wallet_address || "";
       $("#disconnectWallet").hidden = false;
@@ -426,15 +445,24 @@ async function refreshBalance() {
       const viewNet = (() => { try { return localStorage.getItem("ownerz_network_view") === "mainnet" ? "starknet-mainnet" : "starknet-sepolia"; } catch { return "starknet-sepolia"; } })();
       const viewBal = sess.balances?.[viewNet]?.available_credits ?? sess.available_credits;
       $("#accountStatus").textContent = "Connected " + String(sessionWallet).slice(0, 10) + "… · " + viewBal + " credits on " + (viewNet === "starknet-mainnet" ? "mainnet" : "Sepolia testnet") + " (100 ≈ ~USD 1 estimated).";
-      window.dispatchEvent(new Event("ownerz:session"));
-      knownBalance = viewBal; loadMemoryWarnings(); refreshQuoteGateNote(); return viewBal;
+      knownBalance = viewBal;
+      window.dispatchEvent(new CustomEvent("ownerz:session", { detail: { source: "app-workspace" } }));
+      window.dispatchEvent(new CustomEvent("ownerz:balance", { detail: { source: "app-workspace" } }));
+      loadMemoryWarnings(); refreshQuoteGateNote(); return viewBal;
     }
-  } catch {}
+  } catch (error) { sessionError = error; }
+  if (seq !== refreshBalanceSeq) return knownBalance;
   sessionActive = false; sessionWallet = "";
   const key = apiKey();
-  if (!key) { $("#accountStatus").textContent = "Not connected. Connect wallet or paste an API key. Local tools need no account."; return null; }
+  if (!key) {
+    $("#accountStatus").textContent = sessionError
+      ? "Session check unavailable (" + sessionError.message + "). Local tools still work; use Refresh balance to retry."
+      : "Not connected. Connect wallet or paste an API key. Local tools need no account.";
+    refreshQuoteGateNote();
+    return null;
+  }
   try {
-    const data = await fetchJson("/api/balance", {});
+    const data = await fetchJson("/api/balance", { timeoutMs: 8000 });
     $("#disconnectWallet").hidden = false;
     $("#accountStatus").textContent = "API key connected (tab only) · " + data.available_credits + " credits (100 ≈ ~USD 1 estimated).";
     knownBalance = data.available_credits; loadMemoryWarnings(); refreshQuoteGateNote(); return data.available_credits;
@@ -750,7 +778,12 @@ async function ownerzConnectReadyMobile(mod, setStatusText) {
 let appWallets = [];
 let walletModulesPromise = null;
 function loadWalletModules() {
-  if (!walletModulesPromise) walletModulesPromise = import("/assets/wallet.js?v=0.32.1");
+  if (!walletModulesPromise) {
+    walletModulesPromise = Promise.race([
+      import("/assets/wallet.js?v=0.32.1"),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("Wallet detection timed out")), 8000)),
+    ]).catch((error) => { walletModulesPromise = null; throw error; });
+  }
   return walletModulesPromise;
 }
 async function refreshAppWallets() {
@@ -912,6 +945,14 @@ $("#useKey").addEventListener("click", () => {
   refreshBalance();
 });
 refreshBalance();
+window.addEventListener("ownerz:session", (event) => {
+  if (event?.detail?.source !== "app-workspace") refreshBalance();
+});
+window.addEventListener("ownerz:balance", (event) => {
+  if (event?.detail?.source !== "app-workspace") refreshBalance();
+});
+window.addEventListener("focus", () => refreshBalance());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshBalance(); });
 
 
 const PB_EVM_CHAIN_IDS = { 84532: "Base Sepolia", 11155111: "Ethereum Sepolia", 8453: "Base", 1: "Ethereum" };
@@ -3124,4 +3165,3 @@ if (SEASON_MODE) {
     if (code) code.value = ref.slice(0, 64);
   }
 }
-</script>

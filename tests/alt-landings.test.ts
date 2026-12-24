@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ALT_LANDING_NAMES, altLandingPage } from "../src/alt-landings";
 import { webCatalog } from "../src/app-catalog";
 import { appPage } from "../src/app-page";
+import { toolPath } from "../src/tool-routes";
 import {
   developersPage,
   pricingPage,
@@ -56,7 +57,7 @@ describe("landing alternatives", () => {
       expect(html).toContain(`${catalog.length}`);
       // Every live tool is present and deep-links into the app popup.
       for (const tool of catalog) {
-        expect(html).toContain(`/app?tool=${tool.id}`);
+        expect(html).toContain(toolPath(tool.id));
       }
       // Switcher reaches every alternative plus production.
       for (let alt = 1; alt <= 6; alt++) expect(html).toContain(`href="/alt${alt}"`);
@@ -81,7 +82,7 @@ describe("Catalog promoted to home", () => {
     // Cards render client-side from embedded JSON (137 tools); every
     // catalog id must be present in that payload.
     for (const tool of catalog) expect(html).toContain(`"id":"${tool.id}"`);
-    expect(html).toContain("/app?tool=");
+    expect(html).toContain("/?tool=");
     // Wallet, trial, top-up and intro functionality stays on the home.
     for (const id of ["walletSelect", "connect", "trial", "topup", "privateTopup", "keyBox"]) {
       expect(html).toContain(`id="${id}"`);

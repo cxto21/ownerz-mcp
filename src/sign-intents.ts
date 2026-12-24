@@ -100,7 +100,7 @@ export function validateSignIntentInput(input: Record<string, unknown>): Require
         : "Open a dispute for your marketplace order on Starknet Sepolia before the dispute deadline";
   }
   else if (action === "privacy_bridge") {
-    targetPath = `/app?tool=privacy_bridge${amount ? `&amount=${amount}` : ""}`;
+    targetPath = `/?tool=privacy_bridge${amount ? `&amount=${amount}` : ""}`;
     if (amount) amountLabel = `${amount} USDC (exact fees shown before signing)`;
   }
   if (mode && action !== "topup") amountLabel += ` · ${mode}`;

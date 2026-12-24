@@ -8,7 +8,7 @@
   var MAX_TILES = 10, MAX_MSGS = 100;
   var $ = function (s) { return document.querySelector(s); };
   var demo = new URLSearchParams(location.search).get("demo") === "1";
-  var roomId = window.__TRADE_ROOM_ID__ || (location.pathname.match(/^\\/trade\\/(trade_[A-Za-z0-9_-]{16,64})/) || [])[1] || "";
+  var roomId = window.__TRADE_ROOM_ID__ || (location.pathname.match(/^\/trade\/(trade_[A-Za-z0-9_-]{16,64})/) || [])[1] || "";
   var secret = (location.hash.match(/#k=([A-Za-z0-9_-]{16,128})/) || [])[1] || "";
   var room = null, busy = false, lastMsgId = "", seenMsg = {}, pollTimer = null;
   var sessionWallet = "", sessionNetwork = "", editingId = "";
@@ -314,7 +314,7 @@
       try {
         var url = new URL(value);
         if (url.origin !== location.origin) throw new Error("That link is not an Ownerz trade link.");
-        id = (url.pathname.match(/^\\/trade\\/(trade_[A-Za-z0-9_-]{16,64})/) || [])[1] || "";
+        id = (url.pathname.match(/^\/trade\/(trade_[A-Za-z0-9_-]{16,64})/) || [])[1] || "";
         key = (url.hash.match(/#k=([A-Za-z0-9_-]{16,128})/) || [])[1] || "";
       } catch (e) {
         if (e && /not an Ownerz/.test(e.message)) throw e;

@@ -1,7 +1,18 @@
 # Changelog
 
+## v0.33.1 - 2026-12-24
+
+- Fixed the catalog workspace client: removed a stray closing script tag and a broken trade-room regex left by KV extraction, defined the missing DOM helper, and made session/balance rendering independent from wallet detection with timeouts and retryable error states.
+- Home is now the canonical catalog. Modal tools open in the home overlay workspace, focused tools keep their routes, and /app is a legacy alias preserving tool, filter, returnTo and other deep-link parameters. Added the /image-crop-online SEO alias and a shared tool-route map audited across all 137 catalog tools.
+
 One entry per release. Tag `vX.Y.Z` must equal `package.json`
 version (`npm run check:version`). See `docs/devops.md`.
+
+## v0.33.0 - 2026-12-24
+- Added: Ownerz Platform + Connect (Starknet Sepolia testnet only). Third-party products register against a developer account (publishable key origin-bound, secret key shown once and stored only as SHA-512 hash + prefix), hosted PKCE authorization at `/connect/authorize` issuing short-lived scoped spend-capped sessions with opaque per-product subjects, idempotent platform billing (developer/user/hybrid, daily caps, never a mainnet balance in this phase), namespaced encrypted storage priced size x time, entitlements, private-channel/payment-request/paid-unlock primitives, and HMAC-SHA-512 signed webhooks. Health: `GET /api/platform/health`. SDK packages `packages/ownerz-sdk`, `ownerz-browser`, `ownerz-miniapp`; docs in `docs/platform/`, examples in `examples/`.
+- Changed: PDF text extraction (pdf_to_text/pdf_to_markdown) runs in the internal `ownerz-pdf` Worker via the `PDF_SERVICE` service binding (no public route, workers.dev disabled); the unpdf/pdf.js parser no longer ships in the main Worker bundle (bundle alias stub, local/tests load the real parser). Same caps, errors and pricing.
+- Migrations: `0061_platform_connect.sql` (applied to production D1 before deploy; additive `platform_*` tables/indexes only).
+- Deploy: main Worker version 97c37801-ac05-494c-b817-846aa342bda2 promoted 100% (61 bindings incl. 8 secrets preserved, `PLATFORM_ENABLED=true`, `PDF_SERVICE` added); BASTION portal Ownerz channel deployed in demo/testnet unconfigured mode.
 
 ## v0.32.99 - 2026-12-24
 - Changed: sidebar/mobile drawer trimmed. Media Studio, Secret Vault and Blind Relay removed from the shared sidebar only; their routes, catalog cards, SEO landings, MCP tools, direct links and My edits stay live and unchanged. Core workspace navigation stays: Catalog, Private agent, Private chats, Project Memory, Expiry Center, Marketplace, Trade room, Season 1, Agents, Tools, Free tools, Pricing, Developers, Status, Support.

@@ -35,7 +35,8 @@ import { redactSecrets } from "./secret-redaction";
 import { claimReferral, confirmTelegramLink, createTelegramLinkCode, recordShareClick, seasonHistory, seasonStatus, submitSocialProof, telegramGate, telegramSetupStatus, telegramWebhook, setupTelegramWebhook } from "./season";
 import { a2aMessageSend, agentDetail, agentsPage, listAgents, ownerzAgentCard, ownerzRegistrationFile, type AgentNetwork } from "./agents-explorer";
 import { listTools, toolDetail, toolsPage } from "./tools-explorer";
-import { robotsTxt, seoLandingPage, seoTools, sitemapXml } from "./seo-landings";
+import { robotsTxt, seoLandingPage, seoTools, sitemapXml, SEO_SLUG_ALIASES } from "./seo-landings";
+import { toolPath } from "./tool-routes";
 import { externalToolDetail, listExternalTools } from "./external-tools";
 import { consumeToolPaymentAccess, createToolPaymentQuote, verifyToolPayment } from "./external-tool-payments";
 import { completeSignIntent, createSignIntent, getSignIntent, signIntentPage } from "./sign-intents";
@@ -67,10 +68,12 @@ import { dispatchOpsAlert, operationalStatus, reconciliationReport, recordEscrow
 import { getNetworkBalance } from "./balances";
 import { setOperationalBlock } from "./security";
 import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
+import { mountPlatform } from "./platform";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.32.99";
+const VERSION = "0.33.1";
 const app = new Hono<{ Bindings: Env }>();
+mountPlatform(app);
 
 async function guard(env: Env, operation: Operation, request: Request, auth?: AuthContext | null) {
   const requestId = request.headers.get("x-request-id") ?? undefined;
@@ -231,27 +234,32 @@ app.get("/preview-orbital", (c) => c.redirect("/", 302));
 app.get("/preview-scroll", (c) => c.redirect("/", 302));
 app.get("/app", (c) => {
   const url = new URL(c.req.url);
-  if (url.searchParams.get("tool") === "season_1") {
+  const tool = url.searchParams.get("tool") || "";
+  // Home is the canonical catalog. /app remains a legacy alias, except
+  // embed=1 which serves the workspace iframe used by the home overlay.
+  if (url.searchParams.get("embed") === "1") return c.html(appPage(url.origin, true));
+  if (tool === "season_1") {
     const ref = url.searchParams.get("ref");
     return c.redirect(ref ? `/season-1?ref=${encodeURIComponent(ref)}` : "/season-1", 302);
   }
-  // Conversational workspaces live on their own subroutes now; old
-  // catalog-popup deep links redirect there. Channel creation keeps the
-  // quote-gated catalog form via ?create=1.
-  if (url.searchParams.get("tool") === "private_agent") {
+  if (tool === "private_agent") {
     const session = url.searchParams.get("s");
     return c.redirect(session ? `/agent?s=${encodeURIComponent(session)}` : "/agent", 302);
   }
-  if (url.searchParams.get("tool") === "trade_room") {
-    return c.redirect("/trade", 302);
+  if (tool && tool !== "private_channels") {
+    const target = toolPath(tool);
+    // Preserve deep-link parameters (amount, returnTo, filter, ref...)
+    // on modal/focused destinations without duplicating tool itself.
+    const dest = new URL(target, url.origin);
+    for (const [key, value] of url.searchParams) {
+      if (key !== "tool" && key !== "embed" && !dest.searchParams.has(key)) dest.searchParams.append(key, value);
+    }
+    return c.redirect(dest.pathname + dest.search + dest.hash, 302);
   }
-  if (url.searchParams.get("tool") === "project_memory") {
-    return c.redirect("/projects", 302);
-  }
-  if (url.searchParams.get("tool") === "private_channels" && url.searchParams.get("create") !== "1") {
-    return c.redirect("/chats", 302);
-  }
-  return c.html(appPage(url.origin));
+  const dest = new URL("/", url.origin);
+  for (const [key, value] of url.searchParams) if (key !== "embed") dest.searchParams.append(key, value);
+  dest.hash = "catalog";
+  return c.redirect(dest.pathname + dest.search + dest.hash, 302);
 });
 app.get("/agent", (c) => c.html(agentPage(new URL(c.req.url).origin)));
 app.get("/private-agent", (c) => c.redirect("/agent", 302));
@@ -571,6 +579,7 @@ app.get("/ownerz-season-1", (c) => c.redirect("/season-1", 302));
 app.get("/free-tools", (c) => c.redirect("/?filter=free#catalog", 301));
 app.get("/sitemap.xml", (c) => c.text(sitemapXml(new URL(c.req.url).origin), 200, { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" }));
 app.get("/robots.txt", (c) => c.text(robotsTxt(new URL(c.req.url).origin), 200, { "cache-control": "public, max-age=3600" }));
+for (const [alias, slug] of Object.entries(SEO_SLUG_ALIASES)) app.get(`/${alias}`, (c) => c.redirect(`/${slug}`, 301));
 for (const t of seoTools()) app.get(`/${t.slug}`, (c) => c.html(seoLandingPage(new URL(c.req.url).origin, t.slug) ?? "Not found"));
 // Starknet ERC-8004 explorer preview: read-only registry reads, bounded
 // pagination, no registration or payment on this surface.

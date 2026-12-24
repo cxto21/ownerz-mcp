@@ -7,6 +7,7 @@
 // and scalable as tools keep growing. Nothing here replaces the home
 // page until a direction is approved.
 import { webCatalog } from "./app-catalog";
+import { toolPath } from "./tool-routes";
 import { NAVBAR_CSS, footerHtml, navbarHtml } from "./navbar";
 import { siteHeadHtml } from "./site-meta";
 
@@ -73,7 +74,7 @@ function toolCard(tool: AltTool, variant: string): string {
       .toLowerCase()
       .slice(0, 1024),
   );
-  return `<a class="tool tool-${safeVariant}" href="/app?tool=${encodeURIComponent(tool.id)}" data-tool data-family="${esc(tool.family)}" data-search="${search}">
+  return `<a class="tool tool-${safeVariant}" href="${toolPath(tool.id)}" data-tool data-family="${esc(tool.family)}" data-search="${search}">
     <span class="tool-top"><span class="tool-family">${esc(familyLabel(tool.family))}</span><span class="tool-price">${esc(tool.priceLabel ?? "Free (~$0)")}</span></span>
     <strong>${esc(tool.title)}</strong>
     <span class="tool-desc">${shortDescriptionHtml(tool)}</span>
@@ -234,7 +235,7 @@ function heroCopy(tools: AltTool[], families: [string, AltTool[]][]): string {
   return `<p class="tag">// Private tool registry</p>
   <h1>Private tools for agents.</h1>
   <p class="lede">One growing catalog for people and their agents: sensitive files, private payments, encrypted channels, credentials and memory. Quote before charge, signed receipts, PQC-ready by layer.</p>
-  <div class="cta"><a class="primary" href="/app">Open the catalog</a><a class="ghost" href="/developers">Connect MCP</a></div>
+  <div class="cta"><a class="primary" href="/#catalog">Open the catalog</a><a class="ghost" href="/developers">Connect MCP</a></div>
   <div class="stats">
     <div class="stat glass"><b>${tools.length}</b><span>Tools live</span></div>
     <div class="stat glass"><b>${families.length}</b><span>Families</span></div>
@@ -262,7 +263,7 @@ function bodyFor(
       <img src="/assets/ownerz_logotype.webp" alt="Ownerz">
       <p class="tag">// Command Deck</p><h1>Private tools for agents.</h1>
       <p>${tools.length} tools across ${families.length} families. Pick a family, search, run.</p>
-      <div class="cta"><a class="primary" href="/app">Open app</a><a class="ghost" href="/developers">MCP</a></div>
+      <div class="cta"><a class="primary" href="/#catalog">Open catalog</a><a class="ghost" href="/developers">MCP</a></div>
       ${controls}</aside>
       <section class="rows" aria-label="Tool catalog">${tools.map((t) => toolCard(t, "row")).join("")}
       <button type="button" class="more" data-more>Show all ${tools.length} tools</button></section></div>`;
@@ -309,7 +310,7 @@ function bodyFor(
     <img src="/assets/ownerz_logotype.webp" alt="Ownerz">
     <p class="tag">// Minimal Gallery</p><h1>Private tools for agents.</h1>
     <p class="lede">A quiet gallery of a loud catalog: ${tools.length} tools, grouped by family, searchable in one line.</p>
-    <div class="cta"><a class="primary" href="/app">Open the catalog</a><a class="ghost" href="/pricing">Pricing</a></div>
+    <div class="cta"><a class="primary" href="/#catalog">Open the catalog</a><a class="ghost" href="/pricing">Pricing</a></div>
     <div class="stats"><div class="stat glass"><b>${tools.length}</b><span>Tools</span></div>
     <div class="stat glass"><b>${families.length}</b><span>Families</span></div>
     <div class="stat glass"><b>PQC</b><span>Ready by layer</span></div></div></section>

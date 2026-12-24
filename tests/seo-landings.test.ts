@@ -7,7 +7,7 @@ describe("seo landings", () => {
     const h = seoLandingPage(O, "convert-mp4-to-mp3")!;
     expect(h).toContain("<h1>Convert MP4 to MP3 online, free</h1>");
     expect(h).toContain(`rel="canonical" href="${O}/convert-mp4-to-mp3"`);
-    expect(h).toContain("FAQPage"); expect(h).toContain("/app?tool=mp4_to_mp3");
+    expect(h).toContain("FAQPage"); expect(h).toContain("/?tool=mp4_to_mp3#catalog");
     expect(h).toContain("No payment and no sign-in");
   });
   it("paid tool landing is indexable but execution gated", () => {

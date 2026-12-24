@@ -29,7 +29,7 @@ describe("/agent and /chats subroutes", () => {
     const html = chatsPage(ORIGIN);
     expect(html).toContain("Your private chats.");
     expect(html).toContain("/api/private-channels");
-    expect(html).toContain("/app?tool=private_channels&amp;create=1");
+    expect(html).toContain("/?tool=private_channels&amp;create=1#catalog");
     expect(html).toContain('id="chatLink"');
     expect(html).toContain("ownerz_channel_links_v1");
     expect(html).toContain("Wallet recovery");
@@ -54,16 +54,16 @@ describe("/agent and /chats subroutes", () => {
   it("routes exist and old popup deep links redirect", () => {
     expect(index).toContain('app.get("/agent"');
     expect(index).toContain('app.get("/chats"');
-    expect(index).toContain('url.searchParams.get("tool") === "private_agent"');
+    expect(index).toContain('tool === "private_agent"');
     expect(index).toContain("/agent?s=${encodeURIComponent(session)}");
-    expect(index).toContain('url.searchParams.get("create") !== "1"');
-    expect(index).toContain('return c.redirect("/chats", 302)');
+    expect(index).toContain('tool !== "private_channels"');
+    expect(index).toContain('toolPath(tool)');
     expect(index).toContain('app.get("/private-agent"');
     expect(index).toContain('app.get("/private-chats"');
   });
 
   it("catalog cards open the subroutes, not the popup", () => {
-    expect(appPage).toContain('id === "private_agent") { window.location.href = "/agent"; return; }');
-    expect(appPage).toContain('window.location.href = "/chats";');
+    expect(appPage).toContain('id === "private_agent") { (window.top || window).location.href = "/agent"; return; }');
+    expect(appPage).toContain('(window.top || window).location.href = "/chats";');
   });
 });

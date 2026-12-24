@@ -1,3 +1,4 @@
+import { toolPath } from "./tool-routes";
 // Tool discovery core: ERC-8257-equivalent search over Ownerz tool
 // manifests. Honest scope: ERC-8257 is an EVM draft; no Starknet
 // ERC-8257 registry was found as of 2026-12-22, so Ownerz deployed
@@ -66,7 +67,7 @@ export function toolEntry(tool: ToolManifest, origin: string): ToolDiscoveryEntr
     provider: tool.provider,
     manifestUrl: `${origin}/.well-known/ai-tool/${slug}.json`,
     endpoint: local ? "local://ownerz-private-brain" : `${origin}/api/tools/${tool.id}`,
-    appUrl: `${origin}/app?tool=${tool.id}`,
+    appUrl: `${origin}${toolPath(tool.id)}`,
     access: local ? "local, bring your own vault" : tool.networks?.length === 1 && tool.networks[0] === "starknet-mainnet" ? "mainnet only, prepaid mainnet credits (top up on mainnet; trial credits are Sepolia-only)" : tool.mainnet_only_modes?.length ? "own Lumo key on Sepolia or mainnet, or Ownerz-key mainnet credits when configured" : tool.baseCredits === 0 ? "free, daily caps" : "prepaid credits, quote before charge",
     registrationStatus: TOOL_DISCOVERY_STANDARD.registrationStatus,
     marginal_cost: tool.marginal_cost ?? null,

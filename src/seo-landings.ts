@@ -1,5 +1,5 @@
 import { webCatalog } from "./app-catalog";
-import { EVERYDAY_TOOL_IDS } from "./everyday-definitions";
+import { toolPath } from "./tool-routes";
 import { siteHeadHtml } from "./site-meta";
 import { navbarHtml, footerHtml, NAVBAR_CSS } from "./navbar";
 
@@ -91,7 +91,6 @@ export const RESERVED_SEO_SLUGS = new Set([
   "preview-orbital", "preview-scroll", "season-1", "season", "ownerz-season-1",
   "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats", "media-studio", "expiring", "renewals", "everyday", "b", "p", "f", "book",
 ]);
-const MEDIA_TOOL_IDS = new Set(["image_filter","image_crop","image_resize_compress","image_convert","image_watermark","image_blur_region","audio_effects","audio_trim","audio_normalize","audio_convert_wav","video_trim","video_mute","video_speed","video_poster","video_extract_audio","video_resize_compress"]);
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "tool";
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 export function seoTools() {
@@ -137,7 +136,7 @@ function faq(t: ReturnType<typeof seoTools>[number]) {
 }
 const CSS = `*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:#eef3ff;background:#02040a url(/assets/ownerz_cosmic_background.png?v=0.32.25) center/cover fixed}main{max-width:880px;margin:0 auto;padding:28px 18px 10px}h1{font-size:clamp(30px,6vw,52px);line-height:1.05;margin:26px 0 12px}.lead{font-size:18px;line-height:1.6;color:#d2ddf7}.cta{display:inline-block;margin:18px 0;padding:15px 26px;border-radius:2px;background:linear-gradient(145deg,#99b0ff,#99b0ff);color:#050812;font-weight:800;text-decoration:none}.card{background:rgba(10,16,48,.62);border:1px solid rgba(112,145,255,.35);border-radius:2px;padding:18px;margin:14px 0;backdrop-filter:blur(12px)}a{color:#99b0ff}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.grid a{text-decoration:none;color:#eef3ff}.muted{color:#a9b6d9}`;
 function shell(origin: string, path: string, title: string, desc: string, body: string, jsonLd: unknown) {
-  return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: title, description: desc, origin, path })}<script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll("<", "\\u003c")}</script><style>${NAVBAR_CSS}${CSS}</style></head><body><main>${navbarHtml("/app")}${body}</main>${footerHtml()}</body></html>`;
+  return `<!doctype html><html lang="en"><head>${siteHeadHtml({ page: title, description: desc, origin, path })}<script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll("<", "\\u003c")}</script><style>${NAVBAR_CSS}${CSS}</style></head><body><main>${navbarHtml("/#catalog")}${body}</main>${footerHtml()}</body></html>`;
 }
 export function seoLandingPage(origin: string, slug: string): string | null {
   const t = seoToolBySlug(slug); if (!t) return null;
@@ -148,7 +147,7 @@ export function seoLandingPage(origin: string, slug: string): string | null {
   const body = `<nav aria-label="Breadcrumb"><a href="/">Ownerz</a> / <a href="/#catalog">Tools</a> / ${esc(t.title)}</nav>
 <h1>${esc(t.h1)}</h1><p class="lead">${esc(t.description)}</p>
 <p><strong>${esc(priceText(t))}</strong></p>
-<a class="cta" href="${t.id === "expiry_center" ? "/expiring" : t.id === "media_studio" ? "/media-studio" : MEDIA_TOOL_IDS.has(t.id) ? `/media-studio?tool=${t.id}` : EVERYDAY_TOOL_IDS.includes(t.id) ? `/everyday/${t.id}` : `/app?tool=${t.id}`}">Use ${esc(t.title)} now</a>
+<a class="cta" href="${toolPath(t.id)}">Use ${esc(t.title)} now</a>
 <section class="card"><h2>How it works</h2><ol><li>Open the tool — it loads ready to use, no install.</li><li>Add your input. Limits and privacy are stated on the tool before you run it.</li><li>Run it and download or copy the result. ${isMainnetOnly(t) ? "Hosted execution is mainnet only: switch the network selector to mainnet, top up mainnet credits, and confirm the exact quote before any charge; Sepolia quotes are rejected with no charge." : isFree(t) ? (t.execution === "local" ? "It is free and local; no sign-in or payment step." : "It is free; wallet sign-in only, no payment step.") : "Sign in with your wallet and confirm the exact credit quote before any charge."}</li></ol>
 <p class="muted">Execution: ${esc(t.execution)} · Privacy: ${esc(t.privacyLevel)} · Provider: ${esc(t.provider)} · Retention: ${esc(t.retention)} · Marginal cost: ${esc(String(t.marginal_cost ?? ""))} · Networks: ${esc((t.networks ?? []).join(", "))}</p></section>
 <section class="card"><h2>Frequently asked questions</h2>${faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</section>
@@ -161,9 +160,11 @@ ${related.length ? `<section><h2>Related tools</h2><div class="grid">${related.m
   return shell(origin, path, t.h1, desc, body, jsonLd);
 }
 export function sitemapXml(origin: string) {
-  const paths = ["/", "/app", "/season-1", "/tools", "/agents", "/pricing", "/developers", "/support", ...seoTools().map((t) => `/${t.slug}`)];
+  const paths = ["/", "/season-1", "/tools", "/agents", "/pricing", "/developers", "/support", ...seoTools().map((t) => `/${t.slug}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${esc(origin + p)}</loc></url>`).join("")}</urlset>`;
 }
 export function robotsTxt(origin: string) {
   return `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /pay/\nDisallow: /claim/\nDisallow: /unlock/\nDisallow: /channel/\nDisallow: /oauth/\nDisallow: /alt\nSitemap: ${origin}/sitemap.xml\n`;
 }
+
+export const SEO_SLUG_ALIASES: Record<string,string> = { "image-crop-online": "crop-image-online" };

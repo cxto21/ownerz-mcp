@@ -275,7 +275,7 @@ export function chatsPage(origin: string): string {
 </section>
 <div class="toolbar">
   <input id="chatSearch" type="search" placeholder="Search your channels…" aria-label="Search your channels" autocomplete="off">
-  <a class="btn" href="/app?tool=private_channels&amp;create=1">New private chat</a>
+  <a class="btn" href="/?tool=private_channels&amp;create=1#catalog">New private chat</a>
 </div>
 <section class="panel" style="margin-bottom:16px" aria-label="Wallet recovery">
   <h2>Wallet recovery</h2>

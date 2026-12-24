@@ -169,6 +169,6 @@ describe("Media Studio surface", () => {
     expect(html).toContain("Watermark text");
     expect(html).toContain("Blur region X %");
     expect(html).toContain("no face detection");
-    expect(html).toContain("/app?tool=clean_metadata");
+    expect(html).toContain("/?tool=clean_metadata#catalog");
   });
 });

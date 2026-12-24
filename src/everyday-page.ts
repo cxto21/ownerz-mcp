@@ -75,7 +75,7 @@ export function everydayToolPage(toolId: string): string {
     <h1>${esc(tool.title)}</h1>
     <p>${esc(tool.description)}</p>
     ${tool.kind === "gated" ? `<p class="status">This tool is gated honestly. No fake result will be produced.</p>
-      <p><a href="/app?filter=free#catalog">Browse live free tools</a></p>` : `
+      <p><a href="/?filter=free#catalog">Browse live free tools</a></p>` : `
     ${fileInput}
     <div class="grid">${options}</div>
     ${tool.id === "pdf_sign_fill" ? `<label>Draw signature (optional)<canvas id="sigCanvas" width="640" height="180" style="width:100%;background:#fff;border:1px solid #334"></canvas></label>
@@ -95,7 +95,7 @@ export function everydayToolPage(toolId: string): string {
     </div>
     <video id="preview" controls playsinline style="max-width:100%;display:none"></video>
     `}
-    <p class="small"><a href="/app#catalog">All tools</a> · <a href="/expiring">Expiry Center</a> · <a href="/media-studio">My edits</a></p>
+    <p class="small"><a href="/#catalog">All tools</a> · <a href="/expiring">Expiry Center</a> · <a href="/media-studio">My edits</a></p>
   </main>
   <style>
     .everyday .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
@@ -105,6 +105,6 @@ export function everydayToolPage(toolId: string): string {
     @media(max-width:640px){.everyday .grid{grid-template-columns:1fr}}
   </style>
   <script>window.__EVERYDAY_TOOL__=${JSON.stringify(tool.id)};</script>
-  <script src="/assets/everyday.js?v=0.32.97"></script>`;
-  return pageShell(tool.title, "/app", body);
+  <script src="/assets/everyday.js?v=0.33.1"></script>`;
+  return pageShell(tool.title, "/#catalog", body);
 }
