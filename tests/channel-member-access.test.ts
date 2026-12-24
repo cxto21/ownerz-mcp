@@ -165,16 +165,22 @@ describe("per-member revocable channel access", () => {
     }) as any;
     expect(claim.member.status).toBe("pending_approval");
     expect(claim.member.identity_label).toContain("unverified");
-    // Bob cannot take confusable name.
-    await expect(acceptChannelMemberInvite(env, bob, channelId, {
-      credential, identity_mode: "anonymous_alias", display_name: "A1ice",
-    })).rejects.toMatchObject({ code: "display_name_taken" });
-    expect(displayNameKey("A1ice")).toBe(displayNameKey("Alice"));
-    // Bob wallet pseudonym claim.
+    // Names may repeat/confuse: Bob's confusable alias is allowed and
+    // reaches the owner with a similar-name warning, not a hard block.
+    // Identity beside the name (fingerprint/unverified) distinguishes.
     const bobClaim = await acceptChannelMemberInvite(env, bob, channelId, {
-      credential, identity_mode: "wallet_pseudonym",
+      credential, identity_mode: "anonymous_alias", display_name: "A1ice",
     }) as any;
-    expect(bobClaim.member.identity_label).toContain("Wallet pseudonym");
+    expect(bobClaim.member.status).toBe("pending_approval");
+    expect(bobClaim.similar_name_warnings.length).toBeGreaterThan(0);
+    expect(displayNameKey("A1ice")).toBe(displayNameKey("Alice"));
+    // Hard blocks only: @handle shape and reserved owner/admin labels.
+    await expect(acceptChannelMemberInvite(env, reader, channelId, {
+      credential, identity_mode: "anonymous_alias", display_name: "@alice",
+    })).rejects.toMatchObject({ code: "invalid_display_name" });
+    await expect(acceptChannelMemberInvite(env, reader, channelId, {
+      credential, identity_mode: "anonymous_alias", display_name: "Admin",
+    })).rejects.toMatchObject({ code: "invalid_display_name" });
     // Pending cannot enter.
     await expect(enterChannelAsMember(env, alice, channelId, "https://ownerz.example"))
       .rejects.toMatchObject({ code: "channel_access_denied" });
