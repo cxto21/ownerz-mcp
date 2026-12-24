@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.33.8 - 2026-12-24
+
+- Fixed: tiny-screen navbar. At 480px and below the squeezed full logotype is replaced by the original butterfly mark alone, larger and crisp (42px from the 192px favicon asset, 40px at 340px and below) in a compact 54px bar; burger, gift, Connect and the credits pill keep 44px tap targets with no overlap or horizontal overflow at 320/360/390/430px. Larger screens keep the full logotype unchanged.
+
 ## v0.33.7 - 2026-12-24
 
 - Fixed: Media Studio Export photo now downloads the edited file immediately (PNG/JPEG/WebP with filters, crop and resize applied) instead of only setting an internal result behind a separate Download button. The button shows Exporting state, errors are reported in place, the filename follows the real encoded type when a browser cannot encode the requested format (Safari WebP), and the download anchor/object URL survive mobile Safari/Chrome. Save-unlock agent edit tasks still return via Save encrypted, not as a download.
