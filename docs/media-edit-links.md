@@ -61,3 +61,13 @@ the signed-in account on the selected network, paginated 10 at a time:
   size, SHA-256, unlock link when saved), capped at 20, removable per
   item or cleared at once. No media or thumbnails are stored or
   uploaded for the local list.
+
+## Individual media tools
+
+Catalog cards and SEO routes for image_filter, image_crop, image_resize_compress, image_convert, image_watermark, image_blur_region (manual region, no face detection), audio_effects, audio_trim, audio_normalize, audio_convert_wav, video_trim, video_mute, video_speed, video_poster, video_extract_audio, video_resize_compress open the shared Media Studio
+engine at `/media-studio?tool=<id>` with a focused preset; there are no
+duplicated editors. Agent edit-link presets accept the matching
+`operation` values plus `quality`, `watermark_text`, blur-region
+percents, `video_width`, and `video_bitrate_kbps`, all allowlisted and
+kind-checked. Metadata removal without re-encoding is the existing
+`clean_metadata` tool, linked from My edits; it is not duplicated.
