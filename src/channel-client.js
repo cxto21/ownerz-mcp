@@ -57,6 +57,12 @@ if (removeSavedLinkBtn) removeSavedLinkBtn.addEventListener("click", async () =>
     : "No cached link for this account in this browser.";
 });
 let accessToken = "", memberId = "", memberToken = "", messageKey = null, lastSeen = 0, cryptoVersion = 2;
+// Personal member session (tab memory only): seat token + epoch set
+// by channel-member-client after wallet entry; epoch secret rides
+// the #k= fragment locally like legacy, never sent to the server.
+let memberSession = null;
+try { memberSession = JSON.parse(sessionStorage.getItem("ownerz-member-" + CHANNEL_ID) || "null"); } catch {}
+const memberMode = Boolean(memberSession && memberSession.member_id && memberSession.member_token);
 let replyTo = null, threadFilter = null, channelPqc = null, channelPqcLoading = null;
 async function loadChannelPqc(){
   if (channelPqc) return channelPqc;
@@ -129,7 +135,9 @@ async function api(path, body){
 // overwrite an action result or error the user still needs to see.
 function showNotice(text){ const el = $("#notice"); el.textContent = text; el.style.display = "block"; }
 function clearNotice(){ const el = $("#notice"); el.textContent = ""; el.style.display = "none"; }
-function memberBody(extra){ return { access_token: accessToken, member_id: memberId, member_token: memberToken, ...(extra || {}) }; }
+function memberBody(extra){ return memberMode
+  ? { access_mode: "member", epoch: memberSession.epoch, member_id: memberId, member_token: memberToken, ...(extra || {}) }
+  : { access_token: accessToken, member_id: memberId, member_token: memberToken, ...(extra || {}) }; }
 async function postPlain(plain){
   const sealed = await encryptJson({ alias: $("#alias").value.trim() || "guest", ts: Date.now(), ...plain });
   await api("/api/channels/" + CHANNEL_ID + "/messages",
@@ -188,7 +196,15 @@ function renderPlain(plain, mine, meta){
   if (meta.message_id) div.dataset.messageId = meta.message_id;
   if (meta.parent_message_id) div.dataset.parentId = meta.parent_message_id;
   const head = document.createElement("div"); head.className = "alias";
-  if (meta.sender_username) {
+  if (meta.sender_display_name || meta.sender_identity_label) {
+    const name = document.createElement("span");
+    name.textContent = meta.sender_display_name || meta.sender_username || "member";
+    head.appendChild(name);
+    const tag = document.createElement("span");
+    tag.className = meta.sender_identity_mode === "verified_username" ? "verified-badge" : "anon-tag";
+    tag.textContent = meta.sender_identity_label || "";
+    head.appendChild(tag);
+  } else if (meta.sender_username) {
     // Server-verified identity snapshot: the free-text alias is ignored
     // so it can never spoof a verified name.
     const name = document.createElement("span"); name.textContent = meta.sender_username;
@@ -294,7 +310,7 @@ async function refreshPaymentStatuses(){
 }
 async function poll(){
   const data = await api("/api/channels/" + CHANNEL_ID + "/messages",
-    { access_token: accessToken, member_id: memberId, member_token: memberToken, after: lastSeen });
+    memberBody({ after: lastSeen }));
   if (data.name_ciphertext && $("#title").dataset.named !== "1") {
     try { const named = await decryptJson(data.name_ciphertext, data.name_iv);
       if (named.name) $("#title").textContent = named.name; $("#title").dataset.named = "1"; } catch {}
@@ -329,8 +345,8 @@ async function send(){
     const sealed = await encryptJson({ alias: $("#alias").value.trim() || "guest", text, ts: Date.now(),
       ...(parent ? { parent_message_id: parent } : {}) });
     await api("/api/channels/" + CHANNEL_ID + "/messages",
-      { access_token: accessToken, member_id: memberId, member_token: memberToken, ...sealed,
-        ...(parent ? { parent_message_id: parent } : {}) });
+      memberBody({ ...sealed,
+        ...(parent ? { parent_message_id: parent } : {}) }));
     $("#text").value = ""; setReply(null); clearNotice(); await poll();
   } catch (error) {
     if (error.code === "token_gate_clearance_required") {
@@ -657,6 +673,10 @@ $("#openFullChannelLink").addEventListener("click", async () => {
     // response also reports crypto_version, checked below.
     let joined;
     await derive(2);
+    if (memberMode) {
+      memberId = memberSession.member_id; memberToken = memberSession.member_token;
+      $("#status").textContent = "Personal wallet access · epoch " + memberSession.epoch;
+    } else {
     try {
       joined = await api("/api/channels/" + CHANNEL_ID + "/join", { access_token: accessToken });
     } catch (error) {
@@ -669,6 +689,7 @@ $("#openFullChannelLink").addEventListener("click", async () => {
     }
     memberId = joined.member_id; memberToken = joined.member_token;
     applyGateConfig(joined);
+    }
     try { await poll(); } catch (error) {
       if (error.code === "token_gate_clearance_required") {
         applyGateConfig(error.data || {});
