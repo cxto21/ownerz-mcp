@@ -541,6 +541,33 @@ header.brand .nav-connect,header.brand .credits-pill{flex:none;width:auto}
 }
 `;
 
+// Tiny screens (owner, 2026-12-24): the full logotype squeezed to
+// 68-82px wide was illegible and ugly. At 480px and below the
+// navbar carries only the original butterfly mark, larger and
+// crisp from the 192px favicon asset, in a shorter bar; burger,
+// gift, Connect and the credits pill keep 44px tap targets.
+export const OWNERZ_V12_CSS = `
+header.brand .brand-mark{display:none}
+@media(max-width:480px){
+ header.brand{min-height:54px!important;padding:4px 6px!important;column-gap:5px!important}
+ header.brand .brand-logo{width:44px;height:44px;align-items:center;justify-content:center}
+ header.brand .brand-wordmark{display:none!important}
+ header.brand .brand-logo img.brand-mark,header.brand:has(.nav-connect:not([hidden])) .brand-logo img.brand-mark{display:block!important;width:42px!important;height:42px!important;object-fit:contain}
+ header.brand .ownerz-burger{width:44px;height:44px;min-width:44px;min-height:44px}
+ header.brand .gift-btn{width:44px;height:44px;min-width:44px;min-height:44px}
+ header.brand .wallet-cluster{gap:5px}
+ header.brand .nav-connect{min-height:44px;padding:8px 7px!important;font-size:11px}
+ header.brand .credits-pill{min-height:44px;padding:6px 7px!important;gap:4px!important;font-size:11px!important}
+ header.brand .net-tag{padding:2px 5px!important;font-size:9px!important;letter-spacing:.04em}
+ header.brand #creditsBal{min-width:0}
+}
+@media(max-width:340px){
+ header.brand{padding:4px!important;column-gap:4px!important}
+ header.brand .brand-logo img.brand-mark,header.brand:has(.nav-connect:not([hidden])) .brand-logo img.brand-mark{width:40px!important;height:40px!important}
+ header.brand .credits-pill{padding:6px 6px!important}
+}
+`;
+
 export const DESIGN_SYSTEM_CSS = OWNERZ_TOKENS_CSS + OWNERZ_COMPONENTS_CSS + OWNERZ_V3_CSS + OWNERZ_V4_CSS + OWNERZ_V5_CSS + OWNERZ_V6_CSS + OWNERZ_V7_CSS + OWNERZ_V8_CSS + OWNERZ_V9_CSS + OWNERZ_V10_CSS + `
 /* Connect + drawer close (v0.32.78) */
 .nav-connect{min-height:44px;font-family:var(--font-mono);font-size:12px;font-weight:800;letter-spacing:.06em;color:#050812;background:rgba(153,176,255,.95);border:1px solid rgba(112,145,255,.8);border-radius:2px;padding:9px 14px;cursor:pointer;white-space:nowrap}
@@ -559,4 +586,4 @@ header.brand .wallet-cluster{grid-area:credits;display:flex;align-items:center;g
 /* Bottom nav is a <nav> too: page-level generic nav rules must not
    shift it; identical on every route. */
 .ownerz-bottomnav{align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:0;line-height:normal}
-` + OWNERZ_V11_CSS;
+` + OWNERZ_V11_CSS + OWNERZ_V12_CSS;
