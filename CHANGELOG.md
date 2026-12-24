@@ -3,6 +3,10 @@
 One entry per release. Tag `vX.Y.Z` must equal `package.json`
 version (`npm run check:version`). See `docs/devops.md`.
 
+## v0.32.99 - 2026-12-24
+- Changed: sidebar/mobile drawer trimmed. Media Studio, Secret Vault and Blind Relay removed from the shared sidebar only; their routes, catalog cards, SEO landings, MCP tools, direct links and My edits stay live and unchanged. Core workspace navigation stays: Catalog, Private agent, Private chats, Project Memory, Expiry Center, Marketplace, Trade room, Season 1, Agents, Tools, Free tools, Pricing, Developers, Status, Support.
+- Migrations: none.
+
 ## v0.32.98 - 2026-12-24
 - Added: Project Memory project ids and focused view. Stable `PROJECT-n` display id per account/network (never reused), copy ID/link on list cards and board, focused `/projects/<project_id>` route (kanban/decisions/docs/milestones/questions, scoped search, add item, `?item=TASK-1` highlight), list/search by name, `PROJECT-n`, or opaque id. MCP/HTTP create/list/get/board/search/export return `display_id`, `direct_path`, `direct_url`; new MCP `get_project`; project arguments accept opaque or `PROJECT-n`. The id/link is an identifier, not a credential: page shell carries no data, owner account+network sign-in still required, other account/network gets not-found with no metadata, signed-out returnTo preserved. Sharing stays a separate future explicit token.
 - Migrations: `0059_project_display_seq.sql` (applied before deploy; backfills existing projects).
