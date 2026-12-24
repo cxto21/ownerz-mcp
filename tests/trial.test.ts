@@ -6,7 +6,7 @@ const { DatabaseSync } = await import(sqliteSpecifier) as any;
 const { readFileSync } = await import(fsSpecifier) as any;
 const { join } = await import(pathSpecifier) as any;
 declare const process:{cwd():string};
-class Stmt{private p:any[]=[];constructor(private db:any,private sql:string){}bind(...p:any[]){this.p=p;return this}async first(){return this.db.prepare(this.sql).get(...this.p)??null}async run(){const r=this.db.prepare(this.sql).run(...this.p);return{meta:{changes:Number(r.changes)}}}}
+class Stmt{private p:any[]=[];constructor(private db:any,private sql:string){}bind(...p:any[]){this.p=p;return this}async first(){return this.db.prepare(this.sql).get(...this.p)??null}async all(){return{results:this.db.prepare(this.sql).all(...this.p)}}async run(){const r=this.db.prepare(this.sql).run(...this.p);return{meta:{changes:Number(r.changes)}}}}
 class FakeD1{constructor(private db:any){}prepare(sql:string){return new Stmt(this.db,sql)}async batch(ss:Stmt[]){const out=[];for(const s of ss)out.push(await s.run());return out}}
 function setup(wallet="0xabc123"){
  const db=new DatabaseSync(":memory:"); const root=process.cwd();

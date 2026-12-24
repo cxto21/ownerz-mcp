@@ -6,7 +6,7 @@ import {
   createChannelPaymentLink,
   channelGateChallenge, createPrivateChannel, downloadChannelFile, joinPrivateChannel, listChannelMessages, parseChannelGate, verifyChannelGate,
   listChannelPayments, listPrivateChannels, postChannelMessage, quoteChannelFile,
-  uploadChannelFile, verifyChannelIdentity,
+  extendPrivateChannel, uploadChannelFile, verifyChannelIdentity,
 } from "../src/private-channels";
 import { webCatalog } from "../src/app-catalog";
 import { appPage } from "../src/app-page";
@@ -1034,5 +1034,55 @@ describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () 
     const page = channelPage(created.channel_id) + CHANNEL_CLIENT_JS;
     expect(page).toContain("gateNetLabel()");
     expect(page).not.toContain("GATE_TOKENS[gateInfo.token]");
+  });
+});
+
+describe("track D gate clearance for files/payments and repeat extend", () => {
+  it("token-gated channel blocks file quote/download and payment create/list without clearance", async () => {
+    const { env, db } = makeEnv(1000);
+    const secret = "ab".repeat(32);
+    const { accessToken, verifier } = await clientAccess(secret, 2);
+    const created = await createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 86400, max_members: 5,
+      token_gate_mode: "read_write", token_gate_threshold_strk: 5,
+      token_gate_recheck_seconds: 3600, allow_files: true, allow_payments: true,
+    }, "https://ownerz.example") as any;
+    const joined = await joinPrivateChannel(env, created.channel_id,
+      { access_token: accessToken }, "https://ownerz.example") as any;
+    const member = { access_token: accessToken, member_id: joined.member_id,
+      member_token: joined.member_token };
+    await expect(quoteChannelFile(env, created.channel_id,
+      { ...member, plaintext_size: 1024 }))
+      .rejects.toMatchObject({ code: "token_gate_clearance_required" });
+    await expect(downloadChannelFile(env, created.channel_id, "cfile_nope", member))
+      .rejects.toMatchObject({ code: "token_gate_clearance_required" });
+    await expect(createChannelPaymentLink(env, auth, created.channel_id,
+      { ...member, amount_usd: 1, mode: "public" }, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "token_gate_clearance_required" });
+    await expect(listChannelPayments(env, created.channel_id, member, "https://ownerz.example"))
+      .rejects.toMatchObject({ code: "token_gate_clearance_required" });
+    // Cleared member passes the gate (quote succeeds).
+    db.prepare("UPDATE private_channel_members SET gate_cleared_until = ? WHERE id = ?")
+      .run(Math.floor(Date.now() / 1000) + 3600, joined.member_id);
+    const quote = await quoteChannelFile(env, created.channel_id,
+      { ...member, plaintext_size: 1024 }) as any;
+    expect(quote.credits).toBeGreaterThan(0);
+  });
+  it("channel can be extended twice (unique operation ledger references)", async () => {
+    const { env, db } = makeEnv(1000);
+    const secret = "ef".repeat(32);
+    const { verifier } = await clientAccess(secret, 2);
+    const created = await createPrivateChannel(env, auth, {
+      access_verifier: verifier, expires_in_seconds: 86400, max_members: 5,
+    }, "https://ownerz.example") as any;
+    const first = await extendPrivateChannel(env, auth, created.channel_id,
+      { extend_seconds: 86400 }, "https://ownerz.example") as any;
+    const second = await extendPrivateChannel(env, auth, created.channel_id,
+      { extend_seconds: 86400 }, "https://ownerz.example") as any;
+    expect(second.expires_at).toBe(first.expires_at + 86400);
+    const refs = db.prepare(
+      "SELECT reference_id FROM ledger_entries WHERE kind = 'private_channel_extend'").all() as any[];
+    expect(refs).toHaveLength(2);
+    expect(refs[0].reference_id).not.toBe(refs[1].reference_id);
   });
 });

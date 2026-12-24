@@ -27,9 +27,11 @@
     "zod/v4": "./bundle/zod-v4-slim.js",
     "zod": "./bundle/zod-slim.js",
     "@pdf-lib/standard-fonts": "./bundle/standard-fonts-slim.js",
-    "@pdf-lib/upng": "./bundle/upng-slim.js"
+    "@pdf-lib/upng": "./bundle/upng-slim.js",
+    "unpdf": "./bundle/unpdf-stub.js"
   },
   "vars": {
+    "PLATFORM_ENABLED": "true",
     "STARKNET_RPC_URL": "https://starknet-sepolia-rpc.publicnode.com",
     "STARKNET_CHAIN_ID": "SN_SEPOLIA",
     "USDC_ADDRESS": "0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343",
@@ -86,6 +88,11 @@
       "binding": "KV",
       "id": "569250e6fbee4e8a94f75975f8d06c8b"
     }
+  ],
+  // Internal PDF extraction Worker (src/pdf-worker.ts, wrangler.pdf.jsonc):
+  // unpdf/pdf.js ships there, not in this bundle (deploy payload limit).
+  "services": [
+    { "binding": "PDF_SERVICE", "service": "ownerz-pdf" }
   ],
   // Blind Relay: one Durable Object per account routes ciphertext-only
   // pdf_to_text jobs between requester and browser-node WebSockets.

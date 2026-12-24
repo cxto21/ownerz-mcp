@@ -17,7 +17,8 @@
     "zod/v4": "./bundle/zod-v4-slim.js",
     "zod": "./bundle/zod-slim.js",
     "@pdf-lib/standard-fonts": "./bundle/standard-fonts-slim.js",
-    "@pdf-lib/upng": "./bundle/upng-slim.js"
+    "@pdf-lib/upng": "./bundle/upng-slim.js",
+    "unpdf": "./bundle/unpdf-stub.js"
   },
   "vars": {
     "STARKNET_RPC_URL": "https://starknet-sepolia-rpc.publicnode.com",

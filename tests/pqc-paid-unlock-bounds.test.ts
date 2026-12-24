@@ -279,7 +279,8 @@ describe("paid file unlock bounds (negative vectors)", () => {
     const intent = await createPaidFileUnlockIntent(env, second.unlock_id,
       { payer_address: BUYER, mode: "public" }) as any;
     const released = await releasePaidFileUnlockIntent(env, second.unlock_id,
-      { intent_id: intent.intent_id, payer_address: BUYER }) as any;
+      { intent_id: intent.intent_id, payer_address: BUYER,
+        claim_token: intent.claim_token }) as any;
     expect(released.claim_cleared).toBe(true);
     expect(db.prepare("SELECT claim_token_hash, claim_intent_id FROM paid_file_unlocks WHERE id = ?")
       .get(second.unlock_id)).toMatchObject({ claim_token_hash: null, claim_intent_id: null });
@@ -294,7 +295,8 @@ describe("paid file unlock bounds (negative vectors)", () => {
     const newer = await createPaidFileUnlockIntent(env, third.unlock_id,
       { payer_address: BUYER2, mode: "public" }) as any;
     const staleRelease = await releasePaidFileUnlockIntent(env, third.unlock_id,
-      { intent_id: stale.intent_id, payer_address: BUYER }) as any;
+      { intent_id: stale.intent_id, payer_address: BUYER,
+        intent_claim_token: stale.intent_claim_token }) as any;
     expect(staleRelease.claim_cleared).toBe(false);
     expect(db.prepare("SELECT claim_intent_id FROM paid_file_unlocks WHERE id = ?")
       .get(third.unlock_id).claim_intent_id).toBe(newer.intent_id);

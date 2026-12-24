@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   assertOperationEnabled,
+  cleanupExpiredSecurityData,
+  clientIp,
+  privacyHashHex,
   confirmAccountDeletion,
   consumeRateLimit,
   createApiKey,
@@ -142,7 +145,7 @@ describe("security rate limits and audit", () => {
     await expect(consumeRateLimit(env, { ...input, now: 180 })).resolves.toMatchObject({ allowed: true, remaining: 1 });
     const stored = db.prepare("SELECT subject_hash FROM rate_limit_buckets LIMIT 1").get() as { subject_hash: string };
     expect(stored.subject_hash).not.toContain("acct_1");
-    expect(stored.subject_hash).toHaveLength(128);
+    expect(stored.subject_hash).toMatch(/^hmac512v1:[0-9a-f]{128}$/);
   });
 
   it("allowlists audit metadata and drops content or credentials", async () => {
@@ -294,5 +297,54 @@ describe("revoked trial key replacement", () => {
     expect(replaced.spending_cap_credits).toBe(25);
     expect(replaced.spent_credits).toBe(3);
     await expect(rotateApiKey(env, auth, "key_trial_old")).rejects.toMatchObject({ code: "trial_key_already_active" });
+  });
+});
+
+describe("track D privacy hashes and retention", () => {
+  it("ignores spoofable x-forwarded-for, uses only cf-connecting-ip", () => {
+    const spoofed = new Request("https://ownerz.example/", { headers: {
+      "x-forwarded-for": "1.2.3.4", "cf-connecting-ip": "5.6.7.8" } });
+    expect(clientIp(spoofed)).toBe("5.6.7.8");
+    const xffOnly = new Request("https://ownerz.example/", { headers: {
+      "x-forwarded-for": "1.2.3.4" } });
+    expect(clientIp(xffOnly)).toBe("unknown");
+    const garbage = new Request("https://ownerz.example/", { headers: {
+      "cf-connecting-ip": "not an ip!!" } });
+    expect(clientIp(garbage)).toBe("unknown");
+  });
+  it("privacy hash is versioned HMAC, domain and secret separated", async () => {
+    const { env } = makeEnv();
+    const a = await privacyHashHex(env, "season-click", "1.2.3.4");
+    expect(a).toMatch(/^hmac512v1:[0-9a-f]{128}$/);
+    expect(await privacyHashHex(env, "other-domain", "1.2.3.4")).not.toBe(a);
+    const otherSecret = { ...env, RESULT_ENCRYPTION_KEY: Buffer.alloc(32, 9).toString("base64") } as typeof env;
+    expect(await privacyHashHex(otherSecret, "season-click", "1.2.3.4")).not.toBe(a);
+    const bare = Buffer.from(await crypto.subtle.digest("SHA-512",
+      new TextEncoder().encode("1.2.3.4"))).toString("hex");
+    expect(a).not.toContain(bare);
+  });
+  it("retention cleanup nulls expired job results and deletes stale privacy rows", async () => {
+    const { env, db } = makeEnv();
+    const now = Math.floor(Date.now() / 1000);
+    db.exec(`CREATE TABLE IF NOT EXISTS season_share_clicks (id TEXT PRIMARY KEY, created_at INTEGER);
+      CREATE TABLE IF NOT EXISTS season_link_codes (id TEXT PRIMARY KEY, expires_at INTEGER);
+      CREATE TABLE IF NOT EXISTS api_key_idempotency (id TEXT PRIMARY KEY, created_at INTEGER);
+      CREATE TABLE IF NOT EXISTS sign_intents (id TEXT PRIMARY KEY, expires_at INTEGER);
+      CREATE TABLE IF NOT EXISTS username_challenges (id TEXT PRIMARY KEY, expires_at INTEGER);
+      CREATE TABLE IF NOT EXISTS wallet_challenges (id TEXT PRIMARY KEY, expires_at INTEGER);`);
+    db.prepare("INSERT INTO season_share_clicks (id, created_at) VALUES ('old', ?), ('new', ?)")
+      .run(now - 100 * 86400, now);
+    db.prepare("INSERT INTO season_link_codes (id, expires_at) VALUES ('old', ?), ('new', ?)")
+      .run(now - 10 * 86400, now + 86400);
+    db.prepare("INSERT INTO api_key_idempotency (account_id, idempotency_key, operation, key_id, created_at) VALUES ('acct_1', 'old', 'create', 'key_1', ?), ('acct_1', 'new', 'create', 'key_1', ?)")
+      .run(now - 40 * 86400, now);
+    db.prepare("INSERT INTO sign_intents (id, expires_at) VALUES ('old', ?), ('new', ?)")
+      .run(now - 10 * 86400, now + 86400);
+    const result = await cleanupExpiredSecurityData(env, { now });
+    expect(result.season_share_clicks_deleted).toBe(1);
+    expect(result.season_link_codes_deleted).toBe(1);
+    expect(result.api_key_idempotency_deleted).toBe(1);
+    expect(result.sign_intents_deleted).toBe(1);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM season_share_clicks").get()).toMatchObject({ n: 1 });
   });
 });
