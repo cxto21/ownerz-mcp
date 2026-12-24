@@ -5,11 +5,13 @@ import {
   completeMediaEditLink,
   createMediaEditLink,
   getMediaEditLinkStatus,
+  listMyMediaEdits,
   openMediaEditLink,
   validateMediaEditCompletion,
   validateMediaEditLinkInput,
 } from "../src/media-edit-links";
 import { mediaStudioPage } from "../src/media-studio-page";
+import { navbarHtml } from "../src/navbar";
 import type { AuthContext, Env } from "../src/types";
 
 const sqliteSpecifier = "node:sqlite";
@@ -249,5 +251,54 @@ describe("media edit link flow", () => {
     // Presets are applied client-side; capture stays tap-gated.
     expect(html).toContain("applyEditPreset");
     expect(html).toContain("Camera and microphone start only when you tap");
+  });
+
+  it("my edits lists own links and saved media unlocks, isolated and paginated", async () => {
+    const { env, db, auth } = makeEnv();
+    db.exec(`CREATE TABLE paid_file_unlocks (
+      id TEXT PRIMARY KEY, seller_account_id TEXT, title TEXT, description TEXT,
+      plaintext_size INTEGER, visibility TEXT, expires_at INTEGER,
+      created_at INTEGER, downloads INTEGER, sales_count INTEGER,
+      file_sha256 TEXT, network TEXT)`);
+    const future = Math.floor(Date.now() / 1000) + 86400;
+    const insert = db.prepare(
+      "INSERT INTO paid_file_unlocks VALUES (?,?,?,?,?,?,?,?,?,?,?,?)");
+    insert.run("unlock_media1", "acct_1", "My clip", "Created in Ownerz Media Studio",
+      2048, "listed", future, 100, 2, 1, "a".repeat(64), "starknet-sepolia");
+    insert.run("unlock_other", "acct_2", "Not mine", "Created in Ownerz Media Studio",
+      2048, "listed", future, 101, 0, 0, null, "starknet-sepolia");
+    insert.run("unlock_mainnet", "acct_1", "Wrong network", "Created in Ownerz Media Studio",
+      2048, "listed", future, 102, 0, 0, null, "starknet-mainnet");
+    insert.run("unlock_plain", "acct_1", "Plain file", null,
+      2048, "unlisted", future, 103, 0, 0, null, "starknet-sepolia");
+    for (let i = 0; i < 3; i++) {
+      await createMediaEditLink(env, auth,
+        { media_kind: "photo", title: `Task ${i}` }, ORIGIN);
+    }
+    const other: AuthContext = { ...auth, accountId: "acct_2" };
+    await createMediaEditLink(env, other, { media_kind: "photo", title: "Theirs" }, ORIGIN);
+    const page1: any = await listMyMediaEdits(env, auth, ORIGIN, 2, 0);
+    expect(page1.agent_edit_links).toHaveLength(2);
+    expect(page1.agent_edit_links_has_more).toBe(true);
+    expect(page1.saved_unlocks.map((x: any) => x.unlock_id)).toEqual(["unlock_media1"]);
+    expect(page1.saved_unlocks[0].url).toBe(`${ORIGIN}/unlock/unlock_media1`);
+    const page2: any = await listMyMediaEdits(env, auth, ORIGIN, 2, 2);
+    expect(page2.agent_edit_links).toHaveLength(1);
+    expect(page2.agent_edit_links[0].title).toBe("Task 0");
+  });
+
+  it("media studio is in the sidebar and my edits is on the page", () => {
+    const nav = navbarHtml("/media-studio");
+    expect(nav).toContain('href="/media-studio"');
+    expect(nav).toContain("Media Studio");
+    const html = mediaStudioPage();
+    expect(html).toContain("My edits");
+    expect(html).toContain("Agent-prepared tasks");
+    expect(html).toContain("Saved unlocks");
+    expect(html).toContain("Recent on this device");
+    expect(html).toContain("ownerz_media_recent_v1");
+    expect(html).toContain("Clear local recents");
+    expect(html).toContain("/api/media-edits");
+    expect(html).toContain("no media, no thumbnails");
   });
 });
