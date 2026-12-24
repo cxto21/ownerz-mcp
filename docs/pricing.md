@@ -22,9 +22,12 @@
    inputs plus 100/day per account and 2,000/day global caps, inside the
    Workers free request quota. Local tools cost Ownerz nothing and are
    bounded only to protect the user's own device.
-6. **Welcome/trial credits are a capped acquisition cost:** 100 welcome + 25 trial = 125 initial credits
-   (USD 1.25 reference) once per verified wallet; worst-case provider cost
-   of spending them is a few US cents at the margins below.
+6. **Welcome/trial credits are a capped acquisition cost:** Sepolia
+   100 welcome + 25 trial = 125 initial credits (USD 1.25 reference)
+   once per verified wallet; mainnet trial is 25 credits expiring
+   30 days after the grant, non-metered runs only. Purchased credits
+   do not expire. Worst-case provider cost of spending trial credits
+   is a few US cents at the margins below.
 
 Provider list prices checked 2026-12-19 (verify before budgeting):
 Cloudflare Images transformations 5,000 unique/month included, then
