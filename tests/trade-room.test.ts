@@ -396,7 +396,7 @@ describe("trade room page + wiring (canonical client)", () => {
     ]) expect(index, route).toContain(route);
     expect(read("src/navbar.ts")).toContain('["/trade", "Trade room"]');
     expect(read("src/app-catalog.ts")).toContain('id: "trade_room"');
-    expect(read("src/app-page.ts")).toContain('id === "trade_room"');
+    expect(read("src/app-page.ts") + read("src/app-client.js")).toContain('id === "trade_room"');
     expect(read("docs/trade-room.md")).toContain("accept = lock");
   });
 

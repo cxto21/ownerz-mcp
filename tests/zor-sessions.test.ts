@@ -1,9 +1,14 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buyZorSession, extendZorSession, zorBrowse, zorFetch, zorSessionStatus, ZOR_PACKS, zorPackWorstCostUsd } from "../src/zor-sessions";
 import { appPage } from "../src/app-page";
 import { transformBrowseHtml } from "../src/zor-browse";
 import type { AuthContext, Env } from "../src/types";
 import { sha512Hex } from "../src/crypto";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 interface DatabaseSyncInstance {
   exec(sql: string): void;
@@ -16,7 +21,6 @@ interface DatabaseSyncInstance {
 type DatabaseSyncConstructor = new (path: string) => DatabaseSyncInstance;
 declare const process: { cwd(): string };
 const { DatabaseSync } = await import("node:sqlite" as string) as { DatabaseSync: DatabaseSyncConstructor };
-const { readFileSync } = await import("node:fs" as string) as { readFileSync(path: string, encoding: string): string };
 const { join } = await import("node:path" as string) as { join(...parts: string[]): string };
 
 class FakeStatement {
@@ -160,7 +164,7 @@ describe("zor time sessions", () => {
     expect(out.session.time_remaining_seconds).toBeGreaterThan(0);
   });
   it("web modal shows packs, countdown warning and extend button", () => {
-    const html = appPage("https://ownerz.example");
+    const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(html).toContain("10 min · 15 credits");
     expect(html).toContain("Extend +10 min · 12 credits");
     expect(html).toContain("session time running out");

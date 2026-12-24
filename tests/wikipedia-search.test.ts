@@ -10,6 +10,11 @@ import {
 import { findTool, quoteCredits } from "../src/tools/registry";
 import { dailyCapFor, validateToolInput } from "../src/tokenomics";
 import { appPage } from "../src/app-page";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 const payload = {
   query: {
@@ -173,7 +178,7 @@ describe("wikipedia_search", () => {
   });
 
   it("appears in /app with query, language, and limit parameters", () => {
-    const html = appPage("https://ownerz.example");
+    const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(html).toContain("wikipedia_search");
     expect(html).toContain("Search Wikipedia");
     expect(html).toContain("CC BY-SA 4.0");

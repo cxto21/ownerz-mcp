@@ -8,6 +8,11 @@ import {
   READY_MOBILE_STRK20_LABEL,
   READY_MOBILE_WALLET_NAME,
 } from "../src/ready-mobile-client";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
+
 
 describe("Ready mobile linking (no WalletConnect)", () => {
   it("offers Ready mobile in-app on home and /app, keeping desktop injected", () => {
@@ -16,7 +21,7 @@ describe("Ready mobile linking (no WalletConnect)", () => {
     expect(home).toContain("ownerzConnectReadyMobile");
     expect(home).toContain("Desktop: Ready/Xverse extension");
     expect(home).toContain("inside the Ready app browser");
-    const app = appPage("https://ownerz.example");
+    const app = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(app).toContain(READY_MOBILE_WALLET_NAME);
     expect(app).toContain("ownerzConnectReadyMobile");
   });

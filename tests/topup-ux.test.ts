@@ -33,8 +33,9 @@ describe("topup wallet UX (no dead clicks)", () => {
     expect(nav).toContain("ownerz:topup-pack");
   });
   it("trial explains Sepolia-only on mainnet instead of dying", () => {
-    expect(html).toContain("Trial is Sepolia testnet only");
-    expect(html).toContain("mainnet starts at 0");
+    expect(html).toContain("Claim 25 trial credits (mainnet, 30 days)");
+    expect(html).toContain("Purchased credits do not expire");
+    expect(html).not.toContain("Trial is Sepolia testnet only");
     expect(html).toContain("refreshTrialButton");
   });
   it("private intent creation reuses an unpaid pending intent", () => {

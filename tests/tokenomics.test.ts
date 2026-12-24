@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { findTool, quoteCredits, runDeterministicTool } from "../src/tools/registry";
 import { DAILY_CAPS, LIMITS, dailyCapFor, imageInfo } from "../src/tokenomics";
 import { cleanOcrText, mergeOcrPasses } from "../src/tools/ocr-image";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 function pngHeader(width: number, height: number): string {
   const bytes = new Uint8Array(33);
@@ -80,7 +85,7 @@ describe("tokenomics hard bounds", () => {
   });
   it("local tools declare hard browser-side limits", async () => {
     const { appPage } = await import("../src/app-page");
-    const html = appPage("https://ownerz.example");
+    const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(html).toContain("200000000");
     expect(html).toContain("duration > 1800");
     expect(html).toContain("assertLocalImage");

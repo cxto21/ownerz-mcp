@@ -9,7 +9,7 @@ import { syncReferrals } from "../src/season";
 import type { AuthContext, Env } from "../src/types";
 
 // Trial spend-wall credit lots (migration 0047, plan section 2):
-// mainnet trial 25 expires in 14 days, funds non-metered tool runs
+// mainnet trial 25 expires in 30 days, funds non-metered tool runs
 // only, never metered/Lumo/objects/payout, and never Season points.
 const sqliteSpecifier = "node:sqlite";
 const fsSpecifier = "node:fs";
@@ -101,22 +101,22 @@ describe("trial eligibility classification", () => {
 });
 
 describe("mainnet trial lot grant and balance split", () => {
-  it("claims 25 into a 14-day lot exactly once; split shows paid 0 / trial 25", async () => {
+  it("claims 25 into a 30-day lot exactly once; split shows paid 0 / trial 25", async () => {
     const { db, env, auth, ts } = setup();
     const first: any = await claimTrialKey(env, auth);
     expect(first).toMatchObject({
       status: "trial_claimed", credits_granted: 25, balance_credits: 25,
       paid_credits: 0, trial_credits: 25,
     });
-    expect(first.trial_expires_at).toBeGreaterThan(ts + 13 * DAY);
-    expect(first.trial_expires_at).toBeLessThan(ts + 15 * DAY);
+    expect(first.trial_expires_at).toBeGreaterThan(ts + 29 * DAY);
+    expect(first.trial_expires_at).toBeLessThan(ts + 31 * DAY);
     const lot = db.prepare("SELECT * FROM credit_lots").get();
     expect(lot).toMatchObject({
       account_id: "acct_1", network: "starknet-mainnet",
       kind: "trial_mainnet", amount: 25, remaining: 25,
       reference_id: "acct_1:mainnet",
     });
-    expect(lot.expires_at - lot.created_at).toBe(14 * DAY);
+    expect(lot.expires_at - lot.created_at).toBe(30 * DAY);
 
     const second: any = await claimTrialKey(env, auth);
     expect(second).toMatchObject({ status: "trial_already_claimed", credits_granted: 0 });
@@ -327,5 +327,30 @@ describe("migration 0047 backfill", () => {
     expect(await getNetworkBalance(env, "acct_1", "starknet-mainnet")).toMatchObject({
       available_credits: 15, paid_credits: 0, trial_credits: 15,
     });
+  });
+});
+
+describe("migration 0058 mainnet trial 30 days", () => {
+  it("extends unexpired lots/keys to claim+30d, never revives expired, paid untouched", () => {
+    const { db, ts } = setup();
+    const insertLot = db.prepare(
+      `INSERT INTO credit_lots (id, account_id, network, kind, amount, remaining, expires_at, created_at, reference_id)
+       VALUES (?, 'acct_1', 'starknet-mainnet', 'trial_mainnet', 25, ?, ?, ?, ?)`,
+    );
+    insertLot.run("lot_live", 20, ts - 10 * DAY + 14 * DAY, ts - 10 * DAY, "live:mainnet");
+    insertLot.run("lot_dead", 20, ts - 20 * DAY + 14 * DAY, ts - 20 * DAY, "dead:mainnet");
+    insertLot.run("lot_paid", 20, null, ts - 10 * DAY, "paid:mainnet");
+    db.prepare(
+      `INSERT INTO api_keys (id, account_id, key_hash, key_prefix, scopes, spending_cap_credits, spent_credits, expires_at, created_at, kind, network)
+       VALUES ('key_trial_old','acct_1','hash_trial_old','ownerz_trial','["tools:run"]',25,0,?,?, 'trial','starknet-mainnet')`,
+    ).run(ts - 10 * DAY + 14 * DAY, ts - 10 * DAY);
+    db.exec(readFileSync(join(process.cwd(), "migrations", "0058_mainnet_trial_30_days.sql"), "utf8"));
+    expect(db.prepare("SELECT expires_at FROM credit_lots WHERE id='lot_live'").get().expires_at)
+      .toBe(ts - 10 * DAY + 30 * DAY);
+    expect(db.prepare("SELECT expires_at FROM credit_lots WHERE id='lot_dead'").get().expires_at)
+      .toBe(ts - 20 * DAY + 14 * DAY);
+    expect(db.prepare("SELECT expires_at FROM credit_lots WHERE id='lot_paid'").get().expires_at).toBeNull();
+    expect(db.prepare("SELECT expires_at FROM api_keys WHERE id='key_trial_old'").get().expires_at)
+      .toBe(ts - 10 * DAY + 30 * DAY);
   });
 });

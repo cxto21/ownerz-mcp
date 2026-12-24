@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   channelConfigHash, channelCredits, channelCryptoVersion, channelFileCredits,
   channelIdentityChallenge, channelPage, cleanupPrivateChannels, clearChannelIdentity,
@@ -10,6 +11,10 @@ import {
 import { webCatalog } from "../src/app-catalog";
 import { appPage } from "../src/app-page";
 import type { AuthContext, Env } from "../src/types";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 interface DatabaseSyncInstance {
   exec(sql: string): void;
@@ -22,7 +27,6 @@ interface DatabaseSyncInstance {
 type DatabaseSyncConstructor = new (path: string) => DatabaseSyncInstance;
 declare const process: { cwd(): string };
 const { DatabaseSync } = await import("node:sqlite" as string) as { DatabaseSync: DatabaseSyncConstructor };
-const { readFileSync } = await import("node:fs" as string) as { readFileSync(path: string, encoding: string): string };
 const { join } = await import("node:path" as string) as { join(...parts: string[]): string };
 
 class FakeStatement {
@@ -316,7 +320,7 @@ describe("private E2E channels", () => {
     await expect(joinPrivateChannel(env, created.channel_id, { access_token: accessToken }, "https://ownerz.example"))
       .rejects.toMatchObject({ code: "channel_config_tampered" });
     // Chat still works on a fresh default-off channel; UI shows disabled.
-    const page = channelPage(created.channel_id);
+    const page = channelPage(created.channel_id) + CHANNEL_CLIENT_JS;
     expect(page).toContain('id="sendFile" type="button" disabled');
     expect(page).toContain('id="requestPay" type="button" disabled');
     expect(page).toContain("cannot be changed");
@@ -402,7 +406,7 @@ describe("private E2E channels", () => {
     const mine = await listPrivateChannels(env, auth, "https://ownerz.example") as any;
     expect(mine.private_channels[0]).toMatchObject({
       message_ttl_seconds: 300, payments_total: 2, payments_paid: 2 });
-    const page = channelPage(channelId);
+    const page = channelPage(channelId) + CHANNEL_CLIENT_JS;
     expect(page).toContain("Reply in thread");
     expect(page).toContain("auto-delete");
     expect(page).toContain("paid by");
@@ -519,7 +523,7 @@ describe("private E2E channels", () => {
   });
 
   it("channel page tries v2 then v1 and states the PQC-first bearer-link layer honestly", () => {
-    const page = channelPage("chan_abc123");
+    const page = channelPage("chan_abc123") + CHANNEL_CLIENT_JS;
     expect(page).toContain('sha512Hex("ownerz-channel-access-v2:" + secret)');
     expect(page).toContain('hash: "SHA-512"');
     expect(page).toContain("ownerz-channel-aes256gcm-v2");
@@ -543,11 +547,11 @@ describe("private E2E channels", () => {
     expect(card.runMode).toBe("panel");
     expect(card.description).toContain("Falcon signs, it does not encrypt");
     expect(card.description).toContain("gated on Cloudflare Realtime SFU");
-    const html = appPage("https://ownerz.example");
+    const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(html).toContain("/api/private-channels");
     expect(html).toMatch(/ownerz-channel-access-v[12]:/);
     expect(html).toContain("Copy link");
-    const page = channelPage("chan_abc123");
+    const page = channelPage("chan_abc123") + CHANNEL_CLIENT_JS;
     expect(page).toContain("AES-GCM");
     expect(page).toContain("Recover with wallet");
     expect(page).toContain("ciphertext only");
@@ -677,7 +681,7 @@ describe("private E2E channels", () => {
     expect(JSON.stringify(listed)).not.toContain(auth.walletAddress);
 
     // Page: anonymous default, opt-in UI, butterfly badge, anti-spoof.
-    const page = channelPage(channelId);
+    const page = channelPage(channelId) + CHANNEL_CLIENT_JS;
     expect(page).toContain("You are anonymous in this channel");
     expect(page).toContain("Use @username");
     expect(page).toContain("PQC-signed");
@@ -813,7 +817,7 @@ describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () 
       .rejects.toMatchObject({ code: "invalid_input" });
 
     // Channel page clearing client + catalog label (no longer gated).
-    const page = channelPage(created.channel_id);
+    const page = channelPage(created.channel_id) + CHANNEL_CLIENT_JS;
     for (const phrase of ['id="gateSection"', 'id="clearGate"', "applyGateConfig(joined)",
       "/gate/challenge", "/gate/verify", "does not read your shielded balance", "strk20InvokeTransaction",
       '[{ type: "register" }]', "not shown to members", "You are anonymous in this channel",
@@ -1027,7 +1031,7 @@ describe("token-gated channels (Sepolia clearing, gated when unconfigured)", () 
     } finally {
       vi.unstubAllGlobals();
     }
-    const page = channelPage(created.channel_id);
+    const page = channelPage(created.channel_id) + CHANNEL_CLIENT_JS;
     expect(page).toContain("gateNetLabel()");
     expect(page).not.toContain("GATE_TOKENS[gateInfo.token]");
   });

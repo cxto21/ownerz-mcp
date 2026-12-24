@@ -8,6 +8,10 @@ import {
 import { webCatalog } from "../src/app-catalog";
 import { navbarHtml, NAVBAR_CSS } from "../src/navbar";
 import { appPage } from "../src/app-page";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 describe("quote-gated Run (P0-1)", () => {
   it("disables a chargeable run until an exact quote exists", () => {
@@ -51,7 +55,7 @@ describe("quote-gated Run (P0-1)", () => {
   });
 
   it("/app ships the gate: auto-quote, stale invalidation, sticky run bar", () => {
-    const html = appPage("https://ownerz.naiamstudio.com");
+    const html = appPage("https://ownerz.naiamstudio.com") + APP_CLIENT_JS;
     expect(html).toContain("quoteGateState");
     expect(html).toContain("scheduleAutoQuote");
     expect(html).toContain("Exact quote first. Nothing charged yet.");

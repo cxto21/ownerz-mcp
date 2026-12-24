@@ -33,10 +33,11 @@ describe("trial credit copy is one explicit breakdown everywhere", () => {
     const authMd = AUTH_MD.replace(/\s+/g, " ");
     expect(authMd).toContain("100 welcome credits on first wallet verification plus 25 trial credits");
     expect(authMd).toContain("maximum 125 testnet credits");
-    // Welcome/trial are Sepolia-only; mainnet is born at zero, capped,
-    // and operated by Exponencial INC SAS.
-    expect(authMd).toContain("Sepolia-only");
-    expect(authMd).toContain("A mainnet balance starts at zero");
+    // Sepolia welcome/trial is 125; mainnet trial is 25 credits
+    // expiring 30 days after the grant; purchased credits never expire.
+    expect(authMd).toContain("maximum 125 testnet credits");
+    expect(authMd).toContain("expiring 30 days after the grant");
+    expect(authMd).toContain("Purchased credits do not expire");
     expect(authMd).toContain("caps USD 10 per intent, USD 20 per account per day, USD 200 global per day");
     expect(authMd).toContain("operated by Exponencial INC SAS");
   });

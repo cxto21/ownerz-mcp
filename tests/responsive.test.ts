@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { checkFraming, evaluateFraming, RESPONSIVE_DEVICES, validatePreviewUrl } from "../src/responsive";
 import { appPage } from "../src/app-page";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 describe("responsive preview devices", () => {
   it("starts with a small set of real widths", () => {
@@ -69,7 +74,7 @@ describe("frame check", () => {
 });
 
 describe("/app responsive preview UI", () => {
-  const html = appPage("https://ownerz.example");
+  const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
   it("offers URL entry, device widths, zoom, rotate, reload, open full", () => {
     for (const marker of ["responsive_preview", "param-", "rpRotate", "rpReload", "rpOpen", "rpStage", "360", "390", "768", "1280", "1440"]) {
       expect(html).toContain(marker);

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { authenticate } from "../src/core";
 import {
@@ -12,6 +13,10 @@ import {
 import { homePage } from "../src/web";
 import { appPage } from "../src/app-page";
 import type { Env } from "../src/types";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 interface DatabaseSyncInstance {
   exec(sql: string): void;
@@ -24,7 +29,6 @@ interface DatabaseSyncInstance {
 type DatabaseSyncConstructor = new (path: string) => DatabaseSyncInstance;
 declare const process: { cwd(): string };
 const { DatabaseSync } = await import("node:sqlite" as string) as { DatabaseSync: DatabaseSyncConstructor };
-const { readFileSync } = await import("node:fs" as string) as { readFileSync(path: string, encoding: string): string };
 const { join } = await import("node:path" as string) as { join(...parts: string[]): string };
 
 class FakeStatement {
@@ -151,7 +155,7 @@ describe("persistent web session (sign once)", () => {
 
 describe("session shared between home and /app", () => {
   const home = homePage("https://ownerz.example", "", { paymentsEnabled: true });
-  const app = appPage("https://ownerz.example");
+  const app = appPage("https://ownerz.example") + APP_CLIENT_JS;
 
   it("home restores from /api/session without signing and preserves returnTo", () => {
     expect(home).toContain('fetchJson("/api/session"');

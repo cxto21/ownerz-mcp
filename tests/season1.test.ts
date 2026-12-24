@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   awardSeasonPoints, claimReferral, clawbackSeasonPoints,
@@ -10,13 +11,16 @@ import {
 import { seasonProgramEntry, webCatalog } from "../src/app-catalog";
 import { appPage, seasonPage } from "../src/app-page";
 import type { AuthContext, Env } from "../src/types";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 // In-memory SQLite as a D1 double. No network, no Telegram, no funds.
 const sqliteSpecifier = "node:sqlite";
 const fsSpecifier = "node:fs";
 const pathSpecifier = "node:path";
 const { DatabaseSync } = (await import(sqliteSpecifier)) as any;
-const { readFileSync } = (await import(fsSpecifier)) as any;
 const { join } = (await import(pathSpecifier)) as any;
 declare const process: { cwd(): string };
 
@@ -457,10 +461,10 @@ describe("season 1 launch subroute and bounded history", () => {
     expect(tool?.description).toContain("not a token");
     expect(tool?.description).toContain("1,500 of the 10,000");
     expect(tool?.description).toContain("do not promise any future token, airdrop");
-    const appHtml = appPage("https://ownerz.example");
+    const appHtml = appPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(appHtml).not.toContain('"id":"season_1"');
     expect(appHtml).toContain('href="/season-1"');
-    const html = seasonPage("https://ownerz.example");
+    const html = seasonPage("https://ownerz.example") + APP_CLIENT_JS;
     expect(html).toContain("Season 1 points.");
     expect(html).toContain("season_1");
     expect(html).toContain("/api/season/status");

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   answerProjectQuestion, createProject, createProjectItem, deleteProject,
-  exportProjectMemory, getProjectBoard, listProjectInbox, listProjectItems,
+  exportProjectMemory, getProject, getProjectBoard, listProjectInbox, listProjectItems,
   deleteProjectItem, listProjects, moveProjectTask,
   projectMemoryStorageCredits, projectMemoryWriteCredits, quoteProjectMemory,
   searchProjectMemory, updateProject, updateProjectItem,
@@ -58,6 +58,7 @@ function makeEnv(balance = 200) {
     "0001_init.sql", "0032_account_balances_by_network.sql",
     "0033_ledger_jobs_receipts_by_network.sql", "0035_payment_intents_by_network.sql",
     "0005_security_ops.sql", "0049_project_memory.sql", "0054_project_item_display_seq.sql",
+    "0059_project_display_seq.sql",
   ]) {
     db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
   }
@@ -402,7 +403,8 @@ describe("project memory display ids", () => {
 
 describe("project memory surfaces", () => {
   it("page and sidebar expose /projects with minimal honest copy", () => {
-    const page = projectMemoryPage("https://ownerz.naiamstudio.com");
+    const page = projectMemoryPage("https://ownerz.naiamstudio.com")
+      + readFileSync(join(process.cwd(), "src", "project-client.js"), "utf8");
     expect(page).toContain("Project Memory");
     expect(page).toContain("/api/project-memory/projects");
     // Cookie-session mutations require the CSRF header (session.ts);
@@ -422,5 +424,100 @@ describe("project memory surfaces", () => {
     expect(page).not.toContain("Sepolia project");
     expect(page).not.toContain("mainnet project");
     expect(navbarHtml("/projects")).toContain('href="/projects"');
+  });
+});
+
+describe("project display ids and direct links", () => {
+  it("assigns PROJECT-n per account/network, never reuses, returns direct_url", async () => {
+    const { env } = makeEnv();
+    const first = await createProject(env, auth, { name: "Happy Hour" }) as any;
+    const second = await createProject(env, auth, { name: "Second" }) as any;
+    expect([first.display_id, second.display_id]).toEqual(["PROJECT-1", "PROJECT-2"]);
+    expect(first.direct_path).toBe(`/projects/${first.project_id}`);
+    expect(first.direct_url).toBe(`https://ownerz.naiamstudio.com/projects/${first.project_id}`);
+    await deleteProject(env, auth, first.project_id);
+    const third = await createProject(env, auth, { name: "Third" }) as any;
+    expect(third.display_id).toBe("PROJECT-3");
+    // Same display number is independent per account and per network.
+    const other = await createProject(env, otherAuth, { name: "Other" }) as any;
+    const mainnet = await createProject(env, mainnetAuth, { name: "Main" }) as any;
+    expect(other.display_id).toBe("PROJECT-1");
+    expect(mainnet.display_id).toBe("PROJECT-1");
+    // Resolve by display id inside the owner scope only.
+    expect((await getProject(env, auth, "PROJECT-2") as any).project_id).toBe(second.project_id);
+    expect((await getProjectBoard(env, auth, "project-3") as any).project.display_id).toBe("PROJECT-3");
+    const task = await createProjectItem(env, auth, "PROJECT-2", { kind: "task", title: "Focused" }) as any;
+    expect(task.direct_url).toBe(
+      `https://ownerz.naiamstudio.com/projects/${second.project_id}?item=TASK-1`);
+  });
+
+  it("other account/network cannot enumerate by opaque or display id", async () => {
+    const { env } = makeEnv();
+    const project = await createProject(env, auth, { name: "Private" }) as any;
+    for (const who of [otherAuth, mainnetAuth]) {
+      await expect(getProject(env, who, project.project_id)).rejects.toThrow(/not found/);
+      await expect(getProject(env, who, "PROJECT-1")).rejects.toThrow(/not found/);
+      await expect(getProjectBoard(env, who, project.project_id)).rejects.toThrow(/not found/);
+      expect((await listProjects(env, who, { query: "PROJECT-1" }) as any).total).toBe(0);
+      expect((await searchProjectMemory(env, who, { query: "Private" }) as any).projects).toHaveLength(0);
+    }
+  });
+
+  it("searches projects by PROJECT-n, name, and opaque id; export carries ids", async () => {
+    const { env } = makeEnv();
+    const project = await createProject(env, auth, { name: "Golden" }) as any;
+    await createProject(env, auth, { name: "Silver" });
+    for (const q of ["PROJECT-1", "golden", project.project_id]) {
+      const listed = await listProjects(env, auth, { query: q }) as any;
+      expect(listed.projects.map((p: any) => p.display_id)).toEqual(["PROJECT-1"]);
+      expect(listed.projects[0].direct_url).toContain("/projects/proj_");
+    }
+    const found = await searchProjectMemory(env, auth, { query: "PROJECT-2" }) as any;
+    expect(found.projects.map((p: any) => p.name)).toEqual(["Silver"]);
+    const out = await exportProjectMemory(env, auth, "PROJECT-1") as any;
+    expect(out.project.display_id).toBe("PROJECT-1");
+    expect(out.markdown).toContain(`Project: PROJECT-1 (${project.project_id})`);
+    expect(out.markdown).toContain("owner sign-in required");
+  });
+
+  it("migration backfills existing projects in creation order", () => {
+    const db = new DatabaseSync(":memory:");
+    const root = process.cwd();
+    for (const migration of ["0049_project_memory.sql"]) {
+      db.exec(readFileSync(join(root, "migrations", migration), "utf8"));
+    }
+    const insert = db.prepare(
+      `INSERT INTO project_memory_projects
+         (id, account_id, network, name, created_at, updated_at, deleted_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    insert.run("proj_b", "acct_1", "starknet-mainnet", "B", 200, 200, null);
+    insert.run("proj_a", "acct_1", "starknet-mainnet", "A", 100, 100, null);
+    insert.run("proj_gone", "acct_1", "starknet-mainnet", "Gone", 150, 150, 160);
+    insert.run("proj_other", "acct_2", "starknet-mainnet", "Other", 50, 50, null);
+    db.exec(readFileSync(join(root, "migrations", "0059_project_display_seq.sql"), "utf8"));
+    const rows = db.prepare(
+      "SELECT id, display_seq FROM project_memory_projects ORDER BY account_id, display_seq",
+    ).all() as any[];
+    expect(rows.map((r) => [r.id, Number(r.display_seq)])).toEqual([
+      ["proj_a", 1], ["proj_gone", 2], ["proj_b", 3], ["proj_other", 1],
+    ]);
+  });
+
+  it("focused page shell has no project data and preserves returnTo", () => {
+    const page = projectMemoryPage("https://ownerz.naiamstudio.com", "proj_example")
+      + readFileSync(join(process.cwd(), "src", "project-client.js"), "utf8");
+    expect(page).toContain("Your project.");
+    expect(page).toContain("FOCUSED_ID");
+    expect(page).toContain("returnTo=");
+    expect(page).toContain("identifier, not a key");
+    expect(page).toContain("Copy link");
+    expect(page).toContain("data-display-id");
+    expect(page).toContain('get("item")');
+    expect(page).not.toContain("Happy Hour");
+    const list = projectMemoryPage("https://ownerz.naiamstudio.com")
+      + readFileSync(join(process.cwd(), "src", "project-client.js"), "utf8");
+    expect(list).toContain("Find by name or ID");
+    expect(list).toContain("Open project");
+    expect(list).toContain("project-card");
   });
 });
