@@ -1,13 +1,18 @@
 import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { appPage } from "../src/app-page";
+import { readFileSync } from "node:fs";
+// App/channel clients ship as KV assets (/assets/app.js, /assets/channel.js);
+// surface assertions cover page HTML plus the client that runs on it.
+const APP_CLIENT_JS = readFileSync(new URL("../src/app-client.js", import.meta.url), "utf8");
+const CHANNEL_CLIENT_JS = readFileSync(new URL("../src/channel-client.js", import.meta.url), "utf8");
 
 // Regression: the ZOR countdown timer wrote "ZOR session expired" into
 // the shared status line while payment_links was on screen. Every async
 // completion, timer, and error must be scoped to the tool that started
 // it; switching tools or closing the modal invalidates the scope.
 describe("app cross-tool state isolation", () => {
-  const html = appPage("https://ownerz.example");
+  const html = appPage("https://ownerz.example") + APP_CLIENT_JS;
 
   it("inline script parses", () => {
     const script = html.split("<script>")[1].split("</script>")[0];
