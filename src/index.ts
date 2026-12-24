@@ -71,7 +71,7 @@ import { fromBase64, pqcStatus, sha512Hex, timingSafeEqual } from "./crypto";
 import { mountPlatform } from "./platform";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.33.2";
+const VERSION = "0.33.3";
 const app = new Hono<{ Bindings: Env }>();
 mountPlatform(app);
 
@@ -556,6 +556,7 @@ app.post("/api/expiring/bulk-extend", async (c) => {
     return c.json(await bulkExtendItems(c.env, auth, body, new URL(c.req.url).origin));
   } catch (error) { return jsonError(error); }
 });
+app.get("/assets/dropdown.js", async (c) => { const js = await c.env.KV.get("ownerz-dropdown-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.get("/assets/everyday.js", async (c) => { const js = await c.env.KV.get("ownerz-everyday-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.get("/assets/media-studio.js", async (c) => { const js = await c.env.KV.get("ownerz-media-studio-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
 app.get("/assets/app.js", async (c) => { const js = await c.env.KV.get("ownerz-app-v1.js").catch(() => null); if (!js) return c.text("Not found", 404); return new Response(js, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" } }); });
