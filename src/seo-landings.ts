@@ -62,6 +62,7 @@ const INTENT: Record<string, { slug: string; h1: string; query: string }> = {
   verify_receipt: { slug: "verify-ownerz-receipt", h1: "Verify an Ownerz receipt, free", query: "verify signed receipt" },
   agent_discovery: { slug: "discover-starknet-agents", h1: "Discover Starknet ERC-8004 agents, free", query: "discover starknet agents" },
   tool_discovery: { slug: "discover-agent-tools", h1: "Discover agent tools, free", query: "discover agent tools" },
+  chinchon_scorekeeper: { slug: "chinchon-scorekeeper", h1: "Chinchon scorekeeper, free and local", query: "chinchon scorekeeper" },
   local_node: { slug: "run-javascript-online", h1: "Run JavaScript online locally, free", query: "run javascript online" },
   paid_file_unlock: { slug: "sell-a-file-download", h1: "Sell a file download with a paid unlock link", query: "sell digital file download" },
   soulbound_badges: { slug: "soulbound-badge-generator", h1: "Create a soulbound badge claim link", query: "soulbound badge generator" },
@@ -89,7 +90,7 @@ export const RESERVED_SEO_SLUGS = new Set([
   "oauth", "mcp", "a2a", "assets", "public", "favicon.ico", "s",
   "manifest.webmanifest", "preview-flap", "preview-butterfly",
   "preview-orbital", "preview-scroll", "season-1", "season", "ownerz-season-1",
-  "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats", "media-studio", "expiring", "renewals", "everyday", "b", "p", "f", "book",
+  "projects", "vault", "trade", "marketplace", "blind-relay", "agent", "chats", "media-studio", "expiring", "renewals", "everyday", "chinchon", "b", "p", "f", "book",
 ]);
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "tool";
 const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
