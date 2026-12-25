@@ -165,6 +165,7 @@ export const TOOL_COST_CLASSIFICATION: Record<string, ToolCostClassification> = 
   text_to_speech: none(),
   screen_recorder: none(),
   teleprompter: none(),
+  chinchon_scorekeeper: none(),
   vocal_separator: none(),
   password_generator: none(),
   passphrase_generator: none(),
