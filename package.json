@@ -38,7 +38,7 @@
     "@starknet-io/get-starknet-discovery": "6.1.4",
     "@starknet-io/get-starknet-wallet-standard": "6.1.4",
     "agents": "0.37.1",
-    "hono": "5.0.3",
+    "hono": "5.0.5",
     "pdf-lib": "1.17.1",
     "qrcode": "1.5.4",
     "starknet": "11.14.2",
