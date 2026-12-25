@@ -4,7 +4,7 @@
 // src/tools/everyday-hosted.ts; stored objects live in everyday-objects.ts.
 export type EverydayKind = "local" | "hosted" | "stored" | "gated";
 export interface EverydayToolDef {
-  id: string; title: string; family: "documents" | "media" | "security" | "agents" | "account";
+  id: string; title: string; family: "documents" | "media" | "security" | "agents" | "account" | "games";
   description: string; keywords: string[]; kind: EverydayKind; accept?: string; multiple?: boolean;
 }
 const d = (id: string, title: string, family: EverydayToolDef["family"], kind: EverydayKind, description: string, keywords: string[], accept?: string, multiple?: boolean): EverydayToolDef =>
@@ -79,6 +79,7 @@ export const EVERYDAY_TOOLS: EverydayToolDef[] = [
   d("token_market_brief","Token Market Brief","agents","hosted","A bounded public token price and market snapshot. Information only, not financial advice.",["token","market","price","brief","crypto"]),
   d("address_risk_check","Address Risk Check","security","hosted","Heuristic public checks for a Starknet or EVM address: format, contract/account signals, and known Ownerz objects. Not a safety guarantee.",["address","risk","wallet","check","security"]),
   d("signature_verify","Verify Signature","security","hosted","Verify an Ed25519 signature over a message with a public key. No private key is accepted.",["signature","verify","ed25519","public key"]),
+  d("chinchon_scorekeeper","Chinchon","games","local","Scorekeeper for in-person Chinchon: 2 to 8 players, limits 50/70/100/150 or custom, round shortcuts, menos diez, chinchon instant win, elimination and rejoin. Free, no signup, saved only on this device.",["chinchon","scorekeeper","score","cards","game","anotador","puntos"]),
   d("tax_history_export","Tax History Export","agents","hosted","Export bounded public wallet activity in a tax-friendly CSV with dates and amounts. Not tax advice; verify with your accountant.",["tax","history","csv","wallet","export"]),
 ];
 export const EVERYDAY_TOOL_IDS = EVERYDAY_TOOLS.map((t) => t.id);
