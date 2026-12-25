@@ -177,7 +177,7 @@ describe("slice 0.6 marginal-cost classification", () => {
       expect(built["io.ownerz.pricing"].networks).toEqual(tool.networks);
     }
     const web = webCatalog();
-    expect(web.length).toBe(137); // 73 before everyday batches A-E + 64 everyday tools // Season 1 is a launch subroute, not a tool
+    expect(web.length).toBe(138); // 73 before everyday batches A-E + 65 everyday tools // Season 1 is a launch subroute, not a tool
     for (const tool of web) {
       expect(tool.marginal_cost, tool.id).toBeTruthy();
       expect(tool.networks?.length, tool.id).toBeGreaterThan(0);
