@@ -3,7 +3,7 @@ import type { Network } from "../network";
 
 export interface ToolManifest {
   id: string;
-  family: "documents" | "media" | "account" | "private-brain" | "security" | "agents";
+  family: "documents" | "media" | "account" | "private-brain" | "security" | "agents" | "games";
   title: string;
   description: string;
   taskKeywords: string[];
