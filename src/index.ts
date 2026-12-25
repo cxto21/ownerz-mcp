@@ -63,6 +63,7 @@ import { cancelMarketplaceOrder, confirmMarketplaceOrder, createMarketplaceOrder
 import { mediaStudioPage } from "./media-studio-page";
 import { expiryCenterPage } from "./expiry-page";
 import { everydayToolPage } from "./everyday-page";
+import { chinchonScorekeeperPage } from "./scorekeeper-page";
 import { everydayTool } from "./everyday-definitions";
 import { createEverydayObject, deleteEverydayObject, everydayPublicRespond, everydayPublicResponse, extendEverydayObject, getEverydayObjectResults, listEverydayObjects, type EverydayObjectKind } from "./everyday-objects";
 import { bulkExtendItems, bulkQuoteExtend, cleanupExpiryExtensions, EXPIRY_ITEM_TYPES, extendExpiringItem, expiringSoonCount, listExpiringItems, quoteExtendItem } from "./expiry-center";
@@ -80,7 +81,7 @@ import { mountPlatform } from "./platform";
 import { mountPlatformConsole } from "./platform/console";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.33.9";
+const VERSION = "0.33.10";
 const app = new Hono<{ Bindings: Env }>();
 mountPlatform(app);
 mountPlatformConsole(app);
@@ -452,9 +453,11 @@ app.post("/api/media-edit-links/:id/complete", async (c) => {
   } catch (error) { return jsonError(error); }
 });
 app.get("/expiring", (c) => c.html(expiryCenterPage()));
+app.get("/chinchon", (c) => c.html(chinchonScorekeeperPage()));
 app.get("/everyday/:tool", (c) => {
   const tool = everydayTool(c.req.param("tool"));
   if (!tool) return c.text("Not found", 404);
+  if (tool.id === "chinchon_scorekeeper") return c.html(chinchonScorekeeperPage());
   return c.html(everydayToolPage(tool.id));
 });
 app.post("/api/everyday-objects", async (c) => {
@@ -2839,7 +2842,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "everyday_tool_link",
     {
-      description: "Get the focused Ownerz page link for an everyday local tool (PDF, HEIC, GIF, image, video, audio, captions, ZIP, checksum, CV, quote, receipt, contract, password, screen recorder, teleprompter). Local tools run free in the human browser with no signup and nothing uploads; send the human this link. Gated tools return their honest gate reason.",
+      description: "Get the focused Ownerz page link for an everyday local tool (PDF, HEIC, GIF, image, video, audio, captions, ZIP, checksum, CV, quote, receipt, contract, password, screen recorder, teleprompter, Chinchon scorekeeper). Local tools run free in the human browser with no signup and nothing uploads; send the human this link. Gated tools return their honest gate reason.",
       inputSchema: { tool_id: z.string().min(1).max(64) },
     },
     async ({ tool_id }) => {
@@ -2848,7 +2851,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
       if (!tool) throw new OwnerzError("invalid_input", "Unknown everyday tool_id");
       return textResult({
         tool_id: tool.id, title: tool.title, kind: tool.kind,
-        url: `https://ownerz.naiamstudio.com/everyday/${tool.id}`,
+        url: tool.id === "chinchon_scorekeeper" ? "https://ownerz.naiamstudio.com/chinchon" : `https://ownerz.naiamstudio.com/everyday/${tool.id}`,
         note: tool.kind === "local" ? "Free, local, no signup. Nothing uploads."
           : tool.kind === "gated" ? tool.description
           : "Open the page; hosted/stored pricing is quoted before charge.",
