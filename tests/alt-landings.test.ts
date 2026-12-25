@@ -79,7 +79,7 @@ describe("Catalog promoted to home", () => {
     expect(html).toContain("home-catalog");
     expect(html).toContain("home-grid");
     expect(html).toContain("homeToolSearch");
-    // Cards render client-side from embedded JSON (137 tools); every
+    // Cards render client-side from embedded JSON (138 tools); every
     // catalog id must be present in that payload.
     for (const tool of catalog) expect(html).toContain(`"id":"${tool.id}"`);
     expect(html).toContain("/?tool=");
