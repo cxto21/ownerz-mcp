@@ -21,6 +21,7 @@ export const FOCUSED_TOOL_ROUTES: Record<string, string> = {
   private_channels: "/chats",
   season_1: "/season-1",
   blind_relay: "/blind-relay",
+  chinchon_scorekeeper: "/chinchon",
 };
 
 export function toolPath(id: string): string {
