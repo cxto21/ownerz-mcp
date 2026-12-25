@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.33.10 - 2026-12-25
+
+- Added: Chinchon scorekeeper (`/chinchon`, catalog tool `chinchon_scorekeeper`, SEO `/chinchon-scorekeeper`, agent link via `everyday_tool_link`). Original local implementation: 2-8 players with add/remove/rename, limits 50/70/100/150 or custom, round entry with -10 to +30 shortcuts and custom scores, menos diez, chinchon instant win, elimination at or over the limit, rejoin (reenganche) at the highest active total or limit - 10, undo, new match/reset, round history with totals, winner state, and resume from localStorage only. Free, no signup, nothing uploads. Reusable pure scorekeeper core in `src/scorekeeper.ts` for a future Truco scorekeeper. Catalog is now 138 tools.
+
 ## v0.33.9 - 2026-12-24
 
 - Media Studio creative effects for photo and video: Retro TV (scanlines, deterministic noise, vignette, chromatic offset, slight barrel/roll, intensity slider), background blur, and original procedural Studio, Neon Room, Beach, Forest, Space, and Office scene backgrounds. Live filmstrip thumbnails and inspector controls share the same local canvas pipeline as photo export, video preview, poster extraction, and WebM export. Background blur/scenes use an adjustable approximate center-subject ellipse mask with feather, explicitly not AI segmentation: no model download, upload, or provider. Agent edit links allowlist the new filters with bounded intensity, background blur, and subject ellipse settings.
