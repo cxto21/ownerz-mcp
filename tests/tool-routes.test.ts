@@ -10,9 +10,9 @@ import { NAVBAR_LINKS, navbarHtml } from "../src/navbar";
 const ORIGIN = "https://ownerz.example";
 
 describe("canonical catalog routing", () => {
-  it("audits all 137 catalog tools to a direct destination", () => {
+  it("audits all 138 catalog tools to a direct destination", () => {
     const catalog = webCatalog();
-    expect(catalog).toHaveLength(137);
+    expect(catalog).toHaveLength(138);
     for (const tool of catalog) {
       const href = toolPath(tool.id);
       expect(href, tool.id).not.toBe("/app");
@@ -22,6 +22,7 @@ describe("canonical catalog routing", () => {
     expect(toolPath("image_crop")).toBe("/media-studio?tool=image_crop");
     expect(toolPath("clean_metadata")).toBe("/?tool=clean_metadata#catalog");
     expect(toolPath("pdf_merge")).toBe("/everyday/pdf_merge");
+    expect(toolPath("chinchon_scorekeeper")).toBe("/chinchon");
     expect(toolPath("secret_vault")).toBe("/vault");
     expect(toolPath("private_channels")).toBe("/chats");
   });
