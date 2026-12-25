@@ -32,7 +32,7 @@
     "test:packages": "npm --prefix packages/ownerz-sdk test && npm --prefix packages/ownerz-browser test && node --test packages/ownerz-miniapp/test/*.test.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.6.0",
     "@noble/post-quantum": "0.8.0",
     "@scure/starknet": "2.4.0",
     "@starknet-io/get-starknet-discovery": "6.1.4",
