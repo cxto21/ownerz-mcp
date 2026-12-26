@@ -49,6 +49,16 @@ describe("chinchon scorekeeper logic", () => {
     expect(fresh.limit).toBe(50);
   });
 
+  it("keeps eight named players and allows duplicate names", () => {
+    const names = ["Ana", "Ben", "Cid", "Dee", "Eli", "Fay", "Gil", "Ana"];
+    const s = createScorekeeper(names, 100);
+    expect(s.players.map((p) => p.name)).toEqual(names);
+    const restored = sanitizeScorekeeper(JSON.parse(JSON.stringify(s)));
+    expect(restored.players.map((p) => p.name)).toEqual(names);
+    const trimmed = createScorekeeper(["  Ana   Maria  ", "   "], 100);
+    expect(trimmed.players.map((p) => p.name)).toEqual(["Ana Maria", "Player 2"]);
+  });
+
   it("sanitizes persisted state and caps players", () => {
     const s = sanitizeScorekeeper({
       limit: 9999,
@@ -72,7 +82,16 @@ describe("chinchon surface", () => {
       "LOCAL · FREE · NO SIGNUP", "Menos diez", "Chinchon", "Rejoin (reenganche)",
       "Save round", "Undo", "New match", "History", "ownerz.chinchon.v1",
       "50,70,100,150", "-10,-5,0,5,10,15,20,25,30",
+      // Player setup is in the match, not hidden in a disclosure:
+      "Name each player", "2 players", "8 players", "+ Add player",
+      'data-preset="2"', 'data-preset="3"', 'data-preset="4"',
+      'data-preset="6"', 'data-preset="8"', "of 8 players",
+      "Tap a name on any card below to edit it", "name-input",
+      'data-rename=', 'maxlength="24"', "tap to edit",
+      "remove-player", "Two players share the name",
     ]) expect(page).toContain(marker);
     expect(page).not.toContain("chinchon.ar");
+    expect(page).not.toContain("playerSettings");
+    expect(page).not.toContain("Players and rules");
   });
 });
