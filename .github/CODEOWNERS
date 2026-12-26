@@ -1,0 +1,54 @@
+# Review scopes for audit modularity. See docs/audit-modularity.md.
+# Core, money, shared migrations, workflows and supply-chain scripts are
+# critical review. A tool unit needs core review only when capabilities,
+# the core contract, shared-table migrations or money reach change.
+
+# Core contract
+/src/core.ts @cxto21
+/src/balances.ts @cxto21
+/src/session.ts @cxto21
+/src/oauth.ts @cxto21
+/src/crypto.ts @cxto21
+/src/security.ts @cxto21
+/src/network.ts @cxto21
+/src/tokenomics.ts @cxto21
+/src/tool-cost.ts @cxto21
+/src/ops-guard.ts @cxto21
+/src/types.ts @cxto21
+
+# Money rails
+/src/payments.ts @cxto21
+/src/wallet.ts @cxto21
+/src/strk20.ts @cxto21
+/src/payment-links.ts @cxto21
+/src/paid-file-unlock.ts @cxto21
+/src/marketplace*.ts @cxto21
+/src/trade-room*.ts @cxto21
+/contracts/ @cxto21
+
+# Critical stateful surfaces
+/src/private-channels.ts @cxto21
+/src/channel-*.ts @cxto21
+/src/secret-vault*.ts @cxto21
+/src/secret-storage.ts @cxto21
+/src/platform/ @cxto21
+
+# Audit contract and supply chain
+/audit/ @cxto21
+/scripts/audit-bundle.mjs @cxto21
+/scripts/supply-chain-check.mjs @cxto21
+/scripts/privacy-preflight.mjs @cxto21
+/.github/workflows/ @cxto21
+/package.json @cxto21
+/package-lock.json @cxto21
+/migrations/ @cxto21
+/SECURITY.md @cxto21
+/docs/audit-modularity.md @cxto21
+/docs/pqc.md @cxto21
+
+# Tool units and everyday surfaces
+/src/tools/ @cxto21
+/src/everyday-*.ts @cxto21
+/src/scorekeeper*.ts @cxto21
+/src/media-*.ts @cxto21
+/src/project-*.ts @cxto21
