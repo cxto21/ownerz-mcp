@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.33.11 - 2026-12-26
+
+- Fixed: Chinchon player setup is now obvious in the match itself. A Players panel with 2/3/4/6/8 presets and a prominent Add player button (up to 8) sits above the standings; every player card name is tap-to-edit inline (trimmed, max 24 chars, persisted in localStorage, duplicate names allowed with a warning), each card has a remove button, and renamed players show their name in round entry, history, events, winner banner and copy summary instead of Player N. Player controls no longer hide inside the Rules disclosure.
+
 ## v0.33.10 - 2026-12-25
 
 - Added: Chinchon scorekeeper (`/chinchon`, catalog tool `chinchon_scorekeeper`, SEO `/chinchon-scorekeeper`, agent link via `everyday_tool_link`). Original local implementation: 2-8 players with add/remove/rename, limits 50/70/100/150 or custom, round entry with -10 to +30 shortcuts and custom scores, menos diez, chinchon instant win, elimination at or over the limit, rejoin (reenganche) at the highest active total or limit - 10, undo, new match/reset, round history with totals, winner state, and resume from localStorage only. Free, no signup, nothing uploads. Reusable pure scorekeeper core in `src/scorekeeper.ts` for a future Truco scorekeeper. Catalog is now 138 tools.
