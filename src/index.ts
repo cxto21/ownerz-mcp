@@ -81,7 +81,7 @@ import { mountPlatform } from "./platform";
 import { mountPlatformConsole } from "./platform/console";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.33.10";
+const VERSION = "0.33.11";
 const app = new Hono<{ Bindings: Env }>();
 mountPlatform(app);
 mountPlatformConsole(app);
