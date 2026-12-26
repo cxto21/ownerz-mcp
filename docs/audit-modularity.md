@@ -12,6 +12,98 @@ not a microservice boundary. Splitting Workers per tool would multiply
 secrets, bindings, deploy provenance and failure modes without making
 the code easier to trust.
 
+## Strategy decision: hybrid modular monolith
+
+Ownerz does not choose one isolation mechanism for every tool. The
+target is a **hybrid modular monolith** with four deployment domains:
+
+| Domain | Units | Isolation | Why |
+| --- | --- | --- | --- |
+| `browser-local` | Local/free tools and scorekeepers | Static page + browser storage; no server capability | Smallest audit slice and no secret, credit or egress reach. |
+| `core-worker` | First-party hosted tools and ciphertext surfaces | One Worker, package boundaries, capability-scoped ports, CI import graph | Low latency/cost and one provenance chain while first-party code is reviewed as one product. In-process boundaries are audit boundaries, not a sandbox against malicious first-party code. |
+| `money-worker` | Payment links, marketplace/trade settlement, escrow verification | Separate Worker behind a service binding when the gate below triggers | Money code gets its own bindings, secrets, deploy version and audit sign-off; core calls a narrow RPC port. |
+| `sandboxed-third-party` | Contributor or customer tools | Workers for Platforms / dynamic dispatch or WASM component sandbox, outbound mediation, no ambient bindings | Untrusted code never shares the core isolate, `Env`, D1 or secret bindings. |
+
+Rejected as the default: a Worker per first-party tool. It would
+multiply bindings, secrets, deploy versions, provenance records and
+failure modes for 138 tools without making reviewed first-party code
+meaningfully more trustworthy. Rejected also: microfrontends and a
+monorepo-tool migration for their own sake. Package boundaries are
+enforced by manifests, public entry points and the import graph; Nx,
+Turborepo or Bazel are adopted only if build/cache scale proves the
+current checker insufficient.
+
+Decision gates for moving a unit to a stronger domain:
+
+- `money-move`, escrow release or operator signing reach: target
+  `money-worker`; split before raising mainnet caps or adding a new
+  settlement rail.
+- Untrusted or contributor code, dynamic code loading, or a tool that
+  needs arbitrary egress: `sandboxed-third-party`, never core.
+- A hosted tool whose slice exceeds budget for two releases, needs a
+  secret no sibling should reach, or has independent scaling/failure
+  requirements: service-binding candidate.
+- A local tool that reaches core/money in its closure is a defect to
+  cut, not a reason to give it server capabilities.
+
+## PQC audit boundary
+
+PQC is audited as its own unit, `crypto-core`, plus a per-unit
+declaration. A tool does not invent envelope, signature or KDF code;
+it calls versioned crypto ports and declares which layers it uses.
+Each unit in `audit/units.json` declares `pqc.profile`,
+`pqc.cryptoUnit`, `pqc.downgradePolicy`, `pqc.keyCustody`, and layers
+(`transport`, `envelope`, `signature`, `hash-kdf`, `identity`,
+`wallet-chain`, `provider`, `browser-storage`) with mode
+(`pqc`, `hybrid`, `classical`, `upstream`, `none`), exact algorithms
+and fallback. The checker rejects unknown layers/modes and PQC or
+hybrid claims that name no algorithm.
+
+The layer truth stays literal: TLS is hybrid only when
+X25519MLKEM768 is negotiated, otherwise classical TLS; envelopes are
+ML-KEM-768 + AES-256-GCM + HKDF-SHA-512 where declared; receipts are
+Ed25519 + ML-DSA-44 co-signed; username ML-DSA-44 is optional dual;
+new hashes/KDF use SHA-512/HKDF-SHA-512 with legacy SHA-256 verify-only;
+Starknet/wallet/STRK20, Proton and provider layers are classical or
+upstream and are named as such. A negotiated PQC/hybrid mode never
+silently downgrades: weaker modes are explicit, labeled opt-ins or
+legacy-read paths with expiry. Changing an algorithm identifier,
+downgrade policy, key custody or crypto dependency invalidates the
+crypto-core sign-off and every dependent unit until delta review.
+Crypto dependencies are exact-pinned, license-checked and listed in
+the bundle/SBOM; side-channel resistance is claimed only for the
+library and operation actually used, never for the whole product.
+
+## Slice budgets and metrics
+
+`node scripts/audit-bundle.mjs --metrics` prints files, LOC,
+capabilities, cross-unit dependencies, target domain/isolation and
+PQC profile per unit. Budgets in `audit/units.json` are CI-enforced
+ceilings, with a separate target file count so current debt cannot
+quietly become the standard:
+
+- Local tool target: at most 15 transitive files, zero core/money.
+- Hosted tool target: at most 15 files and 8 capabilities, zero
+  undeclared cross-unit imports.
+- Critical surface: larger only through declared dependencies, with
+  migrations and money/crypto capabilities named.
+- Any budget increase is reviewed like a capability increase.
+
+## Sign-off invalidation and provenance
+
+An audit sign-off binds to unit id, commit, core contract version,
+bundle hash, capabilities, PQC declaration, migrations, external
+dependencies and known debt. It is not a product-wide badge. Unrelated
+tool changes keep a unit current; its own code change makes it stale
+pending delta review; capability, egress, secret, storage/retention,
+money-rail, deployment-domain or crypto-policy change invalidates it;
+a core-contract or crypto-core change makes dependents stale
+transitively. Release provenance targets one deterministic bundle,
+CycloneDX SBOM, signed provenance attestation and a published
+commit-to-bundle-hash-to-Cloudflare-version mapping. Provenance proves
+build origin, not that code is safe and not by itself that the edge
+serves those bytes.
+
 ## The audit unit
 
 The unit of audit is not a file and not the whole app. It is:
@@ -258,7 +350,7 @@ routes, page and client asset. Success metric: a tool diff touches its
 unit directory plus one registry line.
 
 Phase 5 — provenance. Release artifact includes per-unit bundles,
-SBOM from the lockfile, file hashes, core contract version and build
+CycloneDX SBOM from the lockfile, file hashes, core contract version and build
 inputs (Node, wrangler/esbuild versions, commit). Sign the release
 manifest with the receipt key family or a dedicated release key;
 publish the deployed Worker version next to the commit so an auditor

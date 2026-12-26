@@ -13,6 +13,7 @@ node scripts/audit-bundle.mjs --tool transcribe_video
 node scripts/audit-bundle.mjs --tool private_channels --out /tmp/private-channels-audit.md
 node scripts/audit-bundle.mjs --tool payment_links
 npm run check:audit-boundaries
+node scripts/audit-bundle.mjs --metrics
 ```
 
 | Unit | Kind | Risk | Why it is in the first set |
@@ -30,3 +31,8 @@ unit dependencies in `audit/units.json`, then run
 tools reaching core/money, core importing a tool, and ui-shell
 importing core/money/tools fail CI unless recorded as exact known debt
 with rule, via, reason and phase.
+
+Each unit also declares target deployment domain/isolation tier,
+CI-enforced slice budget and a layer-by-layer PQC profile. See
+`docs/audit-modularity.md` for the hybrid strategy and sign-off
+invalidation rules.

@@ -1,1 +1,574 @@
-{"capabilityVocabulary":["browser-local-storage","network-egress","provider-plaintext","d1-read","d1-write","kv-read","kv-write","credits-debit","credits-refund","money-move","wallet-signature-request","secret-binding-names","ciphertext-storage","file-upload","result-encryption","signed-receipt"],"coreContractVersion":"ownerz-core-contract/1","generatedFrom":"static import graph; declarations in this file are reviewed, closures and hashes are generated","layers":{"core":{"description":"Identity, session, authorization, network isolation, quote/reserve/settle/refund, ledger, receipts, rate limits and abuse caps. Audit once, reuse for every hosted tool.","paths":["src/types.ts","src/core.ts","src/balances.ts","src/session.ts","src/oauth.ts","src/crypto.ts","src/security.ts","src/network.ts","src/pricing.ts","src/tokenomics.ts","src/tool-cost.ts","src/ops-guard.ts","src/tool-revenue.ts"]},"money":{"description":"Payment intents, escrow/helper verification, wallet and Starknet rails. High risk; only units declaring money capabilities may reach it.","paths":["src/payments.ts","src/wallet.ts","src/strk20.ts","src/accepted-assets.ts","src/mainnet-rails.ts","src/sign-intents.ts"]},"router":{"description":"Composition root. It wires every surface, so it is audited as core wiring, never as part of one tool.","paths":["src/index.ts","src/tools/registry.ts","src/catalog.ts","src/tools.ts"]},"tool-runtime":{"description":"Small shared helpers available to hosted tool modules through declared ports. This is not a dumping ground for cross-tool logic.","paths":["src/tools/types.ts","src/tools/shared.ts","src/tools/free-shared.ts"]},"ui-shell":{"description":"Shared page shell, navbar, metadata and design system. Presentation only; must never import core, money, storage or a tool.","paths":["src/navbar.ts","src/site-meta.ts","src/design-system.ts","src/responsive.ts","src/dropdown.ts","src/background.ts","src/logo.ts","src/favicon.ts","src/intro.ts","src/download-client.ts","src/bramble-client.ts","src/ready-mobile-client.ts"]}},"schemaVersion":1,"units":[{"capabilities":["browser-local-storage"],"dataFlow":"Browser only. Names and scores stay in localStorage; no account, credits, upload or server state.","declaredFiles":["src/everyday-definitions.ts","src/tool-routes.ts","src/seo-landings.ts"],"dependsOn":[],"docs":["docs/everyday-tools.md"],"entryFiles":["src/scorekeeper.ts","src/scorekeeper-page.ts"],"id":"chinchon_scorekeeper","kind":"local-tool","knownDebt":[{"phase":1,"reason":"pageShell still lives in payment-links.ts, so a local game transitively imports payment/core code. Move pageShell to ui-shell; do not add new debt.","rule":"local-tool-reaches-money-or-core","via":"src/scorekeeper-page.ts -> src/payment-links.ts"}],"migrations":[],"risk":"low","tests":["tests/scorekeeper.test.ts"],"title":"Chinchon scorekeeper","trustBoundary":"The page shell and catalog wiring are shared UI/router code. The score logic itself has no imports."},{"capabilities":["file-upload","provider-plaintext","credits-debit","credits-refund","result-encryption","signed-receipt","secret-binding-names"],"dataFlow":"Core authenticates, quotes and reserves; tool parses PDF plaintext ephemerally; core encrypts result, signs receipt and settles or refunds exactly once.","declaredFiles":["src/pdf-extract.ts","src/pdf-worker.ts"],"dependsOn":[],"docs":["docs/architecture.md"],"entryFiles":["src/tools/pdf-to-text.ts"],"id":"pdf_to_text","kind":"hosted-tool","knownDebt":[],"migrations":[],"risk":"medium","tests":["tests/e2e-regressions.test.ts"],"title":"PDF to text","trustBoundary":"Hosted sandbox plaintext, not E2E. PDF parser and optional PDF_SERVICE binding are inside this unit's audit slice."},{"capabilities":["file-upload","network-egress","provider-plaintext","credits-debit","credits-refund","result-encryption","signed-receipt","secret-binding-names"],"dataFlow":"Upload or bounded direct-media URL; duration is proven before charge; audio plaintext goes to the declared transcription provider; core settles/refunds and signs the receipt.","declaredFiles":["src/media-duration.ts"],"dependsOn":[],"docs":["docs/media-tools.md"],"entryFiles":["src/tools/transcribe-video.ts"],"id":"transcribe_video","kind":"hosted-tool","knownDebt":[{"phase":2,"reason":"Pre-charge media fetch is special-cased in core instead of a declared preflight port on the tool contract.","rule":"core-imports-tool-directly","via":"src/core.ts -> src/tools/transcribe-video.ts"}],"migrations":[],"risk":"high","tests":["tests/transcribe-video.test.ts"],"title":"Transcribe video","trustBoundary":"SSRF, media parsing, provider plaintext and metered cost are the audit focus. Core imports fetchTranscribeMedia directly today."},{"capabilities":["d1-read","d1-write","credits-debit","credits-refund","ciphertext-storage","wallet-signature-request","secret-binding-names","signed-receipt"],"dataFlow":"Client encrypts; server stores ciphertext and metadata, charges storage by size x time, enforces member ACL/epoch rotation and never receives the room secret in the URL fragment.","declaredFiles":["src/channel-pqc-crypto.ts","src/channel-link-store.ts","src/channel-client.js","src/usernames.ts"],"dependsOn":["payment_links"],"docs":["docs/private-channels.md","docs/token-gated-channels.md","docs/pqc.md"],"entryFiles":["src/private-channels.ts","src/channel-member-access.ts","src/channel-key-recovery.ts"],"id":"private_channels","kind":"stateful-surface","knownDebt":[],"migrations":["migrations/0016_private_channels.sql","migrations/0017_private_channel_files_payments.sql","migrations/0055_channel_key_recovery.sql","migrations/0063_channel_member_access.sql"],"risk":"critical","tests":["tests/private-channels.test.ts","tests/channel-member-access.test.ts","tests/channel-key-recovery.test.ts","tests/channel-pqc.test.ts"],"title":"Private channels","trustBoundary":"Bearer-link legacy mode, member-access mode, recovery envelopes, token gate and in-channel payments have different guarantees and must be audited separately."},{"capabilities":["d1-read","d1-write","money-move","wallet-signature-request","secret-binding-names","signed-receipt"],"dataFlow":"Creator terms are bound to an intent; payer signs in their wallet; escrow/helper verification credits the creator, never Ownerz credits; exactly-once claim/release/refund paths are core+money audited.","declaredFiles":["src/accepted-assets.ts"],"dependsOn":[],"docs":["docs/payment-links.md","docs/payments-checkout.md","docs/payments-treasury.md"],"entryFiles":["src/payment-links.ts"],"id":"payment_links","kind":"stateful-surface","knownDebt":[{"phase":1,"reason":"Presentation shell must move to ui-shell so payment code is not in every page's transitive closure.","rule":"ui-shell-inside-money-unit","via":"src/payment-links.ts exports pageShell used by local tools"}],"migrations":["migrations/0011_payment_links.sql","migrations/0012_payment_link_fixed_amount.sql","migrations/0052_marketplace_accepted_assets.sql"],"risk":"critical","tests":["tests/payment-links.test.ts","tests/payments.test.ts"],"title":"Payment links","trustBoundary":"Public, private STRK20 and both modes differ. Shielded balance is never read by the dapp; the wallet checks internally when signing."}]}
+{
+  "capabilityVocabulary": [
+    "browser-local-storage",
+    "network-egress",
+    "provider-plaintext",
+    "d1-read",
+    "d1-write",
+    "kv-read",
+    "kv-write",
+    "credits-debit",
+    "credits-refund",
+    "money-move",
+    "wallet-signature-request",
+    "secret-binding-names",
+    "ciphertext-storage",
+    "file-upload",
+    "result-encryption",
+    "signed-receipt"
+  ],
+  "coreContractVersion": "ownerz-core-contract/1",
+  "generatedFrom": "static import graph; declarations in this file are reviewed, closures and hashes are generated",
+  "layers": {
+    "core": {
+      "description": "Identity, session, authorization, network isolation, quote/reserve/settle/refund, ledger, receipts, rate limits and abuse caps. Audit once, reuse for every hosted tool.",
+      "paths": [
+        "src/types.ts",
+        "src/core.ts",
+        "src/balances.ts",
+        "src/session.ts",
+        "src/oauth.ts",
+        "src/crypto.ts",
+        "src/security.ts",
+        "src/network.ts",
+        "src/pricing.ts",
+        "src/tokenomics.ts",
+        "src/tool-cost.ts",
+        "src/ops-guard.ts",
+        "src/tool-revenue.ts"
+      ]
+    },
+    "money": {
+      "description": "Payment intents, escrow/helper verification, wallet and Starknet rails. High risk; only units declaring money capabilities may reach it.",
+      "paths": [
+        "src/payments.ts",
+        "src/wallet.ts",
+        "src/strk20.ts",
+        "src/accepted-assets.ts",
+        "src/mainnet-rails.ts",
+        "src/sign-intents.ts"
+      ]
+    },
+    "router": {
+      "description": "Composition root. It wires every surface, so it is audited as core wiring, never as part of one tool.",
+      "paths": [
+        "src/index.ts",
+        "src/tools/registry.ts",
+        "src/catalog.ts",
+        "src/tools.ts"
+      ]
+    },
+    "tool-runtime": {
+      "description": "Small shared helpers available to hosted tool modules through declared ports. This is not a dumping ground for cross-tool logic.",
+      "paths": [
+        "src/tools/types.ts",
+        "src/tools/shared.ts",
+        "src/tools/free-shared.ts"
+      ]
+    },
+    "ui-shell": {
+      "description": "Shared page shell, navbar, metadata and design system. Presentation only; must never import core, money, storage or a tool.",
+      "paths": [
+        "src/navbar.ts",
+        "src/site-meta.ts",
+        "src/design-system.ts",
+        "src/responsive.ts",
+        "src/dropdown.ts",
+        "src/background.ts",
+        "src/logo.ts",
+        "src/favicon.ts",
+        "src/intro.ts",
+        "src/download-client.ts",
+        "src/bramble-client.ts",
+        "src/ready-mobile-client.ts"
+      ]
+    }
+  },
+  "schemaVersion": 2,
+  "units": [
+    {
+      "capabilities": [
+        "browser-local-storage"
+      ],
+      "dataFlow": "Browser only. Names and scores stay in localStorage; no account, credits, upload or server state.",
+      "declaredFiles": [
+        "src/everyday-definitions.ts",
+        "src/tool-routes.ts",
+        "src/seo-landings.ts"
+      ],
+      "dependsOn": [],
+      "docs": [
+        "docs/everyday-tools.md"
+      ],
+      "entryFiles": [
+        "src/scorekeeper.ts",
+        "src/scorekeeper-page.ts"
+      ],
+      "id": "chinchon_scorekeeper",
+      "kind": "local-tool",
+      "knownDebt": [
+        {
+          "phase": 1,
+          "reason": "pageShell still lives in payment-links.ts, so a local game transitively imports payment/core code. Move pageShell to ui-shell; do not add new debt.",
+          "rule": "local-tool-reaches-money-or-core",
+          "via": "src/scorekeeper-page.ts -> src/payment-links.ts"
+        }
+      ],
+      "migrations": [],
+      "risk": "low",
+      "tests": [
+        "tests/scorekeeper.test.ts"
+      ],
+      "title": "Chinchon scorekeeper",
+      "trustBoundary": "The page shell and catalog wiring are shared UI/router code. The score logic itself has no imports.",
+      "budget": {
+        "maxTransitiveFiles": 78,
+        "maxTransitiveLoc": 25918,
+        "maxCapabilities": 1,
+        "maxCrossUnitDependencies": 0,
+        "targetTransitiveFiles": 15
+      },
+      "pqc": {
+        "profile": "none-local",
+        "cryptoUnit": "none",
+        "downgradePolicy": "not-applicable",
+        "keyCustody": "none",
+        "layers": [
+          {
+            "layer": "browser-storage",
+            "mode": "none",
+            "algorithms": [],
+            "fallback": "none"
+          }
+        ]
+      },
+      "targetDeploymentDomain": "browser-local",
+      "targetIsolationTier": "static-local"
+    },
+    {
+      "capabilities": [
+        "file-upload",
+        "provider-plaintext",
+        "credits-debit",
+        "credits-refund",
+        "result-encryption",
+        "signed-receipt",
+        "secret-binding-names"
+      ],
+      "dataFlow": "Core authenticates, quotes and reserves; tool parses PDF plaintext ephemerally; core encrypts result, signs receipt and settles or refunds exactly once.",
+      "declaredFiles": [
+        "src/pdf-extract.ts",
+        "src/pdf-worker.ts"
+      ],
+      "dependsOn": [],
+      "docs": [
+        "docs/architecture.md"
+      ],
+      "entryFiles": [
+        "src/tools/pdf-to-text.ts"
+      ],
+      "id": "pdf_to_text",
+      "kind": "hosted-tool",
+      "knownDebt": [],
+      "migrations": [],
+      "risk": "medium",
+      "tests": [
+        "tests/e2e-regressions.test.ts"
+      ],
+      "title": "PDF to text",
+      "trustBoundary": "Hosted sandbox plaintext, not E2E. PDF parser and optional PDF_SERVICE binding are inside this unit's audit slice.",
+      "budget": {
+        "maxTransitiveFiles": 15,
+        "maxTransitiveLoc": 3500,
+        "maxCapabilities": 7,
+        "maxCrossUnitDependencies": 0,
+        "targetTransitiveFiles": 15
+      },
+      "pqc": {
+        "profile": "hosted-plaintext-hybrid-envelope",
+        "cryptoUnit": "crypto-core",
+        "downgradePolicy": "never-silent",
+        "keyCustody": "operator-derived-envelope-and-receipt-keys",
+        "layers": [
+          {
+            "layer": "transport",
+            "mode": "hybrid",
+            "algorithms": [
+              "TLS1.3",
+              "X25519MLKEM768-when-negotiated"
+            ],
+            "fallback": "classical-tls-labeled"
+          },
+          {
+            "layer": "envelope",
+            "mode": "hybrid",
+            "algorithms": [
+              "ML-KEM-768",
+              "AES-256-GCM",
+              "HKDF-SHA-512"
+            ],
+            "fallback": "legacy-envelope-readable-until-expiry"
+          },
+          {
+            "layer": "signature",
+            "mode": "hybrid",
+            "algorithms": [
+              "Ed25519",
+              "ML-DSA-44"
+            ],
+            "fallback": "hash-only-labeled"
+          },
+          {
+            "layer": "hash-kdf",
+            "mode": "pqc",
+            "algorithms": [
+              "SHA-512",
+              "HKDF-SHA-512"
+            ],
+            "fallback": "legacy-sha256-verify-only"
+          }
+        ]
+      },
+      "targetDeploymentDomain": "core-worker",
+      "targetIsolationTier": "in-process-capability"
+    },
+    {
+      "capabilities": [
+        "file-upload",
+        "network-egress",
+        "provider-plaintext",
+        "credits-debit",
+        "credits-refund",
+        "result-encryption",
+        "signed-receipt",
+        "secret-binding-names"
+      ],
+      "dataFlow": "Upload or bounded direct-media URL; duration is proven before charge; audio plaintext goes to the declared transcription provider; core settles/refunds and signs the receipt.",
+      "declaredFiles": [
+        "src/media-duration.ts"
+      ],
+      "dependsOn": [],
+      "docs": [
+        "docs/media-tools.md"
+      ],
+      "entryFiles": [
+        "src/tools/transcribe-video.ts"
+      ],
+      "id": "transcribe_video",
+      "kind": "hosted-tool",
+      "knownDebt": [
+        {
+          "phase": 2,
+          "reason": "Pre-charge media fetch is special-cased in core instead of a declared preflight port on the tool contract.",
+          "rule": "core-imports-tool-directly",
+          "via": "src/core.ts -> src/tools/transcribe-video.ts"
+        }
+      ],
+      "migrations": [],
+      "risk": "high",
+      "tests": [
+        "tests/transcribe-video.test.ts"
+      ],
+      "title": "Transcribe video",
+      "trustBoundary": "SSRF, media parsing, provider plaintext and metered cost are the audit focus. Core imports fetchTranscribeMedia directly today.",
+      "budget": {
+        "maxTransitiveFiles": 15,
+        "maxTransitiveLoc": 4000,
+        "maxCapabilities": 8,
+        "maxCrossUnitDependencies": 0,
+        "targetTransitiveFiles": 15
+      },
+      "pqc": {
+        "profile": "hosted-provider-plaintext-hybrid-envelope",
+        "cryptoUnit": "crypto-core",
+        "downgradePolicy": "never-silent",
+        "keyCustody": "operator-derived-envelope-and-receipt-keys",
+        "layers": [
+          {
+            "layer": "transport",
+            "mode": "hybrid",
+            "algorithms": [
+              "TLS1.3",
+              "X25519MLKEM768-when-negotiated"
+            ],
+            "fallback": "classical-tls-labeled"
+          },
+          {
+            "layer": "provider",
+            "mode": "upstream",
+            "algorithms": [],
+            "fallback": "provider-plaintext-declared"
+          },
+          {
+            "layer": "envelope",
+            "mode": "hybrid",
+            "algorithms": [
+              "ML-KEM-768",
+              "AES-256-GCM",
+              "HKDF-SHA-512"
+            ],
+            "fallback": "legacy-envelope-readable-until-expiry"
+          },
+          {
+            "layer": "signature",
+            "mode": "hybrid",
+            "algorithms": [
+              "Ed25519",
+              "ML-DSA-44"
+            ],
+            "fallback": "hash-only-labeled"
+          }
+        ]
+      },
+      "targetDeploymentDomain": "core-worker",
+      "targetIsolationTier": "in-process-capability"
+    },
+    {
+      "capabilities": [
+        "d1-read",
+        "d1-write",
+        "credits-debit",
+        "credits-refund",
+        "ciphertext-storage",
+        "wallet-signature-request",
+        "secret-binding-names",
+        "signed-receipt"
+      ],
+      "dataFlow": "Client encrypts; server stores ciphertext and metadata, charges storage by size x time, enforces member ACL/epoch rotation and never receives the room secret in the URL fragment.",
+      "declaredFiles": [
+        "src/channel-pqc-crypto.ts",
+        "src/channel-link-store.ts",
+        "src/channel-client.js",
+        "src/usernames.ts"
+      ],
+      "dependsOn": [
+        "payment_links"
+      ],
+      "docs": [
+        "docs/private-channels.md",
+        "docs/token-gated-channels.md",
+        "docs/pqc.md"
+      ],
+      "entryFiles": [
+        "src/private-channels.ts",
+        "src/channel-member-access.ts",
+        "src/channel-key-recovery.ts"
+      ],
+      "id": "private_channels",
+      "kind": "stateful-surface",
+      "knownDebt": [],
+      "migrations": [
+        "migrations/0016_private_channels.sql",
+        "migrations/0017_private_channel_files_payments.sql",
+        "migrations/0055_channel_key_recovery.sql",
+        "migrations/0063_channel_member_access.sql"
+      ],
+      "risk": "critical",
+      "tests": [
+        "tests/private-channels.test.ts",
+        "tests/channel-member-access.test.ts",
+        "tests/channel-key-recovery.test.ts",
+        "tests/channel-pqc.test.ts"
+      ],
+      "title": "Private channels",
+      "trustBoundary": "Bearer-link legacy mode, member-access mode, recovery envelopes, token gate and in-channel payments have different guarantees and must be audited separately.",
+      "budget": {
+        "maxTransitiveFiles": 90,
+        "maxTransitiveLoc": 33000,
+        "maxCapabilities": 8,
+        "maxCrossUnitDependencies": 1,
+        "targetTransitiveFiles": 60
+      },
+      "pqc": {
+        "profile": "ciphertext-only-pqc-envelope",
+        "cryptoUnit": "crypto-core",
+        "downgradePolicy": "explicit-opt-in-only",
+        "keyCustody": "client-held-room-and-member-keys",
+        "layers": [
+          {
+            "layer": "transport",
+            "mode": "hybrid",
+            "algorithms": [
+              "TLS1.3",
+              "X25519MLKEM768-when-negotiated"
+            ],
+            "fallback": "classical-tls-labeled"
+          },
+          {
+            "layer": "envelope",
+            "mode": "pqc",
+            "algorithms": [
+              "ML-KEM-768",
+              "AES-256-GCM",
+              "HKDF-SHA-512"
+            ],
+            "fallback": "hybrid-or-classical-explicit-opt-in"
+          },
+          {
+            "layer": "identity",
+            "mode": "hybrid",
+            "algorithms": [
+              "ECDSA-P-256",
+              "ML-DSA-44-optional"
+            ],
+            "fallback": "classical-legacy-labeled"
+          },
+          {
+            "layer": "wallet-chain",
+            "mode": "classical",
+            "algorithms": [
+              "Starknet-ECDSA",
+              "STRK20-classical"
+            ],
+            "fallback": "upstream-classical-declared"
+          }
+        ]
+      },
+      "targetDeploymentDomain": "core-worker",
+      "targetIsolationTier": "in-process-capability"
+    },
+    {
+      "capabilities": [
+        "d1-read",
+        "d1-write",
+        "money-move",
+        "wallet-signature-request",
+        "secret-binding-names",
+        "signed-receipt"
+      ],
+      "dataFlow": "Creator terms are bound to an intent; payer signs in their wallet; escrow/helper verification credits the creator, never Ownerz credits; exactly-once claim/release/refund paths are core+money audited.",
+      "declaredFiles": [
+        "src/accepted-assets.ts"
+      ],
+      "dependsOn": [],
+      "docs": [
+        "docs/payment-links.md",
+        "docs/payments-checkout.md",
+        "docs/payments-treasury.md"
+      ],
+      "entryFiles": [
+        "src/payment-links.ts"
+      ],
+      "id": "payment_links",
+      "kind": "stateful-surface",
+      "knownDebt": [
+        {
+          "phase": 1,
+          "reason": "Presentation shell must move to ui-shell so payment code is not in every page's transitive closure.",
+          "rule": "ui-shell-inside-money-unit",
+          "via": "src/payment-links.ts exports pageShell used by local tools"
+        }
+      ],
+      "migrations": [
+        "migrations/0011_payment_links.sql",
+        "migrations/0012_payment_link_fixed_amount.sql",
+        "migrations/0052_marketplace_accepted_assets.sql"
+      ],
+      "risk": "critical",
+      "tests": [
+        "tests/payment-links.test.ts",
+        "tests/payments.test.ts"
+      ],
+      "title": "Payment links",
+      "trustBoundary": "Public, private STRK20 and both modes differ. Shielded balance is never read by the dapp; the wallet checks internally when signing.",
+      "budget": {
+        "maxTransitiveFiles": 80,
+        "maxTransitiveLoc": 28000,
+        "maxCapabilities": 6,
+        "maxCrossUnitDependencies": 0,
+        "targetTransitiveFiles": 50
+      },
+      "pqc": {
+        "profile": "money-classical-chain-hybrid-receipt",
+        "cryptoUnit": "crypto-core",
+        "downgradePolicy": "never-silent",
+        "keyCustody": "payer-wallet-and-operator-receipt-keys",
+        "layers": [
+          {
+            "layer": "transport",
+            "mode": "hybrid",
+            "algorithms": [
+              "TLS1.3",
+              "X25519MLKEM768-when-negotiated"
+            ],
+            "fallback": "classical-tls-labeled"
+          },
+          {
+            "layer": "wallet-chain",
+            "mode": "classical",
+            "algorithms": [
+              "Starknet-ECDSA",
+              "STRK20-classical"
+            ],
+            "fallback": "upstream-classical-declared"
+          },
+          {
+            "layer": "signature",
+            "mode": "hybrid",
+            "algorithms": [
+              "Ed25519",
+              "ML-DSA-44"
+            ],
+            "fallback": "hash-only-labeled"
+          },
+          {
+            "layer": "hash-kdf",
+            "mode": "pqc",
+            "algorithms": [
+              "SHA-512",
+              "HKDF-SHA-512"
+            ],
+            "fallback": "legacy-sha256-verify-only"
+          }
+        ]
+      },
+      "targetDeploymentDomain": "money-worker",
+      "targetIsolationTier": "service-binding"
+    }
+  ],
+  "strategy": {
+    "decision": "hybrid-modular-monolith",
+    "summary": "One core Worker for first-party hosted tools, static/browser isolation for local tools, service-binding isolation for money when gates trigger, sandboxed Workers only for third-party/untrusted tools.",
+    "deploymentDomains": [
+      "browser-local",
+      "core-worker",
+      "money-worker",
+      "sandboxed-third-party"
+    ],
+    "isolationTiers": [
+      "static-local",
+      "in-process-capability",
+      "service-binding",
+      "sandboxed-worker"
+    ],
+    "signoffInvalidation": [
+      "core-contract-change",
+      "capability-increase",
+      "egress-host-change",
+      "secret-binding-change",
+      "storage-or-retention-change",
+      "money-rail-change",
+      "crypto-algorithm-or-downgrade-policy-change",
+      "deployment-domain-change"
+    ]
+  },
+  "pqcVocabulary": {
+    "modes": [
+      "pqc",
+      "hybrid",
+      "classical",
+      "upstream",
+      "none"
+    ],
+    "layers": [
+      "transport",
+      "envelope",
+      "signature",
+      "hash-kdf",
+      "identity",
+      "wallet-chain",
+      "provider",
+      "browser-storage"
+    ]
+  }
+}

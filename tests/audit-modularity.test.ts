@@ -52,6 +52,19 @@ describe("audit modularity", () => {
     expect(payments.auditSlice.migrations).toContain("migrations/0011_payment_links.sql");
   });
 
+  it("metrics expose slice budgets, isolation targets and PQC profiles", () => {
+    const rows = JSON.parse(run(["--metrics", "--format", "json"]));
+    const chinchon = rows.find((r: { unit: string }) => r.unit === "chinchon_scorekeeper");
+    expect(chinchon.targetDeploymentDomain).toBe("browser-local");
+    expect(chinchon.budget.targetTransitiveFiles).toBeLessThanOrEqual(15);
+    const payments = rows.find((r: { unit: string }) => r.unit === "payment_links");
+    expect(payments.targetDeploymentDomain).toBe("money-worker");
+    expect(payments.targetIsolationTier).toBe("service-binding");
+    const channels = bundle("private_channels");
+    expect(channels.pqc.layers).toContainEqual(expect.objectContaining({ layer: "envelope", mode: "pqc" }));
+    expect(channels.pqc.downgradePolicy).toBe("explicit-opt-in-only");
+  });
+
   it("bundles never contain secret values", () => {
     for (const tool of ["chinchon_scorekeeper", "transcribe_video", "private_channels"]) {
       const text = run(["--tool", tool, "--format", "json"]);

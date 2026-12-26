@@ -15,6 +15,7 @@
 //   node scripts/audit-bundle.mjs --tool chinchon_scorekeeper
 //   node scripts/audit-bundle.mjs --tool transcribe_video --format json
 //   node scripts/audit-bundle.mjs --tool private_channels --out /tmp/bundle.md
+//   node scripts/audit-bundle.mjs --metrics [--format json]
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
@@ -117,6 +118,10 @@ function bundleFor(unit) {
     dataFlow: unit.dataFlow,
     trustBoundary: unit.trustBoundary,
     dependsOn: unit.dependsOn ?? [],
+    targetDeploymentDomain: unit.targetDeploymentDomain,
+    targetIsolationTier: unit.targetIsolationTier,
+    budget: unit.budget,
+    pqc: unit.pqc,
     knownDebt: unit.knownDebt ?? [],
     auditSlice: {
       entryFiles: unit.entryFiles,
@@ -146,7 +151,7 @@ function bundleFor(unit) {
 function check() {
   const problems = [];
   const warnings = [];
-  if (manifest.schemaVersion !== 1) problems.push("audit/units.json schemaVersion must be 1");
+  if (manifest.schemaVersion !== 2) problems.push("audit/units.json schemaVersion must be 2");
   if (!manifest.coreContractVersion) problems.push("coreContractVersion is required");
   const vocab = new Set(manifest.capabilityVocabulary ?? []);
   const ids = new Set();
@@ -157,8 +162,21 @@ function check() {
     for (const entry of unit.entryFiles ?? []) entryOwner.set(entry, unit.id);
   }
   for (const unit of manifest.units ?? []) {
-    for (const field of ["entryFiles", "tests", "docs", "capabilities", "dataFlow", "trustBoundary", "risk", "kind"]) {
+    for (const field of ["entryFiles", "tests", "docs", "capabilities", "dataFlow", "trustBoundary", "risk", "kind", "targetDeploymentDomain", "targetIsolationTier", "budget", "pqc"]) {
       if (!unit[field] || (Array.isArray(unit[field]) && !unit[field].length)) problems.push(`${unit.id}: missing ${field}`);
+    }
+    if (!(manifest.strategy?.deploymentDomains ?? []).includes(unit.targetDeploymentDomain)) problems.push(`${unit.id}: unknown targetDeploymentDomain ${unit.targetDeploymentDomain}`);
+    if (!(manifest.strategy?.isolationTiers ?? []).includes(unit.targetIsolationTier)) problems.push(`${unit.id}: unknown targetIsolationTier ${unit.targetIsolationTier}`);
+    if ((unit.capabilities ?? []).includes("money-move") && unit.targetDeploymentDomain !== "money-worker") problems.push(`${unit.id}: money-move must target money-worker isolation`);
+    if (unit.kind === "local-tool" && unit.targetDeploymentDomain !== "browser-local") problems.push(`${unit.id}: local-tool must target browser-local isolation`);
+    const pqcModes = new Set(manifest.pqcVocabulary?.modes ?? []);
+    const pqcLayers = new Set(manifest.pqcVocabulary?.layers ?? []);
+    if (!unit.pqc?.profile || !unit.pqc?.cryptoUnit || !unit.pqc?.downgradePolicy || !unit.pqc?.keyCustody || !unit.pqc?.layers?.length) problems.push(`${unit.id}: pqc profile/cryptoUnit/downgradePolicy/keyCustody/layers required`);
+    for (const layer of unit.pqc?.layers ?? []) {
+      if (!pqcLayers.has(layer.layer)) problems.push(`${unit.id}: unknown pqc layer ${layer.layer}`);
+      if (!pqcModes.has(layer.mode)) problems.push(`${unit.id}: unknown pqc mode ${layer.mode}`);
+      if (!Array.isArray(layer.algorithms) || !layer.fallback) problems.push(`${unit.id}: pqc layer ${layer.layer} needs algorithms[] and fallback`);
+      if ((layer.mode === "pqc" || layer.mode === "hybrid") && !layer.algorithms.length) problems.push(`${unit.id}: pqc/hybrid layer ${layer.layer} must name algorithms`);
     }
     for (const cap of unit.capabilities ?? []) if (!vocab.has(cap)) problems.push(`${unit.id}: unknown capability ${cap}`);
     for (const path of [...(unit.entryFiles ?? []), ...(unit.declaredFiles ?? []), ...(unit.tests ?? []), ...(unit.docs ?? []), ...(unit.migrations ?? [])]) {
@@ -170,6 +188,12 @@ function check() {
     }
     const graph = closure(unit.entryFiles ?? []);
     for (const item of graph.unresolved) problems.push(`${unit.id}: unresolved import ${item}`);
+    const transitiveLoc = graph.files.reduce((sum, file) => sum + loc(file), 0);
+    const budget = unit.budget ?? {};
+    if (graph.files.length > budget.maxTransitiveFiles) problems.push(`${unit.id}: slice budget exceeded: ${graph.files.length} files > ${budget.maxTransitiveFiles}`);
+    if (transitiveLoc > budget.maxTransitiveLoc) problems.push(`${unit.id}: slice budget exceeded: ${transitiveLoc} LOC > ${budget.maxTransitiveLoc}`);
+    if ((unit.capabilities ?? []).length > budget.maxCapabilities) problems.push(`${unit.id}: capability budget exceeded`);
+    if ((unit.dependsOn ?? []).length > budget.maxCrossUnitDependencies) problems.push(`${unit.id}: cross-unit dependency budget exceeded`);
     const debtRules = new Set((unit.knownDebt ?? []).map((d) => d.rule));
     const reachedLayers = new Set(graph.files.map(layerOf));
     // A local tool must stay local: reaching core/money means the audit
@@ -228,7 +252,11 @@ function markdown(bundle) {
   lines.push(`- Kind: ${bundle.kind}; risk: ${bundle.risk}; package: ${bundle.packageVersion}; core contract: ${bundle.coreContractVersion}`);
   lines.push(`- Capabilities: ${bundle.capabilities.join(", ")}`);
   lines.push(`- Depends on units: ${bundle.dependsOn.join(", ") || "none"}`);
-  lines.push(`- Transitive slice: ${bundle.auditSlice.transitiveFileCount} files, ${bundle.auditSlice.transitiveLoc} LOC`, "");
+  lines.push(`- Transitive slice: ${bundle.auditSlice.transitiveFileCount} files, ${bundle.auditSlice.transitiveLoc} LOC (budget ${bundle.budget.maxTransitiveFiles} files / ${bundle.budget.maxTransitiveLoc} LOC; target ${bundle.budget.targetTransitiveFiles} files)`);
+  lines.push(`- Target isolation: ${bundle.targetDeploymentDomain} / ${bundle.targetIsolationTier}`);
+  lines.push(`- PQC profile: ${bundle.pqc.profile}; crypto unit: ${bundle.pqc.cryptoUnit}; downgrade: ${bundle.pqc.downgradePolicy}; key custody: ${bundle.pqc.keyCustody}`);
+  for (const layer of bundle.pqc.layers) lines.push(`  - ${layer.layer}: ${layer.mode} ${layer.algorithms.join(", ") || "no Ownerz algorithm"}; fallback: ${layer.fallback}`);
+  lines.push("");
   lines.push("## Data flow", bundle.dataFlow, "", "## Trust boundary", bundle.trustBoundary, "");
   if (bundle.knownDebt.length) {
     lines.push("## Known audit debt");
@@ -261,6 +289,10 @@ if (args.includes("--check")) {
   console.log(`Audit boundaries OK: ${manifest.units.length} units, core contract ${manifest.coreContractVersion}`);
 } else if (args.includes("--list")) {
   for (const unit of manifest.units) console.log(`${unit.id}\t${unit.kind}\t${unit.risk}\t${unit.title}`);
+} else if (args.includes("--metrics")) {
+  const rows = manifest.units.map((unit) => { const b = bundleFor(unit); return { unit: b.unit, kind: b.kind, risk: b.risk, files: b.auditSlice.transitiveFileCount, loc: b.auditSlice.transitiveLoc, capabilities: b.capabilities.length, crossUnitDependencies: b.dependsOn.length, targetDeploymentDomain: b.targetDeploymentDomain, targetIsolationTier: b.targetIsolationTier, pqcProfile: b.pqc.profile, budget: b.budget }; });
+  if (argValue("--format") === "json") process.stdout.write(JSON.stringify(rows, null, 2) + "\n");
+  else for (const r of rows) console.log(`${r.unit}\t${r.files} files\t${r.loc} LOC\t${r.capabilities} caps\t${r.crossUnitDependencies} cross-unit\t${r.targetDeploymentDomain}/${r.targetIsolationTier}\t${r.pqcProfile}`);
 } else if (argValue("--tool")) {
   const unit = manifest.units.find((u) => u.id === argValue("--tool"));
   if (!unit) { console.error(`Unknown audit unit: ${argValue("--tool")}. Run --list.`); process.exit(1); }
@@ -269,6 +301,6 @@ if (args.includes("--check")) {
   if (argValue("--out")) writeFileSync(argValue("--out"), output);
   else process.stdout.write(output);
 } else {
-  console.error("Usage: audit-bundle.mjs --check | --list | --tool <id> [--format json|md] [--out file]");
+  console.error("Usage: audit-bundle.mjs --check | --list | --metrics [--format json] | --tool <id> [--format json|md] [--out file]");
   process.exit(1);
 }
