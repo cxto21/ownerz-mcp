@@ -22,7 +22,7 @@ target is a **hybrid modular monolith** with four deployment domains:
 | `browser-local` | Local/free tools and scorekeepers | Static page + browser storage; no server capability | Smallest audit slice and no secret, credit or egress reach. |
 | `core-worker` | First-party hosted tools and ciphertext surfaces | One Worker, package boundaries, capability-scoped ports, CI import graph | Low latency/cost and one provenance chain while first-party code is reviewed as one product. In-process boundaries are audit boundaries, not a sandbox against malicious first-party code. |
 | `money-worker` | Payment links, marketplace/trade settlement, escrow verification | Separate Worker behind a service binding when the gate below triggers | Money code gets its own bindings, secrets, deploy version and audit sign-off; core calls a narrow RPC port. |
-| `sandboxed-third-party` | Contributor or customer tools | Workers for Platforms / dynamic dispatch or WASM component sandbox, outbound mediation, no ambient bindings | Untrusted code never shares the core isolate, `Env`, D1 or secret bindings. |
+| `sandboxed-third-party` | Contributor or customer tools | Dynamic Workers for ephemeral tool execution (explicit no/brokered egress, attenuated capability stubs, CPU/subrequest limits); Workers for Platforms only for persistent customer apps; WASM components as a future pure-compute format; no ambient bindings | Untrusted code never shares the core isolate, `Env`, D1 or secret bindings. |
 
 Rejected as the default: a Worker per first-party tool. It would
 multiply bindings, secrets, deploy versions, provenance records and
@@ -73,6 +73,13 @@ crypto-core sign-off and every dependent unit until delta review.
 Crypto dependencies are exact-pinned, license-checked and listed in
 the bundle/SBOM; side-channel resistance is claimed only for the
 library and operation actually used, never for the whole product.
+Dual signatures are hybrid only under an all-required verification
+policy with both algorithm identifiers inside the canonical signed
+bytes. HKDF context binds version, algorithm identifiers, recipient,
+epoch and purpose; AEAD associated data binds the full header.
+Transport claims name the negotiated TLS group when observed and
+treat unknown as unknown. A pure ML-KEM envelope declares
+`hybrid: false` explicitly rather than implying a classical combiner.
 
 ## Slice budgets and metrics
 
