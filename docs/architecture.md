@@ -2,6 +2,13 @@
 
 Ownerz is modular on purpose. The core is one thing; each tool is another.
 
+For per-tool audit slices (core contract plus one unit, generated
+closure, capabilities, hashes, tests, docs and migrations), boundary
+rules, current gaps and the phased migration, see
+[docs/audit-modularity.md](audit-modularity.md) and `audit/units.json`.
+This page describes the runtime shape; the audit page is the review
+contract.
+
 ## Core (`src/core.ts`, `src/index.ts`, `src/mail.ts`, `src/security.ts`)
 
 The core owns identity, API keys, the prepaid credit ledger, quote-before-
