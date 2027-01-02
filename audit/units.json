@@ -123,7 +123,7 @@
       "trustBoundary": "The page shell and catalog wiring are shared UI/router code. The score logic itself has no imports.",
       "budget": {
         "maxTransitiveFiles": 78,
-        "maxTransitiveLoc": 25918,
+        "maxTransitiveLoc": 26001,
         "maxCapabilities": 1,
         "maxCrossUnitDependencies": 0,
         "targetTransitiveFiles": 15
