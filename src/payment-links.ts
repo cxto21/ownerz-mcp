@@ -8,7 +8,7 @@ import { siteHeadHtml } from "./site-meta";
 import { BRAMBLE_CLIENT_JS } from "./bramble-client";
 import { SIGNING_SHEET_CSS, paymentSigningHtml } from "./ux-p0";
 import { OwnerzError, type AuthContext, type Env } from "./types";
-import { assertRailEnabled, releaseValueCapReservation } from "./ops-guard";
+import { assertMainnetPrivateTopupOpen, assertRailEnabled, releaseValueCapReservation } from "./ops-guard";
 import { consumeRateLimit, privacyHashHex } from "./security";
 import { timingSafeEqual } from "./crypto";
 import {
@@ -204,6 +204,12 @@ export async function createPaymentLink(
   }
   const beneficiary = normalizeStarknetAddressOrNull(auth.walletAddress);
   if (!beneficiary) throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to create a payment link", 403);
+  // A private-only link on mainnet follows the staged rollout gate.
+  // A "both" link stays open: the payer can pay in public mode, and
+  // a private attempt gets the same pause message at intent time.
+  if (mode === "private") {
+    await assertMainnetPrivateTopupOpen(env, network, { accountId: auth.accountId });
+  }
   // Kill switch after input validation, before any DB work.
   await assertRailEnabled(env, "payment_link", network, { accountId: auth.accountId });
   const active = await env.DB.prepare(

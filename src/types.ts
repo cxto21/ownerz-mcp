@@ -37,6 +37,12 @@ export interface Env {
   /** Ownerz STRK20 anonymizer helper on Starknet Sepolia; private path gated. */
   STRK20_HELPER_ADDRESS?: string;
   /**
+   * Previous Sepolia helper during a rotation. Receipt checks accept
+   * intents paid through it. New quotes never use it. Empty when no
+   * rotation is in flight.
+   */
+  STRK20_HELPER_PREVIOUS_ADDRESS?: string;
+  /**
    * Marketplace CheckoutV3 Sepolia gate. Orders stay OFF unless
    * MARKETPLACE_ORDERS_ENABLED is "true"/"1". Address overrides are
    * optional (deployed Sepolia pair is the default in
@@ -50,6 +56,12 @@ export interface Env {
   MARKETPLACE_CHECKOUT_V3_SEPOLIA_POOL_ADDRESS?: string;
   /** OwnerzSoulboundBadge contract on Starknet Sepolia; empty = badges disabled. */
   SOULBOUND_BADGE_CONTRACT_ADDRESS?: string;
+  /**
+   * OwnerzSoulboundBadgeV2 contract on Starknet Sepolia. Empty until
+   * version 2 is deployed. Version 1 stays active while this is empty.
+   * Set the address only after migration 0064 is applied.
+   */
+  SOULBOUND_BADGE_V2_CONTRACT_ADDRESS?: string;
   /** Official STRK20 privacy pool on Starknet Sepolia. */
   STRK20_POOL_ADDRESS?: string;
   /** Escrow beneficiary, server-side only; never returned in public responses. */
@@ -62,6 +74,15 @@ export interface Env {
   OWNERZ_ENVIRONMENT?: string;
   OWNERZ_KILL_SWITCH?: string;
   OWNERZ_DISABLED_OPERATIONS?: string;
+  /**
+   * Staged rollout gate for private top-up on mainnet. The mainnet
+   * private path opens only when this is "true" and the current
+   * helper version is deployed, authorized in the escrow, and set in
+   * MAINNET_STRK20_HELPER_ADDRESS. Absent or any other value keeps
+   * new mainnet private intents paused. Sepolia is not affected.
+   * Existing paid intents verify and settle either way.
+   */
+  OWNERZ_MAINNET_PRIVATE_TOPUP_ENABLED?: string;
   /** Operator endpoint token (Worker secret); unset = operator routes 503. */
   OWNERZ_OPERATOR_TOKEN?: string;
   /** Alert hook: dry-run unless enabled with a valid https webhook. */
@@ -79,7 +100,7 @@ export interface Env {
   TOOL_CONTRIBUTIONS_ENABLED?: string;
   /** Privacy Bridge plan surface; execution stays gated regardless. */
   PRIVACY_BRIDGE_ENABLED?: string;
-  /** Explicit mainnet approval gate for Privacy Bridge; default off. */
+  /** Privacy Bridge mainnet approval gate. Repo config sets it true. */
   PRIVACY_BRIDGE_MAINNET_APPROVED?: string;
   /** Ownerz token-gate anonymizers on Sepolia, one instance per gate
    *  token (each pins exactly one token). The legacy single address is
@@ -103,9 +124,8 @@ export interface Env {
   TELEGRAM_GROUP_CHAT_ID?: string;
   TELEGRAM_BOT_USERNAME?: string;
   /**
-   * Mainnet configuration slots (Phase 0). Deliberately unset in
-   * production: mainnet is hard-disabled in src/network.ts and
-   * unconfigured by construction. Setting these alone enables nothing.
+   * Mainnet configuration slots. Mainnet is live under low caps.
+   * See docs/deployment-truth.md for the verified state.
    */
   STARKNET_MAINNET_RPC_URL?: string;
   MAINNET_CHECKOUT_CONTRACT_ADDRESS?: string;
@@ -114,9 +134,22 @@ export interface Env {
   MAINNET_STRK_ADDRESS?: string;
   MAINNET_STRK20_POOL_ADDRESS?: string;
   MAINNET_STRK20_HELPER_ADDRESS?: string;
+  /**
+   * Previous mainnet helper during a rotation (for example helper v3
+   * while v4 is current). Receipt checks accept intents paid through
+   * it. New quotes never use it. Empty when no rotation is in flight.
+   */
+  MAINNET_STRK20_HELPER_PREVIOUS_ADDRESS?: string;
   MAINNET_ESCROW_OWNER_ADDRESS?: string;
   MAINNET_ESCROW_OPERATOR_ADDRESS?: string;
   MAINNET_SOULBOUND_BADGE_CONTRACT_ADDRESS?: string;
+  /**
+   * OwnerzSoulboundBadgeV2 contract on Starknet mainnet. Empty until
+   * version 2 is deployed on mainnet. Badge creation on mainnet
+   * stays paused while this is empty. Set the address only after
+   * migration 0064 is applied.
+   */
+  MAINNET_SOULBOUND_BADGE_V2_CONTRACT_ADDRESS?: string;
   MAINNET_TOKEN_GATE_ANONYMIZER_STRK_ADDRESS?: string;
   MAINNET_TOKEN_GATE_ANONYMIZER_USDC_ADDRESS?: string;
   MAINNET_PRIVACY_BRIDGE_INBOUND_ANONYMIZER_ADDRESS?: string;

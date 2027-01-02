@@ -34,7 +34,7 @@ export interface PaymentEnv {
   STARKNET_RPC_URL?: string;
   USDC_ADDRESS?: string;
   STRK_ADDRESS?: string;
-  /** Mainnet slots: unset in production; setting them enables nothing. */
+  /** Mainnet slots. Values live in wrangler.jsonc or the dashboard. */
   MAINNET_CHECKOUT_CONTRACT_ADDRESS?: string;
   MAINNET_BENEFICIARY_ADDRESS?: string;
   MAINNET_STRK20_POOL_ADDRESS?: string;

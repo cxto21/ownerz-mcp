@@ -29,7 +29,7 @@ describe("tool payment quote validation", () => {
       registry_tool_id: 7, amount_usd: "1.00", endpoint: "https://127.0.0.1/run",
     })).toThrow();
   });
-  it("mainnet private mode proceeds to registry creator check (helper v3)", async () => {
+  it("mainnet both mode proceeds to registry creator check", async () => {
     const auth = { accountId: "acct_x", apiKeyId: "k", walletAddress: CREATOR,
       network: "starknet-mainnet", scopes: ["topup:create"], spendingCapCredits: 0 } as AuthContext;
     await expect(createToolPaymentQuote({} as Env, auth, {

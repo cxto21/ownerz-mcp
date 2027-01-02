@@ -38,7 +38,20 @@
     "CHECKOUT_CONTRACT_ADDRESS": "0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d",
     "STRK20_POOL_ADDRESS": "0x0254a6b2997ef52e9f830ce1f543f6b29768295e8d17e2267d672c552cfe0d91",
     "SOULBOUND_BADGE_CONTRACT_ADDRESS": "0x0016ce002fe67fdc83f20409eb3524150f7264af8577c34d1db63c6ed7fa59b7",
+    // TODO: fill in after the badge version 2 contract is deployed on
+    // Sepolia and migration 0064 is applied. Empty keeps version 1
+    // active. No version 2 address exists yet, so none is written here.
+    "SOULBOUND_BADGE_V2_CONTRACT_ADDRESS": "",
     "STRK20_HELPER_ADDRESS": "0x0781764c5cde6bf04c0f680fa37aeffb041ed82a3a3ab03169072026cacf3607",
+    // Helper rotation to v4: after helper v4 is deployed and
+    // set_helper runs in the escrow, put the v4 address in
+    // STRK20_HELPER_ADDRESS / MAINNET_STRK20_HELPER_ADDRESS and the
+    // old helper address in the matching _PREVIOUS_ variable below.
+    // Receipt checks then accept old intents. New quotes use the
+    // current helper only. Clear _PREVIOUS_ after old intents expire
+    // or settle. TODO: fill in the deployed v4 addresses at rotation
+    // time. No v4 address exists yet, so none is written here.
+    "STRK20_HELPER_PREVIOUS_ADDRESS": "",
     "TOKEN_GATE_ANONYMIZER_ADDRESS": "0x02e2a80b66834559bc958db2a572d53feaf7bcfcea1cce66fed3a9da5b90858a",
     "TOKEN_GATE_ANONYMIZER_STRK_ADDRESS": "0x02e2a80b66834559bc958db2a572d53feaf7bcfcea1cce66fed3a9da5b90858a",
     "TOKEN_GATE_ANONYMIZER_USDC_ADDRESS": "0x07740e208c324ec6cc098c97b1ce3f4e8bbdbbc20c70b541726ba45fbdbc711d",
@@ -48,6 +61,10 @@
     "OWNERZ_ENVIRONMENT": "production",
     "OWNERZ_KILL_SWITCH": "false",
     "OWNERZ_DISABLED_OPERATIONS": "",
+    // Staged rollout: mainnet private top-up opens when the current
+    // helper version is live on mainnet and this is set to "true".
+    // Keep "false" until then. Sepolia private top-up is unaffected.
+    "OWNERZ_MAINNET_PRIVATE_TOPUP_ENABLED": "false",
     "ERC8257_CREATOR_ADDRESS": "",
     "ERC8257_IMAGES_APPROVED": "false",
     "X402_ENABLED": "false",
@@ -66,7 +83,13 @@
     "MAINNET_CHECKOUT_CONTRACT_ADDRESS": "0x019c5c838136fb50862b0770e21fa20dd0548e203249f1cc9722bb9ad2b9e6a6",
     "MAINNET_STRK20_POOL_ADDRESS": "0x040337b1af3c663e86e333bab5a4b28da8d4652a15a69beee2b677776ffe812a",
     "MAINNET_STRK20_HELPER_ADDRESS": "0x03bc7606c9008de5bfe1abcc5a03242de3176fb3556ab8c373e87bbe53ecf056",
+    "MAINNET_STRK20_HELPER_PREVIOUS_ADDRESS": "",
     "MAINNET_SOULBOUND_BADGE_CONTRACT_ADDRESS": "0x05e6adec9e4b41f05dca1adddd9ee5c0f0121488fdd9f9e622b0ecf80ccc767c",
+    // TODO: fill in after the badge version 2 contract is deployed on
+    // mainnet and migration 0064 is applied. Empty keeps mainnet
+    // badge creation paused in the staged rollout. No version 2
+    // address exists yet, so none is written here.
+    "MAINNET_SOULBOUND_BADGE_V2_CONTRACT_ADDRESS": "",
     "MAINNET_TOKEN_GATE_ANONYMIZER_STRK_ADDRESS": "0x06816838a822a895ef1410d027b57bff3530dfeeb17cac0571ba89ad0d3c7f82",
     "MAINNET_TOKEN_GATE_ANONYMIZER_USDC_ADDRESS": "0x05e13d3a763752077eec13bd1baf924dd982f8670530a40c47f78cbab1636c41",
     "MAINNET_PRIVACY_BRIDGE_INBOUND_ANONYMIZER_ADDRESS": "0x03a7e7f34e530f8ec00b1ff7eaca90a136311d9da7cb17a73203f813b56c86cb",

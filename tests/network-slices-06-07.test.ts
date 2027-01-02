@@ -400,44 +400,39 @@ describe("slice 0.7 objects by network (migration 0036)", () => {
       .rejects.toMatchObject({ code: "cross_network_object" });
   });
 
-  it("badge binds network; mainnet badge is viewable and its claim records on mainnet", async () => {
+  it("badge creation binds network; mainnet creation pauses until version 2", async () => {
     const { db, env, auth, mainnetAuth } = setup();
     const issuer = `0x${"cc".repeat(32)}`;
-    const mainnetBadge = await createSoulboundBadge(
-      env, { ...mainnetAuth, walletAddress: issuer }, { name: "Mainnet launch" }, ORIGIN) as any;
-    expect(mainnetBadge.network_id).toBe("starknet-mainnet");
-    expect(mainnetBadge.chain_id).toBe("SN_MAIN");
-    expect(mainnetBadge.mainnet_enabled).toBe(true);
-    expect(db.prepare("SELECT network FROM soulbound_badges WHERE id=?").get(mainnetBadge.badge_link_id).network)
-      .toBe("starknet-mainnet");
-    const publicMainnet = await getPublicBadge(env, mainnetBadge.badge_link_id, ORIGIN) as any;
-    expect(publicMainnet.network_id).toBe("starknet-mainnet");
-    expect(publicMainnet.chain_id).toBe("SN_MAIN");
-    expect(publicMainnet.claim_call.contract_address).toBe(publicMainnet.contract_address);
+    // Staged rollout: mainnet badge creation is paused while the
+    // signed issuer terms version is not configured for mainnet.
+    await expect(createSoulboundBadge(
+      env, { ...mainnetAuth, walletAddress: issuer }, { name: "Mainnet launch" }, ORIGIN))
+      .rejects.toMatchObject({ code: "mainnet_badge_creation_paused", status: 503 });
+    expect(Number((db.prepare("SELECT COUNT(*) AS n FROM soulbound_badges").get() as any).n)).toBe(0);
+
+    const issuerAuth = { ...auth, walletAddress: issuer };
+    const badge = await createSoulboundBadge(env, issuerAuth, { name: "Launch" }, ORIGIN) as any;
+    expect(badge.network_id).toBe("starknet-sepolia");
+    expect(badge.chain_id).toBe("SN_SEPOLIA");
+    const publicBadge = await getPublicBadge(env, badge.badge_link_id, ORIGIN) as any;
+    expect(publicBadge.network_id).toBe("starknet-sepolia");
     const rpc = async (method: string) => {
       if (method === "starknet_getTransactionReceipt") {
         return {
           execution_status: "SUCCEEDED",
           events: [{
-            from_address: publicMainnet.contract_address,
-            keys: [BADGE_CLAIMED_SELECTOR, mainnetBadge.badge_id, WALLET],
+            from_address: publicBadge.contract_address,
+            keys: [BADGE_CLAIMED_SELECTOR, badge.badge_id, WALLET],
             data: ["0x7", "0x0", issuer],
           }],
         };
       }
       throw new Error(`unexpected rpc ${method}`);
     };
-    const recorded = await recordSoulboundClaim(env, mainnetBadge.badge_link_id,
+    const recorded = await recordSoulboundClaim(env, badge.badge_link_id,
       { address: WALLET, tx_hash: `0x${"2".repeat(64)}` }, { rpc }) as any;
-    expect(recorded.network_id).toBe("starknet-mainnet");
-    expect(recorded.chain_id).toBe("SN_MAIN");
-    expect(db.prepare("SELECT network FROM soulbound_claims WHERE badge_link_id=?").get(mainnetBadge.badge_link_id).network)
-      .toBe("starknet-mainnet");
-
-    const issuerAuth = { ...auth, walletAddress: issuer };
-    const badge = await createSoulboundBadge(env, issuerAuth, { name: "Launch" }, ORIGIN) as any;
-    expect(badge.network_id).toBe("starknet-sepolia");
-    expect(badge.chain_id).toBe("SN_SEPOLIA");
+    expect(recorded.network_id).toBe("starknet-sepolia");
+    expect(recorded.chain_id).toBe("SN_SEPOLIA");
   });
 
   it("channel binds network; payments and gate challenges cannot cross", async () => {
