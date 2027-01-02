@@ -1458,6 +1458,12 @@ export async function executeUrlSafetyCheck(input: Input): Promise<unknown> {
   try {
     url = new URL(candidate);
   } catch {
+    // Some runtimes reject an invalid punycode label at parse time.
+    // The punycode signal still applies to the raw host text.
+    const rawHost = (candidate.split("://")[1] ?? "").split(/[/?#]/)[0].split("@").pop() ?? "";
+    if (rawHost.toLowerCase().includes("xn--")) {
+      add("warning", "punycode_host", "Host is punycode (xn--): an internationalized name that can visually imitate a well-known domain. Check the decoded form in your browser.");
+    }
     return {
       valid: false, verdict: "invalid", score: 100, normalized_url: null, host: null,
       fetched: false,

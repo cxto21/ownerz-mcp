@@ -38,7 +38,7 @@ returns to a shielded note in one atomic transaction
 deposit back). The channel page drives this with the member's own
 Ready/Xverse wallet; the wallet is never shown to other members.
 
-Gate anonymizers (Starknet Sepolia, unaudited lab contract, source
+Gate anonymizers (Sepolia and mainnet, source
 `contracts/ownerz-checkout/src/gate.cairo`): one instance per gate
 token, pool and gate token pinned immutably in the constructor.
 Class `0x61f07d7d81a347ec96a802a4b43f206644948aa07a8f8ffa90a804b3a9e796`.
@@ -77,4 +77,4 @@ subsidising a proof.
   testnet trials. The pool fee is always 2 shielded STRK on top of
   the threshold, including for USDC gates.
 - STRK20 viewing keys/signatures are classical, not PQC.
-- Sepolia only. Mainnet requires explicit approval and legal review.
+- Sepolia and mainnet are in use. See `docs/deployment-truth.md`.

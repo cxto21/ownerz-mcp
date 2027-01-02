@@ -32,6 +32,8 @@ const FAMILY_LABELS: Record<string, string> = {
   browsing: "Browsing",
   account: "Account",
   safety: "Safety",
+  security: "Security",
+  games: "Games",
 };
 
 type AltTool = ReturnType<typeof webCatalog>[number];

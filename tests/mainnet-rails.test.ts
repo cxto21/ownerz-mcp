@@ -37,13 +37,18 @@ describe("mainnet rails (open)", () => {
   it("reports slot configuration and never leaks slot values", () => {
     const empty = mainnetRailsStatus({} as Env, caps);
     expect(empty.enabled).toBe(true);
-    expect(empty.rails.every((r) => r.enabled === true)).toBe(true);
+    // Staged rollout: private top-up on mainnet reports paused until
+    // the operator enables it; every other rail stays open.
+    expect(empty.rails.find((r) => r.id === "topup_private_strk20")!.enabled).toBe(false);
+    expect(empty.rails.filter((r) => r.id !== "topup_private_strk20")
+      .every((r) => r.enabled === true)).toBe(true);
     expect(empty.rails.every((r) => r.slots_configured === 0)).toBe(true);
     expect(empty.note).toContain("USD 10 intent");
-    expect(empty.note).toContain("set_helper");
+    expect(empty.note).toContain("staged rollout");
     expect(empty.value_caps_credits).toEqual(caps);
 
     const filled = mainnetRailsStatus({
+      OWNERZ_MAINNET_PRIVATE_TOPUP_ENABLED: "true",
       MAINNET_CHECKOUT_CONTRACT_ADDRESS: "0x123",
       MAINNET_BENEFICIARY_ADDRESS: "0xsecret-beneficiary",
       PRIVACY_BRIDGE_MAINNET_APPROVED: "false",

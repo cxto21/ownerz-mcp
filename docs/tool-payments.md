@@ -4,8 +4,10 @@ Status: mainnet public/private + Sepolia public/private implemented in
 the Worker. Helper v3 deployed on Starknet mainnet 2026-12-22 at
 `0x03bc7606c9008de5bfe1abcc5a03242de3176fb3556ab8c373e87bbe53ecf056`
 (class `0x2fa89bac2185a24862be314d8ab81d9ab16bf65381399479a8d937dbb7645b8`);
-mainnet private opens once the escrow owner signs `set_helper(v3)`,
-detected live, never assumed. Migration
+new mainnet private intents are paused in the staged rollout.
+They open with helper v4 and its accounted idle balance.
+The server detects the configured helper live on chain.
+See `docs/deployment-truth.md` for the current state. Migration
 `0039_external_tool_payments.sql` applied with the enabling deploy.
 No new smart contract was deployed for the public track.
 
@@ -33,8 +35,9 @@ No for mainnet public payment or the Sepolia private pilot:
    network and `POST /api/tool-payments/quotes` with
    `registry_tool_id`, `amount_usd` (exact, max ~USD 10 cap),
    `endpoint` (public https), optional `manifest_uri`, and `mode`.
-   Mainnet and Sepolia accept public/private/both; mainnet private
-   is gated live on the owner `set_helper(v3)` authorization. The server reads `creator_of` and
+   Mainnet and Sepolia accept public/private/both. New mainnet
+   private intents open with helper v4 in the staged rollout.
+   The server reads `creator_of` and
    `is_active` from that network's registry and rejects anyone else.
 2. Payer opens the returned `pay_url` and pays the escrow (mainnet
    public; Sepolia public or private STRK20). Funds never go to a personal wallet and never

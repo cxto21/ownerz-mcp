@@ -132,6 +132,21 @@ describe("payment link modes", () => {
     expect(bothPage).toContain("id=\"payPrivate\"");
   });
 
+  it("mainnet private-only link pauses in staged rollout; public and both stay open", async () => {
+    const { env, auth } = makeEnv();
+    const mainnetAuth = { ...auth, network: "starknet-mainnet" as const };
+    await expect(createPaymentLink(env, mainnetAuth, { amount_usd: 5, mode: "private" }, ORIGIN))
+      .rejects.toMatchObject({ code: "mainnet_private_topup_paused", status: 503 });
+    const pub = await createPaymentLink(env, mainnetAuth, { amount_usd: 5, mode: "public" }, ORIGIN);
+    expect(pub.network_id ?? pub.network).toBeTruthy();
+    const both = await createPaymentLink(env, mainnetAuth, { amount_usd: 5, mode: "both" }, ORIGIN);
+    expect(both.payment_link_id).toBeTruthy();
+    // A private attempt on the both link gets the pause message.
+    await expect(createPaymentLinkIntent(
+      env, String(both.payment_link_id), { payer_address: PAYER, mode: "private" },
+    )).rejects.toMatchObject({ code: "mainnet_private_topup_paused", status: 503 });
+  });
+
   it("server rejects a mode the creator did not allow", async () => {
     const { env, auth } = makeEnv();
     const link = await createPaymentLink(env, auth, { amount_usd: 5, mode: "public" }, ORIGIN);

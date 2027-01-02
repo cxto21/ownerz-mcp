@@ -28,3 +28,90 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:context
+
+  cairo:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned by commit SHA. See the check job note.
+      # Fetch full history. The gate step needs the base commit.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      # Free-tier minutes matter. Skip Cairo work when no contract
+      # file and no workflow file changed. Run on any doubt.
+      # A push uses the before commit. A pull request uses the
+      # base commit. A missing or zero base runs the full job.
+      - name: Check for Cairo changes
+        id: cairo_changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -eu
+          base=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            base="$BASE_SHA"
+          else
+            base="$BEFORE_SHA"
+          fi
+          run_cairo=true
+          case "$base" in
+            ""|0000000000000000000000000000000000000000) ;;
+            *)
+              if git cat-file -e "$base^{commit}" 2>/dev/null; then
+                if git diff --quiet "$base" HEAD -- contracts/ .github/workflows/ci.yml; then
+                  run_cairo=false
+                fi
+              fi
+              ;;
+          esac
+          echo "run=$run_cairo" >> "$GITHUB_OUTPUT"
+          echo "Run Cairo job steps: $run_cairo"
+      # Download pinned official release assets only.
+      # Verify each sha256 digest before you extract the asset.
+      - name: Install pinned Cairo toolchain
+        if: steps.cairo_changes.outputs.run == 'true'
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/cairo-toolchain"
+          cd "$RUNNER_TEMP/cairo-toolchain"
+          curl -fsSLO https://github.com/software-mansion/scarb/releases/download/v2.22.0/scarb-v2.22.0-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSLO https://github.com/foundry-rs/starknet-foundry/releases/download/v0.65.0/starknet-foundry-v0.65.0-x86_64-unknown-linux-gnu.tar.gz
+          curl -fsSLO https://github.com/software-mansion/universal-sierra-compiler/releases/download/v2.12.0/universal-sierra-compiler-v2.12.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "f843978ef990c7a5cdee52a7914846d002c303fc910a0deaf6f99fba07cdc9c9  scarb-v2.22.0-x86_64-unknown-linux-gnu.tar.gz" | sha256sum -c -
+          echo "fcc34cdaa18d3c8898d6413463bac9b8df012200052eea1ec62600dcf930d994  starknet-foundry-v0.65.0-x86_64-unknown-linux-gnu.tar.gz" | sha256sum -c -
+          echo "14a105dccd3abc1c542ba428cd3fd19824cc375b62fc3f213be925be7d21c042  universal-sierra-compiler-v2.12.0-x86_64-unknown-linux-gnu.tar.gz" | sha256sum -c -
+          tar xzf scarb-v2.22.0-x86_64-unknown-linux-gnu.tar.gz
+          tar xzf starknet-foundry-v0.65.0-x86_64-unknown-linux-gnu.tar.gz
+          tar xzf universal-sierra-compiler-v2.12.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "$RUNNER_TEMP/cairo-toolchain/scarb-v2.22.0-x86_64-unknown-linux-gnu/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/cairo-toolchain/starknet-foundry-v0.65.0-x86_64-unknown-linux-gnu/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/cairo-toolchain/universal-sierra-compiler-v2.12.0-x86_64-unknown-linux-gnu/bin" >> "$GITHUB_PATH"
+      - name: Print Cairo tool versions
+        if: steps.cairo_changes.outputs.run == 'true'
+        run: |
+          scarb --version
+          snforge --version
+          sncast --version
+          universal-sierra-compiler --version
+      # Build and test one package at a time.
+      # A failure stops the job at that package.
+      - name: Build and test ownerz-checkout
+        if: steps.cairo_changes.outputs.run == 'true'
+        working-directory: contracts/ownerz-checkout
+        run: |
+          scarb build
+          snforge test
+      - name: Build and test ownerz-soulbound
+        if: steps.cairo_changes.outputs.run == 'true'
+        working-directory: contracts/ownerz-soulbound
+        run: |
+          scarb build
+          snforge test
+      - name: Build and test ownerz-tool-registry
+        if: steps.cairo_changes.outputs.run == 'true'
+        working-directory: contracts/ownerz-tool-registry
+        run: |
+          scarb build
+          snforge test

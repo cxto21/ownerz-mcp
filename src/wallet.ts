@@ -97,7 +97,7 @@ async function rpc(env: Env, method: string, params: unknown, network: Network =
 }
 
 export async function createChallenge(env: Env, walletAddress: string, networkInput?: unknown) {
-  // Mainnet sign-in is impossible while mainnet is hard-disabled.
+  // Sign-in is bound to the selected enabled network.
   const network = requireNetworkEnabled(
     networkInput === undefined || networkInput === null
       ? "starknet-sepolia"
@@ -401,7 +401,17 @@ export async function verifyTopup(
     if (!helperAddress || !intentCommitment || !timingSafeEqual(intentCommitment, intentHash)) {
       throw new OwnerzError("intent_not_checkout_bound", "Private intent is missing its helper or commitment binding", 409);
     }
-    if (helperAddress !== normalizeStarknetAddressOrNull(resolveNetworkConfig(env, network).strk20HelperAddress)) {
+    // Accept the current helper and, during a helper rotation, the
+    // previous helper. An intent stores the helper address from quote
+    // time. Rotating the configured helper (for example v3 to v4)
+    // must not break receipt checks for intents paid through the old
+    // helper. New quotes always use the current helper. Clear the
+    // previous-helper variable after old intents expire or settle.
+    const currentHelper = normalizeStarknetAddressOrNull(resolveNetworkConfig(env, network).strk20HelperAddress);
+    const previousHelper = normalizeStarknetAddressOrNull(
+      network === "starknet-mainnet" ? env.MAINNET_STRK20_HELPER_PREVIOUS_ADDRESS : env.STRK20_HELPER_PREVIOUS_ADDRESS,
+    );
+    if (helperAddress !== currentHelper && helperAddress !== previousHelper) {
       throw new OwnerzError("helper_mismatch", "Private intent helper does not match the configured Ownerz STRK20 helper", 409);
     }
     // Server-side secret integrity: decrypt only here, never log or return it.

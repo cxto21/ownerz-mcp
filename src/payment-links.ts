@@ -8,7 +8,7 @@ import { siteHeadHtml } from "./site-meta";
 import { BRAMBLE_CLIENT_JS } from "./bramble-client";
 import { SIGNING_SHEET_CSS, paymentSigningHtml } from "./ux-p0";
 import { OwnerzError, type AuthContext, type Env } from "./types";
-import { assertRailEnabled, releaseValueCapReservation } from "./ops-guard";
+import { assertMainnetPrivateTopupOpen, assertRailEnabled, releaseValueCapReservation } from "./ops-guard";
 import { consumeRateLimit, privacyHashHex } from "./security";
 import { timingSafeEqual } from "./crypto";
 import {
@@ -204,6 +204,12 @@ export async function createPaymentLink(
   }
   const beneficiary = normalizeStarknetAddressOrNull(auth.walletAddress);
   if (!beneficiary) throw new OwnerzError("wallet_required", "A verified Starknet wallet account is required to create a payment link", 403);
+  // A private-only link on mainnet follows the staged rollout gate.
+  // A "both" link stays open: the payer can pay in public mode, and
+  // a private attempt gets the same pause message at intent time.
+  if (mode === "private") {
+    await assertMainnetPrivateTopupOpen(env, network, { accountId: auth.accountId });
+  }
   // Kill switch after input validation, before any DB work.
   await assertRailEnabled(env, "payment_link", network, { accountId: auth.accountId });
   const active = await env.DB.prepare(
@@ -741,13 +747,13 @@ document.querySelector("#createForm").addEventListener("submit",async(e)=>{
 loadLinks();
 `;
 
-
 /**
  * Shared private-payment client flow for the pay page and the paid file
- * unlock page: the same shielded-balance + pool-fee preflight and human
- * errors as the top-up flow in web.ts. Never invoke blind: a failed or
- * insufficient shielded read stops here with shield guidance instead of
- * surfacing a raw wallet code such as INSUFFICIENT_PRIVATE_BALANCE.
+ * unlock page: the same no-balance-reveal preflight and human errors as
+ * the top-up flow. Ownerz never reads the shielded balance; where the
+ * wallet supports it, a simulate dry-run validates the payment shape
+ * (amount plus pool fee) before proving, and insufficiency stops here
+ * with shield guidance instead of a raw INSUFFICIENT_PRIVATE_BALANCE.
  */
 export const PRIVATE_PAY_JS = BRAMBLE_CLIENT_JS + `
 const OWNERZ_NETWORKS={

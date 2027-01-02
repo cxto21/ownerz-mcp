@@ -146,6 +146,17 @@ cert_search (crt.sh via Ownerz proxy), invoice_pdf (8 credits, exact decimal tot
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
 Manual web runner: / (canonical catalog, tool popup; /app is a legacy alias). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
+Everyday tools: local PDF, image, video, audio, and daily tools run free
+in the browser at /everyday/<tool_id> (real file type checked from bytes);
+hosted everyday converters and lookups are normal free catalog tools;
+stored short links, bio pages, polls, forms, and booking pages are quoted
+by size x retention (2 credits + 1 per started 16 KB per day) and listed
+in Expiry Center at /expiring; gated everyday tools state their gate and
+produce no fake result. Individual Media Studio presets (image filter,
+crop, convert, watermark, blur region; audio effects, trim, normalize,
+WAV; video trim, mute, speed, poster, extract audio, resize) run free
+and local at /media-studio?tool=<tool_id>. The home catalog at /#catalog
+lists every tool with its direct destination; /app is a legacy alias.
 
 ## Networks and marginal cost
 Mainnet and Sepolia are open with a functional selector; balances never convert. Mainnet caps: USD 10 intent, USD 20 account-day, USD 200 global-day. Metered-provider tools are mainnet-only; deterministic, capped-free and storage tools run on both networks inside declared caps. Payment links, paid unlocks and private channels bind the credential network. Season 1 remains Sepolia testnet.
@@ -344,7 +355,7 @@ export function homePage(
   const escHome = (v: string) => v.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
   const homeTools = webCatalog();
   const homeFamilies = ["documents", "media", "payments", "private-brain"].filter((f) => homeTools.some((t) => t.family === f));
-  // Cards render client-side from compact JSON: at 137 tools, server-
+  // Cards render client-side from compact JSON: at 138 tools, server-
   // rendered card copy blew the home verbosity ceiling and page weight.
   // Home is the canonical catalog; modal tools open in its overlay workspace.
   const homeCatalogJson = JSON.stringify(homeTools.map((t, i) => ({
@@ -532,7 +543,7 @@ ${introHtml()}
 <script>${INTRO_JS}</script>
 <script>${agentPromptJs("home")}</script>
 ${turnstileSiteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ""}
-<script src="/assets/home.js?v=0.33.6"></script>
+<script src="/assets/home.js?v=0.33.7"></script>
 ${footerHtml()}
 </body>
 </html>`;

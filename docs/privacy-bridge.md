@@ -1,4 +1,4 @@
-# Privacy Bridge (live testnet)
+# Privacy Bridge
 
 Ownerz catalog tool `privacy_bridge`: move USDC between an EVM wallet and
 the STRK20 privacy pool, so EVM funds can become a shielded balance (and
@@ -34,7 +34,7 @@ engine with optional React hooks), and a demo app.
   (chain 11155111, domain 0, USDC `0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238`),
   TokenMessengerV2 `0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA`.
 
-## Current state: live testnet, mainnet off
+## Current state: testnet and mainnet in use
 
 - Web: `/app` catalog card **Privacy Bridge** (live), popup workspace,
   direction / testnet EVM chain / amount / destination EVM address /
@@ -48,10 +48,11 @@ engine with optional React hooks), and a demo app.
   `POST /api/privacy-bridge/intents/:id/burn`,
   `POST /api/privacy-bridge/intents/:id/complete` (authenticated).
 - MCP: `privacy_bridge_status`, `plan_privacy_bridge`.
-- `PRIVACY_BRIDGE_ENABLED=true` enables testnet execution. Mainnet chains
-  (`base`, `ethereum`) are rejected in code regardless of flags; mainnet
-  additionally requires `PRIVACY_BRIDGE_MAINNET_APPROVED`, explicit
-  approval naming chain/wallet/budget, and legal review.
+- `PRIVACY_BRIDGE_ENABLED` is `true` in repository config.
+  `PRIVACY_BRIDGE_MAINNET_APPROVED` is `true` in repository config.
+  The upstream anonymizers are live and enabled.
+  Dashboard values are set outside the repository.
+  See `docs/deployment-truth.md` for the current state.
 - Execution signs in the user's own wallets in the popup
   (`src/privacy-bridge-client.ts`), Ownerz charges 0 credits and never
   custodies funds or keys:

@@ -3,6 +3,7 @@
 // are driven by one metadata source.
 
 import { TOOLS } from "./tools/registry";
+import { EVERYDAY_TOOLS } from "./everyday-definitions";
 import { toolCostClassification, toolNetworkBadge } from "./tool-cost";
 import { DEFAULT_GATE_THRESHOLD, isTrulyFreeUsable } from "./ux-p0";
 
@@ -491,6 +492,74 @@ const ACCOUNT_TOOLS = [
   },
 ];
 
+// Individual Media Studio tools: focused presets on the shared local
+// engine. Titles and hints mirror the Media Studio tool-focus presets,
+// so the catalog card, the SEO landing, and the workspace agree.
+const MEDIA_TOOLS = [
+  ["image_filter", "Image Filters", "Open or capture a photo, pick a filter preset or move the sliders, then export the photo. Free and local in Media Studio; nothing uploads.", ["image", "filter", "photo", "effects"]],
+  ["image_crop", "Crop Image", "Open a photo, set the center crop percent (and rotate or flip if needed), then export the photo. Free and local in Media Studio; nothing uploads.", ["crop", "image", "photo", "rotate"]],
+  ["image_resize_compress", "Resize and Compress Image", "Open a photo, set resize width and quality percent, then export the photo. Free and local in Media Studio; nothing uploads.", ["resize", "compress", "image", "photo"]],
+  ["image_convert", "Convert Image Format", "Open a photo, choose the export format (PNG, JPEG, or WebP), then export the photo. Free and local in Media Studio; nothing uploads.", ["convert", "image", "png", "jpg", "webp"]],
+  ["image_watermark", "Watermark Image", "Open a photo, type the watermark text, then export the photo. Free and local in Media Studio; nothing uploads.", ["watermark", "image", "photo", "text"]],
+  ["image_blur_region", "Blur Image Region", "Open a photo and set the blur region X, Y, width, and height in percent. Manual region only; no face detection. Free and local in Media Studio; nothing uploads.", ["blur", "image", "photo", "region", "privacy"]],
+  ["audio_effects", "Audio Effects", "Open audio, adjust gain, fades, reverse, normalize, or speed, then export audio as WAV. Free and local in Media Studio; nothing uploads.", ["audio", "effects", "fade", "reverse", "speed"]],
+  ["audio_trim", "Trim Audio", "Open audio, set trim start and end seconds, then export audio as WAV. Free and local in Media Studio; nothing uploads.", ["trim", "audio", "cut", "wav"]],
+  ["audio_normalize", "Normalize Audio", "Open audio with normalize on, adjust gain or fades if needed, then export audio as WAV. Free and local in Media Studio; nothing uploads.", ["normalize", "audio", "volume", "loudness"]],
+  ["audio_convert_wav", "Convert Audio to WAV", "Open MP3, OGG, FLAC, or WAV audio, then export audio as WAV. Free and local in Media Studio; nothing uploads.", ["convert", "audio", "wav", "mp3"]],
+  ["video_trim", "Trim Video", "Open a video, set trim start and end seconds, then export video as WebM. Free and local in Media Studio; nothing uploads.", ["trim", "video", "cut", "webm"]],
+  ["video_mute", "Mute Video", "Open a video with volume set to 0 and export video as WebM for a muted copy. Free and local in Media Studio; nothing uploads.", ["mute", "video", "silent", "webm"]],
+  ["video_speed", "Change Video Speed", "Open a video, choose the speed, then export video as WebM. Free and local in Media Studio; nothing uploads.", ["speed", "video", "slow", "fast", "webm"]],
+  ["video_poster", "Extract Video Poster Frame", "Open a video, seek to the frame you want, then extract the poster frame. Free and local in Media Studio; nothing uploads.", ["poster", "frame", "video", "thumbnail"]],
+  ["video_extract_audio", "Extract Audio from Video", "Open a video, then extract its audio as WAV. Free and local in Media Studio; nothing uploads.", ["extract", "audio", "video", "wav"]],
+  ["video_resize_compress", "Resize and Compress Video", "Open a video, set resize width and bitrate, then export video as WebM in real time. Free and local in Media Studio; nothing uploads.", ["resize", "compress", "video", "webm"]],
+].map(([id, title, description, taskKeywords]) => ({
+  id: id as string, family: "media", title: title as string,
+  description: description as string, taskKeywords: taskKeywords as string[],
+  baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free (~$0)",
+  execution: "local", availability: "live", privacyLevel: "local",
+  provider: "your-browser", retention: "none", runMode: "panel",
+  runLabel: "Open in Media Studio", params: [] as WebParam[],
+}));
+
+// Everyday tools that are not hosted MCP tools still get catalog cards:
+// local tools run free in the browser, stored objects are quoted by
+// size x retention, and gated tools say so instead of faking a result.
+// Hosted everyday tools already arrive through TOOLS, so they are not
+// repeated here. The focused page at /everyday/<id> owns the inputs.
+const EVERYDAY_WEB_TOOLS = EVERYDAY_TOOLS
+  .filter((tool) => tool.kind !== "hosted")
+  .map((tool) => {
+    const stored = tool.kind === "stored";
+    const gated = tool.kind === "gated";
+    return {
+      id: tool.id, family: tool.family, title: tool.title,
+      description: tool.description, taskKeywords: tool.keywords,
+      baseCredits: stored ? 2 : 0, variableCredits: stored ? 1 : 0,
+      variableUnit: stored ? "16 KB / day stored" : "call",
+      priceLabel: gated ? "Gated" : stored ? "from 3 credits" : "Free (~$0)",
+      execution: stored ? "hosted" : "local",
+      availability: gated ? "gated" : "live",
+      privacyLevel: stored ? "account" : "local",
+      provider: stored ? "ownerz" : "your-browser",
+      retention: stored ? "until_expiry" : "none",
+      runMode: stored || gated ? "panel" : "local",
+      runLabel: gated ? "See status" : stored ? "Quote, then create" : "Run locally",
+      params: [] as WebParam[],
+    };
+  });
+
+// Expiry Center is an account surface in the same catalog: viewing is
+// free, and each extension is quoted exactly before any charge.
+const EXPIRY_CENTER_TOOL = {
+  id: "expiry_center", family: "account", title: "Expiry Center",
+  description: "Soonest-first deadlines for your account on the selected network: listings, channels, vault items, memories, links, keys, and grants. Metadata only. Extend in place where it is safe, with the exact credit quote before any charge; purchased credits do not expire.",
+  taskKeywords: ["expiry", "expire", "deadline", "extend", "renew", "retention"],
+  baseCredits: 0, variableCredits: 0, variableUnit: "call", priceLabel: "Free (~$0)",
+  execution: "hosted", availability: "live", privacyLevel: "account",
+  provider: "ownerz", retention: "account_record", runMode: "panel",
+  runLabel: "Open Expiry Center", params: [] as WebParam[],
+};
+
 // Season 1 is the Ownerz launch program, not a catalog tool. Its panel
 // metadata is reused only by the dedicated /season-1 subroute.
 export function seasonProgramEntry() {
@@ -522,19 +591,26 @@ export function webCatalog() {
       cost_note: tool.cost_note ?? null,
       network_badge: toolNetworkBadge(tool.id),
       runMode: tool.id === "private_agent" ? "chat" : tool.id === "proton_translate" ? "panel" : isPrivateBrain ? "local-agent" : tool.id === "get_balance" ? "account" : isLocalWeb ? "local" : "hosted",
-      trulyFree: isTrulyFreeUsable({ id: tool.id, baseCredits: tool.id === "image_resize" ? 0 : tool.baseCredits, variableCredits: tool.id === "image_resize" ? 0 : tool.variableCredits, networks: tool.networks, execution: isLocalWeb ? "local" : tool.execution }),
+      trulyFree: isTrulyFreeUsable({ id: tool.id, baseCredits: tool.id === "image_resize" ? 0 : tool.baseCredits, variableCredits: tool.id === "image_resize" ? 0 : tool.variableCredits, networks: tool.networks, execution: isLocalWeb ? "local" : tool.execution, availability: tool.availability ?? "live" }),
       runLabel: tool.id === "private_agent" ? "Open chat" : tool.id === "proton_translate" ? "Translate" : isPrivateBrain ? "How to run" : tool.id === "get_balance" ? "Check balance" : isLocalWeb ? "Run locally" : "Run tool",
       params: WEB_PARAMS[tool.id] ?? Object.entries(tool.input).map(([name, hint]) => ({
         name, type: "input" as const, label: name.replaceAll("_", " "), hint, optional: true,
       })),
     };
   });
-  // Web-only local tools sit in the same grid, in family order with the rest.
-  const extras = [...WEB_ONLY_TOOLS, ...ACCOUNT_TOOLS.filter((tool) => tool.id !== "season_1")].map((tool) => {
-    const cost = toolCostClassification(tool.id);
-    return { ...tool, trulyFree: isTrulyFreeUsable({ id: tool.id, baseCredits: tool.baseCredits, variableCredits: tool.variableCredits, networks: [...cost.networks], execution: tool.execution, runMode: tool.runMode }), marginal_cost: cost.marginal_cost, networks: [...cost.networks],
-      mainnet_only_modes: cost.mainnet_only_modes ?? null,
-      cost_note: cost.cost_note ?? null, network_badge: toolNetworkBadge(tool.id) };
-  });
+  // Web-only, media, everyday, expiry, and account tools sit in the same
+  // grid as the hosted catalog. A hosted tool is never repeated: the
+  // registry entry wins if an id ever appears in both lists.
+  const catalogIds = new Set(catalog.map((tool) => tool.id));
+  const extras = [...WEB_ONLY_TOOLS, ...MEDIA_TOOLS, ...EVERYDAY_WEB_TOOLS,
+    EXPIRY_CENTER_TOOL,
+    ...ACCOUNT_TOOLS.filter((tool) => tool.id !== "season_1")]
+    .filter((tool) => !catalogIds.has(tool.id))
+    .map((tool) => {
+      const cost = toolCostClassification(tool.id);
+      return { ...tool, trulyFree: isTrulyFreeUsable({ id: tool.id, baseCredits: tool.baseCredits, variableCredits: tool.variableCredits, networks: [...cost.networks], execution: tool.execution, runMode: tool.runMode, availability: tool.availability }), marginal_cost: cost.marginal_cost, networks: [...cost.networks],
+        mainnet_only_modes: cost.mainnet_only_modes ?? null,
+        cost_note: cost.cost_note ?? null, network_badge: toolNetworkBadge(tool.id) };
+    });
   return [...catalog, ...extras];
 }

@@ -749,7 +749,7 @@ export async function createApiKey(
     throw new OwnerzError("wallet_session_required", "Create API keys from the connected wallet session on the website.", 403);
   }
   // A key is born on its session's network (slice 0.4). Creating a
-  // mainnet key is impossible while mainnet is hard-disabled, and a
+  // mainnet key needs a mainnet session, and a
   // body naming another network is rejected, never honored.
   const network = authNetwork(auth);
   if (options.network !== undefined && options.network !== null) {

@@ -238,7 +238,7 @@ export function atomicAmountToFelt(amountAtomic: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Configuration gate (disabled by default, Sepolia only)
+// Configuration gate for the Sepolia STRK20 helper path
 // ---------------------------------------------------------------------------
 
 export interface Strk20SepoliaConfigInput {

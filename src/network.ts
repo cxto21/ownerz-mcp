@@ -4,13 +4,10 @@ import { OwnerzError, type Env } from "./types";
  * Network abstraction (Phase 0, slices 0.1-0.5).
  *
  * `network` is server-side context for identity, balance, credential,
- * job, ledger, receipt, and payment rail. Starknet Sepolia is the only
- * enabled network. Starknet mainnet exists as a type, a chain constant,
- * an empty configuration slot, and a zero balance row shape — and is
- * hard-disabled: no environment flag, request field, or configuration
- * value can enable it in this phase. Enabling mainnet requires a
- * separate explicit approval, legal review, and a code change that
- * flips NETWORKS_ENABLED, per docs/evidence-and-truth-sheet.md.
+ * job, ledger, receipt, and payment rail. Sepolia and mainnet are
+ * both enabled. Mainnet is live under low caps. See the verified
+ * state in docs/deployment-truth.md. Caps and kill switches are
+ * policy gates. They do not change the deployment fact.
  *
  * Testnet and mainnet credits are never converted or mixed.
  */
@@ -42,8 +39,8 @@ export const NETWORKS: Record<Network, NetworkInfo> = {
 };
 
 /**
- * Hard enablement table. Mainnet is `false` in code, not behind an
- * environment flag: configuration alone must never turn real money on.
+ * Hard enablement table. Both networks are `true` in code.
+ * Configuration alone does not change this table.
  */
 export const NETWORKS_ENABLED: Record<Network, boolean> = {
   "starknet-sepolia": true,
@@ -82,7 +79,7 @@ export function isNetworkEnabled(network: Network): boolean {
 
 /**
  * Gate every entry point that could spend, credit, or create value on a
- * network. Mainnet is rejected with a human error before any balance,
+ * network. A disabled network is rejected before any balance,
  * intent, or provider work happens; no credits are charged.
  */
 export function requireNetworkEnabled(network: Network): Network {

@@ -32,7 +32,7 @@ import { consumeRateLimit, privacyHashHex, recordAuditEvent, releaseRateLimit } 
 import { insertSplitStatement, planToolRevenueSplit } from "./tool-revenue";
 import { assertLedgerReferenceNetwork } from "./balances";
 import { assertToolAvailableOnNetwork, trialEligibleForTool } from "./tool-cost";
-import { assertRailEnabled, assertValueCaps, releaseValueCapReservation } from "./ops-guard";
+import { assertMainnetPrivateTopupOpen, assertRailEnabled, assertValueCaps, releaseValueCapReservation } from "./ops-guard";
 import {
   assertNetworkMatchesChainId,
   authNetwork,
@@ -116,8 +116,7 @@ export function requireAuth(auth: AuthContext | null): AuthContext {
 
 export async function getBalance(env: Env, auth: AuthContext) {
   // Per-network balance (Phase 0 slice 0.2): reads account_balances for
-  // the credential's network. Mainnet reads as a lazy zero row; it is
-  // never debitable while mainnet is hard-disabled.
+  // the credential's network. Mainnet is live under low caps.
   const balance = await getNetworkBalance(env, auth.accountId, authNetwork(auth));
   return {
     network: balance.network,
@@ -687,9 +686,8 @@ export async function getJob(env: Env, auth: AuthContext, jobId: string) {
 }
 
 async function resolveTopupToken(env: Env, network: Network, credits: number, currencyInput: unknown, fixedAmountAtomic?: bigint) {
-  // Mainnet top-up is impossible by construction (slice 0.5): the
-  // network is hard-disabled and its escrow/token slots are empty, so
-  // this rejects before any intent row can exist.
+  // Top-up needs an enabled network and configured escrow slots.
+  // Mainnet is live under low caps. See docs/deployment-truth.md.
   requireNetworkEnabled(network);
   let currency: TopupCurrency;
   try { currency = normalizeTopupCurrency(currencyInput); }
@@ -871,6 +869,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
     throw new OwnerzError("invalid_credits", "credits must be an integer between 100 and 100,000");
   }
   const network = requireNetworkEnabled(authNetwork(auth));
+  await assertMainnetPrivateTopupOpen(env, network, { accountId: auth.accountId });
   await assertRailEnabled(env, opts.paymentLinkId ? "payment_link" : "topup_private", network, { accountId: auth.accountId });
   const payments = resolvePaymentConfig(env, network);
   const networkConfig = resolveNetworkConfig(env, network);
@@ -914,8 +913,9 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
   const { currency, tokenAddress, amountAtomic, rate } = await resolveTopupToken(env, network, credits, currencyInput, opts.fixedAmountAtomic);
   const poolAddress = normalizeStarknetAddressOrNull(networkConfig.strk20PoolAddress);
   const beneficiaryAddress = normalizeStarknetAddressOrNull(opts.beneficiaryAddress) ?? payments.beneficiaryAddress;
-  // Mainnet helper v3 binds beneficiary/token/amount in the commitment
-  // preimage; Sepolia keeps the v1 helper shape.
+  // Mainnet helper (v3, and v4 with the same calldata and tag) binds
+  // beneficiary/token/amount in the commitment preimage; Sepolia
+  // keeps the v1 helper shape.
   const isV3 = network === "starknet-mainnet";
   // Reuse an unpaid pending private intent for the same account/pack:
   // repeated clicks while the wallet prompt is hidden behind the browser
@@ -1053,7 +1053,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
       `Use Ready or Xverse on ${NETWORKS[network].label} with STRK20 Wallet API support. Never share a viewing key.`,
       "Register in the STRK20 pool if the wallet prompts (register must be its own request).",
       `Shield at least ${formatAtomicAmount(amountAtomic, currency)} ${currency} on ${NETWORKS[network].label} plus 2 STRK for the pool fee, then wait for note maturity (about 10 blocks) if the wallet requires it.`,
-      "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw amount + 1 atomic unit to the Ownerz helper, open a note, then invoke the helper with the returned calldata (mainnet v3: [secret, beneficiary, token, amount, openNoteId]; the secret is single-use payer-session material, never share it). The extra atomic unit returns to your shielded balance as open-note dust; the pool rejects zero-amount open-note deposits.",
+      "Approve one STRK20 transaction with wallet_api_actions exactly as returned: withdraw amount + 1 atomic unit to the Ownerz helper, open a note, then invoke the helper with the returned calldata (mainnet helper: [secret, beneficiary, token, amount, openNoteId]; the secret is single-use payer-session material, never share it). The extra atomic unit returns to your shielded balance as open-note dust; the pool rejects zero-amount open-note deposits.",
       "Share only the transaction hash, then verify this intent through POST /api/topup/verify or MCP verify_topup. Do not pay again if status is unknown; verification recovers from the receipt.",
     ],
     privacy_boundary:
@@ -1078,8 +1078,7 @@ export async function createPrivateTopup(env: Env, auth: AuthContext, credits: n
  * together with their web sessions.
  */
 export async function issueSessionCredential(env: Env, walletAddress: string, network: Network = "starknet-sepolia") {
-  // A session credential is bound to the network its wallet challenge
-  // was issued for; mainnet sign-in is impossible while disabled.
+  // A session credential is bound to its wallet challenge network.
   requireNetworkEnabled(network);
   const normalized = walletAddress.toLowerCase();
   let account = await env.DB.prepare("SELECT * FROM accounts WHERE wallet_address = ?")

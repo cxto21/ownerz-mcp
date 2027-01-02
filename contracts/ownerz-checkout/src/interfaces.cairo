@@ -321,3 +321,47 @@ pub trait IOwnerzStrk20HelperV3<TContractState> {
         ref self: TContractState, token: ContractAddress, amount: u256, recipient: ContractAddress,
     );
 }
+
+/// STRK20 helper v4 for beneficiary-bound escrow v2. Same invoke
+/// calldata, commitment tag, and event shape as helper v3. Version 4
+/// adds an accounted idle balance. `privacy_invoke` checks the exact
+/// settlement amount. The held balance equals the accounted idle
+/// balance plus `amount` plus one. `sync_idle` records the held
+/// balance. `sweep_idle` moves the held balance to the owner. Both
+/// calls are permissionless. See src/helper_v4.cairo for the
+/// accounting invariant and the operations runbook.
+#[starknet::interface]
+pub trait IOwnerzStrk20HelperV4<TContractState> {
+    fn privacy_invoke(
+        ref self: TContractState,
+        secret: felt252,
+        beneficiary: ContractAddress,
+        token: ContractAddress,
+        amount: u128,
+        note_id: felt252,
+    ) -> Span<OpenNoteDeposit>;
+    fn derive_commitment(
+        self: @TContractState,
+        secret: felt252,
+        beneficiary: ContractAddress,
+        token: ContractAddress,
+        amount: u128,
+    ) -> felt252;
+    fn intent_tag(self: @TContractState) -> felt252;
+    fn owner(self: @TContractState) -> ContractAddress;
+    fn pool(self: @TContractState) -> ContractAddress;
+    fn checkout(self: @TContractState) -> ContractAddress;
+    fn expiry_window_secs(self: @TContractState) -> u64;
+    fn is_claimed(self: @TContractState, intent_commitment: felt252) -> bool;
+    fn is_paused(self: @TContractState) -> bool;
+    fn accounted_idle(self: @TContractState, token: ContractAddress) -> u256;
+    fn set_expiry_window(ref self: TContractState, window_secs: u64);
+    fn transfer_ownership(ref self: TContractState, new_owner: ContractAddress);
+    fn pause(ref self: TContractState);
+    fn unpause(ref self: TContractState);
+    fn sync_idle(ref self: TContractState, token: ContractAddress);
+    fn sweep_idle(ref self: TContractState, token: ContractAddress);
+    fn rescue(
+        ref self: TContractState, token: ContractAddress, amount: u256, recipient: ContractAddress,
+    );
+}

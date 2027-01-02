@@ -1,4 +1,4 @@
-# Payments: Ownerz Checkout escrow (Starknet Sepolia)
+# Payments: Ownerz Checkout escrow
 
 Reference rate: **100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01**.
 Welcome 100 credits (~$1.00) + trial 25 credits (~$0.25) = 125 credits (~$1.25).
@@ -7,11 +7,11 @@ from 100 credits.
 
 ## Where payments go
 
-The public payment destination is the **Ownerz Checkout contract** on
-Starknet Sepolia, never a personal or treasury wallet. It is pending
-deployment: `CHECKOUT_CONTRACT_ADDRESS` defaults to empty, and while it is
-empty payments are disabled (`paymentsEnabled: false`,
-`topups: checkout_pending`) and no contract or wallet receives funds.
+The public payment destination is the **Ownerz Checkout contract**.
+It is never a personal or treasury wallet.
+Sepolia uses checkout v1. Mainnet uses checkout v2.
+Both contracts are deployed and in use.
+See `docs/deployment-truth.md` for addresses and class hashes.
 
 The escrow beneficiary is server-side configuration only
 (`BENEFICIARY_ADDRESS`; current lab beneficiary is recorded shortened as
@@ -22,11 +22,10 @@ only as a legacy server-side alias for the beneficiary during config
 migration; it is not a payment destination and enabling it alone enables
 nothing.
 
-`paymentsEnabled` is true only when all of these hold: a valid non-zero
-`CHECKOUT_CONTRACT_ADDRESS` is configured, a server-side beneficiary is
-configured, and the network is `SN_SEPOLIA`. Mainnet payments are disabled
-pending explicit approval and legal review; configuration alone can never
-enable mainnet.
+Payments need a valid checkout address for the network.
+They also need a server-side beneficiary.
+Mainnet is open under low caps.
+Caps and kill switches are policy gates.
 
 ## Top-up intent and commitment
 
@@ -109,11 +108,13 @@ it requires a separate explicit approval, a dedicated non-personal
 receiving address, published reconciliation/refund rules, and legal review
 — the checkout escrow above is the supported path.
 
-## STRK20 private top-up: Sepolia intent support live, wallet proof pending
+## STRK20 private top-up
 
-Worker v0.9.0 accepts private intents on Starknet Sepolia only. Mainnet
-remains disabled. The first real Ready/Xverse payment proof is still pending,
-so do not market private checkout as proven until that transaction verifies.
+Private intents run on Sepolia.
+New private intents on mainnet are paused in the staged rollout.
+They open with helper v4 and its accounted idle balance.
+Public top-up on mainnet stays open.
+See `docs/deployment-truth.md` for the current state.
 
 - Create: `POST /api/topup/private` or MCP `create_private_topup` with
   `credits` (100 minimum; 100 credits = 1 USDC). Response includes
@@ -165,7 +166,8 @@ separate terms, escrow, tax, and refund design before activation.
 
 ## Sepolia deployment record (2026-12-18)
 
-Starknet Sepolia testnet only. Mainnet payments remain disabled.
+This section is a historical Sepolia record from 2026-12-18.
+It does not state the current mainnet state.
 
 | Item | Address / transaction |
 | --- | --- |
@@ -180,8 +182,9 @@ Starknet Sepolia testnet only. Mainnet payments remain disabled.
 | STRK20 pool (official Sepolia) | `0x0254a6b2997ef52e9f830ce1f543f6b29768295e8d17e2267d672c552cfe0d91` |
 | Circle native USDC (Sepolia) | `0x0512feAc6339Ff7889822cb5aA2a86C848e9D392bB0E3E237C008674feeD8343` |
 
-Lab roles: the Sepolia deployer account is checkout owner and operator.
-Split owner/operator keys (ideally multisig) before any mainnet discussion.
+Sepolia roles: the deployer account is checkout owner and operator.
+Mainnet owner and operator are different accounts.
+See `docs/deployment-truth.md` for the verified roles.
 The escrow beneficiary remains server-side configuration only and is not
 published here or in any public surface. Worker private intent/verification support is live in v0.9.0; a private
 payment through the helper still must be proven on Sepolia before claiming

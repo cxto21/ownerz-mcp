@@ -24,8 +24,8 @@ import { mainnetRailsStatus } from "./mainnet-rails";
  * Environment: OWNERZ_KILL_SWITCH=true blocks everything;
  * OWNERZ_DISABLED_OPERATIONS is a comma list of any of the keys above.
  *
- * Mainnet stays hard-disabled in src/network.ts regardless of flags:
- * clearing a block can never enable mainnet.
+ * Mainnet is enabled in src/network.ts. Kill switches and caps
+ * are policy gates. Clearing a block does not change deployment.
  */
 export type Rail =
   | "tool_execution"
@@ -75,6 +75,42 @@ export interface OpsEnv extends Env {
   [key: string]: unknown;
 }
 
+export function mainnetPrivateTopupEnabled(env: Env): boolean {
+  return truthy(env.OWNERZ_MAINNET_PRIVATE_TOPUP_ENABLED);
+}
+
+/**
+ * Staged rollout gate: new private intents on mainnet stay paused
+ * until the current helper version is live there and the operator
+ * sets OWNERZ_MAINNET_PRIVATE_TOPUP_ENABLED=true. The code default
+ * is paused, so a missing dashboard variable keeps the pause.
+ * Sepolia private intents and mainnet public top-up are not
+ * affected. Verification and settlement of paid intents never call
+ * this gate.
+ */
+export async function assertMainnetPrivateTopupOpen(
+  env: Env,
+  network: Network,
+  options: { accountId?: string; requestId?: string } = {},
+): Promise<void> {
+  if (network !== "starknet-mainnet" || mainnetPrivateTopupEnabled(env)) return;
+  await recordAuditEvent(env, {
+    accountId: options.accountId,
+    actorType: options.accountId ? "account" : "anonymous",
+    eventType: "operation.denied",
+    outcome: "denied",
+    requestId: options.requestId,
+    subject: "topup_private:starknet-mainnet",
+    metadata: { operation: "topup_private", reason_code: "staged_rollout_pause" },
+  }).catch(() => undefined);
+  throw new OwnerzError(
+    "mainnet_private_topup_paused",
+    "Private top-up on mainnet is paused during the current upgrade. Public top-up on mainnet and private top-up on Sepolia remain available. No credits were charged.",
+    503,
+    { operation: "topup_private", network, retryable: true },
+  );
+}
+
 export async function assertRailEnabled(
   env: Env,
   rail: Rail,
@@ -83,8 +119,9 @@ export async function assertRailEnabled(
 ): Promise<void> {
   const keys = railFlagKeys(rail, network);
   // Mainnet open: all rails enabled, braked only by kill switches + caps.
-  // Private STRK20 additionally requires owner set_helper on-chain
-  // (checked in createPrivateTopup).
+  // Private STRK20 checks the configured helper on chain
+  // in createPrivateTopup. New mainnet intents also need
+  // the staged rollout gate above.
   let reasonCode: string | null = null;
   if (truthy(env.OWNERZ_KILL_SWITCH)) reasonCode = "environment_kill_switch";
   else {

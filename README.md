@@ -65,8 +65,10 @@ and never convert, welcome/trial credits are Sepolia-only, and a
 mainnet balance starts at zero. Mainnet caps: USD 10 per intent,
 USD 20 per account per day, USD 200 global per day. Public top-up,
 credit spend, payment links and paid file unlock are open on
-mainnet; private STRK20 on mainnet opens after the escrow owner
-authorizes the helper on-chain (`set_helper`). What is proven: the
+mainnet. New private STRK20 intents on mainnet are paused
+in the staged rollout. They open with helper v4 and its
+accounted idle balance. Public mainnet and Sepolia stay open.
+See `docs/deployment-truth.md`. What is proven: the
 MCP/HTTP tool loop, wallet-gated trial claims, the ledger, receipts,
 the Proton mail-order loop in software, and checkout-escrow top-ups
 (Sepolia checkout `0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d`, STRK20 helper `0x03e1d913a62d483ebbc8c93055f75e85d22fe0a17e2d2108d056b2e382eacbfc` deployed; private STRK20 payment proven live on Sepolia with a real wallet payment). What is not live: ERC-8257 onchain
@@ -240,8 +242,8 @@ One TypeScript Worker, no separate backend:
   verified credit or refunds the payer after expiry. The beneficiary
   is never published. Mainnet caps: USD 10 per intent, USD 20 per
   account per day, USD 200 global per day; private STRK20 on mainnet
-  opens after the escrow owner authorizes the helper on-chain
-  (`set_helper`). Prepaid balances absorb fixed network fees across
+  is paused for new intents in the staged rollout. It opens
+  with helper v4 and its accounted idle balance. Prepaid balances absorb fixed network fees across
   jobs instead of charging per call.
   See [docs/payments-checkout.md](docs/payments-checkout.md).
 - **Operations** — D1 rate limits, kill switches, content-free audit
@@ -329,8 +331,8 @@ Deliberately not live yet, each behind a proof or an explicit decision:
 
 - Real Proton send/receive proof between distinct accounts, and mailbox
   ownership verification for the mail channel.
-- STRK20 private top-up on mainnet after the escrow owner authorizes
-  the helper on-chain (`set_helper`); it is proven live on Sepolia. A
+- STRK20 private top-up on mainnet in staged rollout.
+  New mainnet intents open with helper v4. Sepolia stays open. A
   shielded pass that can be transferred or withdrawn elsewhere is a
   private bearer pass, not a soulbound credential — that distinction
   gets tested before any soulbound claim.
@@ -357,4 +359,4 @@ every tool, and no absolute anonymity or post-quantum claims.
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 
-Pricing: 100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01. Dollar figures marked with ~ are estimated reference values for Ownerz credits only. Credits are usable only inside Ownerz tools; they are not cash, fiat, a token, or an external market asset, and they are not redeemable, transferable, or convertible outside Ownerz. Actual top-up, payment-link, and paid-unlock amounts are shown separately as the exact token amount (for example USDC or STRK) before signing. pdf_to_text from ~$0.10, text_to_pdf ~$0.08, redact_pii ~$0.05, summarize ~$0.12, free tools ~$0. 100 welcome + 25 trial = 125 initial credits (~$1.25), Sepolia testnet only. Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom (mainnet per-intent cap USD 10). Top-ups are paid only to the Ownerz Checkout escrow contract on the intent's network (Sepolia checkout 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d; the mainnet intent carries the mainnet checkout, token and calldata), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet is open, operated by Exponencial INC SAS, caps USD 10 per intent / USD 20 per account per day / USD 200 global per day; private STRK20 on mainnet opens after the escrow owner authorizes the helper on-chain (set_helper). See docs/payments-checkout.md. Per-tool limits, worst-case provider cost, margins, and daily caps: [docs/pricing.md](docs/pricing.md).
+Pricing: 100 credits are priced at 1 USDC for top-ups and shown as ~USD 1 estimated reference; 1 credit ≈ ~USD 0.01. Dollar figures marked with ~ are estimated reference values for Ownerz credits only. Credits are usable only inside Ownerz tools; they are not cash, fiat, a token, or an external market asset, and they are not redeemable, transferable, or convertible outside Ownerz. Actual top-up, payment-link, and paid-unlock amounts are shown separately as the exact token amount (for example USDC or STRK) before signing. pdf_to_text from ~$0.10, text_to_pdf ~$0.08, redact_pii ~$0.05, summarize ~$0.12, free tools ~$0. 100 welcome + 25 trial = 125 initial credits (~$1.25), Sepolia testnet only. Packs: 500 credits / 5 USDC, 1,000 / 10, 5,000 / 50, custom (mainnet per-intent cap USD 10). Top-ups are paid only to the Ownerz Checkout escrow contract on the intent's network (Sepolia checkout 0x07a61d5eedf531733ec4dee406c2b33b2f27b131d39efc60baee02878b3dff2d; the mainnet intent carries the mainnet checkout, token and calldata), bound by intent hash with release after verified credit or refund after expiry. Never pay a personal wallet; the escrow beneficiary is server-side only and is not published. Mainnet is open, operated by Exponencial INC SAS, caps USD 10 per intent / USD 20 per account per day / USD 200 global per day; new private STRK20 intents on mainnet are paused in the staged rollout and open with helper v4. See docs/deployment-truth.md. See docs/payments-checkout.md. Per-tool limits, worst-case provider cost, margins, and daily caps: [docs/pricing.md](docs/pricing.md).

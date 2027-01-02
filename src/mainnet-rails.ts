@@ -1,6 +1,6 @@
 import type { Env } from "./types";
 
-/** Mainnet rails: deployed and open with low caps (USD 10/20/200), kill switches per rail. Private STRK20 opens on-chain once the owner signs set_helper. */
+/** Mainnet rails: deployed and open with low caps (USD 10/20/200), kill switches per rail. New private intents are paused in the staged rollout. They open with helper v4. See docs/deployment-truth.md. */
 export type MainnetRailId =
   | "topup_public"
   | "topup_private_strk20"
@@ -121,8 +121,7 @@ export const MAINNET_RAILS: MainnetRail[] = [
 
 /**
  * Public status: structure, slot names, configured counts, caps, and
- * blockers. Slot values are never returned; a filled slot enables
- * nothing while mainnet is hard-disabled.
+ * blockers. Slot values are never returned.
  */
 export function mainnetRailsStatus(
   env: Env,
@@ -132,13 +131,15 @@ export function mainnetRailsStatus(
   return {
     network: "starknet-mainnet" as const,
     enabled: true as const,
-    note: "Rail 1 public top-up open with caps USD 10 intent / USD 20 account-day / USD 200 global-day. Private STRK20 opens after owner set_helper is detected on-chain. Other rails blocked until prerequisites met.",
+    note: "Public top-up open with caps USD 10 intent / USD 20 account-day / USD 200 global-day. Private top-up on mainnet is in staged rollout and opens with the current helper version. Badge creation on mainnet opens with the signed issuer terms version.",
     value_caps_credits: caps,
     rails: MAINNET_RAILS.map((rail) => ({
       id: rail.id,
       label: rail.label,
       order: rail.order,
-      enabled: rail.enabled,
+      enabled: rail.id === "topup_private_strk20"
+        ? ["1", "true", "yes", "on"].includes((env.OWNERZ_MAINNET_PRIVATE_TOPUP_ENABLED ?? "").trim().toLowerCase())
+        : rail.enabled,
       kill_switch_rails: rail.kill_switch_rails,
       slots: rail.slots.map((s) => ({
         env: s.env,

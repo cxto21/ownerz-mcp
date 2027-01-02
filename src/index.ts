@@ -19,7 +19,7 @@ import { OG_IMAGE_KV_KEY, SITE_TITLE, webManifest } from "./site-meta";
 import { AGENT_INSTALL_MD, AUTH_MD, LLMS_TXT, SKILL_MD, homePage } from "./web";
 import { turnstileEnabled, verifyTurnstile } from "./turnstile";
 import { createPaymentLink, createPaymentLinkIntent, getPublicPaymentLink, listPaymentLinks, payPage, quotePaymentLinkAsset, paymentLinksPage, verifyPaymentLink, releasePaymentLinkIntent } from "./payment-links";
-import { badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
+import { BADGE_MAX_SIGNATURE_FELTS, badgesPage, claimPage, createSoulboundBadge, getPublicBadge, listSoulboundBadges, recordSoulboundClaim, soulboundContractAddress, verifySoulboundBadge } from "./soulbound";
 import { buyZorSession, extendZorSession, zorAsset, zorBrowse, zorFetch, zorSessionStatus, ZOR_PACKS } from "./zor-sessions";
 import { cleanupHostedMemories, extendHostedMemory, forgetHosted, hostedMemoryNotifications, listHostedMemories, quoteHostedMemory, recallHosted, rememberHosted } from "./hosted-memory";
 import {
@@ -81,7 +81,7 @@ import { mountPlatform } from "./platform";
 import { mountPlatformConsole } from "./platform/console";
 import { approveAuthorize, authorizationServerMetadata, authorizeErrorRedirect, authorizePage, cleanupOAuth, listOAuthGrants, OAuthError, oauthErrorPage, protectedResourceMetadata, registerClient, revokeEndpoint, revokeOAuthGrant, tokenEndpoint, validateAuthorize } from "./oauth";
 
-const VERSION = "0.33.11";
+const VERSION = "0.33.12";
 const app = new Hono<{ Bindings: Env }>();
 mountPlatform(app);
 mountPlatformConsole(app);
@@ -3076,7 +3076,7 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
   server.registerTool(
     "create_soulbound_badge",
     {
-      description: "Create a soulbound badge claim link on your credential network (Starknet Sepolia or mainnet) (event attendance / credential proof): name, optional event_name, description, image_url, max_claims, claim expiry. Returns claim URL and QR SVG. Anyone with the link mints one non-transferable token per wallet, paying their own gas; terms are hashed on-chain and cannot be altered, and you as issuer can revoke a token or the whole badge. Public badge: claiming links wallet and event on-chain. Mainnet open with low caps.",
+      description: "Create a soulbound badge claim link on your credential network (Starknet Sepolia or mainnet) (event attendance / credential proof): name, optional event_name, description, image_url, max_claims, claim expiry. Returns claim URL and QR SVG. Anyone with the link mints one non-transferable token per wallet, paying their own gas; terms are hashed on-chain and cannot be altered, and you as issuer can revoke a token or the whole badge. Public badge: claiming links wallet and event on-chain. Sepolia creation is open. Mainnet creation opens with the version 2 signed issuer terms upgrade. When the version 2 badge contract is configured for your network, creation takes two calls: the first call returns status signature_required with SNIP-12 typed_data and no badge exists yet; the issuer wallet signs typed_data; the second call repeats the same fields plus salt, expires_at, and issuer_signature from the first result, and the signature is checked on the issuer account before the badge is stored. When version 2 is not configured on Sepolia, one call creates the badge on version 1 and salt, expires_at, and issuer_signature must be omitted. When version 2 is not configured on mainnet, creation returns mainnet_badge_creation_paused.",
       inputSchema: {
         name: z.string().min(1).max(80),
         event_name: z.string().max(120).optional(),
@@ -3084,6 +3084,9 @@ function createServer(env: Env, auth: AuthContext | null, clientIp = "unknown") 
         image_url: z.string().url().optional(),
         max_claims: z.number().int().min(1).max(10_000).default(100),
         expires_in_seconds: z.number().int().min(3600).max(31_536_000).default(2_592_000),
+        salt: z.string().max(66).optional().describe("Version 2 only: salt felt from the signature_required result. Repeat it unchanged in the second call. Omit it in the first call and when version 2 is not configured."),
+        expires_at: z.number().int().positive().optional().describe("Version 2 only: expiry unix time in seconds from the signature_required result. Repeat it unchanged in the second call. Omit it in the first call and when version 2 is not configured."),
+        issuer_signature: z.array(z.string().max(66)).min(1).max(BADGE_MAX_SIGNATURE_FELTS).optional().describe("Version 2 only: issuer wallet signature felts over the typed_data from the signature_required result. Send it in the second call with the same fields plus salt and expires_at."),
       },
     },
     async (input) => textResult(await createSoulboundBadge(env, requireAuth(auth), input, "https://ownerz-mcp.naiam-founders.workers.dev")),

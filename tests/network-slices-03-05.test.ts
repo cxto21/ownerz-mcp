@@ -512,15 +512,22 @@ describe("slice 0.5 trial/welcome and top-ups by network (migration 0035)", () =
       .rejects.toMatchObject({ code: "value_cap_exceeded", status: 429 });
     expect(db.prepare("SELECT COUNT(*) c FROM payment_intents").get().c).toBe(beforeCap);
 
-    // Private STRK20 on mainnet is gated only by the owner set_helper
-    // on-chain: helper not yet authorized -> owner_action_required,
-    // and no intent exists.
+    // Staged rollout: new private intents on mainnet are paused by
+    // default, before any on-chain check, and no intent exists.
+    await expect(createPrivateTopup(mainnetEnv, mainnetAuth, 500))
+      .rejects.toMatchObject({ code: "mainnet_private_topup_paused", status: 503 });
+    expect(db.prepare("SELECT COUNT(*) c FROM payment_intents").get().c).toBe(beforeCap);
+    const rolloutEnv = {
+      ...mainnetEnv, OWNERZ_MAINNET_PRIVATE_TOPUP_ENABLED: "true",
+    } as unknown as Env;
+    // With the rollout gate open, the owner set_helper check applies:
+    // helper not yet authorized -> owner_action_required.
     const fetchMock = vi.fn(async () => new Response(
       JSON.stringify({ jsonrpc: "2.0", id: 1, result: ["0x0"] }),
       { status: 200, headers: { "content-type": "application/json" } }));
     vi.stubGlobal("fetch", fetchMock);
     try {
-      await expect(createPrivateTopup(mainnetEnv, mainnetAuth, 500))
+      await expect(createPrivateTopup(rolloutEnv, mainnetAuth, 500))
         .rejects.toMatchObject({ code: "owner_action_required" });
       expect(db.prepare("SELECT COUNT(*) c FROM payment_intents").get().c).toBe(beforeCap);
       // Once helper() reports the configured helper on-chain, the same
@@ -528,7 +535,7 @@ describe("slice 0.5 trial/welcome and top-ups by network (migration 0035)", () =
       fetchMock.mockResolvedValue(new Response(
         JSON.stringify({ jsonrpc: "2.0", id: 1, result: [HELPER] }),
         { status: 200, headers: { "content-type": "application/json" } }));
-      const mainnetPriv: any = await createPrivateTopup(mainnetEnv, mainnetAuth, 500);
+      const mainnetPriv: any = await createPrivateTopup(rolloutEnv, mainnetAuth, 500);
       expect(mainnetPriv.network_id).toBe("starknet-mainnet");
       expect(mainnetPriv.chain_id).toBe("SN_MAIN");
       expect(mainnetPriv.helper_address).toBe(HELPER);
