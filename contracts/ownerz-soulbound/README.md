@@ -1,8 +1,10 @@
-# Ownerz Soulbound Badge (Starknet Sepolia lab)
+# Ownerz Soulbound Badge
 
 Non-transferable ERC721-style badges — event attendance, credentials,
-proof of participation — claimable from a link. Unaudited lab code.
-Mainnet is disabled.
+proof of participation — claimable from a link.
+Sepolia and mainnet are in use. Mainnet supply was 0 on 2027-01-02.
+Sepolia runs the previous badge version.
+See `../../docs/deployment-truth.md` for the verified state.
 
 ## How it works
 
@@ -49,3 +51,52 @@ market this contract as private or anonymous.
 Toolchain: scarb 2.22.0, snforge/sncast 0.65.0. Tests: `snforge test`
 (12 tests). Worker config: `SOULBOUND_BADGE_CONTRACT_ADDRESS`; empty
 disables badge creation.
+
+## Version 2: signed issuer terms
+
+`OwnerzSoulboundBadgeV2` in `src/badge_v2.cairo` uses signed
+issuer terms. A claim requires a valid issuer signature. The
+signature binds the chain and the contract.
+
+Version 2 claim calldata adds `issuer_signature: Span<felt252>`. The
+signature covers the SNIP-12 revision 1 terms hash:
+
+- Domain: name `Ownerz Badge`, version `2`, chain id, revision `1`.
+- Message type `OwnerzBadgeTerms`, fields in order: `tag`
+  (`OWNERZ_BADGE_V2`), `contract`, `issuer`, `metadata_hash`,
+  `max_claims`, `expiry`, `salt`.
+- Outer hash: Poseidon of `StarkNet Message`, the domain hash, the
+  issuer address, and the message hash.
+
+The contract calls SRC6 `is_valid_signature(terms_hash, signature)` on
+the issuer account and requires the result `VALID`. A signature for
+another chain, contract, or terms set does not pass. A non-account
+issuer does not pass. The version 2 badge id is Poseidon of the tag,
+the chain id, the contract address, the issuer, the metadata hash, the
+claim cap, the expiry, and the salt.
+
+The issuer wallet signs the typed data at badge creation time in the
+Worker flow. The claim link carries the signature. The signature is
+public data. One claim per wallet, the claim cap, the expiry, and
+issuer revoke keep the version 1 rules. `src/mock_account.cairo` is a
+test-only SRC6 account. Do not deploy the mock in production.
+
+Version 2 is not deployed by this change. Activation needs a deploy,
+the database migration, and the version 2 contract address in the
+Worker configuration for each network.
+
+## SRC6 entrypoint name risk
+
+The version 2 contract and the Worker call `is_valid_signature` on the
+issuer account. The sign-in code in this repository calls
+`isValidSignature` in camelCase instead. Account contracts do not all
+expose the same name. The name is part of the entrypoint selector, so
+the two names are two different entrypoints.
+
+Check this risk before mainnet activation. Test on Sepolia with real
+issuer accounts from Ready, Xverse, Argent, and Braavos, as available.
+Make sure that each account exposes `is_valid_signature` and returns
+`VALID` for a correct signature. If an account exposes only
+`isValidSignature`, version 2 badge creation and claims revert for
+that issuer. That case needs a fallback decision before activation.
+Do not activate version 2 on mainnet until this check passes.

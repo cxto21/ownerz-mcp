@@ -7,14 +7,16 @@ test-only mock token:
 | --- | --- |
 | `OwnerzCheckout` | Exactly-once escrow. Public `pay(intent_hash, token, amount, expiry)` pulls funds with `transfer_from`; the operator releases to a beneficiary after off-chain intent verification; anyone can trigger `refund` after expiry, which can only pay the recorded payer. |
 | `OwnerzStrk20Helper` | STRK20 anonymizer/helper. The privacy pool withdraws input tokens to it and calls `privacy_invoke(intent_commitment, token, amount)`; the helper forwards the held tokens into the escrow (`approve` + `pay_from_helper`) and returns an empty `Span<OpenNoteDeposit>`. |
-| `OwnerzStrk20HelperV3` | STRK20 helper for escrow v2 with **no operator pre-registration**: `privacy_invoke(secret, beneficiary, token, amount, note_id)` derives `intent_commitment = poseidon('OWNERZ_INTENT_V3', secret, beneficiary, token, amount)` on-chain, so a quote commitment can only escrow the exact amount/token to the exact beneficiary. Rehearsed on Sepolia 2026-12-22 (helper `0x0137992a89af2e24c44c463a35f20919fb507d3839ba0100ef02161e18b270ff`, class `0x02fa89bac2185a24862be314d8ab81d9ab16bf65381399479a8d937dbb7645b8`, fresh escrow v2 `0x03729a176b504cf110ce02dc06339b53fdb1b2acced5ba6660e7c9100731892d`); real-wallet pool payment and mainnet deployment still pending explicit approval. See `src/helper_v3.cairo` for secret-handling rules and honest privacy limits. |
+| `OwnerzStrk20HelperV3` | STRK20 helper for escrow v2 with **no operator pre-registration**: `privacy_invoke(secret, beneficiary, token, amount, note_id)` derives `intent_commitment = poseidon('OWNERZ_INTENT_V3', secret, beneficiary, token, amount)` on-chain, so a quote commitment can only escrow the exact amount/token to the exact beneficiary. Rehearsed on Sepolia 2026-12-22 (helper `0x0137992a89af2e24c44c463a35f20919fb507d3839ba0100ef02161e18b270ff`, class `0x02fa89bac2185a24862be314d8ab81d9ab16bf65381399479a8d937dbb7645b8`, fresh escrow v2 `0x03729a176b504cf110ce02dc06339b53fdb1b2acced5ba6660e7c9100731892d`); helper v3 is deployed and authorized on mainnet. See `../../docs/deployment-truth.md`. See `src/helper_v3.cairo` for secret-handling rules and honest privacy limits. |
+| `OwnerzStrk20HelperV4` | Helper v4 adds an accounted idle balance. `privacy_invoke` checks the exact settlement amount: the held balance equals the accounted idle balance plus `amount` plus one. `sync_idle` records the held balance. `sweep_idle` moves the held balance to the owner. Same invoke calldata, commitment tag, and event shape as v3. Both idle calls are permissionless. Not deployed yet; rotation needs a v4 deployment plus `set_helper` in the escrow. See `src/helper_v4.cairo`. |
 | `MockERC20` | Permissionless-mint token for tests and Sepolia dry runs only. Never deploy on mainnet. |
-| `OwnerzCheckoutV2` | Beneficiary-bound escrow (mainnet-candidate design, **deployed on Starknet mainnet 2026-12-22** (rail disabled)). `pay`/`pay_from_helper` bind the beneficiary on-chain; the operator authorizes release after off-chain verification and anyone may then execute it, paying only the bound beneficiary exactly once. This closes the v1 trust assumption that the operator chooses the release destination, and keeps every fund-moving key out of the Worker. Deploy plan/simulation: `../../scripts/mainnet-escrow-dry-run.mjs`; gates: `../../docs/mainnet-rails-checklist.md`. |
+| `OwnerzCheckoutV2` | Beneficiary-bound escrow (**deployed on Starknet mainnet 2026-12-22**, in use under low caps). `pay`/`pay_from_helper` bind the beneficiary on-chain; the operator authorizes release after off-chain verification and anyone may then execute it, paying only the bound beneficiary exactly once. This closes the v1 trust assumption that the operator chooses the release destination, and keeps every fund-moving key out of the Worker. Deploy plan/simulation: `../../scripts/mainnet-escrow-dry-run.mjs`; gates: `../../docs/mainnet-rails-checklist.md`. |
 
-**Status: Sepolia lab code, unaudited, not deployed.** Nothing here
-authorizes mainnet use or real funds. STRK20 private top-up is not live in
-Ownerz; see `../../docs/strk20-sepolia.md` for the readiness blockers this
-package does and does not solve.
+**Status: deployed and in use.**
+Mainnet checkout v2, helper v3, and gate match this source.
+Sepolia checkout and helper run the previous version.
+Helper v4 is not deployed yet.
+See `../../docs/deployment-truth.md` for the verified state.
 
 ## How the private path works
 
@@ -87,6 +89,35 @@ pool release and consider depending on the official package instead.
   and STRK qualify); fee-on-transfer or rebasing tokens would break the
   escrow accounting and must not be used.
 
+## Helper v4 idle accounting (operations)
+
+Helper v4 records the idle balance for each token in
+`accounted_idle`. `privacy_invoke` checks the exact settlement
+amount. The held balance equals the accounted idle balance plus
+`amount` plus one. Private refunds return to the helper by design.
+Idle funds are a normal state. See `src/helper_v4.cairo` for the
+accounting invariant.
+
+Operator steps:
+
+1. Deploy v4, then call `set_helper` in the escrow. Pending private
+   intents on the old helper must expire or settle first. Keep the
+   old helper address on record so receipt checks for old intents
+   still parse.
+2. At deployment the accounted idle balance is 0 for each token.
+   That matches the live idle balance of 0 USDC and 0 STRK. If a
+   token balance is not 0 at deployment, call `sync_idle` or
+   `sweep_idle` for that token before the first payment.
+3. Watch for escrow refunds to the helper. After a refund returns,
+   call `sweep_idle(token)`. The call is permissionless. The sweep
+   moves the held balance to the owner. `sync_idle(token)` records
+   the held balance instead. Use the sync when the funds must stay
+   in the helper.
+4. Run the sweep or the sync before the next payment in that
+   token. Until then, payments in that token revert. The same
+   bound applies to a small transfer. A transfer of 1 atomic unit
+   changes the held balance. Any caller can then sync or sweep.
+
 ## Build and test
 
 Toolchain used for this package (pin these or newer compatible versions):
@@ -97,7 +128,7 @@ Toolchain used for this package (pin these or newer compatible versions):
 ```sh
 cd contracts/ownerz-checkout
 scarb build
-snforge test   # 55 tests: pay/release/refund, exactly-once, pause,
+snforge test   # 67 tests: pay/release/refund, exactly-once, pause,
                # roles, pool-only invoke, claimed anti-double, empty span
 ```
 
@@ -160,7 +191,7 @@ Then verify, in order, with test funds only:
    double `pay` / double `release` fail, pause blocks new payments while
    refund still works.
 
-## Gates before mainnet
+## Gates before a new mainnet deploy or cap rise
 
 - Independent audit of both contracts and this exact commit.
 - `OpenNoteDeposit` re-verified against the pinned mainnet pool release;
