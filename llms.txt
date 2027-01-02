@@ -123,8 +123,19 @@ decode accepts no key and never verifies signatures, URL check never
 fetches), extract_palette, qr_generate,
 cert_search (crt.sh via Ownerz proxy), wikipedia_search (Wikipedia via Ownerz proxy, official Wikimedia API, CC BY-SA 4.0 attribution), agent_discovery (ERC-8004 Starknet agents, payment modes), tool_discovery (Ownerz ERC-8257-style tools plus external ERC-8257 EVM registry tools on Base/Ethereum, not verified by Ownerz, not STRK20, not payable here or with Ownerz credits; no Starknet registry yet), get_balance.
 clean_metadata strips metadata without re-encoding from MP4/MOV/M4A, WebM, MP3, WAV, OGG, FLAC, PDF, JPEG, PNG, WebP, GIF, or text (10 MB max, file_base64).
-Manual web runner: /app (unified catalog, tool popup). Local-only there:
+Manual web runner: / (canonical catalog, tool popup; /app is a legacy alias). Local-only there:
 responsive preview, palette, MP4-to-MP3, Ownerz Node.
+Everyday tools: local PDF, image, video, audio, and daily tools run free
+in the browser at /everyday/<tool_id> (real file type checked from bytes);
+hosted everyday converters and lookups are normal free catalog tools;
+stored short links, bio pages, polls, forms, and booking pages are quoted
+by size x retention (2 credits + 1 per started 16 KB per day) and listed
+in Expiry Center at /expiring; gated everyday tools state their gate and
+produce no fake result. Individual Media Studio presets (image filter,
+crop, convert, watermark, blur region; audio effects, trim, normalize,
+WAV; video trim, mute, speed, poster, extract audio, resize) run free
+and local at /media-studio?tool=<tool_id>. The home catalog at /#catalog
+lists every tool with its direct destination; /app is a legacy alias.
 
 ## Networks and marginal cost
 Starknet mainnet is open (operated by Exponencial INC SAS) alongside
@@ -181,7 +192,7 @@ Escrow release is operator-executed, not automatic yet.
 /.well-known/oauth-authorization-server (RFC 8414), /oauth/authorize,
 /oauth/token, /oauth/register, /oauth/revoke,
 /.well-known/ownerz.json, /.well-known/agent-skills/index.json,
-/skills/ownerz/SKILL.md, /api/openapi.json, /api/catalog, /developers,
+/skills/ownerz/SKILL.md, /api/openapi.json, /api/catalog, /developers, /platform,
 /pricing, /status, /health, ERC-8257-style manifests at
 /.well-known/ai-tool/<slug>.json (pre-registration; x402 not live).
 
@@ -202,3 +213,4 @@ remain classical. Never ask for a STRK20 viewing key, Proton password,
 seed or private key.
 Marketplace: /marketplace listed creator files, SHA-256 search, 2.1% commission. Sellers price in USD and select accepted_assets (USDC and/or STRK); buyer chooses one, exact token amount quoted before signing (GET /api/unlock/:id/quote?asset=STRK, STRK quote includes 1% rate buffer), public or private STRK20.
 Blind Relay: /blind-relay ciphertext-only ML-KEM-768 browser-node relay; same-account pdf_to_text jobs over WebSocket (/api/blind-relay/ws), PQC only, Ownerz never sees the PDF or extracted text. Protocol: docs/blind-relay.md in the repo.
+Ownerz Platform + Connect (Starknet Sepolia testnet demo only, gated by PLATFORM_ENABLED): private tools for agents; the PQC-ready Swiss army knife for humans and agents (PQC-ready by layer, not full PQC). One wallet access, many products: build a mini-app inside Ownerz (@ownerz/miniapp SDK, developer preview) or connect your own product via the Platform HTTP API and Ownerz Connect. Console: https://ownerz.naiamstudio.com/platform (signed-out explanation, Sepolia session required, mainnet session explicitly blocked). Third-party products register against a developer wallet account, allowlist exact origins/redirects, get publishable + secret keys (secret shown once, SHA-512 hash + prefix stored, env-var reference only), and connect users via hosted PKCE authorization at /connect/authorize issuing one-hour scoped spend-capped sessions with opaque per-product subjects. Billing developer-pays, user-pays, or hybrid split, quoted first and capped per charge/day/key/session. API: GET /api/platform/health, /api/platform/products (keys, webhook rotate/deliveries, billing operations), POST /api/platform/connect/token, /api/platform/channels, /api/platform/payment-requests, /api/platform/unlocks, storage/entitlements/webhooks under /api/platform/*. Platform billing spends Sepolia testnet credits and never debits a mainnet balance in this phase. Docs: docs/platform/ in the repo; mini-app SDK packages/ownerz-miniapp (preview), server/browser SDK packages are client contracts shipping separately - build against /api/platform/*.

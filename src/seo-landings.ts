@@ -109,17 +109,19 @@ export function seoTools() {
     let n = 2; const base = slug;
     while (used.has(slug) || RESERVED_SEO_SLUGS.has(slug)) slug = `${base}-${n++}`;
     used.add(slug);
-    const free = t.baseCredits === 0 && t.variableCredits === 0;
+    const free = t.baseCredits === 0 && t.variableCredits === 0 && t.availability !== "gated";
     return { ...t, slug,
       h1: curated?.h1 ?? `${t.title}${free ? ", free" : " online"}`,
       query: curated?.query ?? (t.taskKeywords?.slice(0, 4).join(" ") || t.title.toLowerCase()) };
   });
 }
 export function seoToolBySlug(slug: string) { return seoTools().find((t) => t.slug === slug); }
-const isFree = (t: ReturnType<typeof seoTools>[number]) => t.baseCredits === 0 && t.variableCredits === 0;
+const isFree = (t: ReturnType<typeof seoTools>[number]) => t.baseCredits === 0 && t.variableCredits === 0 && t.availability !== "gated";
+const isGated = (t: ReturnType<typeof seoTools>[number]) => t.availability === "gated";
 const isMainnetOnly = (t: ReturnType<typeof seoTools>[number]) =>
   t.networks?.length === 1 && t.networks[0] === "starknet-mainnet";
 function priceText(t: ReturnType<typeof seoTools>[number]) {
+  if (isGated(t)) return `Gated: ${t.title} is not available yet, so there is no price and no run to buy. Ownerz does not fake this result; the tool page states what it waits for. This page is free to read.`;
   // Slice 0.6: a mainnet-only tool states its real price and network;
   // it never promises free or testnet execution or trial credits.
   if (isMainnetOnly(t)) return `Mainnet only: ${t.priceLabel} in mainnet credits (100 credits ≈ ~$1 estimated reference), quoted before anything is charged. Ownerz pays a provider for every run, so this tool does not run on Sepolia testnet and trial credits cannot pay for it. Starknet mainnet is open on Ownerz: switch the network selector to mainnet and top up (caps USD 10 per intent, USD 20 per account per day, USD 200 global per day). This page is free to read; execution is not free.${t.id === "image_resize" ? " Resizing in the web app is local in your browser and free; the hosted agent path is the mainnet-only one." : ""}`;
@@ -129,9 +131,9 @@ function priceText(t: ReturnType<typeof seoTools>[number]) {
 }
 function faq(t: ReturnType<typeof seoTools>[number]) {
   return [
-    [`How do I ${t.query}?`, `Open the tool, add your input, and run it. ${t.description}`],
+    [`How do I ${t.query}?`, isGated(t) ? `You cannot run it on Ownerz yet. ${t.description}` : `Open the tool, add your input, and run it. ${t.description}`],
     [`Is ${t.title} free?`, priceText(t)],
-    ["Do I need an account or email?", isFree(t) && t.execution === "local" ? t.runMode === "local-agent" ? "No email. It runs in the local Ownerz agent on your device, with no payment." : "No. This tool runs locally in your browser tab, with no sign-in and no payment." : "No email or name, but hosted execution requires Starknet wallet sign-in" + (isFree(t) ? "; running it is free." : " and enough Ownerz credits for the quoted price.")],
+    ["Do I need an account or email?", isGated(t) ? "No account helps yet: the tool is gated and cannot run until it ships." : isFree(t) && t.execution === "local" ? t.runMode === "local-agent" ? "No email. It runs in the local Ownerz agent on your device, with no payment." : "No. This tool runs locally in your browser tab, with no sign-in and no payment." : "No email or name, but hosted execution requires Starknet wallet sign-in" + (isFree(t) ? "; running it is free." : " and enough Ownerz credits for the quoted price.")],
     ["What happens to my file or text?", `Privacy level: ${t.privacyLevel}. Provider: ${t.provider}. Retention: ${t.retention}. The tool page states this before you run it, and hosted results are encrypted for one hour.`],
   ] as const;
 }
@@ -148,13 +150,13 @@ export function seoLandingPage(origin: string, slug: string): string | null {
   const body = `<nav aria-label="Breadcrumb"><a href="/">Ownerz</a> / <a href="/#catalog">Tools</a> / ${esc(t.title)}</nav>
 <h1>${esc(t.h1)}</h1><p class="lead">${esc(t.description)}</p>
 <p><strong>${esc(priceText(t))}</strong></p>
-<a class="cta" href="${toolPath(t.id)}">Use ${esc(t.title)} now</a>
-<section class="card"><h2>How it works</h2><ol><li>Open the tool — it loads ready to use, no install.</li><li>Add your input. Limits and privacy are stated on the tool before you run it.</li><li>Run it and download or copy the result. ${isMainnetOnly(t) ? "Hosted execution is mainnet only: switch the network selector to mainnet, top up mainnet credits, and confirm the exact quote before any charge; Sepolia quotes are rejected with no charge." : isFree(t) ? (t.execution === "local" ? "It is free and local; no sign-in or payment step." : "It is free; wallet sign-in only, no payment step.") : "Sign in with your wallet and confirm the exact credit quote before any charge."}</li></ol>
+<a class="cta" href="${toolPath(t.id)}">${isGated(t) ? `See ${esc(t.title)} status` : `Use ${esc(t.title)} now`}</a>
+<section class="card"><h2>How it works</h2><ol><li>${isGated(t) ? "Open the tool page to read the exact gate." : "Open the tool — it loads ready to use, no install."}</li><li>${isGated(t) ? "No input is accepted and no result is faked." : "Add your input. Limits and privacy are stated on the tool before you run it."}</li><li>${isGated(t) ? "Browse live tools from the catalog instead." : "Run it and download or copy the result."} ${isGated(t) ? "It ships only with a real model or provider, an exact quote, and caps." : isMainnetOnly(t) ? "Hosted execution is mainnet only: switch the network selector to mainnet, top up mainnet credits, and confirm the exact quote before any charge; Sepolia quotes are rejected with no charge." : isFree(t) ? (t.execution === "local" ? "It is free and local; no sign-in or payment step." : "It is free; wallet sign-in only, no payment step.") : "Sign in with your wallet and confirm the exact credit quote before any charge."}</li></ol>
 <p class="muted">Execution: ${esc(t.execution)} · Privacy: ${esc(t.privacyLevel)} · Provider: ${esc(t.provider)} · Retention: ${esc(t.retention)} · Marginal cost: ${esc(String(t.marginal_cost ?? ""))} · Networks: ${esc((t.networks ?? []).join(", "))}</p></section>
 <section class="card"><h2>Frequently asked questions</h2>${faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</section>
 ${related.length ? `<section><h2>Related tools</h2><div class="grid">${related.map((r) => `<a class="card" href="/${r.slug}"><strong>${esc(r.h1)}</strong><br><span class="muted">${esc(r.priceLabel ?? "")}</span></a>`).join("")}</div></section>` : ""}`;
   const jsonLd = { "@context": "https://schema.org", "@graph": [
-    { "@type": "WebApplication", name: `Ownerz ${t.title}`, url, applicationCategory: "UtilitiesApplication", operatingSystem: "Web", description: desc, offers: { "@type": "Offer", price: isFree(t) ? "0" : String(t.baseCredits / 100), priceCurrency: "USD" } },
+    { "@type": "WebApplication", name: `Ownerz ${t.title}`, url, applicationCategory: "UtilitiesApplication", operatingSystem: "Web", description: desc, ...(isGated(t) ? {} : { offers: { "@type": "Offer", price: isFree(t) ? "0" : String(t.baseCredits / 100), priceCurrency: "USD" } }) },
     { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Ownerz", item: `${origin}/` }, { "@type": "ListItem", position: 2, name: "Tools", item: `${origin}/#catalog` }, { "@type": "ListItem", position: 3, name: t.title, item: url }] },
     { "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ] };

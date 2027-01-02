@@ -6,7 +6,7 @@
 const $ = (s) => document.querySelector(s);
 const paramsToggle = $("#paramsToggle");
 if (paramsToggle) paramsToggle.addEventListener("click", () => { const c = $("#chatShell").classList.toggle("params-collapsed"); paramsToggle.setAttribute("aria-expanded", String(!c)); });
-if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) { $("#chatShell").classList.add("params-collapsed"); if (paramsToggle) paramsToggle.setAttribute("aria-expanded", "false"); }
+if (window.matchMedia && window.matchMedia("(max-width: 1023px)").matches) { $("#chatShell").classList.add("params-collapsed"); if (paramsToggle) paramsToggle.setAttribute("aria-expanded", "false"); }
 const enc = new TextEncoder(); const dec = new TextDecoder();
 function b64(bytes){let s="";for(const b of new Uint8Array(bytes))s+=String.fromCharCode(b);return btoa(s);}
 function unb64(text){const s=atob(text);const out=new Uint8Array(s.length);for(let i=0;i<s.length;i++)out[i]=s.charCodeAt(i);return out;}

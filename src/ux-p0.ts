@@ -83,7 +83,7 @@ export interface FreeTruthTool {
   variableCredits: number;
   networks?: string[] | null;
   mainnet_only_modes?: string[] | null;
-  execution?: string;
+  execution?: string; availability?: string;
   runMode?: string;
   variableUnit?: string;
 }
@@ -93,12 +93,12 @@ export interface FreeTruthTool {
  * and no third-party bill or own-funds requirement hiding behind the
  * word free. BYOK Proton tools (user pays Proton), the Privacy Bridge
  * (user moves own USDC and pays network/pool fees) and mainnet-only
- * tools are not free, however they are priced in credits.
- */
+ * tools are not free, however they are priced in credits. A gated
+ * tool is not usable today, so it never counts as free either. */
 const NOT_FREE_USABLE = new Set(["private_agent", "proton_translate", "privacy_bridge", "get_balance"]);
 
 export function isTrulyFreeUsable(tool: FreeTruthTool): boolean {
-  if (tool.baseCredits !== 0 || tool.variableCredits !== 0) return false;
+  if (tool.baseCredits !== 0 || tool.variableCredits !== 0 || tool.availability === "gated") return false;
   if (NOT_FREE_USABLE.has(tool.id)) return false;
   const networks = tool.networks ?? [];
   if (networks.length === 1 && networks[0] === "starknet-mainnet") return false;
@@ -121,7 +121,7 @@ export function freeTruthNote(tool: FreeTruthTool): string {
   if (networks.length === 1 && networks[0] === "starknet-mainnet") {
     return `Mainnet only · ${priceText(tool.baseCredits)} in mainnet credits. Switch the network selector to mainnet and top up; Sepolia trial credits cannot pay for it.`;
   }
-  return `Paid · from ${priceText(tool.baseCredits)}${tool.variableCredits ? ` + ${tool.variableCredits} per ${tool.variableUnit || "unit"}` : ""}, quoted exactly before any charge.`;
+  return tool.availability === "gated" ? "Gated · not available yet; no fake result is produced." : `Paid · from ${priceText(tool.baseCredits)}${tool.variableCredits ? ` + ${tool.variableCredits} per ${tool.variableUnit || "unit"}` : ""}, quoted exactly before any charge.`;
 }
 
 /** Panel-tool exact quotes, mirrored by the web client. */

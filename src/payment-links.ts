@@ -747,13 +747,13 @@ document.querySelector("#createForm").addEventListener("submit",async(e)=>{
 loadLinks();
 `;
 
-
 /**
  * Shared private-payment client flow for the pay page and the paid file
- * unlock page: the same shielded-balance + pool-fee preflight and human
- * errors as the top-up flow in web.ts. Never invoke blind: a failed or
- * insufficient shielded read stops here with shield guidance instead of
- * surfacing a raw wallet code such as INSUFFICIENT_PRIVATE_BALANCE.
+ * unlock page: the same no-balance-reveal preflight and human errors as
+ * the top-up flow. Ownerz never reads the shielded balance; where the
+ * wallet supports it, a simulate dry-run validates the payment shape
+ * (amount plus pool fee) before proving, and insufficiency stops here
+ * with shield guidance instead of a raw INSUFFICIENT_PRIVATE_BALANCE.
  */
 export const PRIVATE_PAY_JS = BRAMBLE_CLIENT_JS + `
 const OWNERZ_NETWORKS={

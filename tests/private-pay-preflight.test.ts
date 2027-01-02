@@ -3,11 +3,12 @@ import { payPage, PRIVATE_PAY_JS } from "../src/payment-links";
 import { unlockPage } from "../src/paid-file-unlock";
 
 // The private-pay client flow shared by /pay/<id> and /unlock/<id> must
-// preflight shielded balance + pool fee and turn raw wallet codes such as
-// INSUFFICIENT_PRIVATE_BALANCE into human shield guidance, exactly like
-// the top-up flow. These tests execute the shipped client JS with a fake
-// wallet account; no RPC, no funds.
-const USDC = "0x0512feac6339ff7889822cb5aa2a86c848e9d392bb0e3e237c008674feed8343";
+// never read the shielded balance. Where the wallet supports it, a
+// simulate dry-run checks the payment shape (amount plus pool fee)
+// before proving, and raw wallet codes such as
+// INSUFFICIENT_PRIVATE_BALANCE become human shield guidance, exactly
+// like the top-up flow. These tests execute the shipped client JS with
+// a fake wallet account; no RPC, no funds.
 const STRK = "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
 
 function loadClient() {
@@ -33,62 +34,91 @@ function intent(currency: "USDC" | "STRK" = "USDC") {
   };
 }
 
-function fakeAccount(shieldedUsdc: bigint, shieldedStrk: bigint, invoke?: () => Promise<unknown>) {
+const insufficient = () => Object.assign(
+  new Error("An error occurred (INSUFFICIENT_PRIVATE_BALANCE)"),
+  { code: "INSUFFICIENT_PRIVATE_BALANCE" },
+);
+
+// Fake wallet: the simulate dry-run is the only preflight read. A
+// shielded-balance read records a call so tests can prove it never
+// happens, and invoke records the actions it was asked to submit.
+function fakeAccount(options: { prepareError?: unknown; withPrepare?: boolean } = {}) {
   const calls: string[] = [];
-  return {
+  const account: Record<string, unknown> = {
     calls,
-    async strk20Balances(tokens: string[]) {
+    async strk20Balances() {
       calls.push("balances");
-      return tokens.map((token) => ({
-        token,
-        balance: (BigInt(token) === BigInt(USDC) ? shieldedUsdc : shieldedStrk).toString(),
-      }));
+      throw new Error("shielded balance must never be read");
     },
     async strk20InvokeTransaction(actions: unknown) {
       calls.push(`invoke:${JSON.stringify(actions)}`);
-      if (invoke) return invoke();
       return { transaction_hash: "0xabc" };
     },
   };
+  if (options.withPrepare !== false) {
+    account.strk20PrepareInvoke = async (actions: unknown, simulate: unknown) => {
+      calls.push(`prepare:${String(simulate)}:${JSON.stringify(actions)}`);
+      if (options.prepareError) throw options.prepareError;
+      return {};
+    };
+  }
+  return account as typeof account & { calls: string[] };
 }
 
 describe("private pay preflight (pay link + paid file unlock)", () => {
   it("stops before invoke when shielded amount is insufficient, with shield guidance", async () => {
     const { invokePrivatePayment } = loadClient();
-    const acct = fakeAccount(0n, 48n * 10n ** 18n);
+    const acct = fakeAccount({ prepareError: insufficient() });
     const said: string[] = [];
     await expect(invokePrivatePayment(acct, intent(), (t) => said.push(t)))
-      .rejects.toThrow(/Not enough shielded USDC: you have 0 USDC shielded, need 5 USDC/);
+      .rejects.toThrow(/Not enough shielded USDC.*5 USDC/);
     await expect(invokePrivatePayment(acct, intent(), () => {}))
       .rejects.toThrow(/Shield USDC Sepolia in Ready.*wait about 10 blocks.*Public balance does not count.*No funds moved/);
+    expect(said.join(" ")).toContain("does not read your shielded balance");
+    expect(acct.calls.filter((c) => c.startsWith("prepare:true"))).toHaveLength(2);
     expect(acct.calls.filter((c) => c.startsWith("invoke"))).toEqual([]);
+    expect(acct.calls).not.toContain("balances");
   });
 
   it("stops before invoke when shielded STRK cannot cover the 2 STRK pool fee", async () => {
     const { invokePrivatePayment } = loadClient();
-    const acct = fakeAccount(10_000_000n, 1n * 10n ** 18n);
+    // The wallet reports one insufficiency code for amount and fee, so
+    // the guidance must name both legs: shield the amount, plus the
+    // 2 STRK pool fee from shielded STRK.
+    const acct = fakeAccount({ prepareError: insufficient() });
     await expect(invokePrivatePayment(acct, intent(), () => {}))
-      .rejects.toThrow(/pool fee.*2 STRK from shielded STRK.*Shield at least 2 STRK/);
+      .rejects.toThrow(/Shield USDC Sepolia in Ready.*plus 2 STRK shielded for the pool fee/);
     expect(acct.calls.filter((c) => c.startsWith("invoke"))).toEqual([]);
+    expect(acct.calls).not.toContain("balances");
   });
 
   it("STRK payment needs amount plus pool fee shielded", async () => {
     const { invokePrivatePayment } = loadClient();
-    const acct = fakeAccount(0n, 101n * 10n ** 18n);
+    const acct = fakeAccount({ prepareError: insufficient() });
     await expect(invokePrivatePayment(acct, intent("STRK"), () => {}))
-      .rejects.toThrow(/needs that amount plus the 2 STRK pool fee shielded/);
+      .rejects.toThrow(/Not enough shielded STRK.*100 STRK.*plus 2 STRK shielded for the pool fee/);
     expect(acct.calls.filter((c) => c.startsWith("invoke"))).toEqual([]);
+    expect(acct.calls).not.toContain("balances");
   });
 
   it("invokes only after preflight passes and returns the tx hash", async () => {
     const { invokePrivatePayment } = loadClient();
-    const acct = fakeAccount(10_000_000n, 48n * 10n ** 18n);
+    const acct = fakeAccount();
     const said: string[] = [];
     const tx = await invokePrivatePayment(acct, intent(), (t) => said.push(t));
     expect(tx).toBe("0xabc");
-    expect(acct.calls[0]).toBe("balances");
-    expect(acct.calls.some((c) => c.startsWith("invoke"))).toBe(true);
-    expect(said.join(" ")).toContain("Shielded balance OK");
+    expect(acct.calls[0]).toBe('prepare:true:[{"type":"withdraw"}]');
+    expect(acct.calls[1]).toBe('invoke:[{"type":"withdraw"}]');
+    expect(acct.calls).not.toContain("balances");
+    expect(said.join(" ")).toContain("does not read your shielded balance");
+    expect(said.join(" ")).toContain("Checking the private payment shape");
+    // A wallet without the simulate dry-run still gets the shield
+    // guidance up front, and the wallet checks funds at signing.
+    const bare = fakeAccount({ withPrepare: false });
+    const bareSaid: string[] = [];
+    expect(await invokePrivatePayment(bare, intent(), (t) => bareSaid.push(t))).toBe("0xabc");
+    expect(bareSaid.join(" ")).toContain("shielded plus the pool fee in shielded STRK");
+    expect(bare.calls).not.toContain("balances");
   });
 
   it("humanizes a raw INSUFFICIENT_PRIVATE_BALANCE wallet error", () => {
@@ -114,6 +144,7 @@ describe("private pay preflight (pay link + paid file unlock)", () => {
     expect(pay).toContain("preflightPrivatePayment");
     expect(pay).toContain("invokePrivatePayment");
     expect(pay).toContain("Reusing your pending");
+    expect(pay).not.toContain("strk20Balances");
     const unlock = unlockPage({
       unlock_id: `unlock_${"b".repeat(32)}`, url: "https://ownerz.example/unlock/x",
       title: "File", description: null, amount_display: "5 USDC", allowed_modes: "both",
@@ -123,6 +154,7 @@ describe("private pay preflight (pay link + paid file unlock)", () => {
     expect(unlock).toContain("preflightPrivatePayment");
     expect(unlock).toContain("invokePrivatePayment");
     expect(unlock).toContain("Reusing your pending");
+    expect(unlock).not.toContain("strk20Balances");
     expect(STRK).toContain("4718f5a");
   });
 });

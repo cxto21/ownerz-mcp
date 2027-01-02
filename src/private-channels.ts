@@ -1945,7 +1945,7 @@ button{background:#99b0ff;border:0;color:#02040a;font-weight:700;cursor:pointer}
 #status{margin-top:10px}.warn{color:#ffd98f}#notice{margin-top:10px;border:1px solid rgba(255,217,143,.5);border-radius:2px;padding:10px 12px;display:none;word-break:break-all}
 ${NAVBAR_CSS}</style></head><body>${navbarHtml("/chats")}<main class="channel-page">
 <div class="channel-title"><h1 id="title">Private channel</h1><span class="pqc-badge" id="cryptoBadge">PQC · ML-KEM-768</span><p class="small">Anyone with the full link can read. Share it like a key.</p></div>
-<div class="card"><div class="chat-head"><b>Private channel</b><span>End-to-end encrypted</span><button id="paramsToggle" type="button" aria-expanded="false" aria-controls="chatParams">Parameters</button></div><div class="chat-shell params-collapsed" id="chatShell"><div class="chat-main">
+<div class="card"><div class="chat-head"><b>Private channel</b><span>End-to-end encrypted</span><button id="paramsToggle" type="button" aria-expanded="true" aria-controls="chatParams">Parameters</button></div><div class="chat-shell" id="chatShell"><div class="chat-main">
 <div id="missingKey" hidden>
 <p class="small warn"><b>This link is missing its channel key.</b> If you saved wallet recovery for this chat, recover it with your wallet below: sign once and the sealed key decrypts in this browser (Ownerz stored ciphertext only). Otherwise paste the full link ending in <code>#k=…</code>, then save wallet recovery in Parameters so it never depends on this browser again.</p>
 <div class="row"><button id="recoverWithWallet" type="button">Recover with wallet</button></div>
