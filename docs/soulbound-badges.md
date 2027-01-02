@@ -1,7 +1,10 @@
 # Soulbound badges
 
-Event attendance / credential badges claimable from a link, Starknet
-Sepolia only. Contract design and deployment record:
+Event attendance / credential badges claimable from a link.
+Sepolia creation is open. Mainnet creation opens with
+badge v2 and signed issuer terms in the staged rollout.
+Existing badges keep claim and verify paths on both networks.
+See `docs/deployment-truth.md`. Contract design and record:
 `contracts/ownerz-soulbound/README.md`.
 
 - Web: the **Soulbound badges** tool card in the `/app` catalog (create, QR, list inline in the tool workspace); `/badges` stays as a direct route, `/claim/<id>` (public claim page

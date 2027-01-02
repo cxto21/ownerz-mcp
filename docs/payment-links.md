@@ -1,6 +1,7 @@
 # Payment links
 
-Starknet Sepolia only. Mainnet payments are disabled.
+Starknet Sepolia and mainnet. Mainnet is open under low caps.
+See `docs/deployment-truth.md` for the verified state.
 
 A payment link is a **payout request, not a credit top-up**. A creator
 sets an amount (USD 0.01–100 reference value, or an exact token amount such

@@ -266,11 +266,13 @@ referrals with anti-sybil caps. Telegram is gated: the webhook returns
   by Exponencial INC SAS, with per-rail kill-switch keys and caps of
   USD 10 per intent / USD 20 per account per day / USD 200 global
   per day (1,000 / 2,000 / 20,000 credits). Private STRK20 on
-  mainnet opens after the escrow owner authorizes the helper
-  on-chain (`set_helper`); until then private intents fail closed
-  with `owner_action_required` and no funds move. Soulbound badges,
-  token-gate clearance, the Privacy Bridge and Season 1 remain
-  Sepolia testnet rails. `/health` reports `mainnet_enabled: true`,
+  mainnet is paused for new intents in the staged rollout.
+  It opens with helper v4 and its accounted idle balance.
+  Public mainnet and Sepolia stay open. Badge creation on
+  mainnet opens with badge v2 and signed issuer terms.
+  Token-gate clearance and the Privacy Bridge are in use
+  on mainnet. Season 1 remains a Sepolia testnet rail.
+  See `docs/deployment-truth.md` for the verified state. `/health` reports `mainnet_enabled: true`,
   `operator_entity`, `mainnet_rails` (slot names + configured counts
   only, never values), per-network `rails` and `value_caps`.
 - **Escrow v2**: beneficiary bound on-chain at pay time, operator

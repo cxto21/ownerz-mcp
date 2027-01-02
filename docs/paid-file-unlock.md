@@ -10,8 +10,9 @@ buyer chooses), shares the `/unlock/<id>` link or QR, and the buyer
 gets the file only after verified payment. Mainnet is open,
 operated by Exponencial INC SAS, with caps of USD 10 per intent,
 USD 20 per account per day and USD 200 global per day; private
-STRK20 on mainnet opens after the escrow owner authorizes the
-helper on-chain (`set_helper`), public payment is open.
+STRK20 on mainnet is paused for new intents in the staged
+rollout. It opens with helper v4. Public payment stays open.
+See `docs/deployment-truth.md`.
 
 ## Honest crypto design
 

@@ -1,15 +1,15 @@
-# Ownerz mainnet rails checklist (prepared, disabled)
+# Ownerz mainnet rails checklist
 
-Status: **Rail 1 escrow v2 deployed on mainnet 2026-12-22, rail still
-DISABLED. No mainnet rail is enabled and no real money can move
-through Ownerz yet.** Mainnet is
-hard-disabled in `src/network.ts`, every rail structure in
-`src/mainnet-rails.ts` is `enabled: false` with empty configuration
-slots, mainnet value caps default very low (1,000 credits
-account/day, 10,000 global/day, 1,000 per intent; 100 credits =
-USD 1), and `/health` reports the same structure under
-`mainnet_rails` (slot names and configured counts only, never
-values). Filling a slot enables nothing.
+Status: **Mainnet is live and open under low caps.**
+The caps are USD 10, USD 20, and USD 200.
+New mainnet private intents are paused in the staged rollout.
+They open with helper v4 and its accounted idle balance.
+Mainnet badge creation opens with badge v2 signed issuer terms.
+Public mainnet and Sepolia stay open.
+See `docs/deployment-truth.md`. It was verified on 2027-01-02.
+The checklist below is a historical preparation record.
+An unchecked box does not prove the current state.
+Caps and kill switches stay as policy gates.
 
 Each rail opens only with its own explicit Ethan approval naming
 that rail, after legal review. One approval never covers the next
@@ -38,7 +38,7 @@ never by config alone.
 
 ## Rail 1 — Public USDC/STRK top-up + provider-metered tools
 
-Slots (configured 2026-12-22, rail disabled): `STARKNET_MAINNET_RPC_URL`,
+Slots (configured 2026-12-22; rail now open under low caps): `STARKNET_MAINNET_RPC_URL`,
 `MAINNET_CHECKOUT_CONTRACT_ADDRESS`, `MAINNET_BENEFICIARY_ADDRESS`
 (secret, server-side only), `MAINNET_USDC_ADDRESS`,
 `MAINNET_STRK_ADDRESS`, `MAINNET_ESCROW_OWNER_ADDRESS`,
@@ -61,12 +61,12 @@ beneficiary, exactly-once, refund after expiry even if authorized,
 zero beneficiary rejected) and by
 `node scripts/mainnet-escrow-dry-run.mjs --network mainnet-plan
 --owner 0x... --operator 0x...`, which prints the deploy sequence
-and refuses mainnet execution. Deployed mainnet 2026-12-22: escrow `0x019c5c838136fb50862b0770e21fa20dd0548e203249f1cc9722bb9ad2b9e6a6`, class `0x5716719b37589b71d74b4d74d7031f5519bd20b40546688d47e805620e2142a`, operator `0x00590615fdf3bdcb9ae318a70eb7833e0f98cb5bd73f075f012fe0ed797aba8d`, owner = Ethan activated wallet (server-side only), helper unset. Gas 8.253664 STRK of the approved 30 STRK cap. The live Sepolia escrow remains v1.
+and refuses mainnet execution. Deployed mainnet 2026-12-22: escrow `0x019c5c838136fb50862b0770e21fa20dd0548e203249f1cc9722bb9ad2b9e6a6`, class `0x5716719b37589b71d74b4d74d7031f5519bd20b40546688d47e805620e2142a`, operator `0x00590615fdf3bdcb9ae318a70eb7833e0f98cb5bd73f075f012fe0ed797aba8d`, owner and operator are different accounts. The current helper is set. Gas 8.253664 STRK of the approved 30 STRK cap. The live Sepolia escrow remains v1.
 
 - [x] Ethan approved escrow mainnet deploy + beneficiary + 30 STRK gas cap; deployed and verified on-chain 2026-12-22.
 - [ ] Scoped security review of the exact escrow v2 commit.
 - [ ] Owner and operator on separate keys (multisig preferred);
-      helper unset until rail 2.
+      The current helper is set. See `docs/deployment-truth.md`.
 - [ ] First minimum real top-up by Ethan; reconciliation verified
       (ledger, balances, on-chain) before opening to third parties.
 - [ ] Refund rehearsal on mainnet amounts before public opening.
@@ -118,7 +118,7 @@ parameter, never hardcoded). Kill switches: `soulbound_badge`,
 
 Slots: `MAINNET_PRIVACY_BRIDGE_INBOUND_ANONYMIZER_ADDRESS`,
 `MAINNET_PRIVACY_BRIDGE_OUTBOUND_ANONYMIZER_ADDRESS`,
-`PRIVACY_BRIDGE_MAINNET_APPROVED` (stays `false`). Kill switch:
+`PRIVACY_BRIDGE_MAINNET_APPROVED` is `true` in repository config. Kill switch:
 `privacy_bridge`. Legs are publicly linked EVM <-> Starknet; only
 the pool note is private. No unlinkability claim.
 
